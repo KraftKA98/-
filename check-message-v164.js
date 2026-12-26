@@ -10,18 +10,18 @@
     ready = false;
   if (!form || !field || !out) return;
   try {
-    ready = !!safety && safety.setRules(JSON.parse(document.getElementById('checkRules').textContent));
+    ready = !!safety && safety.setRules(JSON.parse(document.getElementById('checkRules').content.textContent));
   } catch (error) {
     ready = false; /* ignore: ниже человеку сказано, что проверка не загрузилась */
   }
-  function esc(value) {
+  function safe(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
   function show(level, title, body) {
     out.className = 'check-result check-' + level;
-    out.innerHTML = '<h2>' + esc(title) + '</h2>' + body;
+    out.innerHTML = '<h2>' + safe(title) + '</h2>' + body;
     out.hidden = false;
     out.focus();
   }
@@ -39,7 +39,7 @@
       high ? 'Похоже на обман' : 'Будь внимательнее',
       '<p>' + (high ? 'В сообщении есть признаки, по которым обычно узнают мошенников.' : 'Само по себе это не обман, но так часто начинают.') + '</p><ul>' +
         hits.map(function (h) {
-          return '<li><b>' + esc(h.title) + '</b>' + (h.fragment ? ' <mark>' + esc(h.fragment.trim().slice(0, 80)) + '</mark>' : '') + '<br>' + esc(h.advice || h.message) + '</li>';
+          return '<li><b>' + safe(h.title) + '</b>' + (h.fragment ? ' <mark>' + safe(h.fragment.trim().slice(0, 80)) + '</mark>' : '') + '<br>' + safe(h.advice || h.message) + '</li>';
         }).join('') + '</ul>'
     );
   });

@@ -69,9 +69,10 @@ const block = page => page.evaluate(sel => { const s = document.querySelector(se
     await b.waitForSelector(T + ' [data-tip]');
     let own = await block(b);
     check('у автора — блок «Люди подсказали» над «Предложениями продавцов»: кто, что, цена', own.title === 'Люди подсказали' && own.above && /Марина · /.test(own.text) && /Мастерская на Малышева, 51/.test(own.text) && /Примерная цена: 400 ₽/.test(own.text), own);
-    check('ответы: «Помогло, спасибо», «Не то», «Пожаловаться»; блок не шире экрана', own.buttons.join('|') === 'Помогло, спасибо|Не то|Пожаловаться' && own.wide, own);
+    check('ответы: «Помогло, спасибо», «Не то», «Пожаловаться на подсказку»; блок не шире экрана', own.buttons.join('|') === 'Помогло, спасибо|Не то|Пожаловаться на подсказку' && own.wide, own);
     await shot(b, 'owner-390');
     await b.click(T + ' [data-action="tip-mark"][data-verdict="helped"]');
+    check('жалоба осталась у подсказки, под «Ещё действия» не уехала', await b.evaluate(sel => { const x = document.querySelector(sel + ' [data-action="tip-report"]'); return !!x && x.checkVisibility(); }, T));
     check('«Помогло, спасибо»: ответ сохранён и показан', await until(b, sel => /Ты ответил: помогло/.test(document.querySelector(sel)?.innerText || ''), T) && /\|helped\|false$/.test(tips()), tips());
     check('подсказавшему — «Твоя подсказка помогла»', S.admin(`select count(*) from public.notifications where recipient_id = ${q(friend.id)} and title = 'Твоя подсказка помогла'`) === '1');
     await f.evaluate(id => showRequest(id), W);

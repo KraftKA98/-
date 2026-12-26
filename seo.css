@@ -66,8 +66,8 @@ main summary{cursor:pointer;padding:12px 0;font-weight:750;color:var(--main)}
 :focus-visible{outline:3px solid var(--main);outline-offset:4px}
 /* Новый аудит, п. 513: страница «Проверить сообщение» (guide/check/). Цвета предупреждений — те же, что в приложении. */
 .check{--bad:#b3261e;--bad-bg:#fdecea;--warn-bg:#f8f1dc;--warn-line:#ead9a9}
-html[data-theme=dark] .check{--bad:#f2b8b5;--bad-bg:#3a1d1b;--warn-bg:#2a2413;--warn-line:#4a3f1f}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .check{--bad:#f2b8b5;--bad-bg:#3a1d1b;--warn-bg:#2a2413;--warn-line:#4a3f1f}}
+html[data-theme=dark] .check{--bad:#e2a09a;--bad-bg:rgba(179,38,30,.22);--warn-bg:#2a2413;--warn-line:#4a3f1f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .check{--bad:#e2a09a;--bad-bg:rgba(179,38,30,.22);--warn-bg:#2a2413;--warn-line:#4a3f1f}}
 .check label{display:block;font-weight:600}
 .check textarea{display:block;width:100%;min-height:150px;margin:6px 0 0;padding:12px 14px;border:1.5px solid var(--line);border-radius:var(--g-radius-md,14px);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
 .check textarea:focus-visible,.check-result:focus-visible{outline:3px solid var(--soft);outline-offset:2px}

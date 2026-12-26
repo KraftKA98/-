@@ -10,7 +10,9 @@ const check = (name, ok, detail = '') => { if (ok) { passed++; console.log('  ok
 const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 const page = read('guide/check/index.html'), script = read('check-message-v164.js'), source = JSON.parse(read('docs-src/safety-rules.json'));
 
-const inPage = JSON.parse(page.match(/<script type="application\/json" id="checkRules">([\s\S]*?)<\/script>/)[1]);
+// Правила лежат в <template>: это данные, а не скрипт (сторож csp_static_v164_test.mjs встроенных скриптов не допускает).
+const plain = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const inPage = JSON.parse(plain(page.match(/<template id="checkRules">([\s\S]*?)<\/template>/)[1]));
 check('правила в странице — копия docs-src/safety-rules.json', JSON.stringify(inPage) === JSON.stringify(source) && source.rules.length >= 23, source.rules.length);
 check('страница подключает общую проверку и свой скрипт, других скриптов нет', [...page.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).join() === '../../theme-static-v164.js,../../safety-v151.js,../../check-message-v164.js');
 check('политика страницы не разрешает обращаться к чужим адресам', /connect-src 'self'/.test(page) && /script-src 'self'/.test(page) && !/unsafe-inline'; script|script-src[^;]*unsafe/.test(page));

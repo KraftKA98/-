@@ -2,7 +2,8 @@
    Файл загружается по требованию, когда открыта страница желания (подписчик request:shown — в fixes-v158.js).
    • Чужое открытое желание: кнопка «Знаю, где купить» над «Предложениями продавцов». Окно: что и где, по желанию цена.
      Одна подсказка от человека на желание, без ссылок, телефонов и почты (проверяет сервер и отвечает словами).
-   • Своё желание: блок «Люди подсказали» с ответами «Помогло, спасибо», «Не то» и «Пожаловаться».
+   • Своё желание: блок «Люди подсказали» с ответами «Помогло, спасибо», «Не то» и «Пожаловаться на подсказку»
+     (просто «Пожаловаться» экран желания уносит под «Ещё действия» — core-v72.js).
    • Подсказку видят автор желания и тот, кто её написал; гостю — только кнопка, которая ведёт ко входу.
    Сервер — public.gimmi_tips (list, add, mark, report, remove). */
 (() => {
@@ -36,7 +37,7 @@
     return H`<article class="g-tip" data-tip="${tip.id}"><p class="small muted">${tip.name} · ${core.ago(tip.created_at)}</p><p class="g-tip-text">${tip.body}</p>${price}
       ${tip.verdict ? H`<p class="small muted">Ты ответил: ${VERDICT[tip.verdict]}.</p>` : ''}
       <div class="g-tip-acts">${tip.verdict === 'helped' ? '' : H`<button type="button" class="btn ghost" data-action="tip-mark" data-id="${tip.id}" data-verdict="helped">Помогло, спасибо</button>`}${tip.verdict
-        ? '' : H`<button type="button" class="btn ghost" data-action="tip-mark" data-id="${tip.id}" data-verdict="wrong">Не то</button>`}<button type="button" class="mini-link" data-action="tip-report" data-id="${tip.id}">Пожаловаться</button></div></article>`;
+        ? '' : H`<button type="button" class="btn ghost" data-action="tip-mark" data-id="${tip.id}" data-verdict="wrong">Не то</button>`}<button type="button" class="mini-link" data-action="tip-report" data-id="${tip.id}">Пожаловаться на подсказку</button></div></article>`;
   }
   const ASK = id => H`<button type="button" class="btn ghost block" data-action="tip-open" data-id="${id}">Знаю, где купить</button>
     <p class="small muted">Не продаёшь сам, но знаешь магазин или мастера? Подскажи автору желания.</p>`;

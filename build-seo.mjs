@@ -211,7 +211,7 @@ function checkPage() {
 <h2>Если уже перевёл деньги или назвал код</h2><p>Сразу позвони в банк по номеру на карте и попроси заблокировать её. Смени пароли. Сохрани переписку и подай заявление в полицию.</p>
 <h2>Как покупать спокойнее</h2><p>На ГИММИ ты пишешь, что хочешь купить, а продавцы сами предлагают цену. Сайт не принимает оплату, а в переписке такие сообщения помечаются сразу. <a href="../../">Написать желание</a></p>
 <a href="../safe/">Далее · Как безопасно договориться о покупке →</a></article>
-<script type="application/json" id="checkRules">${JSON.stringify(rules).replace(/</g, '\\u003c')}</script><script src="../../safety-v151.js"></script><script src="../../check-message-v164.js"></script>` });
+<template id="checkRules">${esc(JSON.stringify(rules))}</template>${['safety-v151.js', 'check-message-v164.js'].map(file => `<script src="../../${file}"></script>`).join('')}` });
 }
 const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта'], ['check', 'Проверить сообщение', 'Похоже ли оно на обман: вставь текст и узнай']]).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
