@@ -133,7 +133,7 @@
     "snapshot_mine_test.sql",
     "author_pause_test.sql",
     "account_state_v164_test.sql",
-    "calls_v164_test.sql"
+    "fn_calls_v164_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
