@@ -679,7 +679,8 @@
   );
   window.visualViewport?.addEventListener('resize', place);
   window.visualViewport?.addEventListener('scroll', place);
-  window.addEventListener('popstate', () => close(false));
+  /* Системный «назад» при открытом меню закрывает только меню: сообщаем адресам экранов (route-v164.js), что шаг уже потрачен. */
+  window.addEventListener('popstate', () => { if (menu) gimmiCore.hooks.run('back:taken', {}); close(false); });
   window.addEventListener('pagehide', () => close(false));
 
   /* Кнопка «назад» (стрелка в окне и системная) сначала закрывает меню. */

@@ -35,7 +35,8 @@
   const OWNED = ['go', ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA), ...FILTERS.map(f => f[0]), 'prodavcam'];
 
   let idx = 0, stack = ['page:home'], floor = 0, owner = '', deaf = false;
-  let busy = false, silent = false, starting = true, timer = 0;
+  let busy = false, silent = false, starting = true, timer = 0, taken = false;
+  gimmiCore.hooks.on('back:taken', () => { taken = true; setTimeout(() => { taken = false; }); }, { module: 'route-v164' });
   const seen = new Map(), extra = new Map();
 
   const uid = () => (typeof user !== 'undefined' && user?.id) || '';
@@ -48,6 +49,7 @@
   const cut = key => { const at = key.indexOf(':'); return at < 0 ? [key, ''] : [key.slice(0, at), key.slice(at + 1)]; };
 
   /* ---------- Адрес и название ---------- */
+  const OWN = new Set(['go', 'prodavcam', ...FILTERS.map(f => f[0]), ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA)]);
   function address() {
     const q = new URLSearchParams(), [kind, id] = cut(windowKey()), win = WINDOWS[kind];
     let hash = '';
@@ -62,6 +64,9 @@
       }
     if (win && UUID.test(id)) q.set(win.name, id);
     else if (extra.has(windowKey())) q.set(...extra.get(windowKey()));
+    /* Чужие разовые метки (ссылка «Отписаться» из письма, приглашение в команду) не трогаем: их читает и убирает свой модуль,
+       он может загрузиться позже этого файла */
+    for (const [name, value] of new URLSearchParams(location.search)) if (!OWN.has(name) && !q.has(name)) q.set(name, value);
     return location.pathname + (q.size ? '?' + q : '') + hash;
   }
   function wishTitle(id, word, plain) {
@@ -178,6 +183,8 @@
     const from = idx, to = event.state?.[KEY]?.i || 0;
     idx = to;
     if (silent) { silent = false; settle(); schedule(); return; }
+    /* «Назад» закрыл лёгкий слой поверх окна (меню «Связаться»): окно остаётся, запись истории возвращаем */
+    if (taken) { taken = false; if (to < from) { silent = true; history.go(from - to); return; } }
     if (busy) return;
     busy = true;
     try {
