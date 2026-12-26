@@ -9,6 +9,8 @@
 (function () {
   'use strict';
   const W = window, boot = W.homeBootV156, core = W.gimmiCore;
+  /* Новый аудит, п. 600: желание по ссылке ?wish= — быстрым окном (wish-early-v164.js), не дожидаясь остального кода. */
+  if (core && /[?&]wish=[0-9a-f-]{36}(&|$)/i.test(location.search)) core.lazy('wish-early-v164.js').catch(e => core.report('wish-early', 'feed-early-v157', e));
   if (!boot || typeof boot.peek !== 'function' || !core) return;
   const run = boot.peek();
   if (!run || !run.promise) return;

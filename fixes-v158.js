@@ -156,12 +156,9 @@ window.addEventListener('load', () => {
     params.delete('go');
     history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
     if (typeof navigate !== 'function') return;
-    if (go === 'chats') {
-      navigate('inbox');
-      return;
-    }
-    if (go === 'catalog') {
-      navigate('catalog');
+    /* Новый аудит, п. 401: раздел из адреса открывает и route-v164.js; повторный переход закрыл бы окно, открытое по тому же адресу. */
+    if (go === 'chats' || go === 'catalog') {
+      if (mode !== (go === 'chats' ? 'inbox' : go)) navigate(go === 'chats' ? 'inbox' : go);
       return;
     }
     navigate('home');

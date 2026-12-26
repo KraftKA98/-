@@ -92,12 +92,10 @@ function openDealCancellation(id, revision) {
   });
   $('dealCancelForm').addEventListener('submit', event =>
     workspaceAction(event, async (actor, form) => {
-      await workspaceRpc('deal_step', {
-        deal_id: id,
-        step: 'cancel',
-        revision,
-        reason: new FormData(form).get('reason')
-      });
+      await workspaceRpc(
+        'deal_step',
+        gimmiCore.once(form, { deal_id: id, step: 'cancel', revision, reason: new FormData(form).get('reason') }) // п. 525
+      );
       if (user?.id === actor && form.isConnected) {
         const d = deals.find(x => x.id === id);
         if (d) d.status = 'cancelled';

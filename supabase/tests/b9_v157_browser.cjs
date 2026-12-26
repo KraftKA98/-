@@ -84,7 +84,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     });
     check('«Сегодня»: 6 чисел на первом экране панели', today.n === 6 && today.within && today.nums.every(x => /\d/.test(x)), today);
     check('«Сегодня»: желание без предложений дольше суток посчитано', /^[1-9]/.test(today.noOffer), today.noOffer);
-    check('«Входящие модерации»: 6 очередей со счётчиками; подробная аналитика свёрнута', today.queues === 6 && today.closed, today);
+    check('«Входящие модерации»: 10 очередей со счётчиками; подробная аналитика свёрнута', today.queues === 10 && today.closed, today);
     await p.click('#todayV157 [data-go="concierge"]');
     await p.waitForSelector('[data-c157-wish]', { timeout: 15000 }).catch(() => null);
     const wishBox = p.locator('[data-c157-wish]', { hasText: 'Редкая книга б9-' + n });

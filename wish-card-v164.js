@@ -150,6 +150,9 @@
     put(card, '[data-corp-card-v145]', p.corp, node => card.querySelector('h3')?.after(node));
     put(card, '[data-sv151-plaque]', p.group, node => card.querySelector('.wish-meta')?.after(node));
     put(card, '.wmark-v164', p.offers, node => card.append(node));
+    /* п. 523: узел приведён к новым данным на месте — запоминаем разметку, которую дала бы лента сейчас, чтобы следующая
+       перерисовка ленты (into) узнала его и не создавала заново. */
+    if (card.cardSrc) card.cardSrc = html(r, view);
   }
   let queued = false;
   const deep = new Set();
@@ -170,13 +173,32 @@
     if (typeof view === 'string') deep.add(view);
     if (!queued) { queued = true; requestAnimationFrame(pass); }
   }
+  /* Новый аудит, п. 523: лента после обновления данных. list — разметка карточек по одной, head и tail — то, что до и после них.
+     Карточка с прежней разметкой остаётся тем же узлом (фото и метки не мигают, узел не трогаем вовсе), новая или изменившаяся
+     рисуется заново. Карточка, которая была первой на экране, остаётся на своём месте — лента не «прыгает» под пальцем. */
+  function into(host, list, tail = '', head = '') {
+    const old = new Map(), near = [], top = () => host.getBoundingClientRect().top;
+    for (const el of host.children) if (el.cardSrc) old.set(el.cardSrc, el);
+    if (old.size && top() < 0)
+      for (const el of host.children) { const y = el.getBoundingClientRect().top; if (el.cardSrc && y + el.offsetHeight > 0) { near.push([el, y]); if (near.length > 7) break; } }
+    const t = document.createElement('template');
+    const extra = text => { t.innerHTML = text; return [...t.content.childNodes]; };
+    const want = [...extra(head), ...list.map(src => { let el = old.get(src); if (el) old.delete(src); else { el = lone(src); el.cardSrc = src; } return el; }), ...extra(tail)];
+    let at = host.firstChild;
+    for (const node of want) if (node === at) at = at.nextSibling; else host.insertBefore(node, at);
+    while (at) { const next = at.nextSibling; at.remove(); at = next; }
+    for (const [el, y] of near) {
+      const now = el.isConnected ? el : el.dataset.wishId && host.querySelector(`[data-wish-id="${el.dataset.wishId}"]`);
+      if (now) { const shift = now.getBoundingClientRect().top - y; if (shift) W.scrollBy({ top: shift, behavior: 'instant' }); break; }
+    }
+  }
   W.gimmiCore.dom.on(paint);
   W.gimmiCore.hooks.on('navigate:after', () => paint(), { order: 200, module: 'wish-card-v164' });
 
   W.gimmiCard = Object.freeze({
     from(name, fn) { sources.set(name, fn); paint(); },
     view(name, def) { views.set(name, def); },
-    html, early, paint, setChip, statusChip, baseStatus, emptyCover, cover, icon, hash
+    html, early, paint, into, setChip, statusChip, baseStatus, emptyCover, cover, icon, hash
   });
   /* Прежнее имя: карточка в окнах и в «Моих делах». */
   W.requestCard = r => html(r, typeof mode !== 'undefined' && mode === 'activity' ? 'full' : 'tile');

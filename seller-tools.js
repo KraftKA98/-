@@ -67,7 +67,7 @@ async function openReplyTemplatesV138(target = null) {
     $('templateSaveFormV25').addEventListener('submit', e =>
       workspaceAction(e, async (owner, form) => {
         const f = new FormData(form);
-        await workspaceRpc('templates_save', { title: f.get('title'), body: f.get('body') });
+        await workspaceRpc('templates_save', gimmiCore.once(form, { title: f.get('title'), body: f.get('body') })); // п. 525
         if (user?.id === owner && form.isConnected) openReplyTemplates(target);
       })
     );
@@ -78,11 +78,12 @@ async function openReplyTemplatesV138(target = null) {
 async function useReplyTemplate(body, target, actor) {
   if (user?.id !== actor) return;
   if (!target) {
+    const same = gimmiCore.same(); // новый аудит, п. 533
     try {
       await navigator.clipboard.writeText(body);
       toast('Шаблон скопирован');
     } catch {
-      modal({ title: 'Текст шаблона', body: `<textarea class="field" readonly>${esc(body)}</textarea>` });
+      if (same()) modal({ title: 'Текст шаблона', body: `<textarea class="field" readonly>${esc(body)}</textarea>` });
     }
     return;
   }

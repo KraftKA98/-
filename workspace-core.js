@@ -23,11 +23,14 @@ async function workspaceAction(event, work) {
   buttons.forEach(b => (b.disabled = true));
   try {
     await work(actor, form);
+    gimmiCore.once.done(form); // новый аудит, п. 525: ответ «готово» получен — следующая отправка формы уже новая запись
   } catch (error) {
     if (user?.id === actor) {
-      const host = form?.querySelector('[role=alert]');
-      if (host && form.isConnected) host.textContent = workspaceError(error);
-      else toast(workspaceError(error));
+      /* п. 525: форма отправляла номер (gimmiCore.once), а ответа не было — повтор безопасен, так и говорим */
+      const host = form?.querySelector('[role=alert]'),
+        text = (form?.sendKey && gimmiCore.once.lost(error)) || workspaceError(error);
+      if (host && form.isConnected) host.textContent = text;
+      else toast(text);
     }
   } finally {
     if (form) delete form.dataset.busy;

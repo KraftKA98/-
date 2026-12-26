@@ -147,7 +147,8 @@
       /* CL2-UX-08: один блок сверху, над вкладками «Моих дел». */
       (activity.querySelector('.activity-tabs-v34') || $('activityToolsV34')).before(host);
     }
-    const partial = st.ready && (!st.actions || !st.calls || !st.notices);
+    /* новый аудит, п. 420: ограниченному аккаунту сервер отказывает в части чтений — это не сбой, «Повторить» не поможет */
+    const partial = st.ready && (!st.actions || !st.calls || !st.notices) && !window.gimmiLimited?.on;
     host.hidden = !user || !st.ready || (!rows.length && !partial);
     if (host.hidden) { host.replaceChildren(); return; }
     const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
@@ -194,6 +195,21 @@
     void openDealFlow(x.id);
   });
   gimmiCore.hooks.on('refresh:done', () => { attentionCacheV138 = null; void load(); }, { order: 400, module: 'tasks-v164' });
+  /* Новый аудит, п. 420: ограничен ли аккаунт. Спрашиваем один раз после входа и снова, когда пришло уведомление о решении
+     модератора; полоса, окно с причиной и «Возразить» — в limited-v164.js (по требованию, только ограниченному). */
+  let limitFor = '', limitNotice = '';
+  const limitCheck = () => {
+    const actor = user?.id, notice = notifications.find(n => /^(Аккаунт ограничен|Ограничение аккаунта)/.test(n.title || ''))?.id || '';
+    if (!actor || (limitFor === actor && limitNotice === notice)) return;
+    limitFor = actor; limitNotice = notice;
+    db.rpc('gimmi_account_state').then(({ data, error }) => {
+      if (error) throw error;
+      if (user?.id !== actor || !(data?.restricted || window.gimmiLimited)) return;
+      return gimmiCore.lazy('limited-v164.js', () => window.gimmiLimited).then(limited => { if (user?.id === actor) { limited.set(data, actor); paint(); } });
+    }).catch(e => { limitFor = ''; gimmiCore.report('account-state', 'tasks-v164', e); });
+  };
+  gimmiCore.hooks.on('refresh:done', limitCheck, { order: 410, module: 'tasks-v164' });
+  gimmiCore.hooks.on('notices:loaded', limitCheck, { module: 'tasks-v164' });
 
   /* direct — число непрочитанных личных сообщений: изменилось — список чатов на сервере другой. */
   let direct = null;

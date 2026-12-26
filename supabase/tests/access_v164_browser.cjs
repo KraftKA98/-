@@ -286,7 +286,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     await settings(a.p);
     const foot = await a.p.evaluate(() => document.querySelector('#modal [data-last-login-v164]')?.textContent || '');
     check('в настройках сказано, что «Выйти» спросит, где закрыть вход', /только здесь или на всех устройствах/.test(foot), foot);
-    await a.p.click(M + '.settings-account-v157 [data-on-click^="signOut"], ' + M + '.profile-footer [data-on-click^="signOut"]');
+    await a.p.click(M + '.g-set [data-go="exit"]');
     await waitTitle(a.p, /Выйти из аккаунта/);
     let text = await modalText(a.p);
     check('«Выйти» спрашивает: «Только здесь» или «На всех устройствах»', /Только здесь/.test(text) && /На всех устройствах/.test(text) && await a.p.evaluate(() => !!user), text);
@@ -299,7 +299,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     // успела сама заметить закрытие и убрать сеанс (тогда её обычный запрос ушёл бы уже от гостя).
     const keyB = await b.p.evaluate(async () => (await db.auth.getSession()).data.session?.access_token || '');
     await settings(c.p);
-    await c.p.click(M + '.settings-account-v157 [data-on-click^="signOut"], ' + M + '.profile-footer [data-on-click^="signOut"]');
+    await c.p.click(M + '.g-set [data-go="exit"]');
     await waitTitle(c.p, /Выйти из аккаунта/);
     await c.p.click(M + '[data-action="sec-exit"][data-scope="global"]');
     // Подпись появляется после обновления данных гостя — ждём её, а не только смену аккаунта (под нагрузкой это разные моменты).
@@ -347,8 +347,9 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     const far = S.login(who);
     const { st, p } = await start({ startAs: who });
     await loaded(p); await settings(p);
-    const box = await p.evaluate(() => { const g = [...document.querySelectorAll('#modal .settings-group-v164')].find(x => x.getAttribute('aria-label') === 'Приватность и безопасность'); return g ? [...g.querySelectorAll('button')].map(x => x.textContent.trim()) : null; });
-    check('«Приватность и безопасность»: есть «Сменить пароль» и «Сменить почту»', !!box && box.includes('Сменить пароль') && box.includes('Сменить почту'), box);
+    // Новый аудит, п. 421: настройки — один список; пароль и почта — в группе «Вход и защита».
+    const box = await p.evaluate(() => { const g = document.querySelector('#modal .g-set-group[aria-label="Вход и защита"]'); return g ? [...g.querySelectorAll('.g-set-name')].map(x => x.textContent.trim()) : null; });
+    check('«Вход и защита»: есть «Сменить пароль» и «Сменить почту»', !!box && box.includes('Сменить пароль') && box.includes('Сменить почту'), box);
     await shot(p, '574-settings-390');
     await p.click(M + '[data-action="sec-open"][data-name="password"]');
     await waitTitle(p, /Сменить пароль/);
@@ -399,7 +400,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     check('почта аккаунта до подтверждения прежняя', one(`select email || ',' || email_change from auth.users where id = ${S.q(who.id)}`) === who.email + ',' + next);
     await shot(p, '574-email-wait-390');
     await settings(p);
-    check('в настройках строка «ждём подтверждения»', /Сменить почту — ждём подтверждения/.test(await p.textContent(M + '[data-action="sec-open"][data-name="email"]')), await p.textContent(M + '[data-action="sec-open"][data-name="email"]'));
+    check('в настройках строка «ждём подтверждения»', /Сменить почту\s*ждём подтверждения/.test(await p.textContent(M + '[data-action="sec-open"][data-name="email"]')), await p.textContent(M + '[data-action="sec-open"][data-name="email"]'));
     await p.click(M + '[data-action="sec-open"][data-name="email"]');
     await waitTitle(p, /Сменить почту/);
     check('в окне смены почты видно, какой адрес ждёт подтверждения', (await p.textContent(M + '[data-sec-pending]')).includes(next));

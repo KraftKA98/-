@@ -358,7 +358,7 @@ function paymentReturnV35() {
     id = url.searchParams.get('payment_order');
   if (!id || !/^[-a-f0-9]{36}$/.test(id)) return;
   url.searchParams.delete('payment_order');
-  history.replaceState(null, '', url);
+  history.replaceState(history.state, '', url);
   modal({
     title: 'Проверка оплаты',
     body: `<p>Возврат с платёжной страницы ещё не подтверждает оплату. Войди в аккаунт и открой заказ, затем нажми «Проверить оплату».</p><button class="btn block" data-on-click="openTariffOrderV35('${id}')">Открыть заказ</button>`

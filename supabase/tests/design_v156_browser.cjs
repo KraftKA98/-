@@ -103,7 +103,9 @@ async function screens(browser, tag, viewport, ids, people) {
   const tiles = await emojiIn(page, '#profileContent .actions153 > .btn, #profileContent h2, #profileContent h3');
   check(`${T}: плитки и заголовки профиля без эмодзи`, tiles.length === 0, tiles);
 
-  await page.evaluate(() => openProfileSettingsV36()); await S.settle(page, 1200);
+  await page.evaluate(() => openProfileSettingsV36());
+  await page.waitForFunction(() => document.querySelector('#modal .g-set') && !document.querySelector('#modal .g-set .g-set-wait'), null, { timeout: 15000 }).catch(() => null); // новый аудит, п. 421: список настроек загружается по требованию
+  await S.settle(page, 1200);
   await report(page, 'настройки', '#modal'); await shot(page, 'settings');
   const about = await page.evaluate(() => ({ note: document.querySelector('#modal .version-v56')?.textContent.trim() || '', about: !!document.querySelector('#modal [data-about-v156]') }));
   check(`${T}: версия показана в настройках («О приложении»): ГИММИ · версия ${RELEASE}`, about.about && about.note === 'ГИММИ · версия ' + RELEASE, about);

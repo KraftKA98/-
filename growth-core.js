@@ -32,7 +32,7 @@ function growthDo(button, action, data, after) {
 }
 function growthSubmit(event, action, values, after) {
   return workspaceAction(event, async (actor, form) => {
-    const result = await growthRpc(action, values(new FormData(form)));
+    const result = await growthRpc(action, gimmiCore.once(form, values(new FormData(form)))); // п. 525: с номером отправки
     if (user?.id === actor && form.isConnected) await after?.(result);
   });
 }

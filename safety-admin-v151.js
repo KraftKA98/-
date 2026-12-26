@@ -106,7 +106,13 @@
     return `<article class="sa-item-v151" data-sa-item-v151="${h(x.id)}">
 <h3>${h(KIND[x.kind] || x.kind)}: ${h(x.title || '')}</h3>
 <p class="sa-meta-v151">${h(x.user_name)} · ${h(when(x.created_at))} · ${h(STATUS[x.status] || x.status)}${x.appeal_count ? ` · обжалований: ${h(x.appeal_count)}` : ''}</p>
-${x.excerpt ? `<p class="sa-frag-v151">${h(x.excerpt)}</p>` : ''}
+${
+  x.repeat
+    ? `<p class="notice small" data-sa-repeat>${x.visible ? 'Мелкая правка одобренного текста: публикация видна, пока ты не решишь.' : 'Автор заменил одобренный текст: публикация скрыта до твоего решения.'}</p><p class="small"><b>Было (одобрено):</b></p><p class="sa-frag-v151" data-sa-was>${h(x.was)}</p><p class="small"><b>Стало:</b></p><p class="sa-frag-v151" data-sa-now>${h(x.now)}</p>`
+    : x.excerpt
+      ? `<p class="sa-frag-v151">${h(x.excerpt)}</p>`
+      : ''
+}
 <p class="small"><b>Причины срабатывания:</b></p>${chips(x.rule_titles)}
 ${
   hits.length
@@ -120,7 +126,7 @@ ${x.appeal_text ? `<p><b>Обжалование:</b> ${h(x.appeal_text)}</p>` : 
 ${
   open
     ? `<label class="fieldlabel" for="sar-${h(x.id)}">Причина отклонения (её увидит автор)</label><textarea id="sar-${h(x.id)}" class="field sa-reason-v151" maxlength="500" placeholder="Например: оружие запрещено правилами, раздел 7"></textarea>
-<div class="sa-actions-v151"><button type="button" class="btn" data-sa-decide-v151="approve" data-id="${h(x.id)}">${sender ? 'Ложная тревога' : 'Одобрить и опубликовать'}</button><button type="button" class="btn warn" data-sa-decide-v151="reject" data-id="${h(x.id)}">${sender ? 'Подтвердить нарушение' : 'Отклонить'}</button>${!sender && x.kind === 'request' && typeof adminViewRequest === 'function' ? `<button type="button" class="btn ghost" data-sa-open-v151="${h(x.target_id)}">Открыть желание</button>` : ''}</div>`
+<div class="sa-actions-v151"><button type="button" class="btn" data-sa-decide-v151="approve" data-id="${h(x.id)}">${sender ? 'Ложная тревога' : x.visible ? 'Всё в порядке' : 'Одобрить и опубликовать'}</button><button type="button" class="btn warn" data-sa-decide-v151="reject" data-id="${h(x.id)}">${sender ? 'Подтвердить нарушение' : 'Отклонить'}</button>${!sender && x.kind === 'request' && typeof adminViewRequest === 'function' ? `<button type="button" class="btn ghost" data-sa-open-v151="${h(x.target_id)}">Открыть желание</button>` : ''}</div>`
     : ''
 }
 </article>`;
@@ -263,6 +269,7 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
       await load();
     } catch (e) {
       say(e?.message || 'Не удалось выполнить действие');
+      if (e?.hint === 'text_changed') return void (await load()); // автор сменил текст — показываем новый
       if (button.isConnected) button.disabled = false;
     }
   }
@@ -294,8 +301,8 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
       }
       void act(
         t,
-        () => rpc('decide', { id: Number(t.dataset.id), decision, reason }),
-        decision === 'approve' ? 'Одобрено, автор получил уведомление' : 'Отклонено, автор получил уведомление'
+        () => rpc('decide', { id: Number(t.dataset.id), decision, reason, seen: (st.rows || []).find(x => String(x.id) === t.dataset.id)?.updated_at }),
+        decision === 'approve' ? 'Одобрено' : 'Отклонено, автор получил уведомление'
       );
       return;
     }

@@ -83,6 +83,8 @@ function openStorefrontSettingsImpl153(shop) {
   });
 }
 function openPublicStoreImpl153(slug) {
+  /* новый аудит, п. 401: окно сообщает свой адрес (?store=) — обновление страницы возвращает на витрину */
+  setTimeout(() => gimmiCore.hooks.run('view:address', { name: 'store', value: slug }), 0);
   return growthView(
     'Витрина магазина',
     () => socialRpc('public_store', { slug }),

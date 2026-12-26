@@ -22,7 +22,7 @@ function scheduleSubmitV32(event, deal, revision) {
       date = new Date(f.get('at'));
     if (!Number.isFinite(date.getTime())) throw Error('Проверь дату и время');
     const stamp = accountStampV29();
-    await guidanceRpcV32('propose', { deal_id: deal, revision, at: date.toISOString(), note: f.get('note') });
+    await guidanceRpcV32('propose', gimmiCore.once(form, { deal_id: deal, revision, at: date.toISOString(), note: f.get('note') })); // п. 525
     if (accountCurrentV29(stamp) && form.isConnected) await openDealScheduleV32(deal);
   });
 }
@@ -36,7 +36,7 @@ function scheduleDoV32(button, action, deal, revision) {
 function scheduleDelayV32(event, deal, revision) {
   return workspaceAction(event, async (actor, form) => {
     const stamp = accountStampV29();
-    await guidanceRpcV32('delay', { deal_id: deal, revision, note: new FormData(form).get('note') });
+    await guidanceRpcV32('delay', gimmiCore.once(form, { deal_id: deal, revision, note: new FormData(form).get('note') })); // п. 525
     if (accountCurrentV29(stamp) && form.isConnected) await openDealScheduleV32(deal);
   });
 }

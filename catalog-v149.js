@@ -75,22 +75,19 @@ let window149=null;
 function paintWindowV149(rows,state,card,more){
  const host=$('catalogRequests'),old=window149;
  const same=old&&old.host===host&&old.state===state&&old.items.length<=rows.length&&
-   old.items.every((r,i)=>rows[i]===r)&&host.querySelector('.wish-card');
+   old.items.every((r,i)=>rows[i].id===r.id)&&host.querySelector('.wish-card'); /* новый аудит, п. 523: после обновления строки — новые объекты, окно прежнее */
  const w=window149={items:rows,host,state,card,more,from:same?old.from:0,columns:same?old.columns:0,unit:same?old.unit:0,gap:same?old.gap:0};
- drawWindowV149(w,same&&rows.length>old.items.length);
+ drawWindowV149(w);
 }
-function drawWindowV149(w,reuse){
+function drawWindowV149(w){
  const {host,items,card,more}=w;
  const cols=w.columns||1;
  const limit=Math.ceil(100/cols)*cols;
  const to=Math.min(items.length,w.from+limit);
  const spacer=n=>n&&w.unit?`<div class="spacer149" aria-hidden="true" style="height:${Math.max(0,Math.ceil(n/cols)*w.unit-w.gap)}px"></div>`:'';
  const shown=items.slice(w.from,to);
- if(reuse&&w.from===0&&to===items.length){
-   const n=host.querySelectorAll(':scope>.wish-card').length;
-   host.querySelectorAll(':scope>.page-more-v138,:scope>.spacer149').forEach(el=>el.remove());
-   host.insertAdjacentHTML('beforeend',shown.slice(n).map(card).join('')+more);
- }else host.innerHTML=spacer(w.from)+shown.map(card).join('')+spacer(items.length-to)+more;
+ /* Новый аудит, п. 523: карточка с прежней разметкой остаётся тем же узлом — и при дозагрузке, и после обновления данных. */
+ gimmiCard.into(host,shown.map(card),spacer(items.length-to)+more,spacer(w.from));
  if(items.length>96)requestAnimationFrame(()=>syncWindowV149(w));
 }
 function syncWindowV149(w){
@@ -109,7 +106,7 @@ function syncWindowV149(w){
  if(w.columns===cols&&w.unit&&Math.abs(w.from-start)<20&&!(start===0&&w.from)&&
     !(start+capacity>=w.items.length&&w.from+capacity<w.items.length))return;
  w.columns=cols;w.from=start;w.unit=step;w.gap=gap;
- drawWindowV149(w,false);
+ drawWindowV149(w);
  observeMoreV138(h);queueRequestPhotos();scheduleAuctionFeedLoad();scheduleWishActivityV32();renderWishActivityV32();
 }
 let scrollV149;

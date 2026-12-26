@@ -1,70 +1,8 @@
-/* Гимми 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения. */
+/* Гимми 63.0 — системная кнопка «Назад» (браузер, жест Android, PWA) возвращает на предыдущий экран приложения.
+   Новый аудит, п. 401: у каждого экрана свой адрес; записи истории и названия вкладки ведёт route-v164.js (по требованию,
+   сразу после основного кода). Адрес, с которым страница открыта, запоминаем здесь: входные модули ниже его очищают. */
 (() => {
-  if (!window.history?.pushState) return;
-  const KEY = 'gimiBackV63';
-  let hasEntry = !!history.state?.[KEY];
-  let pendingRemoval = false;
-  let handling = false;
-  let timer = 0;
-
-  const overlayOpen = () => !!$('overlay')?.classList.contains('show');
-  const catalogFiltersOpen = () => { const node = $('catalogFilterOverlayV2321'); return !!node && !node.hidden; };
-  const homeFiltersOpen = () => { const node = $('homeFiltersV231'); return !!node && !node.hidden; };
-  const photoOpen = () => !!$('photoViewerV56');
-  const canGoBack = () => photoOpen() || catalogFiltersOpen() || homeFiltersOpen() || overlayOpen() || viewFramesV50.length > 0 || mode !== 'home';
-
-  async function goBack() {
-    if (photoOpen()) return closePhotoViewerV56();
-    if (catalogFiltersOpen()) return closeCatalogFiltersV2321();
-    if (homeFiltersOpen()) return closeHomeFiltersV232();
-    if (overlayOpen() || viewFramesV50.length) return arrowBackV50();
-    if (mode !== 'home') return navigate('home');
-  }
-
-  /* Держим ровно одну служебную запись истории, пока в приложении есть куда возвращаться. */
-  function sync() {
-    if (handling || pendingRemoval) return;
-    const can = canGoBack();
-    if (can && !hasEntry) {
-      history.pushState({ ...(history.state || {}), [KEY]: 1 }, '');
-      hasEntry = true;
-    } else if (!can && hasEntry) {
-      hasEntry = false;
-      pendingRemoval = true;
-      history.back();
-    }
-  }
-  function schedule() {
-    clearTimeout(timer);
-    timer = setTimeout(sync, 80);
-  }
-
-  addEventListener('popstate', async event => {
-    if (pendingRemoval) {
-      pendingRemoval = false;
-      hasEntry = !!event.state?.[KEY];
-      schedule();
-      return;
-    }
-    if (event.state?.[KEY]) {
-      /* Кнопка «Вперёд»: запись снова активна, экран не меняем. */
-      hasEntry = true;
-      schedule();
-      return;
-    }
-    hasEntry = false;
-    if (handling) return;
-    handling = true;
-    try {
-      await goBack();
-    } catch (error) {
-      console.warn('ГИММИ: не удалось вернуться назад', error);
-    } finally {
-      handling = false;
-      schedule();
-    }
-  });
-
-  gimmiCore.dom.on(schedule, { attributes: ['class', 'hidden'] });
-  schedule();
+  const entry = location.href, load = again => gimmiCore.lazy('route-v164.js', () => window.gimmiRoute).then(route => route.start(entry),
+    error => (again ? setTimeout(load, 4000) : gimmiCore.report('route', 'history-v63', error)));
+  load(true);
 })();

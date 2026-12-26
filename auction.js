@@ -243,10 +243,11 @@ async function openAuctionBid(id, provided) {
   const owner = user.id,
     offer = offers.find(o => o.id === id && o.seller_id === owner);
   if (!offer) return toast('Твоё предложение недоступно');
+  const same = gimmiCore.same('Снизить свою цену'); // новый аудит, п. 533
   try {
     if (typeof ensureCurrentRequestLifetime === 'function') await ensureCurrentRequestLifetime(offer.request_id);
     const state = provided || (await auctionRead(offer.request_id));
-    if (user?.id !== owner) return;
+    if (!same()) return;
     if (state.status !== 'active' || !state.can_bid || auctionRemaining(state) === 0 || state.own_offer_id !== id)
       throw Error('Снижение цены сейчас недоступно. Обнови торги');
     modal({
@@ -255,6 +256,7 @@ async function openAuctionBid(id, provided) {
     });
     $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state.own_price));
   } catch (error) {
+    same(1);
     toast(auctionError(error));
   }
 }

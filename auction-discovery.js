@@ -135,6 +135,7 @@ function redrawAuctionFeeds() {
   renderCatalog();
 }
 async function loadAuctionFeed(force = false) {
+  if (auctionFeedLoading && force) gimmiCore.again('auction'); // новый аудит, п. 527: сводку торгов прочитаем ещё раз
   if (!db || auctionFeedLoading || !requestsReadyV138) return;
   const ids = auctionPublicIds().filter(id => force || Date.now() - (auctionFeedSeen.get(id) || 0) > 15000);
   if (!ids.length) return;
@@ -174,6 +175,7 @@ async function loadAuctionFeed(force = false) {
   } finally {
     if (sequence === auctionFeedSequence) {
       auctionFeedLoading = false;
+      gimmiCore.again('auction', () => void loadAuctionFeed(true));
       if (changed) redrawAuctionFeeds();
       else {
         renderAuctionFeedControls('home');

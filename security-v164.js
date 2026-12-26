@@ -423,6 +423,7 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
     event.preventDefault();
     return busy(form.querySelector('[type=submit]'), async () => {
       const stamp = accountStampV29(), next = String(form.elements.email.value || '').trim().toLowerCase();
+      const same = gimmiCore.same(); // новый аудит, п. 533: опоздавший ответ не закрывает то, что человек открыл за это время
       say(form, '');
       try {
         if (next === String(user.email || '').toLowerCase()) return say(form, 'Это и есть твоя нынешняя почта.');
@@ -433,8 +434,8 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
         const { data, error } = await db.auth.updateUser({ email: next }, { emailRedirectTo: back.href });
         if (error) throw error;
         void remember(next);
-        if (!accountCurrentV29(stamp)) return;
         const waiting = !!data?.user?.new_email;
+        if (!same()) return void (accountCurrentV29(stamp) && toast(waiting ? 'Письма для смены почты отправлены' : 'Почта изменена'));
         modal({
           title: waiting ? 'Ждём подтверждения' : 'Почта изменена',
           body: `<div class="g-sec" data-sec="email-sent"><p>${waiting

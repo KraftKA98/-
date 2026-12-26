@@ -223,7 +223,9 @@ if (typeof document !== 'undefined')
     /* ── 5. Настройки владельца ─────────────────────────────────────────── */
     async function openAdmin() {
       if (!requireAuth() || !isOwner) return toast('Доступ только владельцу');
-      const s = (await loadSettings(true)) || {};
+      const same = gimmiCore.same('Корпоративные заказы: настройки'), // новый аудит, п. 533
+        s = (await loadSettings(true)) || {};
+      if (!same()) return;
       modal({
         title: '🏢 Корпоративные заказы: настройки',
         body: `<form data-corp-admin-form-v145 data-workspace-private>

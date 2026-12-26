@@ -103,7 +103,8 @@ async function saveSearch(event, criteria) {
     }
     toast('Поиск сохранён. Уведомления включены');
   } catch (error) {
-    if (form.isConnected) errorHost.textContent = savedSearchError(error);
+    /* новый аудит, п. 525: ответа нет — повтор безопасен, точно такой же поиск база второй раз не сохранит */
+    if (form.isConnected) errorHost.textContent = gimmiCore.once.lost(error) || savedSearchError(error);
   } finally {
     delete form.dataset.busy;
     if (form.isConnected) form.querySelector('button').disabled = false;

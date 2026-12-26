@@ -116,7 +116,9 @@
     const { data, error } = await api.rpc(name, args);
     if (error)
       throw Error(
-        /[а-яё]/i.test(error.message || '') ? error.message : 'Не удалось выполнить действие. Попробуй ещё раз'
+        /* новый аудит, п. 525: запрос с номером отправки, ответа нет — повтор безопасен */
+        (args?.p_data?.client_key && gimmiCore.once.lost(error)) ||
+          (/[а-яё]/i.test(error.message || '') ? error.message : 'Не удалось выполнить действие. Попробуй ещё раз')
       );
     return data;
   }
@@ -722,7 +724,8 @@ ${proposalsBlock(d)}${manageBlock(d)}
     if (button) button.disabled = true;
     try {
       const real = action === 'uninterest' ? 'interest' : action;
-      const payload = { id, ...extra, ...(action === 'uninterest' ? { on: false } : {}) };
+      let payload = { id, ...extra, ...(action === 'uninterest' ? { on: false } : {}) };
+      if (action === 'repeat') payload = gimmiCore.once(button || state, payload); // п. 525: на прошлую встречу — одна новая
       const before = state.detail?.id === id ? state.detail : null;
       const d = await rpc('gimi_meet_v101', { p_action: real, p_data: payload });
       state.busy = false;
@@ -981,7 +984,8 @@ ${gimmiCore.pdNote()}
       try {
         const d = await rpc('gimi_meet_v101', {
           p_action: 'create',
-          p_data: {
+          /* п. 525: номер отправки — повтор после оборванного ответа вернёт уже созданную встречу */
+          p_data: gimmiCore.once(form, {
             title: value('title'),
             format: value('format'),
             city: value('city'),
@@ -989,7 +993,7 @@ ${gimmiCore.pdNote()}
             needed,
             budget: value('budget'),
             description: value('description')
-          }
+          })
         });
         state.busy = false;
         toast('Желание опубликовано');

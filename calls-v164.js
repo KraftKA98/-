@@ -383,9 +383,9 @@
     return openDirectChatV237(row.context_id);
   }
   async function history(kind, id) {
-    const stamp = accountStampV29(),
+    const same = gimmiCore.same(), // новый аудит, п. 533
       { rows = [] } = await rpc('history', { kind, context_id: id });
-    if (!accountCurrentV29(stamp)) return;
+    if (!same()) return;
     modal({
       title: 'Последние звонки',
       body:
