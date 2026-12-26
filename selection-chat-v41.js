@@ -309,7 +309,7 @@ async function loadPresenceSettingsV41(host) {
   try {
     const p = await toolsRpcV41('presence_settings');
     if (!host.isConnected || !accountCurrentV29(stamp)) return;
-    host.innerHTML = `<h3>Статус присутствия</h3><form data-autosave-v164 data-on-submit="savePresenceV41(event)"><label><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Показывать «В сети» и время последней активности</label><p class="small muted">Обновляется примерно каждые 20 секунд, пока сайт открыт и виден. При закрытии сайта статус меняется с задержкой. Точное время показывается только после включения этой настройки.</p><p role="status"></p><button hidden type="submit">Сохранить</button></form>`;
+    host.innerHTML = `<h3>Статус присутствия</h3><form data-autosave-v164 data-on-submit="savePresenceV41(event)"><label class="growth-check"><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Показывать «В сети» и время последней активности</label><p class="small muted">Обновляется примерно каждые 20 секунд, пока сайт открыт и виден. При закрытии сайта статус меняется с задержкой. Точное время показывается только после включения этой настройки.</p><p role="status"></p><button hidden type="submit">Сохранить</button></form>`;
   } catch (e) {
     if (host.isConnected) host.textContent = workspaceError(e);
   }

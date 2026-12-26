@@ -27,7 +27,7 @@ function openCatalogQuotes(...args) {
 async function openRequestSharing(id) {
   if (user) enterViewV50('sharing:' + id, () => openRequestSharing(id));
   return growthView(
-    'Магазины, Network и район',
+    'Магазины, сеть магазинов и район',
     () => Promise.all([growthRpc('sharing_get', { request_id: id }), growthRpc('district_get', { request_id: id })]),
     ([sharing, location]) =>
       `<form data-on-submit="saveRequestSharing(event,'${id}')"><label class="growth-check"><input type="checkbox" name="enabled" ${sharing.enabled ? 'checked' : ''}> Разрешить магазинам и их партнёрам получать это желание</label><p class="small muted">В API передаются название, публичное описание, категория, город и бюджет. Телефон, профиль и переписка не передаются. Не включай адрес и контакты в публичное описание. Согласие можно отозвать.</p>${growthField('Район для обезличенной аналитики, без адреса', 'district', 'text', `maxlength="80" value="${esc(location.district)}"`)}<p class="small muted">Район вводится добровольно. На карте используются центр города и агрегаты минимум трёх покупателей, а не твоё местоположение.</p>${growthAlert()}<button class="btn block" type="submit">Сохранить настройки желания</button></form>`

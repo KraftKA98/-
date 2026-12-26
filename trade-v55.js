@@ -373,7 +373,7 @@ async function openRenewOfferV55(id) {
   enterViewV50('renew-offer:' + id, () => openRenewOfferV55(id));
   modal({
     title: 'Подтвердить прежнюю цену',
-    body: `<p class="small muted">Сумма и условия предложения сохраняются. Новый срок относится только к ещё не выбранному предложению.</p><form data-on-submit="renewOfferV55(event,'${id}')"><label class="fieldlabel">Новый срок цены<input name="valid_until" type="datetime-local" class="field" required value="${localDateTimeV55(new Date(Date.now() + 7 * 86400000).toISOString())}"></label><label><input type="checkbox" required> Подтверждаю прежнюю цену и условия</label><button type="submit" class="btn block">Подтвердить цену</button><p role="alert"></p></form>`
+    body: `<p class="small muted">Сумма и условия предложения сохраняются. Новый срок относится только к ещё не выбранному предложению.</p><form data-on-submit="renewOfferV55(event,'${id}')"><label class="fieldlabel">Новый срок цены<input name="valid_until" type="datetime-local" class="field" required value="${localDateTimeV55(new Date(Date.now() + 7 * 86400000).toISOString())}"></label><label class="growth-check"><input type="checkbox" required> Подтверждаю прежнюю цену и условия</label><button type="submit" class="btn block">Подтвердить цену</button><p role="alert"></p></form>`
   });
 }
 async function renewOfferV55(e, id) {

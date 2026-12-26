@@ -1239,7 +1239,7 @@
   /* Закреплённая полоса: «Лента · Сравнить» и выбранный продавец. */
   .g-room-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; background: var(--g-milk); }
   .g-room-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--g-radius-pill,999px); background: var(--g-mist); }
-  .g-room-seg-b { min-height: var(--g-h-s); padding: 0 16px; border: 0; border-radius: var(--g-radius-pill,999px); background: transparent; color: var(--g-muted); font: inherit; font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
+  .g-room-seg-b { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--g-radius-pill,999px); background: transparent; color: var(--g-muted); font: inherit; font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
   .g-room-seg-b[aria-pressed="true"] { background: var(--g-paper); color: var(--g-ink); box-shadow: var(--g-shadow-1); }
   .g-room-seg-b:disabled { cursor: default; opacity: .5; }
   /* Один выбор «Порядок» вместо двух: сортировка и «сначала лучшие» (новый аудит, п. 453). */

@@ -269,7 +269,7 @@ async function flow(browser, mode) {
     check(`${tag}: прежний черновик не стёрт, и об этом сказано`, kept?.fields?.title === 'Старый черновик: холодильник' && /Прежний черновик — в «Моих делах»/.test(await toastText(page)), [kept, await toastText(page)]);
     await shot(page, `${pre}-11-both`);
     await page.evaluate(() => { closeModal(); navigate('activity'); setActivityV34('requests'); });
-    await page.click('#draftViewToggleV59 button:nth-child(2)'); await S.settle(page, 900);
+    await page.click('#activityShowV164'); await page.click('#draftViewToggleV59 button:nth-child(2)'); await S.settle(page, 900);
     const cards = await page.evaluate(() => [...document.querySelectorAll('.draft-card-v59 h3')].map(h => h.textContent));
     check(`${tag}: в «Моих делах» оба черновика`, cards.length === 2 && cards.includes(title) && cards.includes('Старый черновик: холодильник'), cards);
     await shot(page, `${pre}-12-list`);

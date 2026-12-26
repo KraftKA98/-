@@ -867,7 +867,8 @@
         '<button type="button" data-action="draft-view" data-on="">Опубликованные</button><button type="button" data-action="draft-view" data-on="1">Черновики</button>';
     }
     const tabs = $('activity').querySelector('.activity-tabs-v34');
-    if (bar.previousElementSibling !== tabs) tabs.after(bar);
+    const at = $('activityShowV164') || tabs; // кнопка «Показать: …» (п. 629) стоит сразу под вкладками
+    if (bar.previousElementSibling !== at) at.after(bar);
     bar.hidden = !user || (!view.open && activityMode !== 'requests');
     for (const button of bar.children) button.setAttribute('aria-pressed', String(view.open === !!button.dataset.on));
   }

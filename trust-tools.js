@@ -100,7 +100,7 @@ async function openPhoneVerification() {
     if (user?.id !== actor || !host.isConnected) return;
     if (!available) {
       host.innerHTML =
-        '<p class="notice">Подтверждение телефона пока недоступно: владелец сайта ещё не подключил отправку SMS. Отметка появится только после проверки кода.</p>';
+        '<p class="notice">Подтвердить телефон пока нельзя: коды по SMS ещё не отправляются. Когда они заработают, кнопка появится здесь.</p>';
       return;
     }
     host.innerHTML =

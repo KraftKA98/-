@@ -9,7 +9,7 @@
    • п. 406 — раздел открыт из профиля или по ссылке: дела свёрнуты в строку «24 дела ждут тебя». */
 (() => {
   'use strict';
-  const SHOWN = 5, WAIT = 5000, { esc, plural } = gimmiCore;
+  const SHOWN = 2, WAIT = 5000, { esc, plural } = gimmiCore;
   let view = null, unfolded = false, pending = null;
 
   gimmiCore.style('tasks-list-v164', `
@@ -115,7 +115,8 @@
       host.innerHTML = `<button type="button" class="task-fold-v164" data-action="tasks-unfold" aria-expanded="false"><span>${plural(rows.length, 'дело ждёт', 'дела ждут', 'дел ждут')} тебя</span><span class="attention-count-v97">${text}</span></button>`;
       return;
     }
-    const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
+    /* п. 628: сверху два самых срочных дела, остальные — «Ещё N»: вкладки видны сразу. Третье одно не прячем. */
+    const extra = rows.length > SHOWN + 1 || st.more ? rows.length - SHOWN : 0, list = st.open || !extra ? rows : rows.slice(0, SHOWN);
     const head = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text}</span>` : 'Не всё загрузилось'}</b>${
       partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${
       partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}`;

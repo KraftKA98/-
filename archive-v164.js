@@ -1,6 +1,6 @@
 /* ГИММИ 164 (новый аудит, п. 483): архив сделок и пропущенные звонки — строками, как список покупок в банке.
    • Строка сделки: фото вещи (нет фото — рисунок раздела), название, «продавец, состояние», справа цена и дата;
-     нажатие открывает сделку. Строки собраны по месяцам. Длинное название — в одну строку, полное — в сделке.
+     нажатие открывает сделку. Строки собраны по месяцам. Длинное название — в две строки, полное — в сделке (п. 634).
    • Поиск во всю ширину ищет при вводе (по вещи, городу, разделу и имени второй стороны), состояние — рядом кнопок.
    • Пропущенные звонки — такими же строками: «Перезвонить» начинает звонок, «Отметить все» снимает непросмотренные.
    Окна открываются редко, поэтому файл загружается по требованию (openDealArchive, openAttentionCallsV53). */
@@ -20,6 +20,7 @@ button.deal-row-v164{cursor:pointer}
 .deal-open-v164{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:var(--g-space-3);min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .deal-text-v164{flex:1 1 0;min-width:0;display:grid;gap:2px}
 .deal-text-v164>*,.deal-sum-v164>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 .deal-sum-v164{flex:none;max-width:40%;display:grid;gap:2px;justify-items:end;text-align:right}
 .deal-month-v164{margin:var(--g-space-4) 0 var(--g-space-1);font-size:var(--fs-14);font-weight:600;color:var(--g-muted)}
 .archive-filter-v164{display:flex;gap:var(--g-space-2);margin:var(--g-space-2) 0;overflow-x:auto;scrollbar-width:none}

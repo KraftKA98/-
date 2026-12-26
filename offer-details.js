@@ -281,7 +281,7 @@ function offerRatingText(offer) {
     : r.error
       ? 'Рейтинг недоступен'
       : r.count
-        ? `⭐ ${r.average.toFixed(1)} / 5 · ${r.count} оценок`
+        ? `⭐ ${r.average.toFixed(1)} / 5 · ${gimmiCore.plural(r.count, 'оценка', 'оценки', 'оценок')}`
         : '☆ Пока без оценок';
 }
 async function loadOfferReputations(rows) {

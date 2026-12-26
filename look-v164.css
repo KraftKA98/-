@@ -355,6 +355,16 @@ header .brand{gap:11px;color:var(--g-ink);letter-spacing:0}
 @media(max-width:350px){.wishbar-v64 input{font-size:16px;padding-left:10px}.want-v64{padding:0 16px}}
 /* Гимми 151: на узких экранах повёрнутая карточка-образец выходила за край на несколько пикселей (горизонтальная прокрутка в Firefox). */
 @media(max-width:560px){.stage-v64{overflow-x:clip}}
+/* п. 622: на телефоне метка — отдельной строкой над карточками, шары — там, где нет текста, карточки не срезаны краем */
+@media(max-width:759px){
+  .stage-v64{height:440px}
+  .fc-o1-v64{top:46px;right:18px}
+  .fc-wish-v64{left:14px;top:158px}
+  .fc-o2-v64{top:282px;right:32px}
+  .fc-o3-v64{display:none} /* город и раздел уже есть в карточке желания */
+  .orb1-v64{width:38px;height:38px;left:10%;top:72px}
+  .orb2-v64{left:14%;bottom:12px}
+}
 /* CL2-FIX-14: на экранах уже 360 px шапка вошедшего не шире экрана — счётчик уведомлений уголком на колокольчике, плотнее отступы. */
 @media (max-width:359px){header{gap:8px}header>.row{gap:6px}header .brand{gap:8px}header .brand-word-v74{height:12.5px}header button[aria-label="Уведомления"]{position:relative}header #unreadBadge{position:absolute;top:-5px;right:-5px;margin:0;min-width:20px;height:20px;padding:0 5px;line-height:20px;border-radius:var(--g-radius-sm,10px);box-sizing:border-box;text-align:center}}
 [data-offscreen-v157],[data-offscreen-v157] *,[data-offscreen-v157] *::before,[data-offscreen-v157] *::after{animation-play-state:paused!important}
@@ -444,6 +454,7 @@ html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
 /* ---------- Навигация на широком экране — в шапке, а не плавающей панелью ---------- */
 @media(min-width:1024px){
   .bottom{top:7px;bottom:auto;width:auto;height:46px;padding:3px;border:0;border-radius:var(--g-radius-md,14px);background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:13}
+  .bottom{grid-template-columns:repeat(5,auto)}
   .bottom .nav,.bottom .want-dock-v66{flex:none;flex-direction:row;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;font-size:14px;border-radius:var(--g-radius-md,14px)}
   .bottom .nav i svg{width:19px;height:19px}
   .bottom .want-dock-v66 span{width:30px;height:30px;margin-top:0;border-radius:var(--g-radius-sm,10px);box-shadow:none}
@@ -502,7 +513,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 
 /* ---------- Быстрый выбор даты в фильтрах ---------- */
 .date-chips-v87{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;grid-column:1/-1}
-.date-chips-v87 button{min-height:38px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--c-green-43);font-weight:600;font-size:14px}
+.date-chips-v87 button{min-height:44px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--c-green-43);font-weight:600;font-size:14px}
 .date-chips-v87 button:active{transform:scale(.96)}
 
 /* ---------- «Мои дела»: вкладки в один ряд с прокруткой вместо двух рядов ---------- */
@@ -511,7 +522,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 #activity .activity-tabs-v34>.tab{min-width:max-content;white-space:nowrap;padding-inline:10px;font-size:14px;display:inline-flex;align-items:center;gap:5px}
 /* Край ряда растворяется — видно, что вкладки продолжаются. */
 #activity #draftViewToggleV59{margin-bottom:8px}
-#activity #draftViewToggleV59>button{min-height:38px;font-size:14px}
+#activity #draftViewToggleV59>button{min-height:44px;font-size:14px}
 
 /* ---------- Подсказка продавцу на пустой странице ---------- */
 #matchingInfo b{display:block;font-size:18px;letter-spacing:-.02em;color:var(--graphite)}
@@ -546,7 +557,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 /* ---------- Быстрый выбор суммы ---------- */
 .quick-v91{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 12px;padding-bottom:2px}
 .quick-v91::-webkit-scrollbar{display:none}
-.quick-v91 button{flex:none;min-height:38px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--c-green-43);font-weight:600;font-size:14px;white-space:nowrap}
+.quick-v91 button{flex:none;min-height:44px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--c-green-43);font-weight:600;font-size:14px;white-space:nowrap}
 .quick-v91 button:active{transform:scale(.96)}
 
 /* ---------- Закреплённая панель действий в окне ---------- */

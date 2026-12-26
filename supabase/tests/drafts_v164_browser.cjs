@@ -52,6 +52,7 @@ const fill = (page, values) => page.evaluate(v => {
 const cards = page => page.evaluate(() => [...document.querySelectorAll('.draft-card-v59')].map(c => c.querySelector('h3').textContent));
 const openList = async page => {
   await page.evaluate(() => { if (document.querySelector('#overlay.show')) closeModal(); navigate('activity'); setActivityV34('requests'); });
+  await page.click('#activityShowV164');
   await page.click('#draftViewToggleV59 [data-on="1"]');
   await page.waitForFunction(() => !/Загружаем/.test(document.getElementById('accountDraftListV59')?.textContent || 'Загружаем'));
 };

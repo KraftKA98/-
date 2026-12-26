@@ -83,10 +83,10 @@ const SHOTS = process.argv[2] || '';
     check('п. 469: число у «Моих дел» — 20', await nav(p) === '20', await nav(p));
     await p.evaluate(() => navigate('activity')); await settle(p); await shot(p, '469-phone-top');
     let r = await rows(p);
-    check('сверху — пять строк и «Показать ещё 15»', r.length === 5 && await count(p) === '20' && /Показать ещё 15/.test(await p.evaluate(() => document.querySelector('#attentionV53 .attention-links-v53').innerText)), r);
+    check('сверху — две строки и «Показать ещё 18»', r.length === 2 && await count(p) === '20' && /Показать ещё 18/.test(await p.evaluate(() => document.querySelector('#attentionV53 .attention-links-v53').innerText)), r);
+    await more(p); r = await rows(p); await shot(p, '469-phone-all');
     check('дата — «Дата: завтра, 18:00» с ответом «Подходит»', r.some(x => x.kind === 'date' && x.q === 'Дата: завтра, 18:00' && x.sub === 'Велосипед городской' && x.a === 'Подходит'), r);
     check('просьба об условиях: «Продавец просит 41 000 ₽ вместо 38 000 ₽ — согласиться?»', r.some(x => x.kind === 'terms' && /^Продавец просит 41\s000\s₽ вместо 38\s000\s₽ — согласиться\?$/.test(x.q) && x.sub === 'Лыжи беговые'), r);
-    await more(p); r = await rows(p); await shot(p, '469-phone-all');
     check('раскрыты все 20 строк; у каждой вопрос, подпись и ответ', r.length === 20 && r.every(x => x.q && x.sub && x.a), r);
     check('«Заказ получен?» — «Да»; условия без просьбы — «Проверить»; переписки — «Ответить»', r.some(x => x.kind === 'receive' && x.q === 'Заказ получен?' && x.a === 'Да' && x.sub === 'Палатка на троих') && r.some(x => x.kind === 'agree' && /Самокат/.test(x.sub) && x.a === 'Проверить') && r.filter(x => x.q === 'Новое сообщение' && x.a === 'Ответить').length === 16, r);
     check('одно ожидание — одна строка: по сделке с просьбой нет второй строки «Условия сделки»', r.filter(x => x.sub === 'Лыжи беговые').length === 1, r.filter(x => x.sub === 'Лыжи беговые'));
@@ -125,7 +125,7 @@ const SHOTS = process.argv[2] || '';
     await shut(p); await settle(p);
     /* прочтение уведомления просьбу не снимает */
     await p.evaluate(async () => { await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('recipient_id', user.id).not('title', 'like', 'Новое сообщение%'); await loadNotifications(); await gimmiTasks.load(); }); await settle(p);
-    if ((await rows(p)).length <= 5) await more(p);
+    if ((await rows(p)).length <= 3) await more(p);
     check('уведомление прочитано — дело о просьбе осталось', (await rows(p)).some(x => x.kind === 'terms'), await rows(p));
 
     /* «Да» о получении: подтверждение, одним нажатием не выполняется */
@@ -148,7 +148,7 @@ const SHOTS = process.argv[2] || '';
     const change = admin(`select id from gimi_v122_private.term_changes where deal_id = ${q(D3.d)} and status = 'pending'`);
     calm(); S.rpc(buyer, 'gimi_deal_terms_v122', { p_action: 'decline', p_data: { deal_id: D3.d, change_id: change } });
     await p.evaluate(async () => { attentionCacheV138 = null; await gimmiTasks.load(); }); await settle(p);
-    if ((await rows(p)).length <= 5) await more(p);
+    if ((await rows(p)).length <= 3) await more(p);
     r = await rows(p);
     check('ответил на просьбу — дело исчезло, вернулось «Условия сделки: всё верно?»', !r.some(x => x.kind === 'terms') && r.some(x => x.kind === 'agree' && x.sub === 'Лыжи беговые'), r);
 

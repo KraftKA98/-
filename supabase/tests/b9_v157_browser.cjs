@@ -113,10 +113,10 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('«Удержание»: подпись «Посчитано …» и «раз в сутки, ночью»', /Посчитано (сегодня ночью|сегодня в \d{2}:\d{2}|\d)/.test(ret) && /Обновляется раз в сутки, ночью/.test(ret), ret.slice(0, 300));
     // ГИММИ 158 (AUDIT-110): вкладка «Рынок» — North Star по неделям.
     await p.selectOption('[data-c156-pick]', 'market');
-    await p.waitForFunction(() => /North Star/.test(document.querySelector('[data-c156="market"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
+    await p.waitForFunction(() => /Главный показатель/.test(document.querySelector('[data-c156="market"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const mkt = await withHeads('market');
     const mktRows = await p.locator('[data-c156="market"] table tbody tr').count();
-    check('«Рынок»: North Star и 8 недель с медианой и выбором продавца', /North Star/.test(mkt) && /Первое предложение/i.test(mkt) && /Выбран продавец/i.test(mkt) && mktRows >= 8, mkt.slice(0, 400));
+    check('«Рынок»: главный показатель и 8 недель с медианой и выбором продавца', /Главный показатель/.test(mkt) && /Первое предложение/i.test(mkt) && /Выбран продавец/i.test(mkt) && mktRows >= 8, mkt.slice(0, 400));
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('CONTROL без горизонтальной прокрутки страницы', scroll <= 1, scroll);
     await st.ctx.close();

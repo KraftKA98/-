@@ -76,7 +76,39 @@ function renderActivityV34() {
     (activityFocusV164 && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode]) || 'Мои дела';
   drafts.toggle();
   window.activityTrimV164?.();
+  activityShowV164();
 }
+/* п. 629: под вкладками одна кнопка «Показать: в работе» вместо трёх рядов переключателей. Сами переключатели прежние:
+   раскрываются по нажатию и закрываются, как только сделан выбор. */
+let activityShowOpenV164 = false,
+  activityShownV164 = '';
+function activityShowV164() {
+  const page = $('activity'),
+    drafts = gimmiDrafts.view.open;
+  let button = $('activityShowV164');
+  if (!button) {
+    button = document.createElement('button');
+    button.id = 'activityShowV164';
+    button.type = 'button';
+    button.className = 'g-chip activity-show-v164';
+    button.dataset.action = 'activity-show';
+    page.querySelector('.activity-tabs-v34').after(button);
+    gimmiDrafts.view.toggle();
+  }
+  const groups = [...page.querySelectorAll('#draftViewToggleV59,#activityToolsV34 .activity-filter-v34[role=group]')].filter(x => !x.hidden),
+    text = (activityMode === 'deals' ? (activityRoleV34 === 'buyer' ? 'покупки' : 'продажи') + ', ' : '') + (drafts ? 'черновики' : activityArchiveV34 ? 'архив' : 'в работе'),
+    now = activityMode + text;
+  if (now !== activityShownV164) activityShowOpenV164 = false;
+  activityShownV164 = now;
+  button.hidden = !user || !groups.length;
+  button.textContent = 'Показать: ' + text;
+  button.setAttribute('aria-expanded', String(activityShowOpenV164));
+  page.toggleAttribute('data-show-open', activityShowOpenV164);
+}
+gimmiCore.actions.on('activity-show', () => {
+  activityShowOpenV164 = !activityShowOpenV164;
+  activityShowV164();
+});
 function renderActivityListV34() {
   const serial = ++activitySequenceV34;
   ['Requests', 'Offers', 'Deals', 'Favorites', 'Crowd'].forEach(k => {
