@@ -127,7 +127,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await calm();
     a = await at();
     const link = await page.evaluate(i => sellerPublicLinkV235(i), seller.id);
-    check('ссылка на продавца: только он, от чистого адреса сайта', link === `${ORIGIN}?seller=${seller.id}` && new URLSearchParams(a.url).get('seller') === seller.id, { link, a });
+    check('ссылка на продавца: только он, через общую страницу open/seller/ (п. 613)', link === `${ORIGIN}open/seller/?seller=${seller.id}` && new URLSearchParams(a.url).get('seller') === seller.id, { link, a });
     S.admin(`insert into public.notifications (recipient_id, title, body) values (${q(buyer.id)}, 'Проверка счётчика', 'Одно непрочитанное')`);
     await page.evaluate(() => { closeModal(); return refreshAll(); });
     await page.waitForFunction(() => /^\(1\) /.test(document.title));

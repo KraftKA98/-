@@ -347,7 +347,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
       check('612: перед включением продавец предупреждён, что витрину увидят все', /увидит любой, даже без входа/.test(await modalText(page)));
       await page.fill('#modal [name=slug]', slug); await page.fill('#modal [name=about]', 'Велосипеды и ремонт'); await page.check('#modal [name=enabled]'); await page.click('#modal form [type=submit]');
       const link = await until(page, () => !!document.querySelector('.store-link-v164 input')) && await page.inputValue('.store-link-v164 input');
-      check('612: после сохранения — полный адрес и «Скопировать ссылку»', link === ORIGIN + '?store=' + slug && await page.locator('[data-action=store-copy]').isVisible(), link); await shot(page, '612-settings');
+      check('612: после сохранения — полный адрес и «Скопировать ссылку»', link === ORIGIN + 'open/store/?store=' + slug && await page.locator('[data-action=store-copy]').isVisible(), link); await shot(page, '612-settings');
       for (const w of [390, 1280]) {
         const guest = await S.openBrowser(browser, { origin: ORIGIN, desktop: w > 700, context: w > 700 ? { viewport: { width: w, height: 800 } } : phone }), g = await guest.open('?store=' + slug);
         check(`612, ${w}: гость сразу видит магазин и товары, окна входа нет`, await until(g, () => /Велосипед горный Stels/.test(document.getElementById('modal').textContent)) && !await g.locator('#modal [name=password]').count(), await modalText(g)); await shot(g, '612-guest-' + w);
