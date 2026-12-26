@@ -88,7 +88,13 @@
       box.append(terms, line('about', 'Товар и описание', about), group, foot);
     }
     /* строка с предложением раскрывается сама при каждом новом состоянии сделки (ease-v52.js) — здесь ответ уже сверху */
-    if (host.dataset.stepSeen !== host.dataset.dealSeenV52) { host.dataset.stepSeen = host.dataset.dealSeenV52; terms.open = false; }
+    if (host.dataset.stepSeen !== host.dataset.dealSeenV52) {
+      const answered = !!host.dataset.stepSeen;
+      host.dataset.stepSeen = host.dataset.dealSeenV52;
+      terms.open = false;
+      /* ответил — новая карточка шага сразу на виду */
+      if (answered) requestAnimationFrame(() => { $('modal').scrollTop = 0; });
+    }
     const { card, foot } = stepCard(c, d), bar = box.querySelector(':scope > .crowd-foot-v164');
     if (top.innerHTML !== String(card)) top.innerHTML = String(card);
     bar.hidden = !String(foot);

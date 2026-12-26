@@ -19,7 +19,7 @@ const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1200, 100
 const text = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/\s+/g, ' ') || '', sel);
 const PANEL = '.overlay.show #crowdDealPanelV213';
 const as = (who, sql) => { calm(); return S.runAs(who, sql); };
-const openGroup = async (page, g) => { await page.evaluate(id => { openCrowdV43(id); }, g); return until(page, () => !!document.querySelector('.overlay.show .crowd-detail-v52')); };
+const openGroup = async (page, g) => { await page.evaluate(id => { openCrowdV43(id); }, g); return until(page, id => viewCurrentV50?.key === 'crowd:' + id && crowdV200.some(c => c.id === id) && !!document.querySelector('.overlay.show .crowd-detail-v52'), g); }; // на экране может быть ещё прежняя группа
 const session = async (browser, who, desktop = false, context = {}) => {
   const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, desktop, context }), page = await st.open('');
   page.setDefaultTimeout(12000);

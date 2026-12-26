@@ -18,6 +18,7 @@
       : goal
         ? `Соберётся ${buyers(goal)} — и продавец снизит цену для каждого.`
         : 'Группа только собирается.';
+    gimmiCore.style('star-guest-v164', '.sv151-guest>:is(h3,p){margin:0}', 'screens');
     box.innerHTML = String(H`<h3>${s.title}</h3><p class="muted">${s.category} · ${s.city}</p>
       <p><b data-star-people>${line}</b></p>
       <p class="small muted">Осталось ${days} ${plural(days, 'день', 'дня', 'дней')}${s.verified == null ? '' : s.verified ? ' · продавец проверен' : ' · продавец пока не проверен'}. Цены увидишь после входа.</p>

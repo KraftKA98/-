@@ -209,9 +209,10 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
         index => index >= 0
       );
     if (!named.length || named.includes(start.getDay())) return null;
+    /* «назначена на среду»: день — в винительном падеже */
     return {
       said: DAYS[named[0]][1],
-      real: start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })
+      real: DAYS[start.getDay()][1].replace(/а$/, 'у') + ', ' + start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
     };
   }
   function myBadge(row) {

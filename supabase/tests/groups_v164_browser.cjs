@@ -73,6 +73,7 @@ async function tab(browser) {
   check('«Завершённые»: завершённая есть, открытых нет', await has(p, past) && !(await list(p)).includes(live), await list(p));
   await p.click('[data-action="crowd-state"][data-state="mine"]');
   check('«Мои»: только своя группа', await has(p, mine) && !(await list(p)).includes(live) && await p.locator('[data-action="crowd-all-mine"]').count() === 1, await list(p));
+  check('«Мои»: строка вкладок над списком', await p.evaluate(() => document.querySelector('.cstate-v164').getBoundingClientRect().top < document.getElementById('crowdMineV164').getBoundingClientRect().top));
   await shot(p, '416-mine-390');
   check('строка вкладок не шире экрана', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   check('адрес вкладки — ?go=crowd', await until(p, () => new URLSearchParams(location.search).get('go') === 'crowd'), await p.evaluate(() => location.search));
@@ -125,6 +126,7 @@ async function confirmStep(browser) {
       await s.page.click('.overlay.show .crowd-foot-v164 [data-main-action-v51]');
       check('«Подтверждаю» — одно нажатие, без вопроса', await until(s.page, () => /Ждём остальных/.test(document.querySelector('.overlay.show .crowd-step-v164')?.textContent || '') && document.querySelector('.overlay.show .crowd-foot-v164').hidden) && !(await s.page.locator('dialog[open]').count()), await text(s.page));
       check('в базе — согласие', answer(B) === 'confirmed');
+      check('после ответа карточка шага на виду', await until(s.page, () => document.querySelector('.overlay.show .modal').scrollTop === 0) && !(await seen(s.page, ['.crowd-step-v164 h3', '.crowd-step-v164 [data-crowd-mine]'])).length);
       await shot(s.page, '422-wait-390');
     } else {
       await s.page.click('.overlay.show .crowd-foot-v164 .btn.ghost');
@@ -167,8 +169,8 @@ async function ticket(browser) {
     check(`${tag}: бесплатная встреча открылась`, await showMeet(p, free), await text(p));
     let bad = await seen(p, NEED), t = await text(p);
     check(`${tag}: время, место, кружки, «Ещё …» и обе кнопки видны без прокрутки`, !bad.length, bad);
-    check(`${tag}: «Интересно» и «Участвую · бесплатно», слов «аванс» и «0 ₽» нет`, /Интересно/.test(t) && /Участвую · бесплатно/.test(t) && !/аванс/i.test(t) && !/(^|\D)0 ₽/.test(t), t);
-    check(`${tag}: предупреждение о дне недели в названии`, /В названии — /.test(t), t);
+    check(`${tag}: «Интересно» и «Участвую · бесплатно», слов «аванс» и «0 ₽» нет`, /интересно/i.test(t) && /Участвую · бесплатно/.test(t) && !/аванс/i.test(t) && !/(^|\D)0 ₽/.test(t), t);
+    check(`${tag}: предупреждение о дне недели в названии`, /В названии — [а-я]+, а встреча назначена на (понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье), \d/.test(t), t);
     check(`${tag}: шесть кружков, один занят, «Ещё 5 человек»`, await p.evaluate(() => document.querySelectorAll('.overlay.show .meet-dots-v164 i').length === 6 && document.querySelectorAll('.overlay.show .meet-dots-v164 i.is-on').length === 1) && /Ещё 5 человек до /.test(t), t);
     await shot(p, '423-free-' + tag);
     check(`${tag}: платная встреча открылась`, await showMeet(p, paid));
@@ -191,7 +193,8 @@ async function ticket(browser) {
 }
 async function answers(browser) {
   console.log('\n479, 480. Перенос и резерв');
-  const A = person('g9a'), P1 = person('g9p'), P2 = person('g9q'), R = person('g9r'), RULES = admin(`select value from gimi_meet_private.config where key = 'rules_version'`).replace(/"/g, '');
+  const A = person('g9a'), P1 = person('g9p'), P2 = person('g9q'), R = person('g9r'), RULES = '2026-12-03';
+  admin(`insert into gimi_meet_private.config (key, value) values ('rules_version', ${q(RULES)}) on conflict (key) do update set value = excluded.value`);
   const act = (who, action, data) => as(who, `select public.gimi_meet_v101(${q(action)}, ${q(JSON.stringify({ adult: true, rules: true, rules_version: RULES, ...data }))}::jsonb)`);
   const M = meet(A, 'Футбол во дворе школы', 3, 0, 'terms_set', [P1, P2]);
   act(R, 'confirm', { id: M });
@@ -275,7 +278,10 @@ async function guest(browser) {
 /* ── 613 ── */
 async function links(browser) {
   console.log('\n613. Общие страницы ссылок');
-  const A = person('g6a'), M = meet(A, 'Бег у набережной ' + n, 4, 0, 'terms_set', []), G = group(A, 'Пледы шерстяные ' + n);
+  const A = person('g6a'), M = meet(A, 'Бег у набережной ' + n, 4, 0, 'terms_set', []), G = group(A, 'Пледы шерстяные ' + n), W = person('g6w');
+  /* общедоступен только профиль того, кто отвечал на желания */
+  const wish = as(W, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(W.id)}, 'Плед', 'Шерстяной плед', 'Дом', 'Екатеринбург', 3000) returning id`).trim();
+  as(A, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(A.id)}, 2900, 'Есть в наличии')`);
   const s = await session(browser, A), p = s.page, og = (html, k) => (html.match(new RegExp(`<meta property="og:${k}" content="([^"]*)"`)) || [])[1];
   const titles = [];
   for (const kind of ['meet', 'crowd', 'seller', 'store', 'invite']) {

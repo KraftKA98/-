@@ -227,7 +227,7 @@ function prepareCatalogKindsV60() {
     mine = document.createElement('div');
     mine.id = 'crowdMineV164';
     mine.innerHTML = '<div id="crowdSellerDashboardV216"></div>';
-    $('catalogRequests').before(mine);
+    $('catalogRequests').after(mine);
   }
   mine.hidden = !crowdTabV164() || crowdStateV164 !== 'mine';
   if (!crowd && ['ending', 'collected'].includes(catalogFilterV2321.sort)) catalogFilterV2321.sort = 'new';
