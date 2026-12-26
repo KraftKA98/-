@@ -234,6 +234,8 @@
     const d = new Date(value), min = Math.round((d - now) / 60000);
     return Number.isFinite(+d) ? dayTimeV164(d, now) + (min > 0 && min <= 1440 ? ' · ещё ' + (min < 90 ? min + ' мин' : Math.round(min / 60) + ' ч') : '') : '';
   }
+  /* День без времени: «24 декабря». */
+  const dayV164 = value => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
   /* п. 611: время разметкой, точное — в подсказке; deadline — это срок, а не событие. Одна функция на все экраны;
      панель управления и выгрузки показывают точное время сами. */
   function whenV164(value, deadline) {
@@ -447,5 +449,5 @@
   /* Новый аудит, п. 435: одно решение на все жесты — «бросил» или «передумал». Считаем, куда вещь долетела бы сама
      (скорость, пикселей в миллисекунду), и сравниваем с порогом: 120 px или 35 % размера, что меньше. */
   const flung = (path, speed, size) => path + speed * 170 > Math.min(120, size * 0.35);
-  W.gimmiCore = Object.freeze({ flung, again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ flung, again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, day: dayV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

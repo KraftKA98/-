@@ -26,7 +26,7 @@
     if (error) throw error;
     return out;
   }
-  const day = value => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const day = core.day;
   const num = value => String(value).replace('.', ',');
   const line = x => `На ${x.platform === 'Авито' ? 'Авито' : x.platform === 'Юла' ? 'Юле' : x.platform === 'Озон' ? 'Озоне' : 'площадке ' + x.platform} с ${x.since_year} года: ${num(x.rating)}, ${core.plural(x.reviews, 'отзыв', 'отзыва', 'отзывов')}. Проверено ${day(x.checked_at)}`;
   const say = (error, where) => { core.report('repute-' + where, 'repute-v164', error); toast(core.humanError(error)); };
