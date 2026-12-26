@@ -137,6 +137,39 @@ const hears = page => page.evaluate(async () => {
     check('из уведомления открывается переписка, уведомление прочитано', await until(B.page, id => document.getElementById('chatMessages')?.dataset.offerId === id, offer) && await wait(() => S.admin(`select count(*) from public.notifications where recipient_id = '${seller.id}' and title = 'Пропущенный звонок' and read_at is null`) === '0'));
     check('в переписке — «Пропущенный аудиозвонок» с кнопкой «Перезвонить»', await until(B.page, () => !!document.querySelector('.missed-call-v41 [data-action="call-start"]')));
 
+    console.log('3а. Незнакомый: «только от тех, кому отвечал», «Больше не звонить» (новый аудит, п. 571)');
+    calm();
+    const third = S.addUser('cbt' + n);
+    const offer2 = S.runAs(third, `insert into public.offers (request_id, seller_id, price, description) values ('${wish}', '${third.id}', 8500, 'Серый') returning id`).trim();
+    const C = await start(third);
+    await C.page.evaluate(id => { localStorage.setItem('gimmi-call-note-v157', '1'); return gimmiCallsEntry.start('offer', id); }, offer2);
+    check('продавец, которому покупатель не отвечал: отказ словами, вызова нет', await until(C.page, () => !document.querySelector('#callPanelV38') && /только от тех, кому отвечал/.test(document.getElementById('toast')?.innerText || '')) && S.admin(`select count(*) from hochu_calls_private.calls where caller_id = '${third.id}'`) === '0', await C.page.evaluate(() => document.getElementById('toast')?.innerText));
+    await A.page.evaluate(() => { closeModal(); openProfileSettingsV36(); });
+    const known = '#modal .g-set [data-set="calls-known"] .g-set-switch';
+    await A.page.waitForSelector(known + ':not([hidden])', { timeout: 15000 });
+    check('в настройках — «Звонки только от тех, кому я отвечал», у нового человека включено', await A.page.evaluate(sel => document.querySelector(sel).checked && /только от тех, кому я отвечал/.test(document.querySelector(sel).closest('[data-set]').innerText), known));
+    if (process.env.SHOTS) await A.page.screenshot({ path: process.env.SHOTS + '/call-settings.png' });
+    await A.page.click(known);
+    check('переключил — на сервере «от всех»', await wait(() => S.admin(`select known_only::text || incoming::text from hochu_calls_private.preferences where user_id = '${buyer.id}'`) === 'falsetrue'));
+    await A.page.evaluate(() => closeModal());
+    calm();
+    await C.page.evaluate(id => gimmiCallsEntry.start('offer', id), offer2);
+    await wait(() => noticeOf(buyer) === 'Входящий звонок'); A.live.notice(buyer);
+    check('на входящем от незнакомого — кнопка «Больше не звонить»', await until(A.page, () => document.querySelector('#callPanelV38 [data-action="call-never"]')?.innerText.trim() === 'Больше не звонить'), await panel(A.page));
+    const fit = await A.page.evaluate(() => { const r = document.querySelector('#callPanelV38').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && [...document.querySelectorAll('#callPanelV38 .btn')].every(b => b.getBoundingClientRect().height >= 44); });
+    check('панель с тремя кнопками помещается на экран', fit);
+    if (process.env.SHOTS) await A.page.screenshot({ path: process.env.SHOTS + '/call-never.png' });
+    await A.page.click(PANEL + ' [data-action="call-never"]');
+    check('нажал: панель закрыта, сказано, что будет дальше', await until(A.page, () => !document.querySelector('#callPanelV38') && /больше не сможет тебе звонить/.test(document.getElementById('toast')?.innerText || '')));
+    check('вызов отклонён, запрет записан', await wait(() => stateOf() === 'declined' && S.admin(`select count(*) from hochu_calls_private.gimmi_no_calls where user_id = '${buyer.id}' and peer_id = '${third.id}'`) === '1'), stateOf());
+    await until(C.page, () => !document.querySelector('#callPanelV38'));
+    await C.page.evaluate(id => openChat(id), offer2);
+    await C.page.click('.overlay.show [data-contact-v122]');
+    check('у звонившего в меню «Связаться» звонок неактивен и названа причина', await until(C.page, () => /попросил больше ему не звонить/.test(document.querySelector('[data-contact-off-v122="call"]')?.innerText || '')), await C.page.evaluate(() => document.querySelector('.contact-menu-v122, [role=menu]')?.innerText));
+    if (process.env.SHOTS) await C.page.screenshot({ path: process.env.SHOTS + '/call-off.png' });
+    check('ошибок у третьего нет', !C.st.pageErrors.length, C.st.pageErrors);
+    await C.st.ctx.close();
+
     console.log('4. Нет Realtime, нет микрофона, закрытие страницы');
     calm();
     // Realtime не отвечает и каждые 5 секунд подключается заново: отсчёт до проверки не должен начинаться сначала (164.3.80)

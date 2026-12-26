@@ -70,10 +70,10 @@
       unit: unit ? `<span class="unit-near-v122" data-unit-near-v122="wish" data-unit-v122="${esc(unit.kind)}">${esc(unit.label)}</span>` : '',
       activity: view === 'row' && !mine ? '' : `<div class="wish-activity-v32" data-wish-activity="${esc(r.id)}" aria-live="polite">${ask('activity', r.id) ?? 'Загружаем сведения о предложениях…'}</div>`,
       updates: news ? `<div class="upd-v124 upd-activity-v124" data-upd-wish-v124="${esc(r.id)}">${news}</div>` : '',
-      corp: ask('corp', r) || '', group: ask('group', r) || ''
+      corp: ask('corp', r) || '', group: ask('group', r) || '', keep: ask('standing', r.id) || ''
     };
     p.offers = n == null ? '' : offersMark(n, !mine && p.open);
-    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, sources.has('art')].join('|'));
+    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, p.keep, sources.has('art')].join('|'));
     return p;
   }
   /* Этап и «чей шаг» — на самой карточке, для уголков рамки (ГИММИ 160): так стили не пересчитываются через :has(). */
@@ -93,7 +93,7 @@
     const label = p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →';
     return `<article class="card wish-card g-wish g-wish--${view === 'full' ? 'full' : 'tile'}" ${attrs(r, p, view)}>` +
       `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
-      `<h3>${esc(r.title)}</h3>${p.corp}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
+      `<h3>${esc(r.title)}</h3>${p.corp}${p.keep}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
       `<div class="wish-footer"><div class="wish-price-row-v49">${price(many, money(r.budget), p.unit)}${call('wishMenuV34', r)}</div>` +
       `<button class="btn block primary-v56" data-on-click="showRequest('${id}')">${icon(label)}${esc(label)}</button></div>${call('sellerButtonsV149', r)}${p.offers}</article>`;
   }
@@ -148,6 +148,7 @@
     const blank = card.querySelector('.empty-cover-v56:not([data-cover-v77])');
     if (blank) blank.replaceWith(lone(emptyCover(r.id, r.category, r.title)));
     put(card, '[data-corp-card-v145]', p.corp, node => card.querySelector('h3')?.after(node));
+    put(card, '[data-standing]', p.keep, node => (card.querySelector('[data-corp-card-v145]') || card.querySelector('h3'))?.after(node)); // п. 520
     put(card, '[data-sv151-plaque]', p.group, node => card.querySelector('.wish-meta')?.after(node));
     put(card, '.wmark-v164', p.offers, node => card.append(node));
     /* п. 523: узел приведён к новым данным на месте — запоминаем разметку, которую дала бы лента сейчас, чтобы следующая

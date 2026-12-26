@@ -26,7 +26,7 @@ const PART = { 'wmark-v164': 'число предложений словами �
 for (const [mark, what] of Object.entries(PART))
   check('часть карточки «' + what + '» ставит модуль карточки', files.filter(f => f !== 'wish-card-v164.js' && text[f].includes(mark) && !/gimmiCard\.(from|emptyCover)/.test(text[f])));
 
-const SOURCES = ['status', 'art', 'unit', 'offers', 'activity', 'updates', 'hold', 'corp', 'group'];
+const SOURCES = ['status', 'art', 'unit', 'offers', 'activity', 'updates', 'hold', 'corp', 'group', 'standing'];
 const given = [...files.filter(f => f !== 'wish-card-v164.js').map(f => text[f]).join('\n').matchAll(/gimmiCard\.from\('(\w+)'/g)].map(m => m[1]);
 check('у каждого источника ровно один поставщик', SOURCES.filter(s => given.filter(g => g === s).length !== 1).concat(given.filter(g => !SOURCES.includes(g))));
 if (failed) { console.log(`card_module_v164: не пройдено ${failed}`); process.exit(1); }

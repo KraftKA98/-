@@ -120,8 +120,9 @@ gimmiCore.hooks.on('request:published', async ({ id, request }) => {
       modalBox.prepend(box);
       return;
     }
-    box.innerHTML = gimmiCore.html`<strong>Готово! Продавцы уже видят твоё желание</strong>
-      <p class="small muted">Предложения придут сюда и в «Уведомления». Сравнить их и написать продавцу можно в этом окне.</p>
+    // Новый аудит, п. 511: заголовок не обещает продавцов — сколько их узнает о желании, ниже скажет reach-v164.js.
+    box.innerHTML = gimmiCore.html`<strong>Желание опубликовано</strong>
+      <p class="small muted">Оно в каталоге. Предложения придут сюда и в «Уведомления». Сравнить их и написать продавцу можно в этом окне.</p>
       <div class="published-acts-v158">${pushAsk ? gimmiCore.html`<button type="button" class="btn" data-action="published-push-v158">Включить уведомления</button>` : ''}<button type="button" class="btn ghost" data-action="published-share-v158" data-id="${id}">Поделиться</button><button type="button" class="btn ghost" data-action="invite-seller-v158" data-id="${id}">Позвать продавца</button><button type="button" class="btn ghost" data-action="published-close-v158">Понятно</button></div>`;
     modalBox.prepend(box);
   } catch (e) {
@@ -261,6 +262,17 @@ window.addEventListener('load', () => {
     inviteMemoV164 = invite;
   }
 })();
+// Новый аудит, п. 510: «Знаю, где купить» и «Люди подсказали» на странице желания — файл по требованию tips-v164.js.
+gimmiCore.hooks.on('request:shown', ctx => void gimmiCore.lazy('tips-v164.js', () => window.gimmiTips).then(t => t.show(ctx), e => gimmiCore.report('tips', 'tips-v164', e)), { order: 190, module: 'tips-v164' });
+// Новый аудит, п. 520: метка «Берёт постоянно» на карточке (место — в wish-card-v164.js) и строка на странице желания.
+{
+  let work, map = {};
+  const load = () => (work ||= db.rpc('gimmi_standing_marks').then(({ data, error }) => { if (error) gimmiCore.report('standing', 'standing-v164', error); map = data || {}; gimmiCard.paint(); }));
+  gimmiCard.from('standing', id => map[id] != null && `<span class="chip" data-standing>Берёт постоянно${map[id] ? ' · ' + gimmiCore.plural(map[id], 'покупка', 'покупки', 'покупок') : ''}</span>`);
+  gimmiCore.hooks.on('catalog:after', load);
+  gimmiCore.hooks.on('standing:changed', () => { work = null; void load(); });
+  gimmiCore.hooks.on('request:shown', ctx => ctx.request && ctx.request.buyer_id !== user?.id && void load().then(() => map[ctx.id] != null && gimmiCore.lazy('standing-v164.js', () => window.gimmiStanding).then(s => s.show(ctx, map[ctx.id]))));
+}
 let inviteSeenV164 = '';
 gimmiCore.hooks.on('request:shown', ({ id }) => {
   const v = invitedV164(),

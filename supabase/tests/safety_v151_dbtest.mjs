@@ -38,5 +38,13 @@ for (const row of server) {
 }
 for (const t of bad) check(S.scan(t).length > 0, 'браузер не поймал опасное: ' + t);
 for (const t of good) check(S.scan(t).length === 0, 'браузер пометил безопасное: ' + t + ' → ' + S.scan(t).map(h => h.code));
+// Новый аудит, п. 513: открытая страница «Проверить сообщение» собирается из docs-src/safety-rules.json — файл не расходится с базой.
+{
+  const { QUERY, text } = await import('../../scripts/safety-rules-v164.mjs');
+  check(readFileSync(path.join(root, 'docs-src/safety-rules.json'), 'utf8') === text(JSON.parse(sql(QUERY))), 'docs-src/safety-rules.json отличается от правил чата в базе: STAND_DB=<стенд> node scripts/safety-rules-v164.mjs');
+  for (const [t, code] of [['Скачайте наш APK и оформите заказ там', 'chat_apk'], ['Нужен депозит 1500 рублей, потом отправлю', 'chat_deposit']])
+    check(S.scan(t).some(h => h.code === code && h.severity === 'high') && sql(`select count(*) from gimmi_v151_safety.scan(${lit(t)}, 'chat') where code = ${lit(code)}`) === '1', 'п. 513: пропущенный признак теперь ловится: ' + t);
+  check(sql(`select count(*) from gimmi_v151_safety.rules where scope = 'chat' and (advice || ' ' || message) ~* '(провер(ь|яй)те|вводите|переходите|сообщайте|переводите|открывайте|сканируйте|устанавливайте|соглашайтесь|оформляйте|платите|[^а-я]ва(с|м|ш[а-я]*)[^а-я])'`) === '0', 'п. 513: советы правил чата — на «ты»');
+}
 console.log(`опасных ${bad.length}, безопасных ${good.length}, всего фраз ${corpus.length}; passed ${pass} | failed ${fail}`);
 process.exit(fail ? 1 : 0);
