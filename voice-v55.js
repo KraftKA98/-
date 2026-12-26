@@ -27,10 +27,16 @@ function prepareVoiceButtonV55() {
   if (!supported) {
     button.disabled = true;
     button.title = 'Запись голоса недоступна в этом браузере. Текстовые сообщения работают.';
-  } else button.onclick = () => startVoiceV55(s.kind, s.id, form);
+  } else {
+    button.onclick = () => startVoiceV55(s.kind, s.id, form);
+    /* Новый аудит, п. 434: удержание — файл по требованию; без него работает короткое нажатие. */
+    gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).then(() => gimmiCore.lazy('voice-hold-v164.js', () => window.gimmiVoiceHold))
+      .then(m => m.bind(button, s.kind, s.id, form), e => gimmiCore.report('voice-hold', 'voice-v55', e));
+  }
   form.append(button);
 }
 function voicePanelV55(d) {
+  if (d.held) return d.held(d); // запись удержанием показывает себя сама (voice-hold-v164.js)
   if (!d.form.isConnected) return;
   let host = d.form.querySelector('[data-voice-panel-v55]');
   if (!host) {
@@ -73,7 +79,7 @@ function voicePanelV55(d) {
   remove.onclick = () => cleanupVoiceV55();
   host.append(remove);
 }
-async function startVoiceV55(kind, id, form) {
+async function startVoiceV55(kind, id, form, held) {
   if (voiceDraftV55) return toast('Сначала отправь или удали текущую запись');
   if (chatDraftV30?.form === form) return toast('Убери выбранный файл перед записью голоса');
   const format = recordingFormatV55();
@@ -87,7 +93,8 @@ async function startVoiceV55(kind, id, form) {
     format,
     chunks: [],
     busy: false,
-    cancelled: false
+    cancelled: false,
+    held
   });
   voicePanelV55(d);
   try {
