@@ -162,17 +162,13 @@ function openRecurringCustomersImpl153(shop) {
   );
 }
 /* п. 623: «2026-12-01» в отчёте — словами: «Декабрь 2026». */
-function monthTitleV164(value) {
-  const t = new Date(value + 'T12:00:00').toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
 function openManufacturerReportImpl153(filters = {}) {
   return growthView(
     'Отчёт для производителей · PRO',
     () => socialRpc('manufacturer_report', filters),
     s => {
       manufacturerReportData = s.items;
-      return `<p class="notice small">До 500 обезличенных групп за 365 дней, минимум три покупателя на месяц/город/категорию. Пропуски не означают нулевой спрос. Это данные ГИММИ, а не всего рынка.</p><form data-action-submit="manufacturer-report">${growthField('Город', 'city', 'text', `maxlength="100" value="${esc(filters.city || '')}"`)}<select class="field" name="category"><option value="">Все категории</option>${categoryTree.map(([, name]) => `<option ${filters.category === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select><button class="btn ghost block" type="submit">Сформировать</button></form><button class="btn block" data-on-click="downloadManufacturerCSV()">Скачать CSV-отчёт</button>${s.items.map(r => `<article class="card"><b>${esc(r.city)} · ${esc(r.category)}</b><p>${esc(monthTitleV164(r.month))} · желаний ${Number(r.wishes)} · медианный бюджет ${money(r.median_budget)}</p><p>Без предложения ${Number(r.unanswered)} (${Number(r.unanswered_percent)}%)</p>${r.niche_signal ? '<span class="chip">Сигнал неудовлетворённого спроса внутри площадки</span>' : ''}</article>`).join('') || '<p class="empty">Недостаточно реальных данных для отчёта. Фиктивная сезонность не добавляется.</p>'}`;
+      return `<p class="notice small">До 500 обезличенных групп за 365 дней, минимум три покупателя на месяц/город/категорию. Пропуски не означают нулевой спрос. Это данные ГИММИ, а не всего рынка.</p><form data-action-submit="manufacturer-report">${growthField('Город', 'city', 'text', `maxlength="100" value="${esc(filters.city || '')}"`)}<select class="field" name="category"><option value="">Все категории</option>${categoryTree.map(([, name]) => `<option ${filters.category === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select><button class="btn ghost block" type="submit">Сформировать</button></form><button class="btn block" data-on-click="downloadManufacturerCSV()">Скачать CSV-отчёт</button>${s.items.map(r => `<article class="card"><b>${esc(r.city)} · ${esc(r.category)}</b><p>${esc(gimmiCore.month(r.month + 'T12:00:00'))} · желаний ${Number(r.wishes)} · медианный бюджет ${money(r.median_budget)}</p><p>Без предложения ${Number(r.unanswered)} (${Number(r.unanswered_percent)}%)</p>${r.niche_signal ? '<span class="chip">Сигнал неудовлетворённого спроса внутри площадки</span>' : ''}</article>`).join('') || '<p class="empty">Недостаточно реальных данных для отчёта. Фиктивная сезонность не добавляется.</p>'}`;
     }
   );
 }

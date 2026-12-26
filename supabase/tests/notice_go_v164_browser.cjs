@@ -24,7 +24,7 @@ const SHOTS = process.argv[2] || '';
   const nReport = note(buyer, 'Мы проверили твою жалобу', 'Жалоба рассмотрена.', 'reported', report, null, '2 minutes');
   const nSeat = note(buyer, 'Освободилось место', '«Настолки в субботу»: освободилось место.', 'seat', gone, null, '3 minutes');
   const nContact = note(buyer, 'Магазин просит твои контакты', '«ВелоДом» хочет связаться с тобой по этому желанию.', 'contact', shop, wish, '4 minutes');
-  const nOld = note(buyer, 'Подходящая заявка', 'Старая запись без вида', null, null, wish, '26 hours');
+  const nOld = note(buyer, 'Подходящая заявка', 'Старая запись без вида', null, null, wish, '24 hours');
   const nSubject = note(buyer, 'Заказ отправлен', 'Продавец передал заказ в доставку.', 'pro', null, hidden, '5 minutes', 'Палатка на троих');
   // Настоящее приглашение: владелец зовёт сотрудника — запись делает база.
   S.admin(`update auth.users set created_at = now() - interval '90 days' where id in (${q(owner.id)},${q(worker.id)},${q(buyer.id)})`);

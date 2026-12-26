@@ -30,7 +30,7 @@ button.deal-row-v164{cursor:pointer}
 .deal-row-v164>.btn{flex:none;min-height:44px;padding:var(--g-space-2) var(--g-space-3);font-size:var(--fs-14)}`, 'screens');
 
   const pic = (photo, art) => `<span class="deal-pic-v164" aria-hidden="true">${art}${photo ? `<img data-request-photo="${esc(photo)}" alt="" loading="lazy" hidden>` : ''}</span>`;
-  const month = at => { const t = new Date(at).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const month = gimmiCore.month;
   const date = at => new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 
   /* ---------- Строки сделок ---------- */

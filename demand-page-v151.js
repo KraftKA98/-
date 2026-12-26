@@ -135,7 +135,7 @@
     const byMonth = Object.fromEntries(months.map(m => [m.month, m]));
     const max = Math.max(1, ...months.map(m => Number(m.total)));
     const label = k => new Date(k + '-15T12:00:00').toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '');
-    const full = k => new Date(k + '-15T12:00:00').toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    const full = k => gimmiCore.month(k + '-15T12:00:00');
     const catMax = Math.max(1, ...cats.map(c => Number(c.total)));
     return `<section class="dm-spend-v151" aria-labelledby="dmSpendTitleV151"><h2 id="dmSpendTitleV151">Расходы</h2><p class="small muted">Только завершённые сделки, по цене сделки, без доставки.</p>
       <div class="dm-chart-v151" role="img" aria-label="Расходы по месяцам за последний год">${list

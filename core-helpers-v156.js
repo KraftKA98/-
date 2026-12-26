@@ -236,6 +236,8 @@
   }
   /* День без времени: «24 декабря». */
   /* year — добавить год, если он не текущий: «31 декабря», но «5 января 2027 г.» */
+  /* «Декабрь 2026» — заголовок месяца. */
+  const monthV164 = value => { const t = new Date(value).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
   const dayV164 = (value, year) => { const d = new Date(value); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(year && d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
   /* п. 611: время разметкой, точное — в подсказке; deadline — это срок, а не событие. Одна функция на все экраны;
      панель управления и выгрузки показывают точное время сами. */
@@ -450,5 +452,5 @@
   /* Новый аудит, п. 435: одно решение на все жесты — «бросил» или «передумал». Считаем, куда вещь долетела бы сама
      (скорость, пикселей в миллисекунду), и сравниваем с порогом: 120 px или 35 % размера, что меньше. */
   const flung = (path, speed, size) => path + speed * 170 > Math.min(120, size * 0.35);
-  W.gimmiCore = Object.freeze({ flung, again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, day: dayV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ flung, again, same, once, dealOf, photoLink, photoLinks: linksOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, day: dayV164, month: monthV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();
