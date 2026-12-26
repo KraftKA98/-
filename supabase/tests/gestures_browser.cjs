@@ -395,6 +395,7 @@ async function finger(page) {
       const ready = await Promise.all([b, v].map(x => until(x.page, () => !!document.querySelector('.g-tag-sign:not([hidden]) svg'))));
       const read = x => x.page.evaluate(() => { const s = document.querySelector('.g-tag-sign'), g = s.querySelector('svg').getBoundingClientRect(), p = [...s.querySelectorAll('[data-y]')]; return { side: s.className.slice(-1), left: g.left, right: g.right, lines: p.map(e => e.getAttribute('class') + e.dataset.y).join(), word: document.querySelector('.g-tag-word b').textContent, h: g.height }; });
       const match = async () => { for (let i = 0; i < 4; i++) { const r = await Promise.all([read(b), read(v)]); if (r[0].lines === r[1].lines || i === 3) return r; await pause(b.page, 400); } };
+      for (const z of [b, v]) await until(z.page, () => !document.querySelector('.g-tag-sign').getAnimations().length); // половина приехала на место
       const [x, y] = await match();
       check('у обоих одни и те же линии на стыке и одно слово', ready.every(Boolean) && x.lines === y.lines && x.word === y.word && x.word.length > 2, [x, y]);
       check('половины — у краёв экрана: у покупателя справа, у продавца слева', x.side === 'a' && y.side === 'b' && Math.abs(x.right - 390) < 1 && Math.abs(y.left) < 1 && x.h === y.h, [x, y]);
@@ -414,7 +415,7 @@ async function finger(page) {
       await b.page.unroute('**/rpc/gimmi_deal_sign*');
       check('связь вернулась — знак снова есть', await until(b.page, () => !document.querySelector('.g-tag-sign').hidden, null, 15000));
       await b.page.tap('[data-action=tag-off]');
-      check('«Я ещё не на месте» — знак закрыт и пропал у второй стороны', await until(b.page, () => !document.querySelector('.g-tag').open) && await until(v.page, () => document.querySelector('.g-tag-sign').hidden, null, 40000));
+      check('«Я не на месте» — знак закрыт и пропал у второй стороны', await until(b.page, () => !document.querySelector('.g-tag').open) && await until(v.page, () => document.querySelector('.g-tag-sign').hidden, null, 40000));
       const noise = [...clean(b), ...clean(v)].filter(t => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(t));
       check('ошибок страницы нет', !noise.length, noise);
       await b.ctx.close(); await v.ctx.close();

@@ -48,7 +48,7 @@
       <div class="g-tag-sign" data-tag="sign" role="img" hidden></div>
       <p class="g-tag-word" data-tag="word" hidden></p>
       <p class="small muted">Знак подтверждает аккаунт, а не вещь: осмотри её до оплаты. Он ничего не списывает и не завершает сделку. Показывать его не обязательно.</p>
-      <div class="g-tag-acts"><button type="button" class="btn ghost" data-action="tag-off">Я ещё не на месте</button><button type="button" class="btn" data-action="tag-close">Закрыть</button></div>`);
+      <div class="g-tag-acts"><button type="button" class="btn ghost" data-action="tag-off">Я не на месте</button><button type="button" class="btn" data-action="tag-close">Закрыть</button></div>`);
     pane.addEventListener('close', () => { clearTimeout(timer); const id = now?.id; now = null; document.querySelectorAll('[data-deal-tag]').forEach(el => { if (el.dataset.dealTag === id) void mount(el); }); });
     document.body.append(pane);
   }
