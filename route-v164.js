@@ -50,7 +50,7 @@
 
   /* ---------- Адрес и название ---------- */
   const LAUNCH = ['wish', 'share'];
-  const OWN = new Set(['go', 'prodavcam', ...FILTERS.map(f => f[0]), ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA)]);
+  const OWN = new Set(['go', 'tab', 'prodavcam', ...FILTERS.map(f => f[0]), ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA)]);
   function address() {
     const q = new URLSearchParams(), [kind, id] = cut(windowKey()), win = WINDOWS[kind];
     let hash = '';

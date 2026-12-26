@@ -7,7 +7,7 @@
 // 3) п. 503: задача сотрудника магазина — в его «Моих делах» и в числе; открывает его окно сделки без кнопок владельца.
 // 4) п. 406: раздел из профиля и по ссылке — свой заголовок, дела свёрнуты в строку; нижняя кнопка — как раньше.
 // Только локальный стенд. Снимки: node supabase/tests/tasks_rows_browser.cjs [папка]
-const S = require('./stand.cjs'), pw = require('playwright'), path = require('path');
+const S = require('./stand.cjs'), D = require('./deal_screen_lib.cjs'), pw = require('playwright'), path = require('path');
 const SHOTS = process.argv[2] || '';
 (async () => {
   const port = Number(process.env.STAND_PORT || 12302), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
@@ -130,16 +130,18 @@ const SHOTS = process.argv[2] || '';
 
     /* «Да» о получении: подтверждение, одним нажатием не выполняется */
     const stage = () => admin(`select stage from hochu_workspace_private.flow where deal_id = ${q(D2.d)}`);
-    let asked = '';
-    p.removeAllListeners('dialog'); // стенд по умолчанию соглашается с любым вопросом
-    p.once('dialog', d => { asked = d.message(); void d.dismiss(); });
-    await act(p, 'Заказ получен?').click(); await settle(p);
-    check('«Да» о получении спрашивает подтверждение; отказ ничего не меняет', /получен/i.test(asked) && stage() === 'shipped' && (await rows(p)).some(x => x.kind === 'receive'), { asked, stage: stage() });
-    p.once('dialog', d => void d.accept());
-    await act(p, 'Заказ получен?').click();
+    /* п. 481: вместо вопроса браузера — своё окно «Проведи, чтобы завершить» с названием вещи */
+    const asked = () => p.evaluate(sel => document.querySelector(sel)?.innerText.replace(/\s+/g, ' ') || '', D.FINISH);
+    await act(p, 'Заказ получен?').click(); await p.waitForSelector(D.FINISH + ' .g-slide-knob', { timeout: 12000 });
+    const q1 = await asked(); await D.later(p); await settle(p);
+    check('«Да» о получении спрашивает подтверждение; отказ ничего не меняет', /Товар у тебя\?/.test(q1) && /Палатка на троих/.test(q1) && stage() === 'shipped' && (await rows(p)).some(x => x.kind === 'receive'), { q1, stage: stage() });
+    await act(p, 'Заказ получен?').click(); await D.slide(p);
     for (let i = 0; i < 40 && stage() === 'shipped'; i++) await pause(250);
+    await p.waitForFunction(sel => /Как всё прошло\?/.test(document.querySelector(sel)?.textContent || ''), D.FINISH, { timeout: 12000 }).catch(() => null);
+    const q2 = await asked(); await D.later(p);
+    await p.waitForFunction(() => ![...document.querySelectorAll('#attentionV53 article')].some(x => x.dataset.kind === 'receive'), null, { timeout: 12000 }).catch(() => null);
     await settle(p); r = await rows(p);
-    check('подтвердил — получение отмечено, строки «Заказ получен?» больше нет', stage() !== 'shipped' && !r.some(x => x.kind === 'receive'), { stage: stage(), r });
+    check('подтвердил — получение отмечено, окно просит оценку, строки «Заказ получен?» больше нет', stage() !== 'shipped' && /Как всё прошло\?/.test(q2) && !r.some(x => x.kind === 'receive'), { stage: stage(), q2, r });
     await shut(p);
 
     /* ответ на просьбу снимает дело */
@@ -172,6 +174,7 @@ const SHOTS = process.argv[2] || '';
     await p.locator('#profileContent [data-work="requests"]').click(); await settle(p);
     check('«Мои желания» из профиля — свой заголовок', await p.evaluate(() => document.querySelector('#activity h2').textContent.trim() === 'Мои желания' && !!document.querySelector('#attentionV53 .task-fold-v164')));
     await p.locator('nav [data-work="activity"], nav [data-page="activity"]').first().click(); await settle(p);
+    await p.waitForFunction(() => !/tab=/.test(location.search), null, { timeout: 5000 }).catch(() => null); // адрес переписывается чуть позже экрана
     f = await p.evaluate(() => ({ h: document.querySelector('#activity h2').textContent.trim(), fold: !!document.querySelector('#attentionV53 .task-fold-v164'), rows: document.querySelectorAll('#attentionV53 article').length, url: location.search }));
     check('нижняя кнопка «Мои дела» — как раньше: заголовок «Мои дела», дела развёрнуты', f.h === 'Мои дела' && !f.fold && f.rows >= 5 && !/tab=/.test(f.url), f);
     /* прямая ссылка */
@@ -197,6 +200,8 @@ const SHOTS = process.argv[2] || '';
     await shut(p);
     /* отменённая сделка: просьба снята */
     await p.evaluate(id => openArchivedDeal(id), D5.d); await p.waitForSelector('#dealFlowPanel [data-deal-terms-v122][data-loaded-v122]', { timeout: 15000 }).catch(() => null); await settle(p);
+    /* п. 460: условия — свёрнутая строка нового экрана сделки, раскрываем её нажатием */
+    await p.locator('#dealFlowPanel details.g-deal-row:has([data-deal-terms-v122]) > summary').click(); await settle(p);
     text = await p.evaluate(() => document.querySelector('#dealFlowPanel [data-deal-terms-v122]')?.innerText || ''); await shot(p, '476-lapsed');
     check('сделку отменили: «Предложение снято: сделка отменена», кнопки ответа нет', /Предложение снято: сделка отменена\./.test(text) && !/Ждём ответа покупателя/.test(text), text.slice(0, 500));
     check('страница продавца без ошибок', !st.pageErrors.length, st.pageErrors);

@@ -276,8 +276,10 @@
   };
   const TAGS = ['Всё как в описании', 'Быстро', 'Вежливо', 'Честная цена'];
   /* run() делает сам шаг на сервере и возвращает новое состояние сделки; окно закрывается, только когда человек его закрыл. */
-  function finish(id, step, run) {
-    const s = seen.get(id) || { deal_id: id, title: 'Сделка', is_buyer: true }, c = s.card || {};
+  async function finish(id, step, run) {
+    /* Из «Моих дел» экран сделки ещё не открывали: берём её данные, чтобы человек видел, что именно завершает. */
+    if (!seen.has(id)) seen.set(id, await workspaceRpc('deal_get', { deal_id: id }));
+    const s = seen.get(id), c = s.card || {};
     const d = document.createElement('dialog');
     d.className = 'g-ask g-deal-finish';
     d.setAttribute('aria-labelledby', 'dealFinishTitle');

@@ -401,7 +401,7 @@
     return url;
   }
   const linksOf = async (bucket, paths) => (await Promise.allSettled(paths.map(p => photoLink(bucket, p)))).map(x => x.value || null);
-  document.addEventListener?.('gimmi:account', () => photoLinks.clear());
+  globalThis.document?.addEventListener?.('gimmi:account', () => photoLinks.clear()); // модуль читают и тесты без страницы
   /* Новый аудит, п. 450: сделка желания. Занимает желание действующая (идёт или завершена); отменённую показываем, только пока
      желание не открыто снова. offerId — для строки одного предложения: у сорванной сделки её предложение своё место помнит. */
   function dealOf(requestId, offerId) {
