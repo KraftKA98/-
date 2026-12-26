@@ -796,8 +796,9 @@ if (typeof document !== 'undefined')
           unit.value = 'piece';
           unit.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        const box = form.querySelector('[data-unit-form-v122]') || price.closest('.fieldset') || price.parentNode;
-        box.after(holder.firstElementChild);
+        const fold = form.querySelector('.terms-fold-v87'); // НДС и документы заказчик спрашивает обязательно: условия раскрыты
+        fold.firstElementChild.after(holder.firstElementChild);
+        fold.open = true;
         const sync = () => {
           form.querySelector('[data-corp-logo-price-v145]').hidden = !form.elements.corp_ologo.checked;
         };
