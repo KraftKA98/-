@@ -1,0 +1,289 @@
+/* ГИММИ 164 (новый аудит, п. 401): у каждого экрана — свой адрес и название вкладки.
+   Загружается сразу после основного кода (history-v63.js), в стартовый размер не входит.
+   • Экран = раздел (mode) + окно поверх него (ключ enterViewV50) + слой (фото, фильтры). Сменился экран — в истории браузера
+     новая запись с адресом; вернулся на экран, который уже есть ниже, — записи снимаются. «Назад» и «Вперёд» открывают экран записи.
+   • Адрес: ./ — главная, ?go=catalog&cat=…&city=…&max=… — каталог с условиями, ?wish=, ?deal=, ?chat=, ?dm=, ?seller=, ?crowd=,
+     ?user=, ?store=, ?social= — окна, #prodavcam и #demand — прежние адреса разделов. В адрес идут только номера и условия ленты:
+     ни имён, ни телефонов, ни текста поиска и сообщений.
+   • Обновил страницу — открывается экран из адреса. Личные экраны (сделка, чат, «Мои дела», профиль) — только тому же аккаунту:
+     вышел или вошёл другим — место забыто, записи ниже ведут на главную.
+   • Название вкладки: «Комод в спальню — желание · ГИММИ»; число непрочитанных остаётся впереди (badge-v157.js). */
+(() => {
+  'use strict';
+  if (!window.history?.pushState || window.gimmiRoute) return;
+  const KEY = 'gimmiRouteV164', STORE = 'gimmi_route_v164', UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const HOME = document.title.replace(/^\(\d+\+?\)\s*/, '');
+  /* окно → имя в адресе, личное ли оно, как открыть, как назвать вкладку */
+  const WINDOWS = {
+    request: { name: 'wish', open: id => openWish(id), title: id => wishTitle(id, 'желание', 'Желание') },
+    'deal-flow': { name: 'deal', own: true, open: id => openDealFlow(id),
+      title: id => wishTitle(deals.find(d => d.id === id)?.request_id, 'сделка', 'Сделка') },
+    'offer-chat': { name: 'chat', own: true, open: id => openChat(id),
+      title: id => wishTitle(offers.find(o => o.id === id)?.request_id, 'чат', 'Чат') },
+    'direct-chat': { name: 'dm', own: true, open: id => openDirectChatV237(id), title: () => 'Личный чат' },
+    seller: { name: 'seller', open: id => showSeller(id), title: () => 'Продавец' },
+    crowd: { name: 'crowd', open: id => openCrowdV43(id), page: 'crowd', title: () => 'Совместная покупка' },
+    user: { name: 'user', own: true, open: id => openUserPage(id), title: () => 'Страница пользователя' }
+  };
+  /* окна без номера в ключе: адрес сообщает само окно точкой view:address */
+  const EXTRA = { store: v => openPublicStore(v), social: v => openSocialProfile(v) };
+  const PAGES = { catalog: 'Каталог желаний', activity: 'Мои дела', inbox: 'Чаты', profile: 'Профиль', matches: 'Кабинет продавца',
+    sellers: 'Продавцам', crowd: 'Совместные покупки', social: 'Лента', meet: 'Идём вместе', demand: 'Мой спрос',
+    'my-auctions': 'Мои торги', 'saved-sellers': 'Мои продавцы', admin: 'Модерация', owner: 'Панель владельца' };
+  const OPEN_PAGES = ['home', 'catalog', 'sellers', 'crowd', 'social', 'meet'];
+  const FILTERS = [['cat', 'category'], ['city', 'city'], ['brand', 'brand'], ['model', 'model'], ['min', 'min'], ['max', 'max'], ['sort', 'sort']];
+  const OWNED = ['go', ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA), ...FILTERS.map(f => f[0]), 'prodavcam'];
+
+  let idx = 0, stack = ['page:home'], floor = 0, owner = '', deaf = false;
+  let busy = false, silent = false, starting = true, timer = 0;
+  const seen = new Map(), extra = new Map();
+
+  const uid = () => (typeof user !== 'undefined' && user?.id) || '';
+  const overlayOpen = () => !!$('overlay')?.classList.contains('show');
+  const shown = id => { const node = $(id); return !!node && !node.hidden; };
+  const layer = () => ($('photoViewerV56') ? 'photo' : shown('catalogFilterOverlayV2321') ? 'filters' : shown('homeFiltersV231') ? 'home-filters' : '');
+  const windowKey = () => (overlayOpen() ? (viewCurrentV50?.modal ? viewCurrentV50.key : 'window') : '');
+  const screen = () => windowKey() || 'page:' + mode;
+  const here = () => { const l = layer(); return screen() + (l ? '|' + l : ''); };
+  const cut = key => { const at = key.indexOf(':'); return at < 0 ? [key, ''] : [key.slice(0, at), key.slice(at + 1)]; };
+
+  /* ---------- Адрес и название ---------- */
+  function address() {
+    const q = new URLSearchParams(), [kind, id] = cut(windowKey()), win = WINDOWS[kind];
+    let hash = '';
+    if (mode === 'sellers') hash = '#prodavcam';
+    else if (mode === 'demand') hash = '#demand';
+    else if (mode === 'inbox') q.set('go', 'chats');
+    else if (mode !== 'home') q.set('go', mode);
+    if (mode === 'catalog')
+      for (const [name, field] of FILTERS) {
+        const value = String(catalogFilterV2321[field] || '');
+        if (value && !(field === 'sort' && value === 'new')) q.set(name, value.slice(0, 100));
+      }
+    if (win && UUID.test(id)) q.set(win.name, id);
+    else if (extra.has(windowKey())) q.set(...extra.get(windowKey()));
+    return location.pathname + (q.size ? '?' + q : '') + hash;
+  }
+  function wishTitle(id, word, plain) {
+    const r = id && requests.find(x => x.id === id);
+    /* скрытое желание — общее название: в истории общего компьютера его текста не будет */
+    return r && !r.is_hidden && r.title ? String(r.title).slice(0, 80) + ' — ' + word : plain;
+  }
+  function retitle() {
+    const [kind, id] = cut(windowKey()), win = WINDOWS[kind];
+    const name = win ? win.title(id) : PAGES[mode] || '';
+    const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
+    if (document.title !== next) document.title = next;
+  }
+  function parse(href) {
+    let url;
+    try { url = new URL(href, location.href); } catch { return null; }
+    const q = url.searchParams, want = { page: '', kind: '', id: '', filters: null, own: false };
+    const go = q.get('go');
+    if (url.hash === '#prodavcam' || q.has('prodavcam')) want.page = 'sellers';
+    else if (url.hash === '#demand') want.page = 'demand';
+    else if (go === 'chats') want.page = 'inbox';
+    else if (go && go !== 'home' && $(go)?.classList.contains('page')) want.page = go;
+    for (const [kind, win] of Object.entries(WINDOWS)) {
+      const id = q.get(win.name);
+      if (id && UUID.test(id) && !want.kind) { want.kind = kind; want.id = id.toLowerCase(); want.own = !!win.own; if (!want.page && win.page) want.page = win.page; }
+    }
+    for (const name of Object.keys(EXTRA)) if (!want.kind && q.get(name)) { want.kind = name; want.id = q.get(name).slice(0, 120); }
+    if (want.page === 'catalog') {
+      const f = {};
+      for (const [name, field] of FILTERS) {
+        const value = (q.get(name) || '').slice(0, 100);
+        if (!value) continue;
+        if (field === 'sort' ? !['cheap', 'expensive', 'chance'].includes(value) : /^(min|max)$/.test(field) && !/^\d{1,12}$/.test(value)) continue;
+        f[field] = value;
+      }
+      if (Object.keys(f).length) want.filters = f;
+    }
+    if (want.page && !OPEN_PAGES.includes(want.page)) want.own = true;
+    return want.page || want.kind ? want : null;
+  }
+
+  /* ---------- Записи истории ---------- */
+  const mark = () => ({ ...(history.state || {}), [KEY]: { i: idx, k: stack[idx] }, gimiBackV63: idx > 0 ? 1 : undefined });
+  function save() {
+    try { sessionStorage.setItem(STORE, JSON.stringify({ u: owner, f: floor, k: stack.slice(0, idx + 1) })); }
+    catch (error) { if (!deaf) { deaf = true; gimmiCore.report('route-store', 'route-v164', error); } } // без памяти вкладки записи ниже откроются главной
+  }
+  function load() {
+    try { const s = JSON.parse(sessionStorage.getItem(STORE) || 'null'); return s && Array.isArray(s.k) ? s : null; }
+    catch { return null; }
+  }
+  /* В адресе чужая метка после «#» (ключ входа из письма, ссылка другого модуля): её снимает свой модуль, адрес не трогаем */
+  const alien = () => !!location.hash && !['#prodavcam', '#demand'].includes(location.hash);
+  /* Запись на месте: экран уже другой, а запись осталась прежней (не открылось, закрыто, отказ) */
+  function settle() {
+    stack[idx] = here();
+    const next = alien() ? location.pathname + location.search + location.hash : address();
+    if (history.state?.[KEY]?.i !== idx || history.state[KEY].k !== stack[idx] || next !== location.pathname + location.search + location.hash)
+      history.replaceState(mark(), '', next);
+    save();
+    retitle();
+  }
+  function sync() {
+    if (busy || silent || starting) return;
+    const now = here();
+    if (now === stack[idx]) return settle();
+    /* вернулись на экран, который уже есть ниже: шаг назад или закрытое окно — записи снимаются, а не копятся */
+    let to = now === stack[idx - 1] ? idx - 1 : -1;
+    if (to < 0 && !/^page:[^|]*$/.test(stack[idx])) to = stack.lastIndexOf(now, idx - 1);
+    if (to >= floor && to >= 0) { silent = true; history.go(to - idx); return; }
+    idx += 1;
+    stack.length = idx;
+    stack[idx] = now;
+    history.pushState(mark(), '', address());
+    save();
+    retitle();
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(sync, 80); }
+  /* Место прежнего аккаунта забыто: записи ниже ведут на главную, текущая — тоже главная, пока экран не определится заново */
+  function forget() {
+    seen.clear(); extra.clear();
+    if (busy || silent) { floor = idx + 1; return; }
+    floor = idx;
+    stack[idx] = 'page:home';
+    history.replaceState(mark(), '', starting ? location.href : location.pathname); // при запуске адрес разберёт start()
+    save();
+  }
+
+  /* ---------- Открыть экран записи ---------- */
+  function closeLayer() {
+    if ($('photoViewerV56')) closePhotoViewerV56();
+    if (shown('catalogFilterOverlayV2321')) closeCatalogFiltersV2321();
+    if (shown('homeFiltersV231')) closeHomeFiltersV232();
+  }
+  async function show(target, back) {
+    const [want, wantLayer = ''] = target.split('|');
+    if (layer() && layer() !== wantLayer) closeLayer();
+    if (screen() === want) return;
+    if (back && viewFramesV50.at(-1)?.key === want) return arrowBackV50();
+    if (want.startsWith('page:')) {
+      if (overlayOpen()) closeModal();
+      const page = want.slice(5);
+      if (!overlayOpen() && mode !== page) navigate(page);
+      return;
+    }
+    const [kind, id] = cut(want), open = seen.get(want) || (WINDOWS[kind] && UUID.test(id) && (!WINDOWS[kind].own || uid()) ? () => WINDOWS[kind].open(id) : null);
+    if (open) return open();
+    /* окно, которое заново не открыть (форма, подтверждение): назад — как стрелка в окне, вперёд — остаёмся */
+    if (!back) return;
+    if (overlayOpen() || viewFramesV50.length) return arrowBackV50();
+    if (mode !== 'home') navigate('home');
+  }
+  addEventListener('popstate', async event => {
+    const from = idx, to = event.state?.[KEY]?.i || 0;
+    idx = to;
+    if (silent) { silent = false; settle(); schedule(); return; }
+    if (busy) return;
+    busy = true;
+    try {
+      await show(to < floor ? 'page:home' : stack[to] || event.state?.[KEY]?.k || 'page:home', to < from);
+    } catch (error) {
+      gimmiCore.report('route-show', 'route-v164', error);
+    } finally {
+      busy = false;
+      /* «Вперёд» на окно, которое не открыть заново: возвращаемся, чтобы не оставлять пустой шаг */
+      if (to > from && here() === stack[from] && here() !== stack[to]) { silent = true; history.go(from - to); }
+      else { settle(); schedule(); }
+    }
+  });
+
+  /* Ссылка внутри страницы (#prodavcam) или вставленная в адрес открытой вкладки создаёт запись без нашей отметки:
+     считаем её следующим экраном */
+  addEventListener('hashchange', () => {
+    if (starting || busy || silent || history.state?.[KEY]) return;
+    idx += 1; stack.length = idx; stack[idx] = here();
+    settle();
+  });
+
+  /* ---------- Первое открытие по адресу ---------- */
+  async function openWish(id) {
+    /* п. 600: человек уже закрыл быстрое окно желания — настоящее не открываем */
+    if (window.gimmiWishEarly?.closed) return;
+    if (!requests.some(item => item.id === id)) {
+      try {
+        const stamp = accountStampV29();
+        const { data } = await db.from('requests').select(requestSelectV164()).eq('id', id).maybeSingle();
+        if (!accountCurrentV29(stamp) || window.gimmiWishEarly?.closed) return;
+        if (data && !data.is_hidden) mergeRowsV138([data]);
+      } catch (error) {
+        gimmiCore.report('route-wish', 'route-v164', error); // ниже — окно «желание недоступно» с похожими
+      }
+    }
+    if (requests.some(item => item.id === id)) return showRequest(id);
+    return openMissingWishV138(id); // закрыто, просрочено или скрыто — окно с похожими желаниями
+  }
+  const loaded = () => typeof db !== 'undefined' && !!db && requestsReadyV138 && !refreshFlightV601;
+  const ready = () => new Promise(resolve => {
+    if (loaded()) return resolve();
+    const done = () => { clearTimeout(limit); document.removeEventListener('gimmi:refreshed', done); resolve(); };
+    const limit = setTimeout(done, 20000);
+    document.addEventListener('gimmi:refreshed', done);
+  });
+  async function restore(want) {
+    if (!want) return;
+    /* входные окна письма (новый пароль, удаление аккаунта) важнее экрана из адреса */
+    if (typeof recoveryNoticeV29 !== 'undefined' && recoveryNoticeV29) return;
+    if (want.own && (!uid() || (owner && owner !== uid()))) return;
+    if (want.page && want.page !== mode && $(want.page)?.classList.contains('page')) {
+      if (want.filters) Object.assign(catalogFilterV2321, { category: '', city: '', brand: '', model: '', min: '', max: '', sort: 'new' }, want.filters);
+      navigate(want.page);
+    } else if (want.kind === 'request' && mode === 'home' && !want.page) navigate('catalog'); // прежние ссылки на желание
+    if (!want.kind) return;
+    /* продавца, витрину, профиль и совместную покупку по ссылке открывает и прежний код запуска: ждём его шаг */
+    await new Promise(resolve => setTimeout(resolve, 60));
+    if (EXTRA[want.kind]) {
+      if (!overlayOpen()) await EXTRA[want.kind](want.id);
+      if (viewCurrentV50?.modal) extra.set(viewCurrentV50.key, [want.kind, want.id]);
+      return;
+    }
+    if (windowKey() !== want.kind + ':' + want.id) await WINDOWS[want.kind].open(want.id);
+  }
+  async function start(entry) {
+    const state = history.state?.[KEY], saved = load();
+    owner = String(saved?.u || ''); // чей путь записан в этой вкладке
+    if (state && saved && saved.k.length > state.i) { idx = state.i; stack = saved.k.slice(0, idx + 1); floor = Math.min(Number(saved.f) || 0, idx); }
+    else if (state) { idx = state.i; stack = Array.from({ length: idx + 1 }, () => 'page:home'); floor = idx; stack[idx] = state.k || 'page:home'; }
+    else history.replaceState({ ...(history.state || {}), [KEY]: { i: 0, k: 'page:home' } }, '');
+    const want = parse(entry || location.href);
+    await ready();
+    try {
+      if (owner && owner !== uid()) forget(); // в этой вкладке работал другой аккаунт: его места забыты
+      await restore(want);
+    } catch (error) {
+      gimmiCore.report('route-restore', 'route-v164', error);
+    }
+    owner = uid();
+    starting = false;
+    /* запись после обновления страницы остаётся на своём месте; чужие параметры входа (их снимают свои модули) не трогаем */
+    const foreign = [...new URLSearchParams(location.search).keys()].some(name => !OWNED.includes(name));
+    if (idx > 0 || (here() === stack[idx] && !foreign)) settle();
+    sync();
+  }
+
+  gimmiCore.hooks.on('view:entered', ({ key, modal }) => {
+    if (modal && viewCurrentV50?.key === key) { seen.delete(key); seen.set(key, viewCurrentV50.open); if (seen.size > 60) seen.delete(seen.keys().next().value); }
+    schedule();
+  }, { module: 'route-v164' });
+  /* окно без номера в ключе (витрина, профиль в ленте) сообщает свой адрес: { name: 'store', value } */
+  gimmiCore.hooks.on('view:address', ({ name, value }) => {
+    if (EXTRA[name] && viewCurrentV50?.modal && value) { extra.set(viewCurrentV50.key, [name, String(value).slice(0, 120)]); schedule(); }
+  }, { module: 'route-v164' });
+  for (const point of ['navigate:after', 'modal:closed', 'catalog:after']) gimmiCore.hooks.on(point, schedule, { order: 900, module: 'route-v164' });
+  gimmiCore.dom.on(schedule, { attributes: ['class', 'hidden'] });
+  /* вышел или вошёл другим: открытые раньше окна и записи ниже — не для этого аккаунта */
+  document.addEventListener('gimmi:account', () => {
+    if (starting || owner === uid()) return;
+    if (owner) forget(); // гость вошёл — его путь остаётся
+    owner = uid();
+    schedule();
+  });
+
+  /* Чистая ссылка для «Поделиться»: только адрес сайта и номер */
+  const link = (name, id) => new URL('?' + new URLSearchParams({ [name]: id }), location.origin + location.pathname).href;
+  window.gimmiRoute = { start, link, state: () => ({ idx, stack: [...stack], floor, here: here(), address: address() }) };
+})();

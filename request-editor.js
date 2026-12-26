@@ -17,7 +17,7 @@ function editableWish(request) {
     request.status === 'open' &&
     !request.is_hidden &&
     (typeof requestIsCurrent !== 'function' || requestIsCurrent(request)) &&
-    !deals.some(deal => deal.request_id === request.id)
+    !gimmiCore.dealOf(request.id)
   );
 }
 function requestPhotoPaths(request) {
@@ -359,8 +359,7 @@ async function submitRequestEditor(event) {
     requests = requests.filter(request => request.id !== saved.id);
     requests.unshift(saved);
     renderAll();
-    await refreshAll();
-    if (!requests.some(request => request.id === saved.id)) requests.unshift(saved);
+    await refreshAll(); /* новый аудит, п. 521: обновление уже само прочитает базу после записи — обход здесь убран */
     showRequest(saved.id);
     if (createdNow) {
       published153(saved);

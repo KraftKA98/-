@@ -15,7 +15,7 @@
 
   const list = () => (room?.list?.isConnected ? room.list : null);
   const reqOf = id => (typeof requests !== 'undefined' ? requests : []).find(r => r.id === id);
-  const dealOf = id => (typeof deals !== 'undefined' ? deals : []).find(d => d.request_id === id);
+  const dealOf = id => C.dealOf(id);
   const offersOf = r => {
     const all = (typeof offers !== 'undefined' ? offers : []).filter(o => o.request_id === r.id);
     return typeof sortedRequestOffers === 'function'

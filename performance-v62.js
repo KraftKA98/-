@@ -2,7 +2,9 @@
 const catalogWindowsV62=new Map();
 function catalogMarkupV62(rows,kind,card){
   const page=kind==='wishes'?pagesV138.get('catalog'):null;
-  const signature=JSON.stringify([accountStampV29(),kind,filterStateV54('catalog'),page?.key,window.smartV138?.(),auctionFeedFilters.catalog]);
+  /* Новый аудит, п. 523: общая лента без отбора — одно и то же окно, читается она страницами или уже загружена целиком:
+     после обновления данных число показанных карточек не сбрасывается к 40. */
+  const signature=JSON.stringify([accountStampV29(),kind,filterStateV54('catalog'),page&&!page.base?page.key:null,window.smartV138?.(),auctionFeedFilters.catalog]);
   let state=catalogWindowsV62.get(kind);
   if(!state||state.signature!==signature){
     state={signature,limit:40};

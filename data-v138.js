@@ -78,7 +78,9 @@ function resetAlertsV138(){
 async function loadAlertsV138(older=false,snap=null) {
   if(!user){notifications=[];resetAlertsV138();updateBadge();return}
   if(noticeLoadV138) {
-    if(!older || noticeLoadV138.older)return noticeLoadV138.promise;
+    /* Новый аудит, п. 527: уведомление пришло во время чтения — один повтор после него, общий для всех, кто просил. */
+    if(!older){const run=()=>loadAlertsV138(),now=noticeLoadV138;return now.next||(now.next=now.promise.then(run,run))}
+    if(noticeLoadV138.older)return noticeLoadV138.promise;
     const oldStamp=accountStampV29();
     await noticeLoadV138.promise;
     if(!accountCurrentV29(oldStamp)||!noticeMoreV138)return;

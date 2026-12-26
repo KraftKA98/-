@@ -73,7 +73,7 @@ function auctionPanelContent(request, state) {
       request.status === 'open' &&
       !request.is_hidden &&
       !offers.some(o => o.request_id === request.id) &&
-      !deals.some(d => d.request_id === request.id)
+      !gimmiCore.dealOf(request.id)
       ? `<h3>Торги между продавцами</h3><p class="small muted">Продавцы смогут снижать цену. Выбор продавца — за тобой после окончания торгов.</p><button class="btn ghost block" data-on-click="openAuctionSetup('${request.id}')">Включить торги</button>`
       : '';
   const active = state.status === 'active' && auctionRemaining(state) > 0;
@@ -243,10 +243,11 @@ async function openAuctionBid(id, provided) {
   const owner = user.id,
     offer = offers.find(o => o.id === id && o.seller_id === owner);
   if (!offer) return toast('Твоё предложение недоступно');
+  const same = gimmiCore.same('Снизить свою цену'); // новый аудит, п. 533
   try {
     if (typeof ensureCurrentRequestLifetime === 'function') await ensureCurrentRequestLifetime(offer.request_id);
     const state = provided || (await auctionRead(offer.request_id));
-    if (user?.id !== owner) return;
+    if (!same()) return;
     if (state.status !== 'active' || !state.can_bid || auctionRemaining(state) === 0 || state.own_offer_id !== id)
       throw Error('Снижение цены сейчас недоступно. Обнови торги');
     modal({
@@ -255,6 +256,7 @@ async function openAuctionBid(id, provided) {
     });
     $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state.own_price));
   } catch (error) {
+    same(1);
     toast(auctionError(error));
   }
 }

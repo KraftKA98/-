@@ -3,14 +3,16 @@
 const VERIFY_TITLE_V164 = 'Проверка статуса продавца';
 async function sellerVerification164() {
   modal({ title: VERIFY_TITLE_V164, body: '<div class="empty">Загрузка статуса…</div>' });
+  const same = gimmiCore.same(); // новый аудит, п. 533: ответ опоздал, а человек уже в другом окне — его не трогаем
   try {
     const { data: s, error } = await db.rpc('hochu_verification_mine_v181');
+    if (!same()) return;
     if (error) throw error;
     const status = s?.status || 'none', shop = profile?.seller_type === 'business';
     const statuses = { none: 'Не подавали заявку', pending: 'На ручной проверке', verified: 'Проверка пройдена', rejected: 'Отклонено', revoked: 'Проверка отозвана' };
-    const existing = s?.legal_name ? gimmiCore.html`<div class="card"><b>${s.legal_name}</b><p class="small muted">Статус: ${statuses[status] || status}</p>${s.review_note ? gimmiCore.html`<p class="small">Комментарий модератора: ${s.review_note}</p>` : ''}</div>` : '';
+    const existing = s?.legal_name ? gimmiCore.html`<div class="card"><b>${s.legal_name}</b><p class="small muted">Статус: ${s.name_changed_at ? 'Имя изменено, проверяем' : statuses[status] || status}${s.submitted_at ? '. Заявка отправлена ' + new Date(s.submitted_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''}</p>${s.review_note ? gimmiCore.html`<p class="small">Комментарий модератора: ${s.review_note}</p>` : ''}</div>` : '';
     const form = ['pending', 'verified'].includes(status)
-      ? `<p class="notice">${status === 'verified' ? 'Статус уже подтверждён — покупатели видят его в твоих предложениях.' : 'Заявка рассматривается. Повторная подача пока недоступна.'}</p>`
+      ? `<p class="notice">${status === 'verified' ? 'Статус уже подтверждён — покупатели видят его в твоих предложениях.' : s.name_changed_at ? gimmiCore.html`Имя в профиле другое: модератор сверял «${s.name_was}». Пока он смотрит новое, значок скрыт. Вернёшь прежнее — значок появится сразу.` : 'Заявка рассматривается. Повторная подача пока недоступна.'}</p>`
       : `<form data-action-submit="verify-submit" novalidate>
 <label class="fieldlabel" for="verifyKind">Кто ты</label><select class="field" id="verifyKind" name="kind" required data-action-change="verify-kind">
 <option value="self" ${shop ? '' : 'selected'}>Самозанятый</option><option value="ip" ${shop ? 'selected' : ''}>Индивидуальный предприниматель (ИП)</option><option value="company">Юридическое лицо</option></select>
@@ -25,7 +27,7 @@ ${gimmiCore.pdNote()}<button class="btn block" type="submit">Отправить 
     const select = $('verifyKind');
     if (select) verifyKindV164(select);
   } catch (e) {
-    modal({ title: VERIFY_TITLE_V164, body: gimmiCore.html`<div class="notice">Не удалось получить статус: ${gimmiCore.humanError(e)}. Попробуй ещё раз позже.</div>` });
+    if (same()) modal({ title: VERIFY_TITLE_V164, body: gimmiCore.html`<div class="notice">Не удалось получить статус: ${gimmiCore.humanError(e)}. Попробуй ещё раз позже.</div>` });
   }
 }
 function verifyKindV164(select) {

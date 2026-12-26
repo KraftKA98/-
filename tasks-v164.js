@@ -15,6 +15,7 @@
     work_done: '🛠 Указать выполнение работы',
     receive: '✅ Проверить получение товара или результат работы',
     complete: '🏁 Завершить сделку',
+    case: 'Идёт спор: ответить или закрыть',
     due: '⏰ Проверить сделку: согласованный срок наступил'
   };
   let rows = [];
@@ -29,9 +30,9 @@
   /* 164.3.3 (п. 075): «Новое предложение» по желанию, где продавец уже выбран или желание закрыто, — не задача:
      в список не попадает и помечается прочитанным. */
   const staleOffer = n => {
-    if (!n.request_id || !/^Новое предложение/.test(n.title || '')) return false;
+    if (!n.request_id || !/^(Новое предложение|Покупатель снова выбирает)/.test(n.title || '')) return false;
     const r = requests.find(x => x.id === n.request_id);
-    return deals.some(d => d.request_id === n.request_id) || (!!r && r.status !== 'open');
+    return !!gimmiCore.dealOf(n.request_id) || (!!r && r.status !== 'open');
   };
   function readStale(ids) {
     const at = new Date().toISOString();
@@ -57,7 +58,7 @@
     for (const n of notifications) {
       if (!noticeNeedsReplyV36(n)) continue;
       if (staleOffer(n)) { stale.push(n.id); continue; }
-      if (n.title === 'Сделка ждёт следующего шага' && dealt.has('step:' + n.offer_id)) continue;
+      if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
       if (n.title === 'Срок сделки · предложена дата' && dealt.has('date:' + n.offer_id)) continue;
       const wish = /^Новое предложение/.test(n.title || '') && n.request_id;
       if (wish && offersOf.has(wish)) { offersOf.get(wish).count++; continue; }
@@ -131,7 +132,7 @@
      вторая строка начинается под первой буквой, а не под значком (стили — .attention-v53 в late-v164.css). */
   const mark = x => {
     const label = uiIconLabel(esc(x.label));
-    return (label.startsWith('<span class="ui-icon') ? '' : uiIcon(x.source === 'call' ? 'phone' : 'bell')) + label;
+    return (label.startsWith('<span class="ui-icon') ? '' : uiIcon(x.source === 'call' ? 'phone' : x.kind === 'case' ? 'alert' : 'bell')) + label;
   };
   function paint() {
     const activity = $('activity');
@@ -146,7 +147,8 @@
       /* CL2-UX-08: один блок сверху, над вкладками «Моих дел». */
       (activity.querySelector('.activity-tabs-v34') || $('activityToolsV34')).before(host);
     }
-    const partial = st.ready && (!st.actions || !st.calls || !st.notices);
+    /* новый аудит, п. 420: ограниченному аккаунту сервер отказывает в части чтений — это не сбой, «Повторить» не поможет */
+    const partial = st.ready && (!st.actions || !st.calls || !st.notices) && !window.gimmiLimited?.on;
     host.hidden = !user || !st.ready || (!rows.length && !partial);
     if (host.hidden) { host.replaceChildren(); return; }
     const extra = rows.length - SHOWN, list = st.open ? rows : rows.slice(0, SHOWN);
@@ -193,6 +195,21 @@
     void openDealFlow(x.id);
   });
   gimmiCore.hooks.on('refresh:done', () => { attentionCacheV138 = null; void load(); }, { order: 400, module: 'tasks-v164' });
+  /* Новый аудит, п. 420: ограничен ли аккаунт. Спрашиваем один раз после входа и снова, когда пришло уведомление о решении
+     модератора; полоса, окно с причиной и «Возразить» — в limited-v164.js (по требованию, только ограниченному). */
+  let limitFor = '', limitNotice = '';
+  const limitCheck = () => {
+    const actor = user?.id, notice = notifications.find(n => /^(Аккаунт ограничен|Ограничение аккаунта)/.test(n.title || ''))?.id || '';
+    if (!actor || (limitFor === actor && limitNotice === notice)) return;
+    limitFor = actor; limitNotice = notice;
+    db.rpc('gimmi_account_state').then(({ data, error }) => {
+      if (error) throw error;
+      if (user?.id !== actor || !(data?.restricted || window.gimmiLimited)) return;
+      return gimmiCore.lazy('limited-v164.js', () => window.gimmiLimited).then(limited => { if (user?.id === actor) { limited.set(data, actor); paint(); } });
+    }).catch(e => { limitFor = ''; gimmiCore.report('account-state', 'tasks-v164', e); });
+  };
+  gimmiCore.hooks.on('refresh:done', limitCheck, { order: 410, module: 'tasks-v164' });
+  gimmiCore.hooks.on('notices:loaded', limitCheck, { module: 'tasks-v164' });
 
   /* direct — число непрочитанных личных сообщений: изменилось — список чатов на сервере другой. */
   let direct = null;

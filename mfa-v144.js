@@ -131,21 +131,8 @@
   }
 
   /* ── Подключение к существующему интерфейсу ────────────────────────── */
-  const baseSettings = openProfileSettingsV36;
-  openProfileSettingsV36 = function () {
-    const result = baseSettings.apply(this, arguments);
-    const section = $('modal')?.querySelector('[data-workspace-private]');
-    if (user && section && !section.querySelector('[data-mfa-open-v144]')) {
-      const box = document.createElement('div'); box.className = 'security-v144';
-      /* п. 574: пароль и почта для входа есть только у того, кто входит по почте (не через другой сервис и не по телефону). */
-      const own = user.email && !/@login\.xn--c1akap\.xn--p1ai$/i.test(user.email);
-      box.innerHTML = '<button type="button" class="btn ghost block" data-mfa-open-v144>'+uiIcon('lock')+'Безопасность: двухфакторная защита</button>'
-        + (own ? '<button type="button" class="btn ghost block" data-action="sec-open" data-name="password">'+uiIcon('key')+'Сменить пароль</button><button type="button" class="btn ghost block" data-action="sec-open" data-name="email">'+uiIcon('mail')+'Сменить почту'+(user.new_email ? ' — ждём подтверждения' : '')+'</button>' : '')
-        + '<button type="button" class="btn ghost block" data-export-v144>⬇️ Скачать мои данные</button>';
-      section.prepend(box);
-    }
-    return result;
-  };
+  /* Новый аудит, п. 421: «Двухфакторная защита», «Сменить пароль», «Сменить почту» и «Скачать мои данные» — строки общего
+     списка настроек (settings-v164.js) с теми же отметками; обработчики ниже не менялись. */
   const baseProfile = renderProfile;
   renderProfile = function () { const result = baseProfile.apply(this, arguments); void hint(); return result; };
   /* Код спрашиваем до загрузки данных (refresh:start останавливает проход) и перепроверяем после неё. */

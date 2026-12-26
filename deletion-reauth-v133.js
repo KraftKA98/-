@@ -44,13 +44,20 @@
       /* no storage */
     }
   }
+  /* Новый аудит, п. 458: незаконченные сделки и споры — до подтверждения. Удалить можно и с ними. */
+  const deals = () =>
+    gimmiCore
+      .lazy('deal-rules-v164.js', () => window.gimmiDealRules)
+      .then(r => r.leaving())
+      .catch(e => gimmiCore.report('leaving', 'deletion-reauth-v133', e));
   function confirmedForm() {
     if (!proof || proof.owner !== user?.id) return;
     modal({
       title: 'Удаление аккаунта',
-      body: `<section data-delete-confirm-v133><p class="notice">Вход подтверждён. Удаление необратимо: аккаунт, связанные объявления, файлы и переписки будут удалены. Другие участники могут потерять связанную историю.</p><form data-delete-final-v133><label class="fieldset"><span class="fieldlabel">Введи слово УДАЛИТЬ</span><input class="field" name="confirmation" required autocomplete="off" pattern="УДАЛИТЬ"></label><label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт</label><p role="alert" class="small"></p><button type="submit" class="btn warn block">Удалить аккаунт навсегда</button></form><button type="button" class="btn ghost block" data-delete-cancel-v133>Отмена</button></section>`
+      body: `<section data-delete-confirm-v133><p class="notice">Вход подтверждён. Удаление необратимо: аккаунт, связанные объявления, файлы и переписки будут удалены. У второй стороны незаконченной сделки останутся только название, сумма и дата — без твоего имени.</p><form data-delete-final-v133><label class="fieldset"><span class="fieldlabel">Введи слово УДАЛИТЬ</span><input class="field" name="confirmation" required autocomplete="off" pattern="УДАЛИТЬ"></label><label class="growth-check"><input type="checkbox" name="understood" required> Понимаю последствия и хочу навсегда удалить аккаунт</label><p role="alert" class="small"></p><button type="submit" class="btn warn block">Удалить аккаунт навсегда</button></form><button type="button" class="btn ghost block" data-delete-cancel-v133>Отмена</button></section>`
     });
     $('modal').querySelector('form').onsubmit = submit;
+    void deals();
   }
   async function resume() {
     const p = pending();
@@ -159,6 +166,7 @@
     box.className = 'card';
     box.innerHTML = `<p class="small muted">${password ? 'Входишь без пароля? ' : ''}Подтверди новый вход тем же способом: по телефону или через VK ID. Вход в другой аккаунт не подтвердит удаление.</p><button type="button" class="btn ghost block" data-delete-start-v133>Подтвердить вход${password ? ' вместо пароля' : ''}</button>`;
     $('modal').append(box);
+    void deals();
   };
   gimmiCore.hooks.on(
     'auth:opened',
