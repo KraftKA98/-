@@ -176,6 +176,7 @@ async function loadAuctionPanel(id) {
         panel.hidden = state.status === 'none' && !panel.innerHTML;
       }
     updateAuctionControls(id);
+    gimmiCore.hooks.run('auction:shown', { panels, request, state }); // новый аудит, п. 568
     if (state.status !== 'none' && panels.some(p => p.isConnected)) await reloadAuctionOffers(id, owner);
   } catch (error) {
     if (user?.id === owner)
@@ -255,6 +256,7 @@ async function openAuctionBid(id, provided) {
       body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: ${money(state.best_price)}<br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${esc(new Date(state.ends_at).toLocaleString('ru-RU'))}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
     });
     $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state.own_price));
+    gimmiCore.hooks.run('auction:form', { form: $('auctionBidForm'), state });
   } catch (error) {
     same(1);
     toast(auctionError(error));
@@ -315,6 +317,7 @@ async function loadAuctionOfferForm(id, form) {
     if (active) {
       form.elements.price.max = state.max_next_price;
       form.elements.price.step = '0.01';
+      gimmiCore.hooks.run('auction:form', { form, state });
     }
   } catch (error) {
     if (host.isConnected)
