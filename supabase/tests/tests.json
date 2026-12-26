@@ -213,6 +213,7 @@
     "verify_names_browser.cjs",
     "wishattrs_v164_browser.cjs",
     "brand_v164_browser.cjs",
+    "docs_read_v164_browser.cjs",
     "profile_layout_v164_browser.cjs",
     "drafts_v164_browser.cjs",
     "wish_form_v164_browser.cjs",
