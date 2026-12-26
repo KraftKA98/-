@@ -194,14 +194,11 @@
   /* ---------- Открытие и закрытие страницы ---------- */
   const isOpen = () => typeof mode !== 'undefined' && mode === 'sellers';
   function sync() {
+    /* Новый аудит, п. 401: адрес #prodavcam ставит и снимает route-v164.js — вместе с адресами остальных экранов. */
     if (isOpen()) {
-      if (location.hash !== HASH) history.replaceState(history.state, '', location.pathname + location.search + HASH);
       if (!state.open) { state.open = true; window.scrollTo(0, 0); }
       render();
-    } else {
-      state.open = false;
-      if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);
-    }
+    } else state.open = false;
   }
   /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate. */
   gimmiCore.hooks.on('navigate:after', () => sync(), { order: 110, module: 'sellers-v100' });

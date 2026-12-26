@@ -33,10 +33,8 @@
     catch (e) { const root = document.getElementById('demandRootV151'); if (root && isOpen()) root.innerHTML = `<div class="empty"><p>${esc(e.message || 'Раздел не загрузился')}</p><button class="btn ghost" type="button" data-on-click="openDemandV151()">Повторить</button></div>`; }
   }
   function sync() {
-    if (isOpen()) {
-      if (location.hash !== HASH) history.replaceState(history.state, '', location.pathname + location.search + HASH);
-      window.scrollTo(0, 0); render();
-    } else if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);
+    /* Новый аудит, п. 401: адрес #demand ставит и снимает route-v164.js. */
+    if (isOpen()) { window.scrollTo(0, 0); render(); }
   }
   /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate. */
   gimmiCore.hooks.on('navigate:after', () => sync(), { order: 130, module: 'demand-v151' });

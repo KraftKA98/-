@@ -435,11 +435,9 @@ setInterval(()=>{if(db&&user&&document.visibilityState==='visible'&&!$('noticePa
 
 // Проверка статуса продавца (компания, ИП, самозанятый) — seller-status-v164.js, у вошедшего.
 // Заявки продавцов у модератора — verify-admin-v164.js, по требованию.
+/* Новый аудит, п. 401: ссылка — от чистого адреса сайта, без параметров открытого сейчас экрана. */
 function sellerPublicLinkV235(id){
- const u=new URL(window.location.href);
- u.searchParams.set('seller',id);
- u.hash='';
- return u.toString();
+ return new URL('?seller='+id,location.origin+location.pathname).href;
 }
 async function shareSellerV235(id){
  const link=sellerPublicLinkV235(id);
