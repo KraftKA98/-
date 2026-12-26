@@ -71,7 +71,7 @@
       <button type="button" class="g-icon-btn demand-hide-v164" data-action="demand-hide" data-id="${r.id}" aria-label="Скрыть «${r.title}»" title="Скрыть">${html.raw(uiIcon('close', 'only'))}</button>
       <button type="button" class="g-btn g-btn--s g-btn--primary" data-action="demand-offer" data-id="${r.id}" aria-label="Предложить: ${r.title}">Предложить</button></span></span></article></li>`;
   function answer(r, offer) {
-    const deal = deals.find(d => d.request_id === r.id);
+    const deal = gimmiCore.dealOf(r.id, offer.id);
     if (!deal) return 'Ожидает решения покупателя';
     if (deal.offer_id !== offer.id) return 'Покупатель выбрал другое предложение';
     return { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[deal.status] || 'Тебя выбрали продавцом';

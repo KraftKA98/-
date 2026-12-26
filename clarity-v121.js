@@ -29,6 +29,7 @@
     const over = extra('deal', d); if (over) return over;
     const buyer = d.role === 'buyer', other = buyer ? 'seller' : 'buyer';
     const open = { kind: 'deal', id: d.deal_id, label: 'Открыть сделку' }, chat = { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' };
+    if (d.dispute) return make('deal_dispute', 'Идёт спор', 'none', 'Ответь второй стороне или закрой спор, если вопрос решён.', open, 'act');
     const stage = d.status === 'cancelled' ? 'cancelled' : d.status === 'completed' ? 'completed' : d.stage;
     switch (stage) {
       case 'cancelled': return make('deal_cancelled', 'Сделка отменена', 'none', 'Причина и подробности сохранены в истории сделки.', open, 'stop');
@@ -59,15 +60,15 @@
   function dealBlocked(d, ctx) {
     ctx = ctx || {};
     const buyer = d.role === 'buyer';
-    if (d.status === 'cancelled' || d.status === 'completed') return null;
+    if (d.dispute || d.status === 'cancelled' || d.status === 'completed') return null;
     if (d.stage === 'selected') {
       const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
       if (!mine || theirs) return null;
       return { label: buyer ? (ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
     }
     if (!buyer) return null;
-    if (d.stage === 'agreed') return { label: ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку', reason: d.availability === 'expected' ? (d.overdue ? 'Срок поступления требует уточнения' : 'Ожидаем поступление товара') : (ctx.service ? 'Продавец ещё не начал работу' : 'Продавец готовит заказ'), next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
-    if (d.stage === 'started') return { label: 'Работа принята — завершить сделку', reason: 'Продавец выполняет работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
+    /* Новый аудит, п. 451: товар покупатель отмечает полученным сам; услугу — после того, как продавец начал работу. */
+    if (d.stage === 'agreed' && ctx.service) return { label: 'Работа принята — завершить сделку', reason: 'Продавец ещё не начал работу', next: { kind: 'chat', id: d.offer_id, label: 'Открыть переписку' } };
     return null;
   }
 
@@ -116,7 +117,7 @@
 
   /* ---------- Желание, предложение, совместная покупка ---------- */
   const requestOf = id => list('requests').find(r => r.id === id) || null;
-  const localDeal = requestId => list('deals').find(d => d.request_id === requestId) || null;
+  const localDeal = (requestId, offerId) => safe(() => gimmiCore.dealOf(requestId, offerId)) || null;
   const expired = r => safe(() => requestLifetimeExpired(r), false);
   const period = (from, to) => (from ? safe(() => window.gimiAvailabilityV119.period(from, to || from), '') : '');
   function dealContext(local, request) {
@@ -137,7 +138,7 @@
     const uid = me(); request = request || requestOf(o.request_id);
     const seller = !!uid && o.seller_id === uid, buyer = !!uid && !!request && request.buyer_id === uid;
     if (!seller && !buyer) return null;
-    const local = localDeal(o.request_id);
+    const local = localDeal(o.request_id, o.id);
     if (local) return local.offer_id === o.id ? dealStateFor(local, request) : make('offer_other', 'Выбрано другое предложение', 'none', seller ? 'Покупатель выбрал другого продавца.' : '', null, 'stop');
     const over = extra('offer', o, st.offers.get(o.id)); if (over) return over;
     if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, 'stop');
@@ -400,10 +401,10 @@
     const next = panel.querySelector('section.deal-next-v36'), probe = panel.querySelector('[data-on-click^="openDealScheduleV32("]'); if (!next || !probe) return;
     const id = (probe.getAttribute('data-on-click').match(UUID) || [])[0], row = id && st.deals.get(id);
     let block = panel.querySelector(':scope > section.deal-state-v121');
-    if (!row) { if (block && !st.loading) block.remove(); return; }
+    if (!row || panel.dataset.flowClosed) { if (block && !st.loading) block.remove(); return; }
     /* ГИММИ 158 (AUDIT-031): сводка статусов отстаёт от открытой сделки — не показываем противоречивую подсказку, перечитываем. */
     const flowStage = panel.dataset.flowStage, flowAgreed = panel.dataset.flowAgreed;
-    if (flowStage && (row.stage !== flowStage || (flowAgreed && flowAgreed !== Boolean(row.buyer_agreed) + '|' + Boolean(row.seller_agreed)))) {
+    if (flowStage && (row.stage !== flowStage || Boolean(row.dispute) !== (panel.dataset.flowCase === '1') || (flowAgreed && flowAgreed !== Boolean(row.buyer_agreed) + '|' + Boolean(row.seller_agreed)))) {
       if (block) block.remove();
       if (!st.loading && Date.now() - st.at > 3000) load(true);
       return;

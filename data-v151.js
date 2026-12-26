@@ -9,7 +9,7 @@
      – любой изменяющий вызов (insert/update/delete/upsert через db.from, любая функция вне белого списка) сбрасывает кэш
        затронутых тегов до и после ответа;
      – чтения (GET/HEAD и функции из белого списка) повторяются при сетевой ошибке, 5xx и 429 с экспоненциальной паузой;
-       изменяющие вызовы и ответы 4xx не повторяются.
+       изменяющие вызовы и ответы 4xx не повторяются (кроме одного повтора после взаимной блокировки, 40P01).
    • pollGateV151(name, normalMs, liveMs) / pollIntervalV151(normalMs, liveMs) — общий помощник для резервных опросов:
      пока Realtime в состоянии live (window.gimmiLiveV151.state), интервалы удлиняются; иначе — прежние.
    • При смене аккаунта кэш очищается полностью; при выходе удаляются служебные «адреса возврата» после входа
@@ -361,6 +361,14 @@
       });
     };
   }
+  /* Новый аудит, п. 487: база остановила одно из двух встречных действий (40P01) — оно целиком отменено, повторяем его один раз. */
+  async function again(go) {
+    const res = await go();
+    if (res.status !== 500 || !(await res.clone().text()).includes('"40P01"')) return res;
+    counters.retries++;
+    await sleep(100 + Math.random() * 200);
+    return go();
+  }
   function dataFetch(inner) {
     const send = batching(inner);
     const wrapped = async function (input, init) {
@@ -376,7 +384,7 @@
       if (!read) {
         counters.writes++;
         afterWrite(isRpc, name, init);                 // до ответа: параллельное чтение не возьмёт прежнее значение из кэша
-        try { return await go(init); }
+        try { return await again(() => go(init)); }
         finally { afterWrite(isRpc, name, init); }      // после ответа: сбросить то, что успели прочитать во время записи
       }
       const response = await withRetry(async () => {

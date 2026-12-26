@@ -17,7 +17,7 @@
   const linkOf = slug => { const u = new URL('./', location.href); u.search = '?store=' + encodeURIComponent(slug); return u.href; };
   const linkBox = slug => html`<div class="store-link-v164"><label class="fieldset"><span class="fieldlabel">Ссылка на витрину</span><input class="field" readonly value="${linkOf(slug)}"></label><div class="workspace-actions"><button type="button" class="btn" data-action="store-copy">Скопировать ссылку</button>${navigator.share ? html`<button type="button" class="btn ghost" data-action="store-share">Поделиться</button>` : ''}</div></div>`;
 
-  let shown = null, waiting = '';
+  let shown = null, waiting = '', held = false;
   const off = () => html`<p><b>Витрина выключена</b></p><p class="muted">Магазин её закрыл, или в ссылке ошибка. В каталоге — желания покупателей и предложения продавцов.</p><button type="button" class="btn block" data-on-click="closeModal();navigate('catalog')">Открыть каталог</button>`;
   const view = s => html`<section class="store-v164"><h3>${s.name}</h3><p class="small muted">${s.city || 'Все города'}</p>${s.about ? html`<p class="qa-text">${s.about}</p>` : ''}
       ${s.own ? html`<p class="notice small">Так витрину видит любой, у кого есть ссылка.</p>${linkBox(s.slug)}` : html`<button type="button" class="btn block" data-main-action-v51 data-action="store-write" data-slug="${s.slug}">Написать магазину</button>`}
@@ -43,7 +43,7 @@
   async function write(slug) {
     waiting = '';
     if (!user) {
-      openAuth(); waiting = slug;
+      openAuth(); waiting = slug; held = false;
       const lead = document.querySelector('#modal .auth-lead-v65');
       if (lead) lead.textContent = 'Войди, чтобы написать магазину' + (shown?.slug === slug ? ' «' + shown.name + '»' : '') + '. После входа откроется переписка с ним.';
       return;
@@ -57,6 +57,13 @@
   actions.on('store-again', b => open(b.dataset.slug));
   actions.on('store-write', b => write(b.dataset.slug));
   actions.on('store-want', b => { const p = shown?.items[Number(b.dataset.i)]; if (p) openRequest({ title: p.title, category: p.category }); });
+  /* Окно входа закрылось. Вошёл — сразу показываем витрину: место занято, и черновик желания, начатый до входа, не откроется
+     вместо переписки, а подождёт. Закрыл, не входя, — просьба «написать» больше не ждёт. */
+  gimmiCore.hooks.on('modal:closed', () => {
+    if (!waiting) return;
+    if (!user || held) { waiting = ''; return; }
+    held = true; setTimeout(() => { if (user && waiting) void open(waiting); });
+  }, { order: 180, module: 'store-v164' });
   document.addEventListener('gimmi:refreshed', () => { if (user && waiting) void write(waiting); });
 
   /* ---------- Настройки витрины ---------- */

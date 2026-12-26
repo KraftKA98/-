@@ -139,12 +139,12 @@ function bindSearchV58(input, source) {
   });
 }
 function nextWishV58(r) {
-  const d = deals.find(d => d.request_id === r.id);
+  const d = gimmiCore.dealOf(r.id);
   if (d)
     return d.status === 'completed'
       ? 'Сделка завершена. Можно оставить отзыв.'
       : d.status === 'cancelled'
-        ? 'Сделка отменена. Подробности сохранены.'
+        ? 'Сделка сорвалась. Желание можно открыть снова и выбрать другого продавца.'
         : 'Продавец выбран. Согласуй дату и условия в этапах сделки.';
   if (r.status !== 'open') return 'Желание закрыто. Его история сохранена.';
   if (requestLifetimeExpired(r)) return 'Срок актуальности истёк. Подтверди желание, если покупка ещё нужна.';

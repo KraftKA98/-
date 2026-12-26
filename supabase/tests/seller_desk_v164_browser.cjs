@@ -237,9 +237,10 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
           check(`504: все ${old.length} прежних пунктов — в «Все инструменты»`, old.length >= 19 && old.every(([a]) => have.includes(a)), { old: old.length, lost: old.filter(([a]) => !have.includes(a)) });
           const dead = [];
           for (const [action, name] of old) {
+            await S.settle(page, 4000, 300); // прежнее окно могло ещё догружаться и открыться поверх кабинета
             await page.evaluate(() => closeModal()); await until(page, () => !document.getElementById('overlay').classList.contains('show')); await page.evaluate(() => openSellerCabinetV36());
             const from = await page.evaluate(a => { document.querySelector('.desk-all-v164').open = true; const b = document.querySelector(`.desk-all-v164 [data-on-click="${CSS.escape(a)}"]`); b.closest('details').open = true; window.fromMode = mode; window.fromWindow = document.getElementById('modal').firstElementChild; b.click(); return true; }, action).catch(e => String(e));
-            if (from !== true || !await until(page, () => mode !== window.fromMode || document.getElementById('modal').firstElementChild !== window.fromWindow, null, 12000)) dead.push(name);
+            if (from !== true || !await until(page, () => mode !== window.fromMode || document.getElementById('modal').firstElementChild !== window.fromWindow, null, 12000)) dead.push(name + (from === true ? '' : ': ' + from));
           }
           check('504: каждый прежний пункт открывается по новому пути', !dead.length, dead);
           await page.evaluate(() => { closeModal(); return openSellerCabinetV36(); });
