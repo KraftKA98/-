@@ -200,11 +200,15 @@ async function control(browser, size, people, d) {
   }
   // Новый аудит, п. 526: в «Здоровье» строка на каждую серверную функцию — последний успех или причина отказа.
   admin(`update gimmi_ops_v151.call_health set fails = 3, last_code = 403, last_why = 'код 403', last_fail_at = now() where fn = 'gimi-push-v67';
-       update gimmi_ops_v151.call_health set fails = 0, last_ok_at = now() where fn = 'hochu-delete-account-v31'`);
+       update gimmi_ops_v151.call_health set fails = 0, last_ok_at = now() where fn = 'hochu-delete-account-v31';
+       delete from hochu_deletion_private.jobs;
+       insert into hochu_deletion_private.jobs (token_hash, stage, fails, last_error, created_at) values ('t1', 'files', 7, 'storage_503', now() - interval '3 hours'), ('t2', 'prepare', 0, null, now())`);
   await go('health');
   const h = await text(p, '#adminControlV156');
   const fnRow = fn => p.locator(`#adminControlV156 [data-c164-fn="${fn}"]`);
   check(tag, 'здоровье: сломанная функция названа, видна причина', /Уведомления на устройства\s*не отвечает: код 403 · подряд 3/.test(await fnRow('gimi-push-v67').innerText()) && await fnRow('gimi-push-v67').locator('.c156-chip.err').count() === 1);
+  // Новый аудит, п. 537: очередь удаления аккаунтов — сколько ждёт, сколько с ошибкой и причина.
+  check(tag, 'здоровье: «Удаление аккаунтов: в очереди 2, с ошибкой 1» и причина', /Удаление аккаунтов: в очереди 2, с ошибкой 1\s*причина storage_503 · самая старая с /.test(await p.locator('#adminControlV156 [data-c164-deletion]').innerText().catch(() => '')));
   check(tag, 'здоровье: работающая функция без пометки ошибки, без вызовов — «ещё не было»', /Удаление аккаунтов\s*работает/.test(await fnRow('hochu-delete-account-v31').innerText())
     && await fnRow('hochu-delete-account-v31').locator('.c156-chip.err').count() === 0 && /Проверка фото\s*вызовов ещё не было/.test(await fnRow('gimi-photo-auth-v147').innerText()));
   check(tag, 'здоровье: лимиты с пометкой о бесплатном тарифе', h.includes('Лимиты бесплатного тарифа, проверь свой тариф') && h.includes('База данных') && h.includes('10 крупнейших таблиц'));

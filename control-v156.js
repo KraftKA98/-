@@ -761,7 +761,12 @@
       const t = bad ? `не отвечает: ${f.why || 'отказ'} · подряд ${num(f.fails)} · ${when(f.fail_at)}` : f.ok_at ? `работает · ${when(f.ok_at)}` : 'вызовов ещё не было';
       return `<div class="c156-row" data-c164-fn="${E(f.fn)}"><b>${E(f.title)}</b><span class="c156-chip ${bad ? 'err' : f.ok_at ? '' : 'off'}">${E(t)}</span></div>`;
     };
-    const fns = Array.isArray(u.functions) && u.functions.length ? `<section class="c156-card"><h3>Серверные функции</h3>${u.functions.map(fnRow).join('')}</section>` : '';
+    /* Новый аудит, п. 537: очередь удаления аккаунтов — сколько заявок ждёт и сколько из них с ошибкой. */
+    const q = u.deletion;
+    const gone = q
+      ? `<div class="c156-row" data-c164-deletion><b>Удаление аккаунтов: в очереди ${num(q.queue)}, с ошибкой ${num(q.failed)}</b>${Number(q.queue) ? `<span class="c156-chip ${Number(q.failed) ? 'err' : ''}">${E((Number(q.failed) ? 'причина ' + (q.last_error || 'не записана') + ' · ' : '') + 'самая старая с ' + when(q.oldest_at))}</span>` : ''}</div>`
+      : '';
+    const fns = (Array.isArray(u.functions) && u.functions.length) || gone ? `<section class="c156-card"><h3>Серверные функции</h3>${(u.functions || []).map(fnRow).join('')}${gone}</section>` : '';
     return `${fns}<section class="c156-card"><h3>Лимиты бесплатного тарифа</h3>${usageBarV157(u.db_bytes, u.db_limit, 'База данных')}${usageBarV157(u.storage_bytes, u.storage_limit, 'Хранилище фото')}
       <p class="small">Вызовы функций с сервера за последние ~6 часов: <b>${num(u.http_calls)}</b>${Number(u.http_errors) ? ` · с ошибкой: <b>${num(u.http_errors)}</b>` : ''} · ошибок фоновых задач за сутки: <b>${num(u.task_errors_24h)}</b></p>
       <p class="c156-note">При 70% и выше раз в сутки приходит уведомление. Вызовы функций из браузера и трафик видны только в панели Supabase: <a href="https://supabase.com/dashboard/project/vpgzqrwjttyasympoxjm/usage" target="_blank" rel="noopener">Supabase → Usage</a>.</p></section>`;

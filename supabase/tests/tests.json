@@ -44,7 +44,8 @@
     "db_naming_v164_test.mjs",
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
-    "late_modal_v164_test.mjs"
+    "late_modal_v164_test.mjs",
+    "deletion_delay_v164_test.cjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",
@@ -185,7 +186,8 @@
     "crowd_rules_test.mjs",
     "crowd_after_test.mjs",
     "alice_draft_v164_test.mjs",
-    "photo_sweep_v164_test.mjs"
+    "photo_sweep_v164_test.mjs",
+    "deletion_queue_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
