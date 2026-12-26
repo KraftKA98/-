@@ -49,6 +49,7 @@
   const cut = key => { const at = key.indexOf(':'); return at < 0 ? [key, ''] : [key.slice(0, at), key.slice(at + 1)]; };
 
   /* ---------- Адрес и название ---------- */
+  const LAUNCH = ['wish', 'share'];
   const OWN = new Set(['go', 'prodavcam', ...FILTERS.map(f => f[0]), ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA)]);
   function address() {
     const q = new URLSearchParams(), [kind, id] = cut(windowKey()), win = WINDOWS[kind];
@@ -66,7 +67,10 @@
     else if (extra.has(windowKey())) q.set(...extra.get(windowKey()));
     /* Чужие разовые метки (ссылка «Отписаться» из письма, приглашение в команду) не трогаем: их читает и убирает свой модуль,
        он может загрузиться позже этого файла */
-    for (const [name, value] of new URLSearchParams(location.search)) if (!OWN.has(name) && !q.has(name)) q.set(name, value);
+    const was = new URLSearchParams(location.search);
+    for (const [name, value] of was) if (!OWN.has(name) && !q.has(name)) q.set(name, value);
+    /* то же с ярлыками установленного сайта: ?go=wish («Новое желание») и ?go=share («Поделиться → ГИММИ») разбирает fixes-v158.js после загрузки */
+    if (LAUNCH.includes(was.get('go')) && !q.has('go')) q.set('go', was.get('go'));
     return location.pathname + (q.size ? '?' + q : '') + hash;
   }
   function wishTitle(id, word, plain) {
