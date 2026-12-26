@@ -306,7 +306,8 @@ const closeForm = page => page.evaluate(() => closeModal()).then(() => page.wait
       check('гость: стрелка на шаге 2 — шаг 1', await gat() === '1:Кресло офисное:Казань', await gat());
       await g.click(FORM + ' [data-wizard-step-v59="1"] .wizard-actions-v59 button'); await S.settle(g, 500);
       await g.evaluate(() => closeModal()); await S.settle(g, 1000);
-      await g.evaluate(() => openRequest()); await g.waitForSelector(FORM + ' [name=title]');
+      /* форма сразу открывается на шаге 2 — поле названия (шаг 1) в ней есть, но скрыто: ждём саму форму, а не видимость поля */
+      await g.evaluate(() => openRequest()); await g.waitForSelector(FORM + ' [name=title]', { state: 'attached' });
       await g.waitForFunction(() => document.querySelector('#modal form').elements.city.value === 'Казань', null, { timeout: 8000 }).catch(() => {});
       check('гость: черновик этой вкладки возвращается на шаг 2', await gat() === '2:Кресло офисное:Казань', await gat());
       check('ошибок страницы нет (шаги, гость)', !guest.pageErrors.length, guest.pageErrors);
