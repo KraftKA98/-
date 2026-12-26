@@ -226,12 +226,12 @@ async function answers(browser) {
   const last = person('g9t');
   act(last, 'confirm', { id: M2 }); act(R, 'reserve', { id: M2 }); act(P1, 'decline', { id: M2 });
   s = await session(browser, R); p = s.page;
-  check('резерв: «Место за тобой до …, потом предложим следующему», кнопка «Занять место»', await showMeet(p, M2) && /Место за тобой (до |сегодня|завтра).+ потом предложим следующему/.test(await text(p)) && !(await seen(p, ['[data-meet-form-v101="join"]'])).length, await text(p));
+  check('резерв: «Место за тобой до …, потом предложим следующему», кнопка «Занять место»', await showMeet(p, M2) && /Место за тобой (сегодня до \d\d:\d\d|до .+), потом предложим следующему/.test(await text(p)) && !(await seen(p, ['[data-meet-form-v101="join"]'])).length, await text(p));
   await shot(p, '480-seat-390');
   await p.click('.overlay.show [data-meet-form-v101="join"]');
-  await p.waitForSelector('.overlay.show form[data-meet-submit-v101]');
-  await p.evaluate(() => document.querySelectorAll('.overlay.show form[data-meet-submit-v101] input[type=checkbox]').forEach(x => { if (!x.checked) x.click(); }));
-  await p.click('.overlay.show form[data-meet-submit-v101] button[type=submit]');
+  await p.check('.overlay.show .meet-consent-v101 [name=adult]');
+  await p.check('.overlay.show .meet-consent-v101 [name=rules]');
+  await p.click('.overlay.show .meet-pay-v101 [data-meet-act-v101="pay_start"]');
   check('место занято', await until(p, () => /Ты участвуешь/.test(document.querySelector('.overlay.show #modal')?.textContent || '')) && admin(`select state from gimi_meet_private.confirmations where meet_id = ${q(M2)} and user_id = ${q(R.id)}`) === 'confirmed', await text(p));
   await clean('480', s);
 }

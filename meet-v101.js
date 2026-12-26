@@ -361,7 +361,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const day = days <= 0 ? 'сегодня' : days === 1 ? 'завтра' : days < 7 ? DAY_BY[at.getDay()] : at.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
     return day + ', ' + clock(iso);
   }
-  const until = iso => (byDay(iso).startsWith('сегодня') || byDay(iso).startsWith('завтра') ? '' : 'до ') + byDay(iso);
+  const until = iso => (byDay(iso).startsWith('сегодня') ? 'сегодня до ' + clock(iso) : 'до ' + byDay(iso));
   function seats(d) {
     const terms = !!d.terms, taken = Math.min(terms ? d.confirmed : d.interested, d.needed), left = d.needed - (terms ? d.confirmed : d.interested);
     const label = `${terms ? 'Занято' : 'Интересуются'} ${terms ? d.confirmed : d.interested} из ${d.needed}`;
