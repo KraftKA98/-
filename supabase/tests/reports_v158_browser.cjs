@@ -72,7 +72,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('[data-action="go-admin-v158"]');
     await p.waitForFunction(() => /ждёт/.test(document.querySelector('#adminInboxV158')?.innerText || ''), null, { timeout: 20000 }).catch(() => null);
     const inbox = await p.evaluate(() => ({ rows: document.querySelectorAll('#adminInboxV158 .admin-inbox-row-v158').length, text: document.querySelector('#adminInboxV158')?.innerText || '' }));
-    check('«Входящие модерации»: 9 очередей, у жалоб — число и срок ожидания', inbox.rows === 9 && /Жалобы на желания, продавцов и переписку\s*\n?\s*\d+ · ждёт/.test(inbox.text), inbox);
+    check('«Входящие модерации»: 10 очередей (с заявками продавцов, п. 405), у жалоб — число и срок ожидания', inbox.rows === 10 && /Жалобы на желания, продавцов и переписку\s*\n?\s*\d+ · ждёт/.test(inbox.text), inbox);
     const card = await p.evaluate(() => [...document.querySelectorAll('#adminReportsSection .card')].map(c => c.innerText).find(t => /Переписка по предложению/.test(t)) || '');
     check('карточка жалобы из чата: тип, текст сообщения и «Ограничить автора»', /Просит предоплату/.test(card) && /предоплату на карту/.test(card) && /Ограничить автора/.test(card), card.slice(0, 300));
     // 164.3.88: пункт правил подставлен по причине жалобы, пояснение обязательно; автор получает уведомление.
