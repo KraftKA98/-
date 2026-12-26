@@ -291,6 +291,8 @@ async function flow(browser, mode) {
   check(`${tag}: удалённый сотрудник через прямые запросы не читает сделку и переписку`, out.view !== 'ok' && out.list !== 'ok' && out.get !== 'ok' && out.messages === 0, out);
   await reload(o);
   await o.evaluate(() => openNotifications()); await S.settle(o, 1800, 500);
+  /* Группа событий по желанию свёрнута, когда в ней ничего не ждёт ответа (сообщения уже прочитаны, п. 454): раскрываем. */
+  await o.evaluate(() => { for (const d of document.querySelectorAll('#notificationsList details')) d.open = true; });
   const backCard = `${M} article:has-text("Сделка вернулась к тебе")`;
   check(`${tag}: у владельца уведомление «Сделка вернулась к тебе» с переходом в сделку`, await o.locator(backCard).count() >= 1 && /Открыть сделку/.test(await o.locator(backCard).first().innerText()), await modalText(o));
   await press(o, backCard + ' button:has-text("Открыть сделку")', 2600);

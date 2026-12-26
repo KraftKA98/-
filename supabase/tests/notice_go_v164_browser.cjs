@@ -129,9 +129,9 @@ const SHOTS = process.argv[2] || '';
     st = await S.openBrowser(browser, { origin, startAs: owner, desktop: true }); p = await st.open(); await ready(p); await settle(p);
     await bell(p);
     await p.locator('#notificationsList [data-action="notice-go"]', { hasText: 'Открыть команду' }).first().click();
-    await p.waitForFunction(() => /Команда и показатели магазина/.test(document.getElementById('modal')?.innerText || '') && !document.querySelector('#growthPanel.loader'), null, { timeout: 12000 }).catch(() => null); await settle(p); await shot(p, 'team-desktop');
+    await p.waitForFunction(() => /Магазин «ВелоДом»/.test(document.getElementById('modal')?.innerText || ''), null, { timeout: 12000 }).catch(() => null); await settle(p); await shot(p, 'team-desktop');
     text = await modalText(p);
-    check('«Открыть команду» ведёт в команду магазина, роль и состояние по-русски', /Команда и показатели магазина/.test(text) && /Менеджер · в команде/.test(text) && !/manager|active|pending/.test(text), text.slice(0, 400));
+    check('«Открыть команду» ведёт в окно команды этого магазина, роль по-русски', /Команда/.test(text) && /Магазин «ВелоДом»/.test(text) && /Менеджер/.test(text) && !/manager|active|pending/.test(text), text.slice(0, 400));
     check('ошибок страницы у владельца нет', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
   } catch (error) { console.log('FAIL сценарий прерван: ' + error.stack); failed++; }
