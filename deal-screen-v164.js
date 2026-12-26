@@ -4,6 +4,7 @@
 //    «Условия», «Передача», «Чеки и гарантия», «История», «Что-то не так»;
 //  · п. 468 — предложенная дата и «Подходит» прямо в карточке «сейчас»;
 //  · п. 481 — «Проведи, чтобы завершить» вместо окна браузера; после завершения то же окно просит оценку;
+//  · п. 436 — за два часа до встречи: «Мы на месте» и общий знак двух сторон (tag-v164.js);
 //  · п. 482 — отмена: причина одним нажатием, кнопка отмены — красная, рядом «Не отменять».
 // Подгружается при открытии сделки (deal-flow.js), в стартовый объём не входит. Блоки других модулей (условия — summary-v122,
 // помощь — help-v123, сотрудник — team-v120, состояние — clarity-v121) встают на места, отмеченные здесь.
@@ -107,6 +108,9 @@
     return ['work_done', 'shipped', 'received'].includes(s.stage) === s.is_buyer ? 'Твой шаг' : peer;
   }
 
+  /* Новый аудит, п. 436: встреча близко — место для «Мы на месте» (tag-v164.js). */
+  const near = at => Math.abs(Date.parse(at) + 36e5 - Date.now()) < 3 * 36e5;
+
   /* ---------- Дата передачи в карточке «сейчас» (п. 468) и место встречи (п. 519) ---------- */
   function date(s, c, live) {
     const d = c.date;
@@ -120,7 +124,7 @@
       return H`<div class="g-deal-date" data-deal-date="sent"><span class="small muted">Ты предложил дату — ждём ответа</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}</div>`;
     if (d.agreed_at)
       return H`<div class="g-deal-date" data-deal-date="set"><span class="small muted">${s.service ? 'Договорились на' : 'Встреча'}</span><b>${scheduleDateV32(d.agreed_at)}</b>${place(d.place)}
-        <button type="button" class="mini-link" data-action="deal-calendar" data-deal="${s.deal_id}">Добавить в календарь</button></div>`;
+        <button type="button" class="mini-link" data-action="deal-calendar" data-deal="${s.deal_id}">Добавить в календарь</button></div>${near(d.agreed_at) ? H`<div class="g-tag-ask" data-deal-tag="${s.deal_id}" data-buyer="${s.is_buyer ? 1 : 0}"></div>` : ''}`;
     return '';
   }
 
@@ -184,6 +188,10 @@
     window.gimmiDealRules?.place(s, host);
     if (s.card?.photo) queueRequestPhotos();
     docs(host.querySelector('[data-deal-row="docs"]'));
+    const tag = host.querySelector('[data-deal-tag]');
+    if (tag)
+      gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).then(() => gimmiCore.lazy('tag-v164.js', () => window.gimmiTag))
+        .then(m => m.mount(tag), e => gimmiCore.report('deal_tag', 'deal-screen', e));
   }
   /* «Чеки и гарантия» читаются, когда строку раскрыли. */
   function docs(el) {
