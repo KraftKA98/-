@@ -7,6 +7,8 @@ const FINISH = 'dialog.g-deal-finish[open]';
 const rows = (page, name) => page.evaluate(n => { for (const d of document.querySelectorAll('.overlay.show #dealFlowPanel details.g-deal-row')) if (!n || d.dataset.dealRow === n) d.open = true; }, name || '');
 async function slide(page, part = 1) {
   await page.waitForSelector(FINISH + ' .g-slide-knob', { timeout: 12000 });
+  // круг после прошлой попытки пружинит назад: берём его, только когда он остановился, иначе указатель промахнётся
+  await page.evaluate(sel => Promise.all(document.querySelector(sel + ' .g-slide').getAnimations({ subtree: true }).map(x => x.finished.catch(() => {}))), FINISH);
   const b = await page.evaluate(sel => { const k = document.querySelector(sel + ' .g-slide-knob').getBoundingClientRect(), t = document.querySelector(sel + ' .g-slide').getBoundingClientRect(); return { x: k.x + k.width / 2, y: k.y + k.height / 2, max: t.width - k.width - 8 }; }, FINISH);
   await page.mouse.move(b.x, b.y); await page.mouse.down();
   await page.mouse.move(b.x + b.max * part / 2, b.y, { steps: 3 }); await page.mouse.move(b.x + b.max * part + (part === 1 ? 6 : 0), b.y, { steps: 3 });
