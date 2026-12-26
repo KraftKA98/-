@@ -165,6 +165,7 @@
     "client_rpc_v164_test.mjs",
     "multi_reply_v125_test.mjs",
     "same_v108_test.mjs",
+    "meet_rules_test.mjs",
     "meet_v102_test.mjs",
     "numbers_v115_test.mjs",
     "backup_restore_v164_test.mjs",
