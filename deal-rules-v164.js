@@ -48,7 +48,8 @@
     const c = s.claim;
     if (!c?.cancelled_by || c.used || (c.cancelled_by === 'buyer') === s.is_buyer) return '';
     if (c.why) return H`<p class="small muted">${c.why}.</p>`;
-    const day = new Date(c.until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    /* День — по Москве, как в уведомлении (gimmi_market.day_text): иначе после полуночи в Екатеринбурге они расходятся на сутки. */
+    const day = new Date(c.until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
     return H`<p class="small">${s.is_buyer ? 'Сделку отменил продавец. Если ты уже заплатил' : 'Сделку отменил покупатель. Если товар уже отдан'} — открой претензию до ${day}.</p>
       <button type="button" class="btn ghost block" data-action="deal-case" data-deal="${s.deal_id}">Открыть претензию</button>`;
   }
