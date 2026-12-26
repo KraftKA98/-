@@ -20,10 +20,10 @@
   );
 
   /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
-  const prefs = async (quiet, weekly, topics) => {
+  const prefs = async (quiet, weekly, topics, names) => {
     /* пояс недоступен — сервер возьмёт московское время */
     const tz = window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null;
-    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }), ...(topics ? { p_topics: topics } : {}) });
+    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }), ...(topics ? { p_topics: topics } : {}), ...(names == null ? {} : { p_names: names }) });
     if (error) throw error;
     return data;
   };
@@ -112,12 +112,15 @@
     ['meet', 'Встречи и совместные покупки'],
     ['news', 'Новости разделов и сводки']
   ];
-  const topicsView = on =>
+  /* Новый аудит, п. 609: название товара на экране блокировки можно закрыть (names нет в ответе — база ещё прежняя). */
+  const topicsView = (on, names) =>
     on
       ? H`<div class="push-topics-v164" role="group" aria-label="О чём присылать на телефон"><strong>О чём присылать на телефон</strong>${TOPICS.map(
           ([key, label]) =>
             H`<label class="growth-check"><input type="checkbox" data-action-change="push-topic" data-topic="${key}" ${H.raw(on[key] === false ? '' : 'checked')}> ${label}</label>`
-        )}<p class="small muted">Деньги, спор и безопасность присылаем всегда. В колокольчике на сайте остаётся всё.</p></div>`
+        )}${
+          names == null ? '' : H`<label class="growth-check"><input type="checkbox" data-action-change="push-names" ${H.raw(names ? 'checked' : '')}> Называть товар и показывать текст вопроса на экране телефона</label>`
+        }<p class="small muted">Деньги, спор и безопасность присылаем всегда. В колокольчике на сайте остаётся всё.</p></div>`
       : '';
   async function renderRow() {
     const row = document.getElementById('pushRowV67');
@@ -144,7 +147,7 @@
           /* п. 264: сводка — только тем, кто выбрал разделы продавца. */
           (p?.sections ? check('data-push-weekly-v164', p.weekly, 'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней') : '') +
           /* п. 485: виды — там, где уведомления включены: выбор общий для всех устройств человека. */
-          (kind === 'on' ? topicsView(p?.topics) : '')
+          (kind === 'on' ? topicsView(p?.topics, p?.names) : '')
       );
     } catch (e) {
       report(e);
@@ -186,6 +189,20 @@
         box.checked = !box.checked;
         toast('Не получилось сохранить');
         report(e);
+      });
+  });
+
+  gimmiCore.actions.on('push-names', box => {
+    box.disabled = true;
+    prefs(null, null, null, box.checked)
+      .then(() => toast(box.checked ? 'В уведомлении на телефоне будет название товара' : 'На телефоне покажем событие без названия товара. На сайте — всё как раньше'))
+      .catch(e => {
+        box.checked = !box.checked;
+        toast('Не получилось сохранить');
+        report(e);
+      })
+      .finally(() => {
+        box.disabled = false;
       });
   });
 

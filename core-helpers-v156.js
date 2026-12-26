@@ -208,20 +208,21 @@
   /* 164.3.82 (п. 099): «сколько времени назад» — одна функция для карточек и уведомлений.
      clock — от шести часов показывать день и время: «сегодня, 09:15», «вчера, 21:40», «12 декабря, 09:15». */
   /* Новый аудит, п. 611: день и время без секунд — «сегодня, 09:15», «вчера, 21:40», «завтра, 09:00», «12 декабря, 09:15». */
+  const daysV164 = (d, now, start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate())) => Math.round((start(now) - start(d)) / 86400000);
   function dayTimeV164(d, now) {
-    const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((start(now) - start(d)) / 86400000);
+    const days = daysV164(d, now);
     const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     return (days === 0 ? 'сегодня' : days === 1 ? 'вчера' : days === -1 ? 'завтра' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + hm;
   }
   function agoV164(value, { clock = false, now = new Date() } = {}) {
     const d = new Date(value), min = Math.max(0, Math.floor((now - d) / 60000)), hours = Math.floor(min / 60);
     if (!Number.isFinite(+d)) return '';
-    if (d - now > 60000) return dayTimeV164(d, now);
+    if (d - now > 6e4) return dayTimeV164(d, now);
     if (min < 1) return 'только что';
     if (min < 60) return min + ' мин назад';
     if (hours < (clock ? 6 : 24)) return hours + ' ч назад';
     if (clock) return dayTimeV164(d, now);
-    const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((start(now) - start(d)) / 86400000);
+    const days = daysV164(d, now);
     return days < 31 ? pluralV157(Math.max(1, days), 'день', 'дня', 'дней') + ' назад' : d.toLocaleDateString('ru-RU');
   }
   /* п. 611: срок словами — «14 января, 16:01»; в последние сутки ещё и сколько осталось: «сегодня, 16:01 · ещё 5 ч». */
@@ -406,5 +407,6 @@
   };
   once.done = form => { if (form) form.sendText = form.sendKey = ''; };
   once.lost = error => (error?.code === '408' || error?.name === 'TimeoutError' || network(error) ? 'Не знаем, дошло ли. Нажми ещё раз — второй записи не будет.' : '');
-  W.gimmiCore = Object.freeze({ again, same, once, dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style, when: whenV164, until: untilV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
+  W.gimmiCore = Object.freeze({ again, same, once, dealOf, wishAttrs, dom, drafts, esc, money, pdNote, rpc, lazy, preload, pages, ask, humanError, humanText, hooks, actions, html, report, slowNet, style,
+    when: whenV164, until: untilV164, plural: pluralV157, pluralWord: pluralWordV164, rub: rubV164, ago: agoV164, rubWith: rubWithV164, uuid: uuidV164, statusMark: statusMarkV157, stageOf: stageOfV157, version: 157 });
 })();

@@ -11,6 +11,8 @@ function notificationActionMarkup(notice){
  if(notice.request_event==='request_expiring')return `<button class="btn" data-on-click="renewFromNoticeV143('${notice.id}',this)">Продлить желание</button>${notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть</button>`:''}`;
  if(notice.request_event==='request_expired')return `<button class="btn ghost" data-on-click="openExpiredRequestNotification('${notice.id}')">Проверить актуальность</button>`;
  if(auctionNoticeEvents.has(notice.auction_event))return `<button class="btn ghost" data-on-click="openAuctionNotification('${notice.id}')">${notice.auction_event==='auction_ended_seller'?'Открыть моё предложение':'Открыть предложения'}</button>`;
+ /* Новый аудит, п. 475: запись помнит вид и номер объекта — кнопку и экран даёт таблица видов (notice-go-v164.js). */
+ if(notice.kind)return window.gimmiNoticeGo?.markup(notice)||(gimmiCore.lazy('notice-go-v164.js').catch(e=>gimmiCore.report('notice-go','notices',e)),`<span data-notice-go="${notice.id}"></span>`);
  /* №074: событие сделки ведёт в «Этапы сделки»; в переписку — только сообщения. */
  const noticeDeal=notice.offer_id&&!/сообщени/i.test(notice.title||'')&&deals.find(d=>d.offer_id===notice.offer_id);
  if(noticeDeal)return `<button class="btn ghost" data-action="notice-deal" data-deal="${noticeDeal.id}" data-notice="${notice.id}">Открыть сделку</button>`;

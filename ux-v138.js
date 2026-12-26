@@ -115,10 +115,14 @@ async function backToSupportV138(staff,id) {
         return await gimiAvailOpenV119(offer.request_id,offer.id,id);
       }
       // Use the same typed handlers as the bell (offer chat, auction, Q&A, team, support).
+      /* п. 475: нажатие на телефоне ведёт туда же, куда кнопка в колокольчике. Кнопка стоит в документе:
+         иначе её нажатие не дойдёт до общих обработчиков data-action. */
+      if(n.kind)return await (await gimmiCore.lazy('notice-go-v164.js',()=>window.gimmiNoticeGo)).open(n);
       const container=document.createElement('div');
-      container.innerHTML=notificationActionMarkup(n);
+      container.hidden=true;container.innerHTML=notificationActionMarkup(n);document.body.append(container);
       const action=container.querySelector('button');
       if(action)action.click();else await openNotificationsV36();
+      container.remove();
     }catch{if(accountCurrentV29(stamp))toast('Не удалось открыть событие. Проверь уведомления.')}
     finally{busy=false;if(pending)void follow()}
   }
