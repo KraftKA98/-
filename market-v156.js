@@ -75,7 +75,7 @@
     `.v156-box[data-nudge-box-v156]{padding:4px 14px}
 .v156-nudge-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
 .v156-nudge-top .g-btn{min-height:44px;padding-inline:0}
-.v156-nudge-terms{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:10px}
+.v156-nudge-terms{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0 10px}
 .v156-nudge-terms .btn{min-height:44px;padding:4px 6px}`,
     'screens'
   );

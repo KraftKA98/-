@@ -57,7 +57,7 @@ showCrowdV200 = function (id) {
     host.prepend(status);
     supportButtonV61('crowd', id, host);
     if (user && !c.creator)
-      host.lastElementChild.insertAdjacentHTML('beforebegin', `<button type="button" class="mini-link" data-action="card-hide" data-kind="crowd" data-id="${esc(id)}" data-title="${esc(c.title)}">${hideButtonV164(id)}</button>`);
+      host.lastElementChild.insertAdjacentHTML('beforebegin', `<button type="button" class="mini-link hide-v165" data-action="card-hide" data-kind="crowd" data-id="${esc(id)}" data-title="${esc(c.title)}">${hideButtonV164(id)}</button>`);
   }
   return result;
 };

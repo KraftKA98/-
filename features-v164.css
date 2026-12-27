@@ -384,7 +384,7 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .team-v120{margin:10px 0;padding:10px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-milk);min-width:0;line-height:1.4;overflow-wrap:anywhere}
 .team-v120 p{margin:4px 0 0}
 .team-actions-v120{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;min-width:0}
-.team-actions-v120 .btn{flex:1 1 160px;min-width:0;min-height:44px;white-space:normal}
+.team-actions-v120 .btn{flex:1 1 auto;min-width:0;min-height:44px;white-space:normal}
 .team-main-v120{flex-direction:column}
 .team-main-v120 .btn{flex:none}
 .team-tasks-v120{border:0;padding:0;margin:12px 0;min-width:0}
@@ -677,7 +677,6 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .corp-seg-v145 label{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:var(--g-radius-pill,999px);border:1px solid rgba(0,0,0,.14);background:var(--g-surface);cursor:pointer;min-height:44px}
 .corp-seg-v145 label:has(input:checked){background:var(--g-soft);border-color:var(--g-green);font-weight:750}
 .corp-check-v145{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
-.corp-check-v145 input{width:20px;height:20px;flex:none;accent-color:var(--g-green)}
 .corp-file-add-v145{display:inline-flex;cursor:pointer}
 .corp-files-v145{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .corp-files-v145 li{display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(0,0,0,.04);border-radius:var(--g-radius-sm,10px);padding:8px 10px}
@@ -1435,7 +1434,6 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .modalhead .close,.modalhead .back-arrow-v50{min-width:44px;min-height:44px}
 details>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer}
 label.growth-check{min-height:44px;align-items:center}
-label.growth-check input[type=checkbox]{width:20px;height:20px;flex:none}
 
 /* AUDIT-136: поля ввода на телефоне — 16 px, иначе iOS увеличивает страницу при фокусе. */
 @media (max-width:760px){input.field,select.field,textarea.field,#homeFeedSearch,#homeCityV231,#homeMinV231,#homeMaxV231,#wishInputV64{font-size:16px}}
