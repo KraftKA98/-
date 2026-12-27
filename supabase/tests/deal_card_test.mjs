@@ -21,6 +21,10 @@ admin(`set session_replication_role = replica; update public.requests set image_
   check('покупателю: цена, продавец, категория, первое фото', b.card?.price === 4680 && b.card.peer === 'Магазин Кроха' && b.card.category === 'Электроника' && b.card.photo === `${A}/first.jpg` && b.card.was == null, b.card);
   check('продавцу: та же цена, имя покупателя', s.card?.price === 4680 && s.card.peer === 'Анна', s.card);
   check('даты ещё нет', b.card.date == null, b.card.date);
+  /* Аудит 116, п. 657: способ получения — из согласованных условий; не указан или написан в свободном тексте — null */
+  const way = text => { const z = deal(A, S, 'Ищу кресло ' + text.length, { text }); return [view(A, z.d).card, view(S, z.d).card].map(c => ('delivery' in c ? c.delivery : 'нет поля')).join('|'); };
+  check('способ получения: самовывоз, доставка, оба; без него — null', way('Условия предложения:\nПолучение товара: Самовывоз\n\nНовое') === 'Самовывоз|Самовывоз' && way('Условия предложения:\nНаличие: В наличии\nПолучение товара: Самовывоз и доставка\n\nНовое') === 'Самовывоз и доставка|Самовывоз и доставка'
+    && b.card.delivery === null && way('Новое кресло\n\nПолучение товара: Самовывоз') === '|', [b.card.delivery]);
   check('прежние поля сделки на месте', b.stage === 'selected' && b.is_buyer === true && s.is_buyer === false && b.title === 'Ищу автокресло' && Array.isArray(b.events), b);
   const out = space(X, 'deal_get', { deal_id: x.d });
   check('чужому сделка недоступна', !out.ok && out.err === 'Сделка недоступна', out);
@@ -31,6 +35,7 @@ admin(`set session_replication_role = replica; update public.requests set image_
 
 console.log('2. Дата и место встречи');
 {
+  const asks = uid => admin(`select count(*) filter (where read_at is null) || '/' || count(*) from public.notifications where recipient_id = ${q(uid)} and title = 'Срок сделки · предложена дата'`); // непрочитано/всего
   const p = date(S, 'propose', { deal_id: x.d, revision: rev(x.d), at, note: 'Место: вход в ТЦ «Гринвич»\nБуду с коробкой', tz: 'Asia/Yekaterinburg' });
   check('продавец предложил дату', p.ok, p);
   check('уведомление покупателю называет дату по часам продавца', notice(A) === 'Срок сделки · предложена дата | Вторая сторона предлагает 14 марта, 20:00 (МСК+2). Открой сделку: согласиться можно одним нажатием.', notice(A));
@@ -40,6 +45,7 @@ console.log('2. Дата и место встречи');
   check('место есть только в сделке: в уведомлении его нет', !/Гринвич/.test(admin(`select coalesce(string_agg(body, ' '), '') from public.notifications`)));
   const ok = date(A, 'accept', { deal_id: x.d, revision: rev(x.d) });
   check('покупатель согласился', ok.ok, ok);
+  check('650: согласился — уведомление о предложенной дате погашено', asks(A) === '0/1', asks(A));
   check('уведомление продавцу: договорились, время по Москве', notice(S) === 'Срок сделки · дата согласована | Договорились: 14 марта, 18:00 по Москве. Напомним за сутки.', notice(S));
   const c = view(S, x.d).card.date;
   check('дата согласована, место осталось', Date.parse(c.agreed_at) === Date.parse(at) && c.place === 'вход в ТЦ «Гринвич»' && c.proposal_at == null, c);
@@ -47,10 +53,25 @@ console.log('2. Дата и место встречи');
   check('задержка: слова и дата в уведомлении', late.ok && notice(A) === 'Срок сделки · сообщение о задержке | Вторая сторона сообщила о задержке: «Задержусь на час». Согласованная дата — 14 марта, 18:00 по Москве.', notice(A));
   const again = date(A, 'propose', { deal_id: x.d, revision: rev(x.d), at: new Date(Date.parse(at) + 864e5).toISOString(), note: 'Не успеваю', tz: 'Нет/Такого' });
   check('перенос без места: прежнее место к новой дате не приписано', again.ok && view(S, x.d).card.date.proposal_place == null && view(S, x.d).card.date.place === 'вход в ТЦ «Гринвич»', view(S, x.d).card.date);
+  check('650: новая дата — новое непрочитанное уведомление второй стороне', asks(S) === '1/1' && asks(A) === '0/1', [asks(S), asks(A)]);
   check('неизвестный пояс — время по Москве', /предлагает 15 марта, 18:00 по Москве/.test(notice(S)), notice(S));
   const no = date(S, 'decline', { deal_id: x.d, revision: rev(x.d) });
+  const stale = date(S, 'accept', { deal_id: x.d, revision: rev(x.d) - 1 });
+  check('650: отказ гасит уведомление; опоздавшее «Подходит» отклонено', asks(S) === '0/1' && !stale.ok && stale.err === 'Условия изменились. Обнови окно и проверь дату.', [asks(S), stale]);
   check('отказ: дата названа', no.ok && notice(A) === 'Срок сделки · предложение даты изменено | Дата 15 марта, 18:00 по Москве второй стороне не подошла. Предложи другую в сделке.', notice(A));
   check('пояс: Калининград — «МСК−1», лишние знаки в имени пояса не выполняются', admin(`select gimmi_market.date_text(${q(at)}, 'Europe/Kaliningrad') || ' | ' || gimmi_market.date_text(${q(at)}, 'x''; select 1')`) === '14 марта, 17:00 (МСК−1) | 14 марта, 18:00 по Москве');
+}
+
+console.log('2а. Аудит 116, п. 650: встречная дата и отзыв');
+{
+  const y = deal(A, S, 'Ищу торшер'), z = deal(A, S, 'Ищу лампу');
+  const left = (uid, d) => admin(`select count(*) from public.notifications n join public.deals d on d.offer_id = n.offer_id where d.id = ${q(d)} and n.recipient_id = ${q(uid)} and n.title = 'Срок сделки · предложена дата' and n.read_at is null`);
+  date(S, 'propose', { deal_id: y.d, revision: rev(y.d), at, note: '' }); date(S, 'propose', { deal_id: z.d, revision: rev(z.d), at, note: '' });
+  const counter = date(A, 'propose', { deal_id: y.d, revision: rev(y.d), at: new Date(Date.parse(at) + 864e5).toISOString(), note: '' });
+  check('встречная дата: моё дело закрыто, у второй стороны — новое; другая сделка не тронута', counter.ok && left(A, y.d) === '0' && left(S, y.d) === '1' && left(A, z.d) === '1', [counter, left(A, y.d), left(S, y.d), left(A, z.d)]);
+  const back = date(S, 'withdraw', { deal_id: z.d, revision: rev(z.d) });
+  check('дату отозвали — отвечать не на что', back.ok && left(A, z.d) === '0', [back, left(A, z.d)]);
+  check('служебная функция с сайта не вызывается', !run(X, `select gimmi_market.notice_done(array[${q(A)}]::uuid[], ${q(y.o)}::uuid, 'Срок сделки · предложена дата')`).ok);
 }
 
 console.log('3. Отмена: причина в уведомлении и в истории');
