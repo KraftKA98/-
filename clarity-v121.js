@@ -298,6 +298,8 @@
     const r = requestOf(key.slice(8)); if (!r) return;
     const s = wishState(r); if (!s) return;
     const mine = r.buyer_id === me(), a = s.action;
+    /* Аудит 116, п. 734: о торгах сервер ещё не ответил — не обещаем, что предложения принимаются. */
+    if (!mine && s.key === 'wish_open' && !cachedAuction(r.id) && !auctionFeedSeen.has(r.id)) Object.assign(s, { label: 'Проверяем торги…', whoText: '', hint: '' });
     fillBlock(block, s, s.more); // more — добавка расширения к рамке (п. 461: вопрос продавца и поле ответа)
     frameSteps(block, s);
     const slot = block.querySelector('.state-action-v121');
@@ -565,6 +567,9 @@
      у покупателя до 2 минут висит «Осталось подтверждение второй стороны». */
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
+
+  /* Аудит 116, п. 735: состояние желания — вместе с окном, а не кадром позже: иначе блок сначала пустой и меняет высоту. */
+  root.gimmiCore.hooks.on('request:shown', () => safe(paintWishDetail, null), { order: 10, module: 'clarity-v121' });
 
   root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
     asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };

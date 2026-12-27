@@ -189,6 +189,7 @@ async function loadAuctionPanel(id) {
     gimmiCore.hooks.run('auction:shown', { panels, request, state }); // новый аудит, п. 568
     if (state.status !== 'none' && panels.some(p => p.isConnected)) await reloadAuctionOffers(id, owner);
   } catch (error) {
+    auctionFeedSeen.set(id, Date.now()); // о торгах узнать не удалось — страница желания больше не ждёт ответа (п. 734)
     if (user?.id === owner)
       for (const panel of panels)
         if (panel.isConnected && !owner) panel.hidden = true; // гость: о торгах уже сказано на карточке, пустую ошибку не показываем
