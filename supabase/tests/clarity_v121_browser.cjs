@@ -175,7 +175,7 @@ async function dealsFlow(browser) {
   const top = await p.evaluate(() => { const panel = document.getElementById('dealFlowPanel'), k = [...panel.children]; const btn = panel.querySelector('.deal-next-v36 [data-action="deal-step"]'); return { first: k[0]?.className || '', second: k[1]?.className || '', button: btn ? btn.innerText.trim() : '', onScreen: !!btn && btn.getBoundingClientRect().bottom <= window.innerHeight, stage: panel.querySelector('.deal-next-v36 .g-deal-stage')?.textContent.trim() || '', state: !!panel.querySelector('.deal-next-v36 > .deal-state-v121:first-child') }; });
   /* Новый аудит, п. 460: сверху вещь, под ней одна карточка «сейчас» — состояние сделки стоит в ней первым, главное действие — на первом экране. */
   check('сделка: вещь, под ней карточка «сейчас» с состоянием и главным действием — на первом экране', /g-deal-thing/.test(top.first) && /deal-next-v36/.test(top.second) && top.state && /Подтвердить/.test(top.button) && top.onScreen, top);
-  check('этап назван под полоской этапов, рядом — следующий', top.stage === 'Продавец выбран · дальше — условия', top);
+  check('этап назван под полоской этапов, рядом — следующий', top.stage === 'Этап 1 из 6: Продавец выбран · дальше — условия', top);
   check('сделка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-deal-selected');
   // покупатель подтверждает кнопкой
   await press(p, '#dealFlowPanel .deal-next-v36 [data-step="agree"]', 2600);
