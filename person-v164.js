@@ -45,6 +45,7 @@
     const stamp = accountStampV29(),
       d = await C.rpc('gimmi_person_v157', { p_user_id: id }, { module: 'person-v164' }).catch(e => void C.report('person', 'person-v164', e));
     if (!accountCurrentV29(stamp) || !slot.isConnected) return;
+    if (!p.avatar_path) setUserAvatarV48(name, d?.avatar_path); // у того, кто только покупает, профиля продавца нет
     const line = document.createElement('p'),
       cats = Array.isArray(d?.categories) ? d.categories : [],
       now = [

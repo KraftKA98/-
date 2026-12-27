@@ -40,6 +40,8 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await v.evaluate(id => showRequest(id), open);
     check('покупатель без продаж — с именем и оценкой', await until(v, s => /Светлана Мельникова[\s\S]*4,0 · 1 отзыв о покупателе/.test(document.querySelector(s)?.innerText || ''), ROW), await text(v, ROW));
     await shot(v, 'wish-390');
+    const asked = S.rpc(seller, 'gimmi_buyer_card', { p_request: open });
+    check('на номер человека вместо номера желания имени нет', asked?.name === 'Светлана Мельникова' && S.rpc(seller, 'gimmi_buyer_card', { p_request: buyer.id }) === null, asked);
     await v.locator(ROW).click();
     console.log('2. Страница человека (пп. 644, 654)');
     const PAGE = '#modal #growthPanel';

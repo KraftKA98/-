@@ -201,9 +201,12 @@ function buyerIdentityMarkupV50(r) {
     return `<div class="buyer-identity-v50">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Профиль виден после входа</small></span></div>`;
   return `<button class="buyer-identity-v50" data-buyer-identity-v50="${r.buyer_id}" data-request="${r.id}" data-on-click="openUserPage('${r.buyer_id}')" aria-label="Открыть профиль покупателя">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Загружаем профиль…</small></span><span aria-hidden="true">›</span></button>`;
 }
-/* Новый аудит, п. 644: имя — оттуда же, откуда страница человека, оценка — из «Истории покупателя»: они есть и у того,
-   кто сам ничего не продавал. */
-async function buyerCard(id) {
+/* Новый аудит, п. 644: имя, фото и оценка автора желания — одной функцией по номеру желания (перебирать людей ею нельзя).
+   На базе без неё — двумя прежними: страница человека и «История покупателя». */
+async function buyerCard(id, request) {
+  const { data, error } = await db.rpc('gimmi_buyer_card', { p_request: request });
+  if (!error) return data;
+  if (error.code !== 'PGRST202') throw error;
   const [p, b] = await Promise.allSettled([publicUserV149(id), growthRpc('buyer_reputation', { buyer_id: id })]);
   return { ...b.value, name: p.value?.name };
 }
@@ -216,7 +219,7 @@ async function loadBuyerIdentityV50(id, host) {
     if (!entry || Date.now() - entry.at > 60000) {
       entry = {
         at: Date.now(),
-        promise: buyerCard(id)
+        promise: buyerCard(id, host.dataset.request)
       };
       buyerIdentityCacheV50.set(key, entry);
     }
