@@ -25,7 +25,7 @@ const session = async (browser, who, { width = 390, height = 844, scheme = 'ligh
   if (who) await page.waitForFunction(() => !!user && !!profile);
   return { st, page };
 };
-const group = async (page, g) => { await page.evaluate(id => { openCrowdV43(id); }, g); return until(page, id => viewCurrentV50?.key === 'crowd:' + id && !!document.querySelector('.overlay.show .crowd-detail-v52') && !/Проверяем состояние/.test(document.querySelector('#crowdDealPanelV213')?.textContent || ''), g); };
+const group = async (page, g) => { await page.evaluate(id => openCrowdV43(id), g); return until(page, id => viewCurrentV50?.key === 'crowd:' + id && !!document.querySelector('.overlay.show .crowd-detail-v52') && !/Проверяем состояние/.test(document.querySelector('#crowdDealPanelV213')?.textContent || ''), g); };
 const go = (page, name) => page.evaluate(n => { closeModal(); navigate(n); }, name);
 const row = (page, kind) => page.evaluate(k => document.querySelector(`#attentionV53 .task-v164[data-kind="${k}"]`)?.innerText.replace(/\s+/g, ' ') || '', kind);
 const hasRow = (page, kind) => until(page, k => !!document.querySelector(`#attentionV53 .task-v164[data-kind="${k}"]`), kind);
@@ -129,7 +129,7 @@ const clean = (name, st) => check(name + ': ошибок на странице �
     calm(); await s.page.click(form + ' button.btn.block');
     check('цена отправлена, автозапуск включён', await until(s.page, () => /До твоей цены 1\s500 ₽ не хватает: 1 человека/.test(document.querySelector('.overlay.show .crowd-turn-v164')?.innerText || '')) && admin(`select unit_price || ' ' || auto_open_enabled from public.hochu_crowd_bids_v200 where campaign_id = ${q(G3)}`) === '1500.00 true', [admin(`select unit_price || ' ' || auto_open_enabled from public.hochu_crowd_bids_v200 where campaign_id = ${q(G3)}`), await text(s.page, M)]);
     as(SEL, `select public.hochu_crowd_set_auto_open_v212(${q(admin(`select id from public.hochu_crowd_bids_v200 where campaign_id = ${q(G3)}`))}::uuid, false)`);
-    await group(s.page, G3); await s.page.evaluate(id => newCrowdBidV200(id), G3); await s.page.waitForSelector(form);
+    await s.page.evaluate(() => closeModal()); await group(s.page, G3); await s.page.evaluate(id => newCrowdBidV200(id), G3); await s.page.waitForSelector(form);
     await s.page.fill(form + ' [name=min]', '3');
     check('у уже созданной цены отметка показывает её настройку, а не включается сама', !await s.page.isChecked(form + ' [name=auto]'));
 

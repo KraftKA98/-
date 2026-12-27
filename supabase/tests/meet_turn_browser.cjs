@@ -152,7 +152,7 @@ const draftKey = u => `hochu_draft_v52_${u.id}_meet`;
     const R = admin(`set session_replication_role = replica; insert into public.requests (buyer_id, title, category, city, budget, description, status, expires_at) values (${q(A.id)}, 'Настольная лампа зелёная', 'Освещение', 'Екатеринбург', 3000, 'Для письменного стола', 'open', now() + interval '10 days') returning id`).split('\n')[0];
     await d.page.evaluate(() => refreshAll());
     await until(d.page, id => requests.some(r => r.id === id), R);
-    const said = await d.page.evaluate(async id => { const out = [], base = window.toast; window.toast = t => { out.push(String(t)); return base(t); }; const b = document.createElement('button'); document.body.append(b); await hideDiscoveryRequest(id, b); b.remove(); window.toast = base; return { out, bars: [...document.querySelectorAll('.undo-v57,[class*="undo"]')].filter(x => x.offsetParent !== null && !x.parentElement.closest('[class*="undo"]')).map(x => x.innerText.replace(/\s+/g, ' ')) }; }, R);
+    const said = await d.page.evaluate(async id => { const out = [], base = window.toast; window.toast = t => { out.push(String(t)); return base(t); }; const b = document.createElement('button'); document.body.append(b); await hideDiscoveryRequest(id, b); b.remove(); window.toast = base; return { out, bars: [...document.querySelectorAll('.undo-v57')].filter(x => x.getClientRects().length).map(x => x.innerText.replace(/\s+/g, ' ')) }; }, R);
     check('после «Скрыть» одно сообщение — с кнопкой возврата', !said.out.some(t => /скрыт/i.test(t)) && said.bars.length === 1 && /Желание скрыто/.test(said.bars[0]), said);
     await d.page.evaluate(() => newCrowdV200());
     await d.page.waitForSelector(M + ' #crowdFormV43 .wizard-actions-v59');
@@ -169,7 +169,7 @@ const draftKey = u => `hochu_draft_v52_${u.id}_meet`;
     await d.page.fill('#crowdFormV43 [name=wanted_price]', 'дёшево'); await next(); e = await errors();
     check('непонятная цена: причина одна, под полем', e.at === 'wanted_price' && e.notes.length === 1 && !e.toast, e);
     await d.page.fill('#crowdFormV43 [name=wanted_price]', '2 тыс');
-    check('«2 тыс» понимается', await until(d.page, () => /Сумма: 2\s000 ₽/.test(document.querySelector('#crowdFormV43 .money-hint-v121')?.textContent || '')) && await d.page.evaluate(() => document.querySelector('#crowdFormV43').elements.wanted_price.value) === '2000', await errors());
+    check('«2 тыс» понимается', await until(d.page, () => /Сумма: 2\s000\s₽/.test(document.querySelector('#crowdFormV43 .money-hint-v121')?.textContent || '')) && await d.page.evaluate(() => document.querySelector('#crowdFormV43').elements.wanted_price.value) === '2000', await errors());
     if (SHOTS) for (const [width, scheme] of [[1280, 'light'], [1280, 'dark'], [390, 'dark']]) {
       const x = await session(browser, D, { width, height: width > 600 ? 900 : 844, scheme });
       await x.page.evaluate(() => navigate('meet')); await open(x.page, M3); await shot(x.page, `meet-open-${width}-${scheme}`);
