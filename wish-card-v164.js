@@ -88,9 +88,10 @@
   const icon = text => { const name = call('actionNameV56', text); return name && `<span class="action-icon" aria-hidden="true" data-line-v56="${name}">${lineIconV56(name)}</span>`; };
   const place = r => `<div class="wish-meta"><span><i class="ic-pin-v65" aria-hidden="true"></i>${esc(r.city || 'Город не указан')}</span><span>${esc(r.category || 'Другое')}</span></div>`;
   const price = (many, sum, unit) => `<div class="wish-budget"><small>${many ? 'Общий бюджет' : 'Бюджет покупателя'}</small><strong>${sum}</strong>${unit}</div>`;
+  const go = p => (p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →');
   function tile(r, view) {
     const p = parts(r, view), id = esc(r.id), many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
-    const label = p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →';
+    const label = go(p);
     return `<article class="card wish-card g-wish g-wish--${view === 'full' ? 'full' : 'tile'}" ${attrs(r, p, view)}>` +
       `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
       `<h3>${esc(r.title)}</h3>${p.corp}${p.keep}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
@@ -136,8 +137,8 @@
     if (p.s && chip) {
       setChip(chip, p.s);
       card.dataset.stageV160 = String(stage(p.s)); card.dataset.whoV160 = p.s.who || '';
-      const button = p.s.key === 'wish_choose' && card.querySelector('.wish-footer > button.btn.block');
-      if (button) button.innerHTML = icon(p.s.action.label) + esc(p.s.action.label);
+      const button = p.mine && card.querySelector('.wish-footer > button.btn.block'); // все отклонены — число с кнопки уходит (п. 653)
+      if (button && button.textContent !== go(p)) button.innerHTML = icon(go(p)) + esc(go(p));
     }
     if (top) put(top, '.safety-chip-v151', p.holdChip, node => top.append(node));
     if (p.hold) card.dataset.safetyV151 = p.hold.status; else delete card.dataset.safetyV151;

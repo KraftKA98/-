@@ -1,0 +1,71 @@
+// ГИММИ (аудит 164.3.115, пп. 653, 663, 666, 686, 689, 646) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
+//   STAND_DB=<стенд> STAND_PORT=… PORT=… node supabase/tests/my_rows_browser.cjs [папка для снимков]     ONLY=653 — один раздел
+const pw = require('playwright');
+const S = require('./stand.cjs');
+const { admin, q } = S, PORT = Number(process.env.PORT || 8767), ORIGIN = `http://localhost:${PORT}/`, SHOTS = process.argv[2] || '', ONLY = process.env.ONLY || '';
+let passed = 0, failed = 0;
+const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
+const calm = () => admin('delete from gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15');
+const LIST = '#activityContent', PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const text = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), sel);
+const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
+const see = (page, re, sel) => until(page, ([s, r]) => new RegExp(r).test((document.querySelector(s)?.innerText || '').replace(/\s+/g, ' ')), [sel, re.source]);
+const gone = (page, sel) => until(page, s => !document.querySelector(s)?.checkVisibility(), sel);
+const shot = async (page, name, fullPage) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage }); } };
+const enter = async (browser, who, context = PHONE) => {
+  const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context }), page = await st.open(''); page.setDefaultTimeout(15000);
+  await page.waitForFunction(() => typeof user !== 'undefined' && !!user && typeof window.gimmiOffers === 'object' && refreshV164.own() && gimiStatesV121.loaded());
+  return { ...st, page };
+};
+const wish = (who, title, more = {}) => { calm(); return S.runAs(who, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(who.id)}, ${q(title)}, ${q(more.description || 'Описание')}, ${q(more.category || 'Спорт')}, 'Тюмень', ${more.budget || 20000}) returning id`); };
+const offer = (who, id, price = 9000, description = 'Хороший вариант, отдам завтра') => { calm(); return S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(id)}, ${q(who.id)}, ${price}, ${q(description)}) returning id`); };
+const decline = (who, id, active = true) => S.runAs(who, `select public.hochu_trade_v55('feedback', jsonb_build_object('offer_id', ${q(id)}, 'active', ${active}, 'reason', 'price', 'note', ''))`);
+
+const parts = {
+  async 653(browser, n) {
+    const A = S.addUser('mr_a' + n), [B, C, D] = ['b', 'c', 'd'].map(x => S.addUser('mr_' + x + n));
+    const one = wish(A, 'Велосипед складной'), three = wish(A, 'Лыжи беговые'), solo = offer(B, one), list = [B, C, D].map((x, i) => offer(x, three, 5000 + i * 1000));
+    const { page: p, pageErrors, ctx } = await enter(browser, A), STEP = '#modal aside.next-step-v58';
+    const refuse = async id => { await p.evaluate(id => openOfferFeedbackV55(id), id); await p.click('.overlay.show form [type=submit]'); };
+    await p.evaluate(id => showRequest(id), one);
+    check('до отказа — «Выбери предложение» и «+1 новое»', await see(p, /Выбери предложение .*Смотреть предложения · 1/, STEP) && await see(p, /1 предложение .*\+1 новое/, '.g-room-hint'), await text(p, STEP));
+    await refuse(solo);
+    check('отклонил единственное — «Ждём новых предложений · Шаг продавцов»', await see(p, /^Ждём новых предложений Шаг продавцов/, STEP) && !/Выбери|Смотреть/.test(await text(p, STEP)), await text(p, STEP));
+    check('внизу — «Поделиться желанием»', await see(p, /Поделиться желанием/, '[data-share-bottom-v141]'));
+    check('у предложения — «Ты отклонил» и «Вернуть», без «Недоступно» и «+1 новое»', await see(p, /Ты отклонил Вернуть$/, '.g-room-rows') && await see(p, /^Ты отклонил все предложения$/, '.g-room-hint'), [await text(p, '.g-room-rows'), await text(p, '.g-room-hint')]);
+    await shot(p, '653-one');
+    await p.evaluate(id => showRequest(id), three);
+    await see(p, /Смотреть предложения · 3/, STEP);
+    await refuse(list[0]);
+    check('отклонил одно из трёх — на кнопке «2»', await see(p, /Выбери предложение .*Смотреть предложения · 2/, STEP), await text(p, STEP));
+    check('и в счётчике списка', await see(p, /^2 предложения · отклонено 1/, '.g-room-hint'), await text(p, '.g-room-hint'));
+    await p.click('.g-room-row.is-off');
+    check('в листе — «Вернуть», а «Выбрать» нет', await until(p, () => !!document.querySelector('.g-room-off .g-room-back') && !document.querySelector('.g-room-pick')));
+    await p.click('.g-room-off .g-room-back');
+    check('вернул — снова три, «Выбрать» на месте', await see(p, /Смотреть предложения · 3/, STEP) && await see(p, /^3 предложения/, '.g-room-hint') && await until(p, () => !!document.querySelector('.g-room-pick')), await text(p, STEP));
+    check('на сервере отказа по нему больше нет', admin(`select count(*) from hochu_trade_private.feedback where offer_id = ${q(list[0])} and active`) === '0');
+    /* Новый вход: отметки об отказе приходят сами, желание не зовёт выбирать до открытия окна. */
+    await p.reload(); await p.waitForFunction(() => typeof user !== 'undefined' && !!user && refreshV164.own());
+    check('после перезагрузки статус тот же, окно не открывали', await until(p, id => gimiStatesV121.wish(requests.find(r => r.id === id))?.label === 'Ждём новых предложений', one), await p.evaluate(id => gimiStatesV121.wish(requests.find(r => r.id === id)), one));
+    check('покупатель: без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+    const s = await enter(browser, B), w = s.page;
+    await w.evaluate(() => { navigate('activity'); setActivityV34('offers'); });
+    check('у продавца — группа «Отклонены» внизу, с причиной', await see(w, /Ждём покупателя · 1 .*Отклонены · 1 Велосипед складной Покупатель отклонил: не подошла цена/, LIST), await text(w, LIST));
+    await shot(w, '653-seller', true);
+    check('продавец: без ошибок страницы', !s.pageErrors.length, s.pageErrors);
+    await s.ctx.close();
+  }
+};
+
+(async () => {
+  const server = await S.serve(PORT), browser = await pw.chromium.launch();
+  for (const [name, run] of Object.entries(parts)) {
+    if (ONLY && ONLY !== name) continue;
+    console.log('п. ' + name);
+    try { await run(browser, Date.now() % 1e6); } catch (e) { check('п. ' + name + ': прогон без сбоев', false, String(e.stack || e)); }
+  }
+  await browser.close(); server.close();
+  console.log(`\n«Мои дела» строками: пройдено ${passed}, не пройдено ${failed}`);
+  process.exit(failed ? 1 : 0);
+})();

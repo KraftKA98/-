@@ -78,7 +78,7 @@ function offerStatusMarkupV55(o) {
     until = o.valid_until || meta?.valid_until,
     expired = until && Date.parse(until) <= Date.now(),
     chosen = deals.some(d => d.offer_id === o.id);
-  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + gimmiCore.when(until, 1)}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">Покупатель отклонил: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiOffers ? gimmiOffers.changed(o) + gimmiOffers.hold(o) : ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
+  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + gimmiCore.when(until, 1)}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">${o.seller_id === user?.id ? 'Покупатель отклонил' : 'Ты отклонил'}: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiOffers ? gimmiOffers.changed(o) + gimmiOffers.hold(o) : ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
 }
 function tradeOfferToolsV55(o) {
   const r = requests.find(x => x.id === o.request_id);
@@ -211,6 +211,7 @@ async function restoreOfferV55(id, button) {
   try {
     await tradeRpcV55('feedback', { offer_id: id, active: false });
     if (accountCurrentV29(stamp)) await hydrateTradeOffersV55([offers.find(o => o.id === id)]);
+    document.dispatchEvent(new Event('gimmi:states')); // п. 653: статус желания и число на кнопке — сразу
   } catch (e) {
     if (accountCurrentV29(stamp)) toast(e.message);
   } finally {

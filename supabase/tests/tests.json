@@ -284,6 +284,7 @@
     "offer_form_browser.cjs",
     "offer_pact_browser.cjs",
     "offer_mine_browser.cjs",
+    "my_rows_browser.cjs",
     "author_pause_browser.cjs",
     "arrive_v164_browser.cjs",
     "pubframe_v164_browser.cjs",

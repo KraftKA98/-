@@ -1,5 +1,5 @@
 /* ГИММИ 164 (новый аудит, п. 502): «Мои дела → Предложения» строками — значок, название желания, что сейчас происходит, цена.
-   Две группы: «Твой шаг» и «Ждём покупателя». Нажатие раскрывает под строкой прежнюю полную карточку со всеми её кнопками
+   Группы: «Твой шаг», «Ждём покупателя» и внизу «Отклонены» (п. 653). Нажатие раскрывает под строкой прежнюю полную карточку со всеми её кнопками
    (наличие, условия, история, заметка, чат): её по-прежнему дополняют другие модули. «Архив» — последней строкой.
    Состояние — та же таблица, что в карточке и сделке (gimiStatesV121). Файл — по требованию (navigation-v34.js). */
 (() => {
@@ -28,7 +28,7 @@
     if (!C.dealOf(o.request_id) && !view.archive) {
       if (h && h.answer === null && Date.parse(h.until) > Date.now()) return ['Просит придержать · ответь', true];
       if (m?.again && m.again.answer === null) return ['Спрашивает, в силе ли цена', true];
-      if (m?.feedback) return ['Покупатель отклонил предложение', false];
+      if (s?.key === 'offer_declined') return ['Покупатель отклонил' + (/^(other|unspecified)$/.test(m.feedback.reason) ? '' : ': ' + (feedbackLabelsV55[m.feedback.reason] || 'причина не указана').toLowerCase()), false, true];
       if (h?.answer && Date.parse(h.until) > Date.now()) return ['Держишь ' + (window.gimmiPact?.till(h.until) || 'предложение'), false];
     }
     if (!s || s.key === 'offer_wait_buyer' || s.key === 'offer_unclear') return ['Отправлено ' + C.ago(o.created_at), false];
@@ -45,7 +45,7 @@
     if (!rows.some(o => o.id === opened)) opened = '';
     const kept = !fresh && opened && host.querySelector(`.offer-rows-v164>.detailed-offer[data-offer-id="${opened}"]`);
     host.innerHTML = String(H`<div class="offer-rows-v164">${archive ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive">← Предложения в работе</button>${rows.length ? all.map(row) : H`<div class="empty">В архиве пока нет предложений</div>`}`
-      : H`${part('Твой шаг', all.filter(x => x[1][1]))}${part('Ждём покупателя', all.filter(x => !x[1][1]))}${rows.length ? '' : H`<div class="empty">Нет предложений в работе</div>`}${rest ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive"><span>Архив</span><span class="muted">${rest} →</span></button>` : ''}`}</div>`);
+      : H`${part('Твой шаг', all.filter(x => x[1][1]))}${part('Ждём покупателя', all.filter(x => !x[1][1] && !x[1][2]))}${part('Отклонены', all.filter(x => x[1][2]))}${rows.length ? '' : H`<div class="empty">Нет предложений в работе</div>`}${rest ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive"><span>Архив</span><span class="muted">${rest} →</span></button>` : ''}`}</div>`);
     if (kept) host.querySelector('.offer-rows-v164>.detailed-offer').replaceWith(kept);
     else if (opened) { loadOfferGallery(opened); void hydrateTradeOffersV55(rows.filter(o => o.id === opened)); }
   }
