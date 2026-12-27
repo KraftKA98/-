@@ -65,35 +65,28 @@
     })
   );
   gimmiCore.actions.on('case-withdraw', async el => {
-    const text = await gimmiCore.ask({
+    const actor = user?.id, done = await gimmiCore.ask({
       title: 'Отозвать спор?',
       text: 'Спор закроется без решения модератора. Доказательства и переписка сохранятся. Можно коротко написать, почему.',
       multiline: true,
       ok: 'Отозвать спор',
-      cancel: 'Не отзывать'
+      cancel: 'Не отзывать',
+      send: body => growthRpc('case_withdraw', { case_id: el.dataset.id, body })
     });
-    if (text === null) return;
-    return workspaceBusy(el, async actor => {
-      await growthRpc('case_withdraw', { case_id: el.dataset.id, body: text.trim() });
-      if (user?.id === actor) {
-        toast('Спор отозван');
-        reopen();
-      }
-    });
+    if (!done || user?.id !== actor) return;
+    toast('Спор отозван');
+    reopen();
   });
   gimmiCore.actions.on('case-reopen', async el => {
-    const text = await gimmiCore.ask({
+    const actor = user?.id, done = await gimmiCore.ask({
       title: 'Открыть спор снова',
       text: 'Напиши, что пошло не так после закрытия спора (от 10 знаков). Вторая сторона получит уведомление.',
       multiline: true,
       ok: 'Открыть спор',
-      cancel: 'Отмена'
+      min: 10,
+      short: 'Опиши проблему — хотя бы 10 знаков',
+      send: reason => growthRpc('case_open', { deal_id: state.deal, reason })
     });
-    if (text === null) return;
-    if (text.trim().length < 10) return toast('Опиши проблему — хотя бы 10 знаков');
-    return workspaceBusy(el, async actor => {
-      await growthRpc('case_open', { deal_id: state.deal, reason: text.trim() });
-      if (user?.id === actor) reopen();
-    });
+    if (done && user?.id === actor) reopen();
   });
 })();

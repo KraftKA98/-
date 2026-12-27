@@ -78,25 +78,16 @@ ${rows.map(x => html`<div class="card" data-verify-name-row="${x.user_id}"><b>${
     } catch (e) { if (box.isConnected) box.innerHTML = html`<div class="notice">Имена не загрузились: ${gimmiCore.humanError(e)}</div>`; }
   }
   async function decideName(action, id, name) {
-    const note = await why(action === 'allow' ? 'Почему имя можно оставить' : 'Почему имя меняем', 'Например: название по реестру ФНС, номер обращения. Не менее 12 символов — пояснение останется в журнале.');
-    if (note === null || !startAction('verify-name:' + id)) return;
-    try {
+    const done = await why(action === 'allow' ? 'Почему имя можно оставить' : 'Почему имя меняем', 'Например: название по реестру ФНС, номер обращения. Не менее 12 символов — пояснение останется в журнале.', { ok: 'Готово', send: async note => {
       const { data, error } = await db.rpc('gimmi_names', { p_action: action, p_data: { user_id: id, name, note } });
       if (error) throw error;
-      toast(action === 'allow' ? 'Имя разрешено' : 'Имя заменено: ' + data.name);
-    } catch (e) { toast('Не получилось: ' + gimmiCore.humanError(e)); }
-    finally { endAction('verify-name:' + id); }
+      return data;
+    } });
+    if (done) toast(action === 'allow' ? 'Имя разрешено' : 'Имя заменено: ' + done.name);
     await names();
   }
   /* Решение: пояснение (12–500 символов), при повторе реквизитов — ещё и почему это не чужие документы, затем подтверждение. */
-  async function why(title, text) {
-    const note = await gimmiCore.ask({ title, text, multiline: true, ok: 'Дальше' });
-    if (note === null) return null;
-    const s = note.trim();
-    if (s.length >= 12 && s.length <= 500) return s;
-    toast('Нужно 12–500 символов');
-    return null;
-  }
+  const why = (title, text, more) => gimmiCore.ask({ title, text, multiline: true, ok: 'Дальше', min: 12, short: 'Нужно 12–500 символов', ...more });
   async function decide(id, decision) {
     const v = state.rows.find(x => x.seller_id === id), ok = decision === 'approve';
     if (!v || !user || !isAdmin) return;
@@ -107,15 +98,11 @@ ${rows.map(x => html`<div class="card" data-verify-name-row="${x.user_id}"><b>${
       repeat = await why('Реквизиты уже подтверждены у другого', 'Продавец с теми же данными: ' + v.same.map(d => '«' + d.name + '»').join(', ') + '. Напиши, почему это не чужие документы, — например, второй магазин той же компании. Пояснение останется в истории.');
       if (repeat === null) return;
     }
-    if (!(await gimmiCore.ask({ title: ok ? 'Реквизиты, название и имя сверены с официальным реестром?' : 'Подтвердить действие?', input: false, ok: 'Да' }))) return;
-    if (!startAction('verify:' + id)) return;
-    try {
-      const { error } = await db.rpc('hochu_verification_review_v181', { p_seller_id: id, p_decision: decision, p_note: note, ...(ok && v.display_name ? { p_name: v.display_name } : {}), ...(repeat ? { p_repeat: repeat } : {}) });
+    if (!(await gimmiCore.ask({ title: ok ? 'Реквизиты, название и имя сверены с официальным реестром?' : 'Подтвердить действие?', input: false, ok: 'Да', send: async () => {
+      const { error } = await db.rpc('hochu_verification_review_v181', { p_seller_id: id, p_decision: decision, p_note: note.trim(), ...(ok && v.display_name ? { p_name: v.display_name } : {}), ...(repeat ? { p_repeat: repeat.trim() } : {}) });
       if (error) throw error;
-      toast('Решение сохранено');
-    } catch (e) {
-      toast('Не получилось: ' + gimmiCore.humanError(e));
-    } finally { endAction('verify:' + id); }
+    } }))) return;
+    toast('Решение сохранено');
     await load();
     void adminModV158.load();
   }

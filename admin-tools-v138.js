@@ -142,19 +142,18 @@ async function adminViewRequest(id) {
 }
 // Рассмотреть или отклонить жалобу; меры к самому материалу — окно «Материал и меры».
 // Новый аудит, п. 486: решение по жалобе одно; второй модератор видит, что вопрос закрыт, и список обновляется.
-async function adminAction(action, id, reason) {
+async function adminAction(action, id) {
   if (!isAdmin || !user) return toast('Недостаточно прав');
   // Новый аудит, п. 419: подтверждение называет действие и говорит, что будет с публикацией.
   const say = {
     resolve_report: ['Закрыть жалобу: меры приняты?', 'Жалоба будет отмечена как верная. Сама публикация не изменится — скрыть её можно кнопкой «Скрыть».', 'Закрыть жалобу', 'Жалоба закрыта: меры приняты'],
-    dismiss_report: ['Закрыть жалобу: нарушения нет?', 'Публикация останется на сайте, автор ничего не узнает.', 'Нарушения нет', 'Жалоба закрыта: нарушения нет'],
-    reopen_report: ['', '', '', 'Жалоба снова открыта']
+    dismiss_report: ['Закрыть жалобу: нарушения нет?', 'Публикация останется на сайте, автор ничего не узнает.', 'Нарушения нет', 'Жалоба закрыта: нарушения нет']
   }[action] || ['Подтвердить действие модерации?', '', 'Да', 'Действие выполнено'];
-  if (reason === undefined && !(await gimmiCore.ask({ title: say[0], text: say[1], input: false, ok: say[2] }))) return;
+  if (!(await gimmiCore.ask({ title: say[0], text: say[1], input: false, ok: say[2] }))) return;
   const key = 'admin:' + action + ':' + id;
   if (!startAction(key)) return;
   try {
-    const { error } = await db.rpc('hochu_admin_action_v10', { p_action: action, p_target: id, p_reason: reason || '' });
+    const { error } = await db.rpc('hochu_admin_action_v10', { p_action: action, p_target: id, p_reason: '' });
     if (error) throw error;
     toast(say[3]);
     adminInboxV158 = null;
@@ -932,10 +931,26 @@ gimmiCore.actions.on('admin-person-v158', el => {
   }
 });
 gimmiCore.actions.on('report-reopen', async el => {
-  const reason = await gimmiCore.ask({ title: 'Пересмотреть решение по жалобе', text: 'Жалоба снова станет открытой. Напиши почему (8–500 символов) — причина останется в журнале.', multiline: true, ok: 'Открыть снова' });
-  if (reason === null) return;
-  if (reason.trim().length < 8) return toast('Напиши причину: 8–500 символов');
-  return adminAction('reopen_report', el.dataset.id, reason.trim());
+  /* новый аудит, п. 719: окно ждёт ответа, причина при сбое не теряется */
+  let stale = false;
+  const send = async reason => {
+    const { error } = await db.rpc('hochu_admin_action_v10', { p_action: 'reopen_report', p_target: el.dataset.id, p_reason: reason });
+    stale = error?.hint === 'report_decided';
+    if (error) throw error;
+  };
+  const done = await gimmiCore.ask({
+    title: 'Пересмотреть решение по жалобе',
+    text: 'Жалоба снова станет открытой. Напиши почему (8–500 символов) — причина останется в журнале.',
+    multiline: true,
+    ok: 'Открыть снова',
+    min: 8,
+    short: 'Напиши причину: 8–500 символов',
+    send
+  });
+  if (!done) return stale && adminModV158.reload();
+  toast('Жалоба снова открыта');
+  adminInboxV158 = null;
+  await loadAdminPanel();
 });
 gimmiCore.actions.on('report-review', el => adminModV158.review(el.dataset.id || ''));
 /* Новый аудит, п. 418: CONTROL открывают showControlV156 и вкладка «Метрики и система». Кнопки «Модерация» в профиле и в

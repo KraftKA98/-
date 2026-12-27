@@ -90,6 +90,14 @@ const jumps = sources.flatMap(([file, text]) => [...text.matchAll(/await (?:refr
 }));
 check('после обновления данных переход только через same()', jumps.length === 0, jumps.join('; '));
 check('публикация и отправка предложения обновления не ждут', sources.filter(([f]) => ['request-editor.js', 'form-photos-v164.js'].includes(f)).every(([, t]) => /void refreshAll\(\)/.test(t) && !/await refreshAll\(\)/.test(t)), null);
+/* Новый аудит, п. 719: окно с полем ввода не закрывается раньше ответа сервера — send (отправляет само окно) или min (короткий текст
+   не стирается, дальше ещё шаг). Исключение: «Как тебя называть?» (name-ask-v164.js) — там свой повтор с тем же текстом. */
+const asks = sources.filter(([f]) => !['name-ask-v164.js', 'core-helpers-v156.js'].includes(f)).flatMap(([file, text]) => [...text.matchAll(/gimmiCore\.ask\(\{/g)].map(m => {
+  let depth = 0, i = m.index + m[0].length - 1;
+  const from = i; do { depth += text[i] === '{' ? 1 : text[i] === '}' ? -1 : 0; i++; } while (depth && i < text.length);
+  return { file, line: text.slice(0, m.index).split('\n').length, body: text.slice(from, i) };
+})).filter(x => !/input: ?false|readonly: ?true/.test(x.body));
+check('окно с полем ввода ждёт ответа сервера', asks.length >= 6 && asks.every(x => /\bsend\b|\bmin:/.test(x.body)), asks.filter(x => !/\bsend\b|\bmin:/.test(x.body)).map(x => x.file + ':' + x.line).join('; ') || asks.length);
 const core = readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8');
 check('общая проверка сверяет аккаунт, экран и открытое окно', /const same = title =>/.test(core) && /accountCurrentV29\(stamp\) && was === place\(\)/.test(core) && /viewCurrentV50\?\.key/.test(core) && /\.modalhead h2/.test(core), null);
 console.log(`  окон после ответа сервера: ${found.length}; через общую проверку: ${viaShared.length}; своя проверка: ${viaOwn.length}`);

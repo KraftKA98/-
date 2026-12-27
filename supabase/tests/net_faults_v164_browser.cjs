@@ -1,4 +1,4 @@
-// Новый аудит 164.3.115, пп. 711, 714–716, 718, 721: сбои связи не обманывают и не прерывают человека.
+// Новый аудит 164.3.115, пп. 711, 714–716, 718, 719, 721: сбои связи не обманывают и не прерывают человека.
 //  715 · публикация желания и отправка предложения: сообщение и карточка — сразу после ответа сервера, обновление данных
 //        (задержка 8 с) идёт в фоне и не закрывает то, что человек открыл за это время;
 //  714 · «скрытое» и чёрный список после сбоя догружаются сами; пока их нет, действует копия с устройства; скрытое во время
@@ -208,6 +208,55 @@ const view = p => p.evaluate(() => ({
       check('подсказка о связи — без имени ошибки', await until(p, () => /Нет связи с сервером/.test(document.getElementById('toast').textContent), null, 15000) && !/Error/.test((await view(p)).toast), await view(p));
       await shot(p, '721-toast');
       await done('избранное', x);
+    });
+
+    /* Окно вопроса ждёт ответа сервера: текст не пропадает, а повтор после потерянного ответа не шлёт всем второе сообщение. */
+    await part('719', async () => {
+      const calm = () => admin('delete from gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'), as = (u, sql) => { calm(); return S.runAs(u, sql).trim(); };
+      const people = [1, 2, 3, 4].map(i => S.addUser(`nfc${i}${n}`));
+      const g = admin(`insert into public.hochu_crowd_campaigns_v200 (creator_id, title, category, city, description, target_size, ends_at, wanted_price) values (${q(people[0].id)}, 'Обогреватели ${n}', 'Техника', 'Екатеринбург', 'Берём вместе, доставка в один адрес', 10, now() + interval '5 days', 3000) returning id`).split('\n')[0];
+      for (const u of people) as(u, `select public.hochu_crowd_membership_v200(${q(g)}::uuid, true)`);
+      const bid = as(seller, `select public.hochu_crowd_bid_v200(${q(g)}::uuid, 2, 2500, 'Новые, с гарантией')`), deal = as(seller, `select public.hochu_crowd_open_deal_v211(${q(bid)}::uuid)`);
+      for (const u of people) as(u, `select public.hochu_crowd_respond_deal_v211(${q(deal)}::uuid, 'confirmed')`);
+      admin(`update public.hochu_crowd_deals_v210 set created_at = now() - interval '49 hours', confirmation_deadline = now() - interval '1 hour' where id = ${q(deal)}; select public.hochu_crowd_expire_batch_v215()`);
+      const sent = () => admin(`select count(*) from public.hochu_direct_messages_v237 where sender_id = ${q(seller.id)}`).trim(), TELL = /tell_buyers/;
+      const keyed = admin(`select count(*) from pg_proc where proname = 'gimmi_crowd_tell_buyers' and 'p_client_key' = any(proargnames)`).trim() === '1';
+      const x = await open(seller), { p, f } = x, ASK = 'dialog.g-ask', OK = ASK + ' button[value=ok]', AREA = ASK + ' textarea';
+      const ask = () => p.evaluate(() => { const d = document.querySelector('dialog.g-ask'); return d && { text: d.querySelector('textarea')?.value, note: d.querySelector('[role=alert]')?.textContent, busy: d.hasAttribute('data-busy'), toast: document.getElementById('toast').textContent }; });
+      const note = re => until(p, s => new RegExp(s).test(document.querySelector('dialog.g-ask [role=alert]')?.textContent || ''), re, 20000);
+      const gone = text => until(p, t => !document.querySelector('dialog.g-ask') && document.getElementById('toast').textContent === t, text, 20000);
+      await p.evaluate(id => { void openCrowdV43(id); }, g);
+      await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]');
+      calm(); await p.click(OK);
+      check('пустой текст: окно открыто и просит написать', await note('Напиши сообщение') && !f.count(TELL), await ask());
+      const body = 'Товар готов. Напиши, когда удобно забрать.';
+      await p.fill(AREA, body); f.on(TELL, 'abort', 1); await p.click(OK);
+      check('обрыв: окно открыто, ошибка в нём, текст на месте', await note('связ|дошло') && (await ask()).text === body && sent() === '0', { a: await ask(), n: sent() });
+      await shot(p, '719-abort');
+      if (keyed) {
+        f.on(TELL, 'lost', 1); await p.click(OK);
+        check('ответ потерян: «Не знаем, дошло ли», текст на месте', await until(p, () => !document.querySelector('dialog.g-ask[data-busy]'), null, 20000) && await note('Не знаем, дошло ли') && (await ask()).text === body && sent() === '4', { a: await ask(), n: sent() });
+        await p.click(OK);
+        check('повтор: «Отправлено: 4 покупателя», сообщений 4, а не 8', await gone('Отправлено: 4 покупателя') && sent() === '4', { a: await ask(), n: sent() });
+      } else {
+        await p.click(OK);
+        check('прежняя база, без номера: сообщение уходит', await gone('Отправлено: 4 покупателя') && sent() === '4', { a: await ask(), n: sent() });
+      }
+      const calls = f.count(TELL);
+      await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]'); await p.fill(AREA, 'Второе сообщение'); f.on(TELL, 'hold', 1);
+      await p.evaluate(s => { const b = document.querySelector(s); b.click(); b.click(); }, OK); await f.waiting(); await p.keyboard.press('Escape');
+      const a = await ask();
+      check('ждём ответа: окно с отметкой, второе нажатие и Esc ничего не делают', a?.busy && a.text === 'Второе сообщение' && f.count(TELL) === calls + 1, { a, n: f.count(TELL) - calls });
+      await shot(p, '719-wait');
+      f.release();
+      check('ответ пришёл: окно закрыто, сообщение ушло один раз', await gone('Отправлено: 4 покупателя') && sent() === '8', { a: await ask(), n: sent() });
+      if (keyed) {
+        await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]'); await p.fill(AREA, 'Третье сообщение'); f.on(TELL, 'lost', 1); await p.click(OK); await note('Не знаем');
+        await p.click(ASK + ' button[value=cancel]'); await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]');
+        const kept = (await ask()).text; await p.evaluate(() => toast('…')); await p.click(OK);
+        check('окно закрыли и открыли снова: текст на месте, повтор — без второй рассылки', kept === 'Третье сообщение' && await gone('Отправлено: 4 покупателя') && sent() === '12', { kept, n: sent() });
+      }
+      await done('рассылка', x);
     });
   } catch (error) { failed++; console.log('FAIL исключение ' + (error.stack || error)); }
   await browser.close(); server.close();

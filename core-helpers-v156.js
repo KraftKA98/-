@@ -14,6 +14,7 @@
                                  системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»). В вопросе без поля курсор
                                  стоит на «Отмена»: случайный Enter ничего не подтверждает. danger — кнопка согласия красная.
+                                 min, short, send — новый аудит, п. 719: окно ждёт ответа сервера, текст при сбое на месте.
    gimmiCore.wishAttrs(row)    — 164.3.71: марка, модель и срок покупки желания { brand, model, timing, timing_date }.
    gimmiCore.photoLink(bucket, path) — новый аудит, п. 602: временная ссылка на закрытое фото (Promise). Одна на файл:
                                  просьбы одного мига уходят одним запросом, ссылка помнится до выхода из аккаунта.
@@ -299,14 +300,16 @@
 
   /* Новый аудит, п. 441: у окна своё имя стиля g-ask (прежнее ask-v158 совпадало с полоской «Уточни у продавца», и её
      отступ уводил окно в левый верхний угол), окно названо своим заголовком (aria-labelledby), а в вопросе без поля
-     курсор стоит на «Отмена». */
+     курсор стоит на «Отмена».
+     п. 719: min — короче нельзя, окно просит дописать и текст не стирает; send(текст) — окно ждёт ответа сервера: закрывается
+     после успеха и отдаёт ответ, а при сбое показывает ошибку на месте. */
   let askCount = 0;
   function ask(o = {}) {
     const d = document.createElement('dialog'), asText = o.input !== false, id = 'gAsk' + (++askCount);
     d.className = 'g-ask';
     d.setAttribute('aria-labelledby', id);
     d.innerHTML = '<form method="dialog"><h3 id="' + id + '">' + esc(o.title || '') + '</h3>' + (o.text ? '<p class="small muted">' + esc(o.text) + '</p>' : '') +
-      (asText ? (o.multiline ? '<textarea class="field" rows="4" maxlength="500"></textarea>' : '<input class="field">') : '') +
+      (asText ? (o.multiline ? '<textarea class="field" rows="4" maxlength="500"></textarea>' : '<input class="field">') : '') + (o.send || o.min ? '<p class="small g-ask-note" role="alert"></p>' : '') +
       '<div class="g-ask-actions"><button class="btn' + (o.danger ? ' warn' : '') + '" value="ok">' + esc(o.ok || 'Готово') + '</button>' +
       (o.cancel === null ? '' : '<button class="btn ghost" value="cancel" formnovalidate' + (asText ? '' : ' autofocus') + '>' + esc(o.cancel || 'Отмена') + '</button>') + '</div></form>';
     const field = d.querySelector('input,textarea');
@@ -314,10 +317,37 @@
     document.body.append(d);
     d.showModal();
     if (field) { field.focus(); field.select(); }
+    let job = null, sent = null;
+    if (o.send || o.min) {
+      const note = d.querySelector('.g-ask-note'), buttons = [...d.querySelectorAll('button')], name = buttons[0].textContent;
+      const wait = on => {
+        d.toggleAttribute('data-busy', on);
+        for (const b of buttons) b.disabled = on;
+        if (field) field.readOnly = on;
+        buttons[0].textContent = on ? 'Отправляем…' : name;
+      };
+      const work = async text => {
+        wait(true); note.textContent = '';
+        try { return (await o.send(text)) ?? true; }
+        catch (e) { d.isConnected ? note.textContent = humanError(e) : W.toast(humanError(e)); return null; }
+        finally { job = null; wait(false); }
+      };
+      d.addEventListener('cancel', e => { if (job) e.preventDefault(); });
+      d.firstChild.addEventListener('submit', async e => {
+        if (e.submitter?.value === 'cancel') return;
+        const text = field ? field.value.trim() : '';
+        if (text.length < o.min) { e.preventDefault(); note.textContent = o.short || 'Напиши подробнее — хотя бы ' + pluralV157(o.min, 'знак', 'знака', 'знаков'); field.focus(); return; }
+        if (!o.send) return;
+        e.preventDefault();
+        if (job) return;
+        sent = await (job = work(text));
+        if (sent !== null) d.close(); else (field || buttons[0]).focus();
+      });
+    }
     return new Promise(done => d.addEventListener('close', () => {
       const ok = d.returnValue === 'ok';
       d.remove();
-      done(asText ? (ok ? field.value : null) : ok);
+      done(o.send ? job || sent : asText ? (ok ? field.value : null) : ok);
     }, { once: true }));
   }
 
