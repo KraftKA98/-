@@ -996,6 +996,9 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .person-blocks-v157 p{margin:0}
 .person-cats-v157{display:flex;flex-wrap:wrap;gap:6px}
 .person-review-v157{margin:0 0 8px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-milk);font-size:14px}
+.person-side-v164+.person-side-v164,.person-review-v157+.person-side-v164{margin-top:8px}
+.person-blocks-v157 .person-side-v164+.person-review-v157{margin-top:6px}
+.user-name-v48 .profile-reviews-link-v46{margin:8px 0 0}
 .person-review-v157 b{color:var(--c-sand-66);font-weight:750}
 /* CL2-DES-07: закреплённая мини-карточка и быстрые фразы в переписке. */
 .chat-pin-v157{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:44px;margin:4px 0;padding:8px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-milk);text-align:left;font:inherit;cursor:pointer}

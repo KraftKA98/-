@@ -309,6 +309,7 @@
     "availability_v119_browser.cjs",
     "price_unit_v122_browser.cjs",
     "contact_v122_browser.cjs",
+    "buyer_side_browser.cjs",
     "seller_path_v115_browser.cjs",
     "digest_v164_browser.cjs",
     "tasks_v164_browser.cjs",
