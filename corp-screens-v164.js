@@ -133,7 +133,7 @@ if (typeof document !== 'undefined')
         <div class="corp-table-wrap-v145" role="region" tabindex="0" aria-label="Таблица сравнения"><table class="corp-table-v145"><thead><tr><th>Продавец</th><th>Цена за шт.</th><th>Итог</th><th>НДС</th><th>Срок</th><th>Логотип</th><th>Упаковка</th><th>Образец</th><th>Рейтинг</th><th>Проверенный</th></tr></thead><tbody>
         ${data.map(x => `<tr><th scope="row">${esc(x.seller)}</th><td>${esc(rub(x.unit))}</td><td><b>${esc(rub(x.total))}</b></td><td>${x.vat ? vatText(x.vat) : '—'}</td><td>${x.days == null ? '—' : x.days + ' дн.'}</td><td>${x.vat ? (x.logo ? 'да' + (x.logo_price != null ? ', +' + esc(rub(x.logo_price)) : '') : 'нет') : '—'}</td><td>${x.vat ? (x.pack ? 'да' : 'нет') : '—'}</td><td>${x.vat ? (x.sample ? 'да' : 'нет') : '—'}</td><td>${esc(x.rating || '—')}</td><td>${x.verified ? '✓ да' : 'нет'}</td></tr>`).join('')}</tbody></table></div>
         <p class="small muted">Цены и сроки указали продавцы. Прочерк — продавец не заполнил условия для компании: уточни их в чате.</p>
-        <button type="button" class="btn block" data-corp-csv-v145>⬇️ Скачать сравнение (CSV для Excel)</button><button type="button" class="btn ghost block" data-id="${esc(id)}" data-on-click="showRequest(this.dataset.id)">К предложениям</button>`;
+        <button type="button" class="btn block" data-main-action-v51 data-corp-csv-v145>⬇️ Скачать сравнение (CSV для Excel)</button><button type="button" class="btn ghost block" data-id="${esc(id)}" data-on-click="showRequest(this.dataset.id)">К предложениям</button>`;
       };
       host.onclick = event => {
         const sort = event.target.closest?.('[data-corp-sort-v145]')?.dataset.corpSortV145;

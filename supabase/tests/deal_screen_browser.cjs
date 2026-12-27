@@ -50,7 +50,7 @@ const look = page => page.evaluate(() => {
   const m = document.querySelector('.overlay.show #modal'), p = m.querySelector('#dealFlowPanel'), k = [...p.children], now = p.querySelector('.deal-next-v36');
   const vis = e => e.checkVisibility(), r = e => e.getBoundingClientRect(), main = [...now.querySelectorAll('.btn')].find(vis), cap = now.querySelector('.g-deal-stage');
   return { first: k[0].className, second: k[1].className, thing: k[0].innerText.replace(/\s+/g, ' '), main: main ? main.innerText.trim() : '', mainBottom: main ? Math.round(r(main).bottom) : 0, view: innerHeight,
-    chats: [...p.querySelectorAll('button')].filter(b => vis(b) && /чат|переписк|связаться|написать/i.test(b.innerText)).length, wide: m.scrollWidth - m.clientWidth, height: m.scrollHeight,
+    dark: [...now.querySelectorAll('.btn')].filter(e => vis(e) && getComputedStyle(e).backgroundImage !== 'none').map(e => e.innerText.trim()), chats: [...p.querySelectorAll('button')].filter(b => vis(b) && /чат|переписк|связаться|написать/i.test(b.innerText)).length, wide: m.scrollWidth - m.clientWidth, height: m.scrollHeight,
     rows: [...p.querySelectorAll('details.g-deal-row > summary')].filter(vis).map(s => s.firstElementChild.textContent).join('|'),
     out: [...p.querySelectorAll('.btn, summary, .g-deal-thing')].filter(vis).filter(e => r(e).right > r(m).right + 1 || r(e).left < r(m).left - 1).length, caption: cap ? Math.round(r(cap).height) : 0,
     pic: !!p.querySelector('.g-deal-pic svg, .g-deal-pic img') };
@@ -74,6 +74,7 @@ const look = page => page.evaluate(() => {
       drain();
       for (const [who, role, peer] of [[A, 'покупатель', 'Продавец: Магазин Кроха'], [B, 'продавец', 'Покупатель: Анна']]) {
         const st = await enter(browser, who), page = st.page;
+        const pale = []; // аудит 116, п. 647: следующий шаг — единственная тёмная кнопка; ждём вторую сторону — тёмных нет
         for (const width of [390, 320]) {
           await page.setViewportSize({ width, height: width === 390 ? 664 : 568 });
           const bad = [], sizes = [];
@@ -81,6 +82,8 @@ const look = page => page.evaluate(() => {
             await openDeal(page, ds[to].d); await S.settle(page, 2500, 300);
             const v = await look(page), price = Number(admin(`select offer_price from public.deals where id = ${q(ds[to].d)}`)).toLocaleString('ru-RU') + ' ₽';
             sizes.push(to + ' ' + v.height);
+            const mine = !(to === 'cancelled' || (role === 'продавец' && to === 'shipped'));
+            if (v.dark.length > 1 || (mine && v.dark[0] !== v.main)) pale.push([to, width, v.dark, v.main]);
             const ok = /g-deal-thing/.test(v.first) && /deal-next-v36/.test(v.second) && v.thing.includes('Автокресло детское ' + to) && v.thing.replace(/\s/g, ' ').includes(price.replace(/\s/g, ' ')) && v.thing.includes(peer) && v.pic
               && v.main && v.mainBottom > 0 && v.mainBottom <= v.view && v.chats === 1 && v.wide <= 0 && v.out === 0 && v.caption <= 44 && /^Условия\|Передача\|Чеки и гарантия\|История\|Что-то не так$/.test(v.rows);
             if (!ok) bad.push([to, v]);
@@ -89,6 +92,7 @@ const look = page => page.evaluate(() => {
           check(`${role}, ${width} px: на всех этапах вещь и главная кнопка без прокрутки, «Чат» один, пять строк, ничего не выходит за окно`, !bad.length, bad[0]);
           console.log(`      высота окна, ${role}, ${width} px: ${sizes.join(', ')}`);
         }
+        check(`${role}: п. 647 — тёмная кнопка одна, и это следующий шаг`, !pale.length, pale);
         check(`${role}: ошибок на странице нет`, !clean(st).length, clean(st));
         await st.ctx.close();
       }

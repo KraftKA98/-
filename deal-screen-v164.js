@@ -78,8 +78,10 @@
       a.push(s.case?.mine ? ['settle', 'Вопрос решён, завершить'] : ['received', s.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку']);
     return a;
   }
+  /* Аудит 116, п. 647: следующий шаг — единственная тёмная кнопка экрана (.btn с MAIN и без ghost), остальные светлые. */
+  const MAIN = 'data-main-action-v51';
   const stepButton = (s, [step, label], kind = '') =>
-    H`<button type="button" class="${H.raw(kind ? 'btn ghost block' : 'btn block')}" data-action="deal-step" data-deal="${s.deal_id}" data-step="${step}" data-rev="${Number(s.revision)}">${label}</button>`;
+    H`<button type="button" class="${H.raw(kind ? 'btn ghost block' : 'btn block')}" ${H.raw(kind ? '' : MAIN)} data-action="deal-step" data-deal="${s.deal_id}" data-step="${step}" data-rev="${Number(s.revision)}">${label}</button>`;
 
   /* ---------- Вещь: фото или рисунок категории, название, цена, вторая сторона ---------- */
   const price = c => (c.price == null ? '' : H.raw(window.gimmiDealRules?.agreed(c.price, c.was) || gimmiCore.esc(money(c.price))));
@@ -115,13 +117,13 @@
   const near = at => Math.abs(Date.parse(at) + 36e5 - Date.now()) < 3 * 36e5;
 
   /* ---------- Дата передачи в карточке «сейчас» (п. 468) и место встречи (п. 519) ---------- */
-  function date(s, c, live) {
+  function date(s, c, live, only) {
     const d = c.date;
     if (!d || !live) return '';
     const place = p => (p ? H`<span class="g-deal-place">Место: ${p}</span>` : '');
     if (d.proposal_at && !d.own && Date.parse(d.proposal_at) > Date.now())
       return H`<div class="g-deal-date" data-deal-date="ask"><span class="small muted">${s.is_buyer ? 'Продавец' : 'Покупатель'} предлагает дату</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}
-        <div class="row"><button type="button" class="btn" data-action="deal-date-ok" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Подходит</button>
+        <div class="row"><button type="button" class="btn" ${H.raw(only ? MAIN : '')} data-action="deal-date-ok" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Подходит</button>
         <button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">Другая дата</button></div></div>`;
     if (d.proposal_at && d.own)
       return H`<div class="g-deal-date" data-deal-date="sent"><span class="small muted">Ты предложил дату — ждём ответа</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}</div>`;
@@ -135,9 +137,9 @@
   function main(s, acts, review) {
     if (acts[0]) return String(stepButton(s, acts[0])) + acts.slice(1).map(a => stepButton(s, a, 'ghost')).join('');
     if (s.is_buyer && s.stage === 'completed' && !review)
-      return `<button type="button" class="btn block" data-action="deal-review" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Оставить отзыв продавцу</button>`;
+      return `<button type="button" class="btn block" ${MAIN} data-action="deal-review" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Оставить отзыв продавцу</button>`;
     if (s.is_buyer && s.stage === 'cancelled' && s.can_review && !review)
-      return `<p class="small muted">Сделка не состоялась. Расскажи, что произошло: отзыв с пометкой «Сделка не состоялась» увидят другие покупатели, а продавец сможет ответить.</p><button type="button" class="btn block" data-action="review-failed" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Рассказать, что пошло не так</button>`;
+      return `<p class="small muted">Сделка не состоялась. Расскажи, что произошло: отзыв с пометкой «Сделка не состоялась» увидят другие покупатели, а продавец сможет ответить.</p><button type="button" class="btn block" ${MAIN} data-action="review-failed" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Рассказать, что пошло не так</button>`;
     if (!OVER.includes(s.stage)) return '<p class="small muted">Ждём вторую сторону. Если нужно — напиши в чат.</p>';
     return '';
   }
@@ -153,7 +155,7 @@
     if (s.is_buyer && s.stage === 'completed') // 164.3.79 (п. 256): «поделись, как купил»
       act += '<button type="button" class="btn ghost block" data-action="share-bought-v164">Рассказать, как получилось купить</button>';
     if (!s.is_buyer && s.stage === 'completed')
-      act += buyerReviewV164(s.deal_id);
+      act += buyerReviewV164(s.deal_id).replace('ghost block"', 'block" ' + MAIN);
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
     const agreed = s.stage === 'selected' ? `Покупатель ${s.buyer_agreed ? 'согласен' : 'ещё не подтвердил'}, продавец ${s.seller_agreed ? 'согласен' : 'ещё не подтвердил'}` : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
@@ -163,7 +165,7 @@
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
         ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
-        ${date(s, c, live)}${H.raw(act)}
+        ${date(s, c, live, !/data-main-action-v51/.test(act))}${H.raw(act)}
         <div class="g-deal-quick"><button type="button" class="btn ghost" data-action="deal-chat" data-offer="${s.offer_id}">Чат</button>${
           live ? H`<button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">${uiIconRaw('calendar')}Дата</button>` : ''}</div>
       </section><!--deal-team-->
