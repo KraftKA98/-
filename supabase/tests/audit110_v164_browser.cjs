@@ -1,16 +1,18 @@
 // 164.3.110 — независимый аудит 164.3.109, пп. 1–5, 7–9: статусы торгов, гостевые чаты, подсказка черновика, название и модель,
 // недавно просмотренные, панель сделки рядом с перепиской и переход 900 → 1280 px. Все люди и записи — синтетические, на стенде.
+// Браузеры: Chromium всегда, WebKit — если установлен (в CI обязателен: REQUIRE_ALL_BROWSERS=1).
 //   PORT=<порт> STAND_DB=<стенд> [ONLY=торги,чаты,черновик,модель,недавние,сделка] node supabase/tests/audit110_v164_browser.cjs
-const { chromium } = require('playwright');
+const playwright = require('playwright'), fs = require('fs');
 const S = require('./stand.cjs');
 const PORT = Number(process.env.PORT || 8748), ORIGIN = `http://localhost:${PORT}/`, q = S.q, ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('FAIL  ' + name + ' — ' + String(JSON.stringify(extra)).slice(0, 700)); } };
 const until = (p, fn, arg, ms = 9000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
 const part = async (name, run) => { if (ONLY.length && !ONLY.includes(name)) return; console.log('\n' + name); try { await run(); } catch (e) { check(name + ': сценарий дошёл до конца', false, e.message.split('\n')[0]); } };
-(async () => {
-  const server = await S.serve(PORT), browser = await chromium.launch();
-  const buyer = S.addUser('a110b'), seller = S.addUser('a110s'), other = S.addUser('a110o');
+async function run(engine) {
+  console.log('\n=== ' + engine + ' ===');
+  const server = await S.serve(PORT), browser = await playwright[engine].launch();
+  const buyer = S.addUser('a110b' + engine), seller = S.addUser('a110s' + engine), other = S.addUser('a110o' + engine);
   S.admin(`update public.profiles set display_name='Марина Белова' where id=${q(buyer.id)}; update public.profiles set display_name='Олег Седов' where id=${q(seller.id)}; update public.profiles set display_name='Инна Котова' where id=${q(other.id)}`);
   const wish = (who, title, budget = 30000) => { S.admin('delete from gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); return S.runAs(who, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(who.id)}, ${q(title)}, 'Нужен в хорошем состоянии', 'Электроника', 'Екатеринбург', ${budget}) returning id`).trim(); };
   const give = (r, who = seller, price = 25000) => S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(r)}, ${q(who.id)}, ${price}, 'Новый, гарантия год') returning id`).trim();
@@ -219,6 +221,12 @@ const part = async (name, run) => { if (ONLY.length && !ONLY.includes(name)) ret
       check('390 px: переписка во весь экран, без прокрутки вбок', v.text === 'Набранный текст' && !v.list && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v);
       check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
     });
-  } finally { await browser.close(); server.close?.(); }
+  } finally { await browser.close(); await new Promise(done => server.close ? server.close(done) : done()); }
+}
+(async () => {
+  await run('chromium');
+  if (fs.existsSync(playwright.webkit.executablePath())) await run('webkit');
+  else if (process.env.REQUIRE_ALL_BROWSERS) check('WebKit установлен', false);
+  else console.log('\nWebKit не установлен — сценарии проверены только в Chromium');
   console.log(`\naudit110_v164: пройдено ${pass}, не пройдено ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
