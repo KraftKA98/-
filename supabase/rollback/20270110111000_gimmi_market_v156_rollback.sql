@@ -15,6 +15,7 @@ drop function if exists public.gimmi_choice_reason_v156(text, jsonb);
 drop function if exists public.gimmi_buyer_badges_v156(uuid);
 drop function if exists public.gimmi_visit_v156(text, text, text, text);
 drop function if exists public.gimmi_utm_attach_v156(text, text, text, text, timestamptz);
+drop function if exists public.gimmi_utm_attach_v156(text, text, text, text, timestamptz, date, timestamptz); -- вид с 20270128110600 (аудит 116, п. 729)
 drop function if exists gimmi_v156_private.response_compute(uuid);
 drop function if exists gimmi_v156_private.no_offer_tick();
 drop function if exists gimmi_v156_private.nudge_title();
