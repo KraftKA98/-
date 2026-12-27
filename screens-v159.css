@@ -149,6 +149,8 @@
    Срок, счёт и НДС заказа компании — в строке каталога и внутри желания, на плитке их нет. */
 @layer components{
   .wmark-v164{display:none}
+  /* «до» перед бюджетом плитки — мелко и спокойно, сумма прежняя */
+  .wish-budget strong>span{font-size:14px;font-weight:600;letter-spacing:0;color:var(--g-muted)}
 }
 @layer screens{
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .g-wish>.wmark-v164{display:block;position:absolute;top:18px;left:18px;max-width:calc(100% - 36px);padding:3px 9px;border-radius:var(--g-radius-pill);border:1px solid var(--g-line);background:var(--g-paper);color:var(--g-ink);font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -157,6 +159,7 @@
   @media (max-width:359px){
     :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .g-wish>.wmark-v164{top:14px;left:5px;max-width:calc(100% - 10px);padding:3px 5px;letter-spacing:-.01em}
     :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>.calm-v164{font-size:13px}
+    :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>strong:not(.calm-v164){font-size:16px}
   }
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.card>h3{min-height:2.5em}
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.crowd-card-v44>h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
