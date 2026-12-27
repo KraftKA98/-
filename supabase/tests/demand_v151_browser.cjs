@@ -215,7 +215,14 @@ async function demandFlow(browser, size, theme) {
   const tiles = await page.evaluate(() => [...document.querySelectorAll('.dm-tile-v151')].map(t => t.querySelector('.dm-num-v151').textContent.replace(/\s/g, ' ')));
   check('сводка: потрачено 105 000 ₽, экономия 15 000 ₽, гарантии', tiles[0] === '105 000 ₽' && tiles[1] === '15 000 ₽' && Number(tiles[2]) >= 1, tiles);
   check('лента: три покупки-карточки', await page.locator('.dm-card-v151[data-dm-deal]').count() === 3);
+  /* Аудит 116, п. 691: покупки — строками; гарантия, чеки и действия раскрываются по нажатию и остаются раскрытыми после записи */
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.dm-card-v151[data-dm-deal]')].map(d => ({ open: d.open, high: Math.round(d.getBoundingClientRect().height), text: d.querySelector('summary').innerText.replace(/\s+/g, ' '), art: !!d.querySelector('summary .g-line-pic svg') })));
+  check('691: покупка — одна строка до 100 точек: рисунок, название, продавец, дата, цена и состояние', rows.every(x => !x.open && x.high >= 60 && x.high <= 100 && x.art && /₽/.test(x.text) && / · \d/.test(x.text)), rows);
+  await shot(page, 'demand-rows');
   const card1 = `.dm-card-v151[data-dm-deal="${d1}"]`, card2 = `.dm-card-v151[data-dm-deal="${d2}"]`;
+  for (const c of [card1, card2, `.dm-card-v151[data-dm-deal="${d3}"]`]) { await page.locator(c + '>summary').click(); await page.waitForSelector(c + '[open] [data-dm-deal-open]'); }
+  const small = await page.evaluate(() => [...document.querySelectorAll('.dm-card-v151[open] :is(button,summary,.dm-file-v151,select)')].filter(b => b.getClientRects().length).map(b => [b.innerText.slice(0, 20), Math.round(b.offsetHeight), Math.round(b.offsetWidth)]).filter(x => x[1] < 44 || x[2] < 44));
+  check('691: гарантия, чек и связь по сделке — за одно нажатие на строку; кнопки не меньше 44×44', !small.length && await page.locator(card1 + ' [data-dm-file]').count() === 1 && await page.locator(card1 + ' [data-dm-warranty]').count() === 1, small);
   check('экономия по iPhone подтверждена медианой', /Экономия 15 000 ₽/.test((await page.locator(card1).innerText()).replace(/\s/g, ' ')));
   check('по дивану экономия не показана и объяснено почему', /не с чем честно сравнить/.test(await page.locator(card2).innerText()) && !/Экономия \d/.test(await page.locator(card2).innerText()));
   check('гарантия из условий: 12 мес. с индикатором', /Гарантия · 12 мес\./.test(await page.locator(card1).innerText()) && await page.locator(`${card1} .dm-meter-v151`).count() === 1);
@@ -225,7 +232,7 @@ async function demandFlow(browser, size, theme) {
   // Загрузка чека
   await page.locator(`${card1} [data-dm-file]`).setInputFiles({ name: 'Кассовый чек.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% test\n') });
   await S.settle(page, 2200);
-  check('чек загружен и виден в карточке', /Кассовый чек/.test(await page.locator(card1).innerText()), st.errors.slice(-3));
+  check('чек загружен и виден в карточке, строка осталась раскрытой', await page.locator(card1).evaluate(d => d.open) && /Кассовый чек/.test(await page.locator(card1).innerText()), st.errors.slice(-3));
   check('файл лежит по пути <сделка>/<uuid>.pdf', one(`select count(*) from storage.objects where bucket_id = 'gimmi-docs-v151' and name ~ '^${d1}/[0-9a-f-]{36}\\.pdf$'`) === '1');
   check('продавцу пришло уведомление о документе', one(`select count(*) from public.notifications where recipient_id = ${q(SE.id)} and title like 'Покупатель приложил%'`) !== '0');
   // Открыть документ — подписанная ссылка
@@ -235,6 +242,11 @@ async function demandFlow(browser, size, theme) {
   if (pg) await pg.close();
   // Гарантия вручную для сделки в процессе
   const card3 = `.dm-card-v151[data-dm-deal="${d3}"]`;
+  await page.locator(`${card3} [data-dm-warranty]`).click(); await S.settle(page, 1500, 100);
+  // Аудит 116, п. 691: срок, который скоро кончится, виден в свёрнутой строке
+  const soonDay = await page.evaluate(() => { const d = new Date(Date.now() + 9 * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); });
+  await page.locator(`${card3} .dm-wform-v151 [name=ends]`).fill(soonDay); await page.locator(`${card3} .dm-wform-v151 button[type=submit]`).click(); await page.waitForSelector(`${card3} summary .is-you`).catch(() => null);
+  check('691: гарантия кончается через девять дней — это видно в строке', /Гарантия: осталось (8|9|10) д/.test(await page.locator(`${card3}>summary`).innerText()), await page.locator(`${card3}>summary`).innerText());
   await page.locator(`${card3} [data-dm-warranty]`).click(); await S.settle(page, 1500, 100);
   await page.locator(`${card3} .dm-chips-v151 button`).nth(2).click(); await page.locator(`${card3} .dm-wform-v151 button[type=submit]`).click(); await S.settle(page, 1800);
   check('гарантия указана вручную', /указана тобой/.test(await page.locator(card3).innerText()));
@@ -268,7 +280,7 @@ async function demandFlow(browser, size, theme) {
   await S.settle(page, 1500, 100);
   await page.evaluate(() => openDemandV151()); await S.settle(page, 1500);
   await page.locator('[data-dm-tab="fulfilled"]').click(); await S.settle(page, 1500, 100);
-  check('вкладка «Исполненные желания»', await page.locator('.dm-ful-v151').count() === 2);
+  check('вкладка «Исполненные желания»', await page.locator('#dmPanelV151 .dm-card-v151').count() === 2);
   check('нет ошибок страницы', !st.pageErrors.length && !st.consoleErrors.length, st.pageErrors.concat(st.consoleErrors).slice(0, 3));
   await st.ctx.close();
   one(`delete from public.saved_searches where user_id = ${q(B.id)}`);

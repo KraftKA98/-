@@ -344,6 +344,7 @@
     "chat_again_v164_browser.cjs",
     "late_modal_v164_browser.cjs",
     "once_v164_browser.cjs",
+    "personal_rows_v164_browser.cjs",
     "feed_keep_v164_browser.cjs",
     "route_v164_browser.cjs",
     "wish_early_v164_browser.cjs",
