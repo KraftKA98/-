@@ -74,6 +74,13 @@
         : html`<p class="notice small">Самого материала уже нет: автор удалил его после жалобы.</p>`;
     return html`<section class="rr-box-v164" data-rr-material><p class="muted small">${kind}${c?.hidden && c.kind !== 'seller' ? html` <span class="chip">скрыто</span>` : ''}${c?.deal ? html` <span class="chip">есть сделка</span>` : ''}</p>${body}${quote}${was}</section>`;
   }
+  /* Аудит 116, п. 706: прежние жалобы того же человека на это же и решения по ним. */
+  const before = list =>
+    (list || []).length
+      ? html`<details class="rr-box-v164" data-rr-prev><summary>Жаловался на это раньше · ${list.length}</summary>${list.map(
+          x => html`<p class="small">${when(x.created_at)} — ${reasons[x.reason] || x.reason}. <b>${x.status === 'resolved' ? 'Принята' : 'Отклонена'}${x.reviewed_at ? ' ' + when(x.reviewed_at) : ''}</b>${x.details ? html`<br>${x.details}` : ''}</p>`
+        )}</details>`
+      : '';
   function author(d) {
     const a = d.author;
     if (!a) return html`<section class="rr-box-v164"><p class="small muted">Автор удалил аккаунт.</p></section>`;
@@ -101,7 +108,7 @@
           ${m ? html`<button type="button" class="btn warn" data-action="rr-measure">${m.label}</button>` : html`<button type="button" class="btn warn" disabled>Автор уже ограничен</button>`}`
         : html`<button type="button" class="btn" data-action="rr-next">Дальше</button>`;
     return html`<div class="rr-v164" data-rr="${r.id}">${undoBar()}${head}${decided}
-      <blockquote class="rr-said-v164" data-rr-said>${r.details || 'Жалобщик ничего не дописал.'}</blockquote>${material(d)}${author(d)}
+      <blockquote class="rr-said-v164" data-rr-said>${r.details || 'Жалобщик ничего не дописал.'}</blockquote>${before(r.prev)}${material(d)}${author(d)}
       <div class="rr-actions-v164">${buttons}<div class="rr-more-v164"><button type="button" class="mini-link" data-action="rr-more">Другие меры и история</button>
       ${r.status === 'new' ? html`<button type="button" class="mini-link" data-action="rr-later">Отложить</button>` : ''}</div></div></div>`;
   }

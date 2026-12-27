@@ -113,8 +113,9 @@
   async function act(button, action, data, done) {
     button.disabled = true;
     try {
-      await rpc(action, data);
-      if (done) toast(done);
+      const res = await rpc(action, data);
+      /* п. 706: дневной предел жалоб исчерпан — подсказка всё равно скрыта, но жалоба не ушла: говорим честно. */
+      if (done) toast(res?.sent === false ? 'Подсказка скрыта. Жалоба не ушла: на сегодня жалоб достаточно' : done);
       await again();
     } catch (error) {
       core.report('tips-' + action, 'tips-v164', error);
