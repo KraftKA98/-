@@ -160,6 +160,7 @@ async function looks(browser, who, name, show) {
       check('659: из окна спора — прежнее окно завершения: сделка завершена, спор закрыт', await rated(page) && stageOf(z.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(z.d)}`) === 'resolved', stageOf(z.d));
       await D.later(page);
       check('659: под окном — завершённая сделка, а не старый спор', await until(page, () => document.querySelector('.overlay.show #dealFlowPanel')?.dataset.flowStage === 'completed'), await text(page));
+      force(`update public.requests set created_at = now() - interval '2 days' where id = ${q(z.w)}`); // дальше по файлу у этого покупателя ещё желания: в сутки — не больше десяти
       await openDeal(page, x.d); await page.click('.overlay.show .deal-next-v36 [data-step="settle"]'); await D.slide(page);
       check('«Вопрос решён, завершить» закрывает спор и сделку', await rated(page) && stageOf(x.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(x.d)}`) === 'resolved', [stageOf(x.d), await text(page)]);
       const y = deal(A, B, 'Ищу проигрыватель', 'shipped');
