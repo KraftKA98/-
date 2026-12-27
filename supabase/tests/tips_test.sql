@@ -12,7 +12,7 @@ begin
   exception when others then perform set_config('role', 'postgres', true); return sqlerrm; end;
 end $$;
 create or replace function pg_temp.snap() returns text language sql as $$
-  select (select count(*) || '/' || coalesce(md5(string_agg(t::text, ',' order by id)), '') from gimmi_tips.tips t) || '|' || (select count(*) from public.notifications) || '|' || (select count(*) from public.hochu_reports) $$;
+  select (select count(*) || '/' || coalesce(md5(string_agg(t::text, ',' order by id)), '') from gimmi_tips.tips t) || '|' || (select coalesce(md5(string_agg(t::text, ',' order by request_id, author_id)), '') from gimmi_tips.sent t) || '|' || (select count(*) from public.notifications) || '|' || (select count(*) from public.hochu_reports) $$;
 create temp table was(v text);
 insert into was values ('');
 create or replace function pg_temp.same() returns boolean language sql as $$ select pg_temp.snap() = (select v from was) $$;
@@ -108,11 +108,15 @@ delete from gimmi_tips.tips where author_id='00000000-0000-4000-8000-00000000510
 delete from public.hochu_reports where target_type='request';
 -- Две жалобы за 30 дней — пауза для подсказавшего.
 insert into gimmi_tips.tips(request_id,author_id,body,reported_at) values ('00000000-0000-4000-8000-000000005112','00000000-0000-4000-8000-000000005103','Реклама моего магазина на Ленина',clock_timestamp());
+insert into gimmi_tips.sent(request_id,author_id,reported_at) values ('00000000-0000-4000-8000-000000005112','00000000-0000-4000-8000-000000005103',clock_timestamp());
 insert into public.requests(id,buyer_id,title,description,category,city,budget) values ('00000000-0000-4000-8000-000000005113','00000000-0000-4000-8000-000000005101','Третье желание','','Одежда','Пермь',900);
 select pg_temp.keep();
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005103','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Магазин тканей на Мира, 7, цоколь"}') = 'На твои подсказки пожаловались дважды. Новые можно писать через 30 дней', 'отказ: две жалобы за 30 дней');
 select pg_temp.ok(pg_temp.same(), 'этот отказ ничего не записал');
-update gimmi_tips.tips set reported_at = reported_at - interval '31 days' where author_id='00000000-0000-4000-8000-000000005103' and request_id='00000000-0000-4000-8000-000000005112';
+-- Аудит 116, п. 703: удалить подсказку, на которую пожаловались, — пауза остаётся.
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005103','remove',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005103' and request_id='00000000-0000-4000-8000-000000005112'))) = 'ok:{"removed": true}'
+  and pg_temp.tip('00000000-0000-4000-8000-000000005103','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Магазин тканей на Мира, 7, цоколь"}') = 'На твои подсказки пожаловались дважды. Новые можно писать через 30 дней', 'удаление обжалованной подсказки паузу не снимает');
+update gimmi_tips.sent set reported_at = reported_at - interval '31 days' where author_id='00000000-0000-4000-8000-000000005103' and request_id='00000000-0000-4000-8000-000000005112';
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005103','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Магазин тканей на Мира, 7, цоколь"}') like 'ok:%', 'через 30 дней — снова можно');
 
 -- Пределы: 10 подсказок за сутки от человека, 20 на желание.
@@ -125,27 +129,60 @@ insert into public.requests(id,buyer_id,title,description,category,city,budget)
 set local session_replication_role = origin;
 insert into gimmi_tips.tips(request_id,author_id,body)
   select ('00000000-0000-4000-8000-0000000052' || lpad(i::text,2,'0'))::uuid,'00000000-0000-4000-8000-000000005104','Подсказка номер ' || i || ' про магазин' from generate_series(1,10) i;
+insert into gimmi_tips.sent(request_id,author_id) select request_id,author_id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005104';
 select pg_temp.keep();
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005104','add','{"request_id":"00000000-0000-4000-8000-000000005111","body":"Ателье на Мира, 9, вход со двора"}') = 'Не больше 10 подсказок за сутки', 'отказ: предел за сутки');
 select pg_temp.ok(pg_temp.same(), 'предел за сутки: ничего не записано');
-update gimmi_tips.tips set created_at = created_at - interval '25 hours' where author_id='00000000-0000-4000-8000-000000005104' and request_id='00000000-0000-4000-8000-000000005201';
+select pg_temp.tip('00000000-0000-4000-8000-000000005104','remove',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005104' and request_id='00000000-0000-4000-8000-000000005203')));
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005104','add','{"request_id":"00000000-0000-4000-8000-000000005111","body":"Ателье на Мира, 9, вход со двора"}') = 'Не больше 10 подсказок за сутки', 'удаление подсказки суточный счёт не обнуляет');
+update gimmi_tips.sent set first_at = first_at - interval '25 hours' where author_id='00000000-0000-4000-8000-000000005104' and request_id='00000000-0000-4000-8000-000000005201';
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005104','add','{"request_id":"00000000-0000-4000-8000-000000005111","body":"Ателье на Мира, 9, вход со двора"}') like 'ok:%', 'сутки прошли — можно');
 insert into auth.users(id,email) select ('00000000-0000-4000-8000-0000000053' || lpad(i::text,2,'0'))::uuid, 'tx' || i || '@example.test' from generate_series(1,20) i;
 insert into gimmi_tips.tips(request_id,author_id,body) select '00000000-0000-4000-8000-000000005202',('00000000-0000-4000-8000-0000000053' || lpad(i::text,2,'0'))::uuid,'Подсказка от человека ' || i from generate_series(1,19) i;
-update gimmi_tips.tips set created_at = created_at - interval '25 hours' where author_id='00000000-0000-4000-8000-000000005104';
+update gimmi_tips.sent set first_at = first_at - interval '25 hours' where author_id='00000000-0000-4000-8000-000000005104';
 select pg_temp.keep();
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005102','add','{"request_id":"00000000-0000-4000-8000-000000005202","body":"Двадцать первая подсказка к желанию"}') = 'У этого желания уже достаточно подсказок', 'отказ: 20 подсказок на желание');
 select pg_temp.ok(pg_temp.same(), 'предел на желание: ничего не записано');
 delete from gimmi_tips.tips where request_id='00000000-0000-4000-8000-000000005202' and author_id='00000000-0000-4000-8000-000000005301';
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005102','add','{"request_id":"00000000-0000-4000-8000-000000005202","body":"Двадцатая подсказка к желанию"}') like 'ok:%', 'место освободилось — можно');
 
+-- Аудит 116, п. 703: «добавить — удалить» по кругу. Одно уведомление, две замены, отметка «Помогло» звонит один раз.
+delete from public.notifications;
+create or replace function pg_temp.round(n integer) returns text language plpgsql as $$
+declare v text; v_no text := ''; v_ok integer := 0;
+begin
+  for i in 1..n loop
+    v := pg_temp.tip('00000000-0000-4000-8000-000000005102','add',jsonb_build_object('request_id','00000000-0000-4000-8000-000000005113','body','Магазин ткани на Мира, дом '||i));
+    if v like 'ok:%' then v_ok := v_ok + 1; else v_no := v; end if;
+    delete from public.hochu_rate_events_v15;
+    if i < n then perform pg_temp.tip('00000000-0000-4000-8000-000000005102','remove',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005102' and request_id='00000000-0000-4000-8000-000000005113'))); end if;
+  end loop;
+  return v_ok || '|' || v_no;
+end $$;
+select pg_temp.ok(pg_temp.round(2) = '2|', 'одна замена с исправленной опечаткой проходит');
+select pg_temp.ok((select body from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005102' and request_id='00000000-0000-4000-8000-000000005113') = 'Магазин ткани на Мира, дом 2' and (select count(*) from public.notifications where title='Тебе подсказали, где купить') = 1, 'исправленный текст на месте, уведомление одно');
+select pg_temp.tip('00000000-0000-4000-8000-000000005101','mark',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005102' and request_id='00000000-0000-4000-8000-000000005113'),'verdict',v)) from unnest(array['helped','wrong','helped','wrong','helped']) v;
+select pg_temp.ok((select count(*) from public.notifications where title='Твоя подсказка помогла') = 1, '«Помогло» по кругу — одно уведомление');
+select pg_temp.tip('00000000-0000-4000-8000-000000005102','remove',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005102' and request_id='00000000-0000-4000-8000-000000005113')));
+select pg_temp.ok(pg_temp.round(30) = '1|Заменить подсказку можно не больше двух раз', '30 кругов: проходит одна оставшаяся замена, дальше — отказ');
+select pg_temp.keep();
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005102','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Магазин ткани на Мира, дом 9"}') = 'Заменить подсказку можно не больше двух раз' and pg_temp.tip('00000000-0000-4000-8000-000000005102','list','{"request_id":"00000000-0000-4000-8000-000000005113"}') like '%"can_add": false%', 'отказ: замены кончились, кнопки больше нет');
+select pg_temp.ok(pg_temp.same() and (select count(*) from public.notifications where title='Тебе подсказали, где купить') = 1, 'отказ ничего не записал, уведомление у автора желания по-прежнему одно');
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005105','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Закладки мефедрон, спроси во дворе"}') like 'Публикацию нельзя разместить: %' and pg_temp.same(), 'отказ: явно запрещённый текст, ничего не записано');
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005105','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Закладки для книг, спроси во дворе"}') like 'ok:%', 'похожий обычный текст принят');
+select pg_temp.tip('00000000-0000-4000-8000-000000005101','report',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005105' and request_id='00000000-0000-4000-8000-000000005113')));
+select pg_temp.tip('00000000-0000-4000-8000-000000005105','remove',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005105' and request_id='00000000-0000-4000-8000-000000005113')));
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005105','add','{"request_id":"00000000-0000-4000-8000-000000005113","body":"Лавка тканей на Мира, дом 4"}') = 'К этому желанию подсказки уже не нужны', 'отказ: после жалобы автора желания новую к тому же желанию не написать');
+
 -- Своя подсказка удаляется автором; все — вместе с желанием и с аккаунтом.
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005102','remove',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005102' and request_id='00000000-0000-4000-8000-000000005202'))) = 'ok:{"removed": true}', 'свою подсказку автор удаляет');
 delete from public.requests where id='00000000-0000-4000-8000-000000005111';
 select pg_temp.ok(not exists(select 1 from gimmi_tips.tips where request_id='00000000-0000-4000-8000-000000005111'), 'подсказки удалены вместе с желанием');
+select pg_temp.ok(not exists(select 1 from gimmi_tips.sent where request_id='00000000-0000-4000-8000-000000005111'), 'счёт удалён вместе с желанием');
 delete from auth.users where id='00000000-0000-4000-8000-000000005104';
 select pg_temp.ok(not exists(select 1 from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005104'), 'подсказки удалены вместе с аккаунтом подсказавшего');
+select pg_temp.ok(not exists(select 1 from gimmi_tips.sent where author_id='00000000-0000-4000-8000-000000005104'), 'счёт удалён вместе с аккаунтом');
 select pg_temp.ok(not exists(select 1 from gimmi_core.deletion_gaps()), 'пробелов удаления нет');
-select pg_temp.ok(not has_function_privilege('anon','public.gimmi_tips(text,jsonb)','execute') and has_function_privilege('authenticated','public.gimmi_tips(text,jsonb)','execute') and not has_table_privilege('authenticated','gimmi_tips.tips','select') and not has_schema_privilege('authenticated','gimmi_tips','usage'), 'права: функция — только вошедшим, таблица закрыта');
+select pg_temp.ok(not has_function_privilege('anon','public.gimmi_tips(text,jsonb)','execute') and has_function_privilege('authenticated','public.gimmi_tips(text,jsonb)','execute') and not has_table_privilege('authenticated','gimmi_tips.tips','select') and not has_table_privilege('authenticated','gimmi_tips.sent','select') and not has_schema_privilege('authenticated','gimmi_tips','usage'), 'права: функция — только вошедшим, таблица закрыта');
 select pg_temp.ok((select deletion from gimmi_core.modules where schema_name='gimmi_tips') = 'cascade', 'схема записана в реестре модулей');
 rollback;
