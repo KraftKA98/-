@@ -1,7 +1,9 @@
 // ГИММИ 164 (новый аудит, п. 463) · чужое желание на телефоне: фото, цена и требования — на первом экране (Chromium).
 //  Порядок: фото или рисунок раздела → цена и срок → раздел и город → требования → слова покупателя → покупатель;
 //  внизу закреплены главное действие, «В избранное» и «Поделиться»; строк «Не имеет значения» нет;
-//  «1 предложение · видит только покупатель» вместо «Предложений пока нет»; у автора и на широком экране — как было.
+//  «1 предложение · видит только покупатель» вместо «Предложений пока нет»; у автора — как было.
+//  Компьютер от 1024 (аудит 116, п. 688): слева фото 300 px и рядом бюджет, срок, требования, описание — без прокрутки; справа одна
+//  панель действий: «Предложить вариант», «Ответь позже», «Знаю, где купить», «Не моё», «Уже предложили: 1»; окно сузили — порядок телефона.
 //  Если продавец уже ответил на желание, блок состояния остаётся наверху.
 // Запуск: STAND_DB=<база> PORT=<порт> node supabase/tests/wish_reader_v164_browser.cjs
 const pw = require('playwright');
@@ -52,7 +54,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
 
     const open = async (page, id) => {
       await page.evaluate(id => showRequest(id), id);
-      await page.waitForSelector(M + ' #requestOffers');
+      await page.waitForSelector(M + ' #requestOffers', { state: 'attached' }); // на компьютере пустой раздел чужих предложений скрыт (п. 688)
       await page.waitForFunction(() => !!window.gimmiWishReader || !document.getElementById('modal').classList.contains('wish-reader-v158'));
       await S.settle(page, 3000);
     };
@@ -127,7 +129,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       await st.ctx.close();
     }
 
-    console.log('\n=== Автор и широкий экран — как было ===');
+    console.log('\n=== Автор — как было ===');
     {
       const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: A, context: { viewport: { width: 390, height: 844 } } });
       const page = await st.open('');
@@ -137,14 +139,63 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       await st.ctx.close();
     }
     {
-      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: B, desktop: true, context: { viewport: { width: 1280, height: 800 } } });
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: A, desktop: true, context: { viewport: { width: 1280, height: 800 } } });
       const page = await st.open('');
       await open(page, WP);
-      const v = await layout(page);
-      const cols = await page.evaluate(() => { const a = document.querySelector('#modal > .wish-side-v157').getBoundingClientRect(), b = document.querySelector('#modal > .wish-main-v157').getBoundingClientRect(); return a.right <= b.left + 1 && Math.abs(a.top - b.top) < 4; });
-      check('1280: две колонки остались, полосы нет, значки — в строке цены', cols && !v.bar && v.iconsInPrice && v.art == null, v);
-      check('1280: приписка о предложениях есть и здесь', /видит только покупатель/.test(v.activityText) && /Чужие предложения видит только покупатель/.test(v.offersText), [v.activityText, v.offersText]);
-      check('1280: ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
+      const got = await page.evaluate(() => ({ own: document.getElementById('modal').classList.contains('wish-reader-v158'), moved: document.querySelectorAll('#modal .wact-v164, #modal .wtop-v164').length, offers: document.querySelector('#modal .wish-offers-v132').getBoundingClientRect().height, count: /42\s?000/.test(document.querySelector('#modal .wish-offers-v132').innerText) }));
+      check('автор, 1280: его окно не изменилось — панели нет, предложения видны', !got.own && !got.moved && got.offers > 100 && got.count, got);
+      await st.ctx.close();
+    }
+
+    /* п. 688: компьютер */
+    const panel = page => page.evaluate(() => {
+      const box = document.getElementById('modal'), rect = el => { const r = el?.getBoundingClientRect(); return r && r.height ? { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width) } : null; };
+      const q = s => box.querySelector(s), act = q('.wact-v164'), text = el => el?.textContent.replace(/\s+/g, ' ').trim() || '';
+      return { box: rect(box), photo: rect(q('.request-photo-gallery a')), price: rect(q('.request-price-v49')), specs: [...box.querySelectorAll('.request-details-v51 .spec-list-v51 > div')].map(rect), prose: rect(q('.request-details-v51 .request-prose-v51')),
+        act: rect(act), questions: rect(q('.request-questions')), offers: rect(q('.wish-offers-v132')), activity: rect(q('.wish-activity-v32')), bar: rect(q('.wbar-v164')), icons: !!q('.request-price-v49 .quick-card-actions-v45'),
+        buttons: [...(act?.querySelectorAll('button, summary') || [])].filter(b => rect(b)).map(text), count: text(act?.querySelector('.wcount-v164')), lines: (box.innerText.match(/видит только покупатель/g) || []).length, wide: box.scrollWidth > box.clientWidth + 1 };
+    });
+    for (const [who, startAs, width, height] of [['продавец', B, 1280, 800], ['продавец', B, 1440, 900], ['гость', null, 1280, 800], ['гость', null, 1440, 900], ['продавец', B, 1024, 768]]) {
+      const tag = `${who}, ${width}`;
+      console.log(`\n=== ${tag} ===`);
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs, desktop: true, context: { viewport: { width, height } } });
+      const page = await st.open('');
+      await open(page, WP);
+      await page.waitForFunction(seller => { const a = document.querySelector('#modal .wact-v164'); return a?.querySelector('.g-tips') && a.querySelector('.wcount-v164') && (!seller || a.querySelector('.decline-v151')); }, !!startAs).catch(() => {});
+      const v = await panel(page), end = Math.min(v.box.b, height);
+      check(`${tag}: фото слева (до 300 px), бюджет — справа от него, на той же высоте`, v.photo && v.photo.w <= 301 && v.photo.w >= 200 && v.price && v.price.l >= v.photo.r && v.price.t < v.photo.b && (width < 1280 || v.photo.w >= 299), v);
+      check(`${tag}: требования и начало описания видны без прокрутки`, v.specs.length === 2 && v.specs.every(r => r && r.b <= end) && v.prose && v.prose.t + 24 <= end, v);
+      check(`${tag}: справа одна панель, главное действие — «Предложить вариант»`, v.act && v.act.l >= v.price.r && v.buttons[0] === 'Предложить вариант' && v.buttons.includes('Знаю, где купить') && !v.bar && v.icons, v);
+      check(`${tag}: «Уже предложили: 1» — один раз; пустого раздела чужих предложений нет`, /^Уже предложили: 1\. Условия видит только покупатель/.test(v.count) && v.lines === 1 && !v.offers && !v.activity, v);
+      check(`${tag}: вопросы и ответы — ниже панели в той же колонке`, v.questions && v.questions.t >= v.act.b && Math.abs(v.questions.l - v.act.l) <= 1 && !v.wide, v);
+      if (startAs && width === 1280) {
+        check('продавец: есть «Ответь позже» и «Не моё»', v.buttons.some(t => /Ответь позже/.test(t)) && v.buttons.includes('Не моё'), v.buttons);
+        await page.locator(M + ' .wact-v164 button', { hasText: 'Не моё' }).click();
+        check('«Не моё» открывает прежний выбор причины', await page.waitForFunction(() => document.querySelectorAll('#modal .wact-v164 .decline-v151 [data-decline-v151], #modal .wact-v164 .decline-v151 button').length > 2).then(() => true, () => false));
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForFunction(() => !document.querySelector('#modal .wact-v164'));
+        await S.settle(page, 1500);
+        const p = await layout(page);
+        check('окно сузили до телефона: порядок телефона и полоса внизу', inOrder([p.photo, p.price, p.until, p.meta, p.details, p.buyer, p.activity, p.steps, p.state]) && p.bar && p.bar.main === 'Предложить вариант', p);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.waitForFunction(() => document.querySelector('#modal .wact-v164 .next-step-v58') && document.querySelector('#modal .wact-v164 .g-tips'));
+        await S.settle(page, 1500);
+        const back = await panel(page);
+        check('снова широко: панель и фото на прежних местах', back.photo && back.photo.w === v.photo.w && back.act && back.buttons[0] === 'Предложить вариант' && back.icons, back);
+        await open(page, WC);
+        const own = await panel(page);
+        check('продавец уже ответил: его предложение видно, раздел на месте', !!own.offers && await page.evaluate(() => /8\s?500/.test(document.getElementById('requestOffers').textContent)), own);
+        await open(page, WN);
+        const none = await panel(page);
+        check('предложений нет: строки «Уже предложили» нет, рисунок вместо фото не показан', !none.count && !none.photo && none.price && none.act, none);
+      }
+      await open(page, WP);
+      await page.locator(M + ' .wact-v164 button', { hasText: 'Знаю, где купить' }).click();
+      check(`${tag}: «Знаю, где купить» работает`, await page.waitForFunction(() => /Вход|Войти|Войди/.test(document.querySelector('#overlay.show #modal')?.innerText || '') || document.querySelector('#overlay.show #modal form')).then(() => true, () => false));
+      await open(page, WP);
+      await page.locator(M + ' .wact-v164 button', { hasText: 'Предложить вариант' }).click();
+      check(`${tag}: «Предложить вариант» ${startAs ? 'открывает форму' : 'ведёт ко входу'}`, await page.waitForFunction(seller => seller ? !!document.querySelector('#overlay.show #modal form [name=price]') : /Вход|Войти|Войди|почт/i.test(document.querySelector('#overlay.show #modal')?.innerText || ''), !!startAs).then(() => true, () => false));
+      check(`${tag}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }
   } catch (e) {
