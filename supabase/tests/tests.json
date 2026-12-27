@@ -49,7 +49,8 @@
     "file_core_test.mjs",
     "late_modal_v164_test.mjs",
     "deletion_delay_v164_test.cjs",
-    "check_message_v164_test.mjs"
+    "check_message_v164_test.mjs",
+    "cookie_choice_test.mjs"
   ],
   "ci_db_sql": [
     "catalog_v152_test.sql",

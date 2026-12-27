@@ -33,7 +33,7 @@ const SHOTS = process.argv[2] || '';
     await shot(p, 'accept');
     await form.locator('[name=terms]').check(); await form.locator('[name=consent]').check(); await form.locator('[type=submit]').click();
     await p.waitForSelector(BAR, { state: 'detached' });
-    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === 'consent:accepted:2026-12-20,privacy:notified:2026-12-20,rules:accepted:2026-12-20,terms:accepted:2026-12-20', log(old));
+    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === 'consent:accepted:2026-12-20,privacy:notified:2026-12-27,rules:accepted:2026-12-20,terms:accepted:2026-12-20', log(old));
     errors.push(...st.pageErrors); await st.ctx.close();
 
     /* ---------- изменилась только Политика ---------- */

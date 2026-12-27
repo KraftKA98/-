@@ -22,9 +22,14 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     const o = S.runAs(seller, `insert into public.offers (request_id, seller_id, price, description) values (${q(w)}, ${q(seller.id)}, 2500, 'Новая') returning id`).trim();
 
     console.log('1. Гость');
-    const G = await S.openBrowser(browser, { origin: ORIGIN }), g = await G.open('?utm_source=vk&utm_campaign=zima');
+    const G = await S.openBrowser(browser, { origin: ORIGIN, cookieChoice: null }), g = await G.open('?utm_source=vk&utm_campaign=zima');
     const calls = [];
     g.on('request', r => { if (/rpc\/gimmi_step/.test(r.url())) calls.push(r.postDataJSON()); });
+    check('до разрешения нет метки источника', await g.evaluate(() => localStorage.getItem('gimmi_first_visit_v156') === null), sums('vk'));
+    await g.locator('[data-cookie-necessary]').click();
+    check('отказ: источник не записан и воронка не отправлена', await g.evaluate(() => localStorage.getItem('gimmi_first_visit_v156') === null && !window.gimmiCookies.analytics()) && sums('vk') === '');
+    await g.evaluate(() => window.gimmiCookies.open());
+    await g.locator('[data-cookie-accept]').click();
     check('открытие сайта посчитано: шаг, устройство, источник', await wait(() => sums('vk') === 'open:phone:1'), sums('vk'));
     await g.evaluate(id => showRequest(id), w);
     await until(g, () => viewCurrentV50?.key?.startsWith('request:'));
@@ -37,8 +42,9 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     check('повтор того же шага не считается', calls.length === before && sums('vk') === 'form:phone:1 look:phone:1 open:phone:1', sums('vk'));
 
     console.log('2. Покупатель');
-    const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer }), b = await B.open('');
+    const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer, cookieChoice: null }), b = await B.open('');
     await until(b, () => !!user && !!profile);
+    await b.locator('[data-cookie-accept]').click();
     await b.evaluate(id => openChat(id), o);
     check('открытая переписка — шаг «чат»', await wait(() => /chat:phone:1/.test(sums('direct'))), sums('direct'));
     await b.evaluate(id => { closeModal(); selectOffer(id); }, o);
@@ -48,8 +54,9 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     check('в суммах нет пользователя: одинаковые шаги разных людей складываются в одну строку', S.admin("select count(*) from information_schema.columns where table_schema = 'gimmi_growth' and column_name ~ 'user|ip|mail|phone'") === '0');
 
     console.log('3. CONTROL → «Рост»');
-    const C = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss }), c = await C.open('');
+    const C = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss, cookieChoice: null }), c = await C.open('');
     await until(c, () => !!user && !!profile && isOwner);
+    await c.locator('[data-cookie-accept]').click();
     const all = S.admin('select coalesce(sum(n), 0) from gimmi_growth.steps');
     await c.evaluate(async () => { await lazyScriptV138('control-v156.js'); document.getElementById('content')?.remove?.(); const host = document.createElement('main'); host.id = 'growth164'; document.body.prepend(host); gimmiControlV156.open(host, 'growth'); });
     const T = () => c.evaluate(() => document.getElementById('growth164')?.innerText.replace(/\s+/g, ' ') || '');
