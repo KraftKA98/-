@@ -43,7 +43,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('каталог: одна панель — Желания, Совместная покупка, Идём вместе', cat.names.join('|') === 'Желания|Совместная покупка|Идём вместе' && cat.row && cat.rows === 1, cat);
     check('каталог: нет стрелки «назад», второй кнопки «Желание» нет, панель — между заголовком и поиском', !cat.back && !cat.create && cat.order, cat);
     const tabTop = () => p.evaluate(() => { const b = document.getElementById('catalogCreateV60'); return { top: Math.round(document.getElementById('catalogKindsV60').getBoundingClientRect().top - document.querySelector('#catalog > .row').getBoundingClientRect().top), /* от заголовка: страница может ещё выезжать */ create: b.offsetParent ? b.innerText.trim() : '' }; });
-    const wishesTop = await tabTop(); await p.evaluate(() => setCatalogKindV60('crowd')); await p.waitForTimeout(400); const groupTop = await tabTop(); await p.evaluate(() => setCatalogKindV60('wishes'));
+    const wishesTop = await tabTop(); await p.evaluate(() => setCatalogKindV60('crowd')); await p.waitForFunction(() => document.getElementById('catalogCreateV60').offsetParent, null, { timeout: 5000 }).catch(() => null); const groupTop = await tabTop(); await p.evaluate(() => setCatalogKindV60('wishes'));
     check('совместные покупки: кнопка «Группа» на месте, вкладки не прыгают', /рупп/.test(groupTop.create) && Math.abs(groupTop.top - wishesTop.top) <= 1 && !(await tabTop()).create, { wishesTop, groupTop });
     await p.click('#catalogKindsV60 [data-section="meet"]').catch(() => null);
     await p.waitForFunction(() => mode === 'meet', null, { timeout: 5000 }).catch(() => null);
