@@ -74,7 +74,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const bar = await p.evaluate(() => {
         const actions = [...document.querySelectorAll('#modal .wizard-actions-v59')].find(x => x.offsetHeight), box = [...document.querySelectorAll('#overlay,#overlay *')].find(e => e.contains(actions) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 8);
         if (!box) return { flat: true };
-        box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+        box.scrollTop = 40; // панель прилипает, пока на экране её шаг: ниже него — общие подсказки формы
         const a = actions.getBoundingClientRect(), b = box.getBoundingClientRect(), hidden = [];
         for (const f of box.querySelectorAll('input,textarea,select')) if (f.offsetHeight && !actions.contains(f)) { f.focus(); const r = f.getBoundingClientRect(), t = actions.getBoundingClientRect(); if (r.bottom > t.top + 1 && r.top < t.top) hidden.push([f.name || f.id, r.bottom - t.top]); }
         return { gap: Math.round(b.bottom - a.bottom), hidden, solid: !/rgba\(.*, 0\)|transparent/.test(getComputedStyle(actions).backgroundColor) };
@@ -125,7 +125,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const formats = await p.evaluate(() => { const h = document.querySelector('#meetFormatsV101'), r = h.getBoundingClientRect(); return { cut: h.scrollWidth > h.clientWidth + 1, out: [...h.children].filter(b => b.getBoundingClientRect().right > r.right + 1).length }; });
       check(`695: ${name} — ряд форматов виден целиком`, !formats.cut && !formats.out, formats);
       if (width === 1440) {
-        await p.evaluate(() => { navigate('catalog'); setCatalogKindV60('requests'); }); await S.settle(p);
+        await p.evaluate(() => { navigate('catalog'); setCatalogKindV60('wishes'); }); await S.settle(p);
         await p.locator('#catalogRequests').evaluate(() => document.querySelector('.view-row-v69 [data-view="grid"],.view-row-v69 button:last-child').click()); await S.settle(p);
         const tiles = await p.evaluate(() => [...document.querySelectorAll('#catalogRequests>.wish-card')].filter((c, i, l) => Math.abs(c.getBoundingClientRect().top - l[0].getBoundingClientRect().top) < 2).length);
         check('696: «Плиткой» — по-прежнему несколько желаний в ряду', tiles > 1, tiles);
