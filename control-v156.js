@@ -262,7 +262,7 @@
     const n = parseFloat(text.replace(/\s/g, '').replace(',', '.')) || 0;
     return n * (/^[\d,.\s]+ч/.test(text) ? 60 : /^[\d,.\s]+дн/.test(text) ? 1440 : 1);
   };
-  const ago = (list, key, unit) => { // порядок строк и подпись последнего срока
+  const weeksOf = (list, key, unit) => { // порядок строк и подпись последнего срока
     const at = x => String(x?.[key] || ''), newest = at(list[0]) > at(list[list.length - 1]) ? list[0] : list[list.length - 1];
     const going = unit === 'неделя' ? Date.parse(at(newest)) + 7 * 864e5 > Date.now() : at(newest) === new Date().toISOString().slice(0, 7);
     return `data-turn="${newest === list[0] && list.length > 1 ? 'desc' : 'asc'}" data-going="${going ? (unit === 'неделя' ? 'эта неделя' : 'этот месяц') : ''}"`;
@@ -397,7 +397,7 @@
       «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}.
       «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное.
       Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p>
-      <section class="c156-card"><h3>По неделям публикации желания</h3><div class="c156-wrap"><table ${ago(d.cohorts || [], 'week', 'неделя')}><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <section class="c156-card"><h3>По неделям публикации желания</h3><div class="c156-wrap"><table ${weeksOf(d.cohorts || [], 'week', 'неделя')}><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
 
   /* ---------- 164.3.76 (аудит, п. 272): рост ---------- */
@@ -501,7 +501,7 @@
       <section class="c156-card" aria-label="Шаги на сайте"><h3>Шаги на сайте</h3>${bars(list)}
       <p class="c156-note">Каждый шаг — один раз за открытие сайта${d.since ? `, считается с ${day(d.since)}` : ''}.
       Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
-      ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week), ago(d.by_week, 'week', 'неделя'))}</section>` : ''}
+      ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week), weeksOf(d.by_week, 'week', 'неделя'))}</section>` : ''}
       ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source), 'data-fold="1"')}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
       ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
       <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
@@ -1297,7 +1297,7 @@
     return `<section class="c156-card"><h3>Главный показатель: желания с предложением за 24 часа</h3>
       <div class="c156-grid">${stat(`${num(last.answered_24h)} из ${num(last.wishes)}`, 'Желаний с предложением за сутки', 'за эту неделю')}${stat(mins(last.median_first_min), 'Первое предложение', 'за эту неделю')}${f.wishes == null ? '' : firstStats(f, per)}</div>
       <p class="c156-note">Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p>
-      <div class="c156-wrap"><table ${ago(weeks, 'week', 'неделя')}><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="c156-wrap"><table ${weeksOf(weeks, 'week', 'неделя')}><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 164.3.13 (аудит, п. 242): доход и затраты на одного активного пользователя по месяцам. */
   const cost164 = v => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽');
@@ -1314,7 +1314,7 @@
           `<tr><td>${E(m.month)}</td><td>${num(m.active)}</td><td>${num(m.paying)}</td><td>${cost164(m.revenue_rub)}</td><td>${num(m.ai_calls)} · ${cost164(m.ai_rub)}</td><td>${cost164(m.infra_rub)}</td><td>${cost164(m.cost_rub)}</td><td>${cost164(m.revenue_per_active)}</td><td>${cost164(m.cost_per_active)}</td></tr>`
       )
       .join('');
-    return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table" ${ago(list, 'month', 'месяц')}><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
+    return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table" ${weeksOf(list, 'month', 'месяц')}><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
     <form class="c156-card" data-c156-form="money"><h3>Затраты за месяц</h3><div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${E(cur.month || '')}" max="${E(cur.month || '')}"></label><label>Серверы и сервисы, ₽<input class="field" type="number" name="infra" min="0" step="1" inputmode="decimal" value="${E(cur.infra_rub ?? 0)}"></label><label>Цена одного обращения к ИИ, ₽<input class="field" name="ai" inputmode="decimal" maxlength="10" value="${E(cur.ai_call_rub ?? 0)}"></label></div><button class="btn" type="submit">Сохранить</button></form>`;
   }
 

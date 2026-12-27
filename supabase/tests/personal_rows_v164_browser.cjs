@@ -1,6 +1,7 @@
 // Аудит 116, п. 691: личные списки — короткими строками.
 // «Избранные продавцы»: четыре видны без прокрутки, строка открывает профиль, сердце убирает и «Вернуть» возвращает, есть «Связаться».
 // «История просмотров»: фото, цена и время, строка открывает желание, закрытое — без названия и не нажимается.
+// Там же п. 698: галочки 22 точки и отступ у соседних кнопок.
 // «Регулярные покупки»: строка, действия по нажатию. Цели нажатия — не меньше 44×44. Только локальный стенд.
 const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid } = require('crypto');
 (async () => {
@@ -70,6 +71,18 @@ const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid 
     await shot('691-recurring-390');
     await p.click('#modal [data-repeat-new]');
     check('«Создать желание сейчас» открывает форму с названием', await till(p, () => document.querySelector('#modal form [name=title]')?.value === 'Корм для кота'));
+    /* ---------- п. 698: галочки и соседние кнопки — общее правило, на телефоне и на компьютере ---------- */
+    const mine = uid(); S.admin(`insert into public.requests (id,buyer_id,title,description,category,city,budget,status) values (${q(mine)},${q(who.id)},${q('Свой чайник ' + n)},'Описание желания для проверки окна','Электроника','Екатеринбург',3500,'open')`);
+    await p.evaluate(() => { closeModal(); return refreshAll(); });
+    for (const w of [390, 1280]) {
+      await p.setViewportSize({ width: w, height: 844 });
+      for (const [name, open] of [['настройка подборки', () => openDiscoveryPreferences()], ['уведомление о цене', id => openPriceWatchV55(id)]]) {
+        await p.evaluate(() => closeModal()); await p.evaluate(open, mine); await p.waitForSelector('#modal input[type=checkbox]');
+        const ticks = await p.evaluate(() => [...document.querySelectorAll('#modal input[type=checkbox]')].map(e => [e.offsetWidth, e.offsetHeight, e.closest('label').offsetHeight]));
+        const near = await p.evaluate(() => { const b = [...document.querySelectorAll('#modal :is(.btn,.field,label)')].filter(e => e.getClientRects().length && !e.querySelector('.field')), out = []; for (let i = 1; i < b.length; i++) { const x = b[i - 1].getBoundingClientRect(), y = b[i].getBoundingClientRect(); if (b[i].matches('.btn') && !b[i - 1].contains(b[i]) && Math.min(x.right, y.right) - Math.max(x.left, y.left) > 30 && y.top - x.bottom < 5) out.push([b[i].innerText, Math.round(y.top - x.bottom)]); } return out; });
+        check(`698, ${w}, ${name}: галочки от 20 точек, строка от 44, кнопка не прижата`, ticks.length && ticks.every(t => t[0] >= 20 && t[1] >= 20 && t[2] >= 44) && !near.length, { ticks: ticks.slice(0, 4), near });
+      }
+    }
     check('ошибок страницы нет', !st.pageErrors.length && !st.errors.length, [st.pageErrors, st.errors]);
     await st.ctx.close();
   } catch (e) { console.error(e); failed++; }

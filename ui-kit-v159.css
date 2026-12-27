@@ -33,7 +33,7 @@
   .btn.primary-v56,.btn[data-main-action-v51]:not(.ghost),form .btn[type=submit]:where(:not(.warn)),.chat-composer>.btn,.mobile-filter-footer .btn:last-child,.g-btn--primary{background:linear-gradient(160deg,var(--c-green-51) 0,var(--g-green) 55%,var(--g-green-deep) 100%);color:var(--g-surface);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -12px rgba(31,51,39,.75)}
   .btn.warn,.g-btn--danger{background:var(--c-red-94);color:var(--c-red-49)}
   /* Аудит 116, п. 698: соседние кнопки не слипаются; где отступ уже задан, экран перебивает это правило */
-  :where(.btn.block,form:has(>.btn:last-child),.actions153,label:has(>input[type=checkbox]))+:where(.btn){margin-top:8px}
+  :where(.btn.block,form:has(>.btn:last-child),.actions153,.growth-pager,label:has(>input[type=checkbox]))+:where(.btn,.mini-link),:where(.field)+:where(.btn.block){margin-top:8px}
   /* Наведение и нажатие */
   @media(hover:hover){.btn:hover:not(:disabled),.g-btn:hover:not(:disabled){background:var(--c-olive-91);transform:translateY(-1px)}
   .btn.primary-v56:hover:not(:disabled),.btn[data-main-action-v51]:not(.ghost):hover:not(:disabled),form .btn[type=submit]:where(:not(.warn)):hover:not(:disabled),.mobile-filter-footer .btn:last-child:hover,.g-btn--primary:hover:not(:disabled){background:linear-gradient(160deg,var(--c-green-54) 0,var(--g-green) 55%,var(--c-green-32) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -14px rgba(31,51,39,.85)}

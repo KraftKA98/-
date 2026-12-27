@@ -1095,7 +1095,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .qr154 svg{display:block;width:min(100%,220px);margin:16px auto;background:white}
 
 .control154{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin-block:var(--s4)}
-.control154 .panel153{margin:0}
+.control154 .panel153{margin:0}.control154 .btn{margin:0 8px 8px 0}
 .control154 h3{margin:0 0 var(--s2);font:750 18px var(--ui-font)}
 .control154 a{color:var(--pine);font-weight:750;display:inline-block;padding-block:10px}
 #ownerContent .owner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:var(--s2)}
@@ -1165,7 +1165,7 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
 /* «Мои дела»: на телефоне две ровные строки вкладок (2 + 3), слова не рвутся. */
 
 /* Предложить вариант: быстрые цены переносятся на новую строку, а не уходят за край. */
-.quick-v91{flex-wrap:wrap;overflow-x:visible}
+.g-deal-tags{display:flex;flex-wrap:wrap;gap:8px}.quick-v91{flex-wrap:wrap;overflow-x:visible}
 
 /* Каталог: название желания переносится по словам, без дефисов посреди слова. */
 
