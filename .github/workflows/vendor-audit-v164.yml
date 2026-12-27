@@ -1,0 +1,50 @@
+name: Vendor audit v164
+
+# Новый аудит, п. 712: раз в неделю сверяем с базой уязвимостей npm библиотеки, которых не видит Dependabot, — готовые файлы
+# в vendor/ и stt/ и библиотеки серверных функций. Нашли «high» или «critical» (или файл не совпал с пакетом) — открывается
+# задача (Issue); она одна: пока открыта, обновляется её текст. Проверка не удалась — запуск красный.
+# Секретов нет: обычный токен задачи, право — только читать код и писать задачи. Неприменимое — scripts/ci/vendor-audit-v164.json.
+on:
+  schedule:
+    - cron: '26 4 * * 1'  # понедельник, 04:26 UTC; GitHub может задержать запуск
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vendor-audit-v164
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Сверить библиотеки с базой уязвимостей
+        id: audit
+        run: |
+          CODE=0
+          node scripts/ci/vendor-audit-v164.mjs --report "$RUNNER_TEMP/report.md" || CODE=$?
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+      - name: Открыть или обновить задачу владельцу
+        if: ${{ steps.audit.outputs.code == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Уязвимость в библиотеке сайта — нужно обновить
+        run: |
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author 'app/github-actions' --limit 100 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ -n "$OPEN" ]; then gh issue edit "$OPEN" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/report.md"; fi
+      - name: Проверить не удалось
+        if: ${{ steps.audit.outputs.code != '0' && steps.audit.outputs.code != '1' }}
+        run: |
+          echo "::error::База уязвимостей или npm не ответили — это не значит, что всё чисто. Запусти задачу ещё раз."
+          exit 1
