@@ -41,14 +41,15 @@
     document.dispatchEvent(new CustomEvent('gimmi:look', { detail: view }));
   }
   gimmiCore.actions.on('look', el => set(el.dataset.viewV69));
-  /* В плитке кнопки «Подробнее» нет: карточка открывается нажатием в любом месте и клавишей Enter. */
+  /* Кнопки «Подробнее» нет в плитке и у компактной карточки списка: карточка открывается нажатием в любом месте и клавишей Enter. */
+  const WHOLE = '[data-view-v69="grid"] > .wish-card, #homeRequests > .wish-card, #favoriteWishesV164 > .wish-card';
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || !event.target.matches?.('[data-view-v69="grid"] > .wish-card')) return;
+    if (event.key !== 'Enter' || !event.target.matches?.(WHOLE)) return;
     if (event.target.dataset.wishId) showRequest(event.target.dataset.wishId);
   });
   window.addEventListener('click', event => {
     if (event.defaultPrevented) return;
-    const card = event.target.closest?.('[data-view-v69="grid"] > .wish-card');
+    const card = event.target.closest?.(WHOLE);
     if (!card || event.target.closest('button:not(.photo-retry-v51),a,input,select,details')) return;
     const id = card.dataset.wishId;
     if (!id || typeof showRequest !== 'function') return;
