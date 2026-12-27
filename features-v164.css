@@ -408,7 +408,6 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 .team-chat-v120 .team-composer-v120 textarea.field{flex:1 1 auto;width:auto;min-width:0;margin:0;resize:none;min-height:47px;height:auto;max-height:160px;line-height:1.4;padding:12px}
 .team-chat-v120 .team-composer-v120>.btn{flex:none;min-height:47px;min-width:47px;margin:0;align-self:flex-end}
 .team-history-title-v120{display:block;margin:12px 0 4px}
-.team-hub-v120{border-color:var(--c-green-89)}
 
 /* ===== features-v121 ===== */
 /* Гимми 121 — подсказка под полем суммы: итоговая сумма или причина, по которой запись не принята. */

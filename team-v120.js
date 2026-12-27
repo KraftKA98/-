@@ -354,10 +354,11 @@
         if (me() !== who || !host.isConnected || host.querySelector('[data-team-hub-v120]')) return result;
         const count = (data.items || []).length;
         if (!count && !data.can_board) return result;
-        const card = document.createElement('article');
-        card.className = 'card team-hub-v120';
+        const card = document.createElement('div');
+        card.className = 'g-set-list';
         card.dataset.teamHubV120 = '';
-        card.innerHTML = `<b>Сделки команды</b><p class="small muted">Ответственные по сделкам магазина: переписка, подготовка и выдача заказа.</p><div class="workspace-actions">${count ? `<button class="btn" type="button" data-team-hub="tasks">Мои задачи по сделкам · ${count}</button>` : ''}${data.can_board ? '<button class="btn ghost" type="button" data-team-hub="board">Сделки и ответственные</button>' : ''}</div>`;
+        const row = (key, text) => `<button class="g-set-row" type="button" data-team-hub="${key}"><span class="g-set-name">${text}</span></button>`;
+        card.innerHTML = (count ? row('tasks', 'Мои задачи по сделкам · ' + count) : '') + (data.can_board ? row('board', 'Сделки и ответственные<small>Кто из команды ведёт сделку: переписка, подготовка, выдача</small>') : '');
         host.prepend(card);
         card.querySelector('[data-team-hub=tasks]')?.addEventListener('click', () => openTasks());
         card.querySelector('[data-team-hub=board]')?.addEventListener('click', () => openBoard(''));
