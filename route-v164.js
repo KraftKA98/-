@@ -190,6 +190,13 @@
     const from = idx, to = event.state?.[KEY]?.i || 0;
     idx = to;
     if (silent) { silent = false; settle(); schedule(); return; }
+    /* Аудит 116, п. 649: открыто окно-вопрос (любой <dialog>) — «Назад» отвечает «Отмена», экран под ним и адрес остаются. Пока ответ
+       отправляется, окно не закрываем. Лишней записи в истории вопрос не делает: «Вперёд» его снова не откроет. */
+    const asked = [...document.querySelectorAll('dialog[open]')].pop();
+    if (asked) {
+      if (!asked.querySelector('[data-busy],[aria-busy=true],.is-busy')) asked.close('cancel');
+      if (to < from || asked.open) { silent = true; history.go(from - to); return; }
+    }
     /* «Назад» закрыл лёгкий слой поверх окна (меню «Связаться»): окно остаётся, запись истории возвращаем */
     if (taken) { taken = false; if (to < from) { silent = true; history.go(from - to); return; } }
     if (busy) return;

@@ -92,6 +92,7 @@
       if (body.length < 10) { say('Напиши чуть подробнее: что и где продаётся.'); return fields.body.focus(); }
       if (price && !(Number(price) > 0)) { say('Цена — число больше нуля. Или оставь поле пустым.'); return fields.price.focus(); }
       send.disabled = true;
+      send.setAttribute('aria-busy', 'true'); // пока подсказка уходит, «Назад» окно не закрывает
       say('');
       try {
         await rpc('add', { request_id: id, body, price: price || null });
@@ -102,6 +103,7 @@
         core.report('tips-add', 'tips-v164', error);
         say(core.humanError(error));
         send.disabled = false;
+        send.removeAttribute('aria-busy');
       }
     });
     d.addEventListener('close', () => d.remove(), { once: true });

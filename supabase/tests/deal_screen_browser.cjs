@@ -291,7 +291,18 @@ const look = page => page.evaluate(() => {
       await shot(bp, '482-buyer-390');
       await bp.click('.overlay.show #dealCancelForm [type=submit]');
       check('без причины отмена не уходит', trace(x.d) === before && await bp.evaluate(() => !!document.querySelector('.overlay.show #dealCancelForm') && !document.querySelector('.overlay.show #dealCancelForm').checkValidity()));
-      await bp.check('.overlay.show #dealCancelForm input[name=why][value="Другое"]'); await bp.click('.overlay.show #dealCancelForm [type=submit]');
+      /* Аудит 116, п. 648: одна подсказка на вопрос, а не внутри каждого варианта; обычные поля — как раньше. */
+      const errs = sel => bp.evaluate(s => [...document.querySelectorAll(s + ' .field-error-v54')].map(n => [n.textContent, n.previousElementSibling?.tagName + '.' + (n.previousElementSibling?.className || ''), !!n.closest('label')]), sel);
+      const one = await errs('.overlay.show #dealCancelForm');
+      check('п. 648: без причины — одна строка «Выбери причину» после всех вариантов', one.length === 1 && one[0][0] === 'Выбери причину' && !one[0][2] && await bp.evaluate(() => { const f = document.querySelector('.overlay.show .g-deal-reasons'), n = f.querySelector('.field-error-v54'); return f.lastElementChild === n && f.getAttribute('aria-describedby') === n.id && f.querySelectorAll('[role=alert]').length === 1; }), one);
+      await shot(bp, '648-empty-390');
+      await bp.evaluate(() => { const f = document.createElement('form'); f.id = 'probe648'; f.innerHTML = '<div class="corp-seg-v145"><label><input type="radio" name="vat" value="1" required> С НДС</label><label><input type="radio" name="vat" value="2" required> Без НДС</label></div><label>Имя<input class="field" name="who" required></label><label><input type="checkbox" name="ok" required> Согласен</label>'; document.querySelector('.overlay.show #modal').append(f); f.reportValidity(); });
+      const mix = await errs('#probe648');
+      check('п. 648: выбор НДС — одна подсказка под вариантами, поле и галочка — свои', mix.map(x => x[0]).join('|') === 'Выбери один вариант|Заполни это поле|Заполни это поле' && mix[0][1] === 'DIV.corp-seg-v145' && !mix[0][2] && mix[1][2] && await bp.evaluate(() => { const f = document.getElementById('probe648'); return f.who.getAttribute('aria-invalid') === 'true' && !f.querySelector('[type=radio][aria-invalid]'); }), mix);
+      await bp.check('#probe648 [value="2"]'); await bp.fill('#probe648 [name=who]', 'Анна');
+      check('п. 648: выбрал — подсказка ушла', (await errs('#probe648')).map(x => x[0]).join('|') === '||Заполни это поле'); await bp.evaluate(() => document.getElementById('probe648').remove());
+      await bp.check('.overlay.show #dealCancelForm input[name=why][value="Другое"]');
+      check('п. 648: причина выбрана — подсказки нет', (await errs('.overlay.show .g-deal-reasons'))[0][0] === ''); await bp.click('.overlay.show #dealCancelForm [type=submit]');
       check('«Другое» без слов — тоже нет: поле стало обязательным', trace(x.d) === before && await bp.evaluate(() => { const f = document.querySelector('.overlay.show #dealCancelForm'); return f.elements.note.required && !f.checkValidity() && /Напиши причину/.test(f.innerText); }));
       await bp.click('.overlay.show #dealCancelForm [data-action="deal-open"]');
       check('«Не отменять» возвращает в сделку, ничего не изменилось', await until(bp, () => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')) && trace(x.d) === before && stageOf(x.d) === 'agreed:selected');
@@ -313,6 +324,40 @@ const look = page => page.evaluate(() => {
       check('причина и пара слов уходят вместе', await see(sp, /Сделка отменена/, '.overlay.show #dealFlowPanel') && admin(`select cancel_reason from hochu_workspace_private.flow where deal_id = ${q(y.d)}`) === 'Товар закончился. Последний забрали утром');
       check('482: ошибок на страницах нет', !clean(buy, sel).length, clean(buy, sel));
       await buy.ctx.close(); await sel.ctx.close();
+    }
+
+    if (part('п. 649. «Назад» при открытом вопросе отвечает «Отмена»')) {
+      const [A, B] = pair(649), x = deal(A, B, 'Гитара акустическая', 'agreed'); drain();
+      const st = await enter(browser, A), page = st.page, asked = () => page.evaluate(() => document.querySelectorAll('dialog[open]').length);
+      const calmly = () => S.settle(page, 2500, 350), where = () => page.evaluate(() => ({ key: viewCurrentV50?.modal ? viewCurrentV50.key : '', url: location.search, open: document.getElementById('overlay').classList.contains('show') }));
+      await page.waitForFunction(() => !!window.gimmiRoute); await calmly();
+      const was = trace(x.d);
+      const places = [
+        ['желание', () => page.evaluate(id => showRequest(id), x.w), 'request:' + x.w, () => page.evaluate(() => { window.said = null; gimmiCore.ask({ title: 'Спросить о доставке?', input: false, ok: 'Отправить' }).then(v => { window.said = [v]; }); })],
+        ['сделка', () => openDeal(page, x.d), 'deal-flow:' + x.d, () => page.click('.overlay.show .deal-next-v36 [data-step="received"]')],
+        ['чат', () => page.evaluate(id => { closeModal(); openChat(id); }, x.o), 'offer-chat:' + x.o, () => page.evaluate(() => { window.said = null; gimmiCore.ask({ title: 'Как тебя зовут?', value: 'Анна' }).then(v => { window.said = [v]; }); })]
+      ];
+      for (const [name, go, key, question] of places) {
+        await go(); await until(page, k => viewCurrentV50?.key === k, key); await calmly();
+        const before = await where();
+        await question(); await page.waitForSelector('dialog[open]'); await calmly();
+        await page.goBack(); await until(page, () => !document.querySelector('dialog[open]')); await calmly();
+        const after = await where(), said = name === 'сделка' ? 'cancel' : await page.evaluate(() => JSON.stringify(window.said));
+        check(`${name}: «Назад» закрыл только вопрос, экран и адрес прежние, ответ — «Отмена»`, !(await asked()) && JSON.stringify(after) === JSON.stringify(before) && after.key === key && ['cancel', '[false]', '[null]'].includes(said), [before, after, said]);
+        await page.goBack(); await until(page, () => !document.getElementById('overlay').classList.contains('show')); await calmly();
+        check(`${name}: ещё раз «Назад» — окно закрылось; «Вперёд» вопрос не открывает`, !(await where()).open && await page.goForward().then(() => calmly()).then(asked) === 0, await where());
+        await page.evaluate(() => closeModal()); await calmly();
+      }
+      check('в базе ничего не изменилось', trace(x.d) === was && stageOf(x.d) === 'agreed:selected');
+      /* ответ уже отправляется — окно остаётся до ответа сервера */
+      await openDeal(page, x.d); await calmly(); await page.click('.overlay.show .deal-next-v36 [data-step="received"]'); await page.waitForSelector(D.FINISH);
+      let free; const gate = new Promise(r => { free = r; });
+      await st.ctx.route('**/rpc/hochu_workspace_v25', async route => { if (/deal_step/.test(route.request().postData() || '')) await gate; await route.fallback(); });
+      await D.slide(page); await page.waitForSelector(D.FINISH + ' .g-slide.is-busy'); await page.goBack(); await calmly();
+      const held = await asked(); free();
+      check('шаг отправляется — «Назад» окно не закрывает, потом оно просит оценку', held === 1 && await until(page, () => /Как всё прошло/.test(document.querySelector('dialog.g-deal-finish')?.innerText || '')), held);
+      check('649: ошибок на странице нет', !clean(st).length, clean(st));
+      await st.ctx.close();
     }
 
     if (part('п. 645. Шаг второй стороны: экран обновляется сам, завершение не упирается в «Этап изменился»')) {
