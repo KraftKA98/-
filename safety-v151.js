@@ -372,7 +372,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
   document.addEventListener('input', event => {
     const t = event.target;
     if (!t.closest || !t.matches('textarea')) return;
-    const form = t.closest('.safety-dispute-v151,.safety-appeal-v151');
+    const form = t.closest('.safety-dispute-v151');
     if (!form) return;
     const c = form.querySelector('[data-count-v151]');
     if (c) c.textContent = t.value.length + '/500';
@@ -401,25 +401,6 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
         disputes.delete(key(kind, id));
         say('Пометка оспорена: модератор проверит');
         repaint();
-      } catch (e) {
-        alert.textContent = errText(e);
-        b.disabled = false;
-      }
-    } else if (form.matches && form.matches('.safety-appeal-v151')) {
-      event.preventDefault();
-      const id = form.dataset.target,
-        text = form.elements.text.value.trim(),
-        alert = form.querySelector('[role=alert]'),
-        b = form.querySelector('[type=submit]');
-      if (text.length < 10) {
-        alert.textContent = 'Опиши подробнее (от 10 символов)';
-        return;
-      }
-      b.disabled = true;
-      try {
-        await rpc('appeal', { target_id: id, text });
-        say('Обжалование отправлено. Решение придёт в уведомлениях');
-        await loadMine(true);
       } catch (e) {
         alert.textContent = errText(e);
         b.disabled = false;
@@ -464,6 +445,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
         );
         mine = next;
         mineLoaded = true;
+        if (!hold) holdLoad = null; // не загрузилось — пробуем со свежим ответом
         schedule();
         if (moved && typeof mode !== 'undefined' && mode === 'activity' && activityMode === 'requests')
           renderActivityV34();
@@ -496,102 +478,25 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     appealed: ['Обжалование на рассмотрении', 'wait'],
     rejected: ['Отклонено модератором', 'stop']
   };
-  function reasonsMarkup(item) {
-    const list = (item.reasons || [])
-      .map(
-        r =>
-          `<li><b>${h(r.title)}</b>${r.section_title ? ` — <a href="./prohibited.html#${h(r.section)}" target="_blank" rel="noopener">раздел ${h(r.section_title)}</a>` : ''}</li>`
-      )
-      .join('');
-    return list ? `<ul class="safety-reasons-v151">${list}</ul>` : '';
-  }
-  function appealMarkup(item) {
-    if (!item.can_appeal) return '';
-    return `<details class="safety-appeal-box-v151"><summary>${item.status === 'rejected' ? 'Обжаловать решение' : 'Объяснить модератору'}</summary>
-<form class="safety-appeal-v151" data-target="${h(item.target_id)}"><label class="fieldlabel" for="sa-${h(item.target_id)}">Почему публикацию стоит разрешить</label><textarea id="sa-${h(item.target_id)}" class="field" name="text" rows="3" minlength="10" maxlength="500" required placeholder="Например: это детская игрушка, а не настоящий предмет"></textarea><div class="safety-row-v151"><span class="small muted" data-count-v151>0/500</span><button type="submit" class="btn">Отправить на пересмотр</button></div><p class="small" role="alert"></p></form></details>`;
-  }
-  function holdMarkup(item) {
-    const [label, tone] = STATUS[item.status] || STATUS.pending,
-      req = item.kind === 'request';
-    const lead =
-      item.status === 'rejected'
-        ? req
-          ? 'Желание скрыто: модератор решил, что оно нарушает правила.'
-          : 'Покупатель не видит это предложение: модератор решил, что оно нарушает правила.'
-        : item.status === 'appealed'
-          ? 'Модератор пересмотрит решение. Ответ придёт в уведомлениях.'
-          : req
-            ? 'Желание пока видишь только ты. Его проверит модератор — обычно в течение суток; результат придёт в уведомлениях.'
-            : 'Покупатель увидит предложение после проверки модератором. Результат придёт в уведомлениях.';
-    return `<section class="safety-hold-v151 tone-${tone}" data-safety-hold-v151="${h(item.target_id)}" aria-label="${h(label)}">
-<div class="safety-hold-head-v151"><span class="chip safety-chip-v151" data-tone="${tone}">${h(label)}</span></div>
-<p>${h(lead)}</p>${item.status === 'rejected' && item.reason ? `<p class="safety-reason-v151"><b>Причина:</b> ${h(item.reason)}</p>` : ''}
-${item.status !== 'rejected' && (item.reasons || []).length ? '<p class="small muted">Что насторожило проверку:</p>' : ''}${reasonsMarkup(item)}
-${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Твоё обращение: «${h(item.appeal_text)}»</p>` : ''}${appealMarkup(item)}</section>`;
-  }
-  const sigOf = item =>
-    item.status + '|' + (item.reason || '') + '|' + (item.can_appeal ? 1 : 0) + '|' + (item.updated_at || '');
   gimmiCard.from('hold', id => {
     const item = mine.get(id);
     if (!item) return null;
     const [label, tone] = STATUS[item.status] || STATUS.pending;
     return { status: item.status, label, tone };
   });
-  function paintDetail() {
-    const modalNode = document.querySelector('.overlay.show .modal');
-    if (!modalNode) return;
-    let view = '';
-    try {
-      view = String((typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 && viewCurrentV50.key) || '');
-    } catch {
-      /* ignore: необязательный модуль не загружен — шаг пропускаем */
-    }
-    const id = view.startsWith('request:') ? view.slice(8) : '',
-      item = id ? mine.get(id) : null,
-      old = modalNode.querySelector('.safety-hold-v151[data-safety-hold-v151]:not(.in-offer-v151)');
-    if (!item) {
-      if (old) old.remove();
-      delete modalNode.dataset.safetyV151;
-      return;
-    }
-    modalNode.dataset.safetyV151 = item.status;
-    if (old && old.dataset.safetyHoldV151 === id && old.dataset.sigV151 === sigOf(item)) return;
-    if (old) {
-      if (old.querySelector('textarea:focus')) return;
-      old.remove();
-    }
-    const tpl = document.createElement('template');
-    tpl.innerHTML = holdMarkup(item).trim();
-    const el = tpl.content.firstElementChild;
-    el.dataset.sigV151 = sigOf(item);
-    const anchor = modalNode.querySelector('aside.next-step-v58');
-    if (anchor) anchor.before(el);
-    else {
-      const head = modalNode.querySelector('h2,h3');
-      if (head) head.after(el);
-      else modalNode.prepend(el);
-    }
-  }
-  function paintOffers() {
-    for (const card of document.querySelectorAll('[data-offer-id]')) {
-      const item = mine.get(card.dataset.offerId),
-        old = card.querySelector(':scope > .safety-hold-v151.in-offer-v151');
-      if (!item || item.kind !== 'offer') {
-        if (old) old.remove();
-        continue;
-      }
-      if (old && old.dataset.sigV151 === sigOf(item)) continue;
-      if (old) {
-        if (old.querySelector('textarea:focus')) continue;
-        old.remove();
-      }
-      const tpl = document.createElement('template');
-      tpl.innerHTML = holdMarkup(item).trim();
-      const el = tpl.content.firstElementChild;
-      el.classList.add('in-offer-v151');
-      el.dataset.sigV151 = sigOf(item);
-      card.append(el);
-    }
+  /* Блок решения в карточке желания и предложения, исправление и обжалование — hold-v164.js: нужен, только когда есть что показать. */
+  let hold = null,
+    holdLoad = null;
+  function paintHold() {
+    if (hold) return hold.paint(mine);
+    if (!mine.size) return;
+    holdLoad ||= gimmiCore
+      .lazy('hold-v164.js', () => G.gimmiHold)
+      .then(m => {
+        hold = m;
+        schedule();
+      })
+      .catch(e => gimmiCore.report('hold', 'safety-v151', e));
   }
   let frame = 0;
   function schedule() {
@@ -600,8 +505,7 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
       frame = 0;
       try {
         gimmiCard.paint();
-        paintDetail();
-        paintOffers();
+        paintHold();
       } catch (e) {
         reportError('caught_error', 'safety-v151', 'paint', e);
       }
@@ -679,6 +583,8 @@ ${item.status === 'appealed' && item.appeal_text ? `<p class="small muted">Тв�
     return item?.kind === 'request' && ['pending', 'appealed'].includes(item.status);
   }
   api.reviewing = id => reviewing(mine.get(id));
+  api.canFix = id => !!mine.get(id)?.can_fix; // новый аудит, п. 673: отклонённое желание можно исправить
+  api.call = rpc;
   api.loadMine = loadMine;
   api.loadRules = loadRules;
   api.flags = flags;

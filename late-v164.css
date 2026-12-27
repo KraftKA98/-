@@ -281,16 +281,19 @@ html.mfa-locked-v144 body{overflow:hidden}
 .chip.safety-chip-v151[data-tone=stop]{border-color:var(--c-red-77);background:var(--g-danger-soft);color:var(--c-red-43)}
 /* Пока публикация на проверке, общий статус («Ждём предложений», «Скрыто модератором») неверен — его заменяет блок проверки. */
 article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
-.modal[data-safety-v151] aside.next-step-v58{display:none}
+.modal[data-safety-v151] :is(aside.next-step-v58,.wish-next-v51,.wish-activity-v32,[data-views-v143]){display:none}
+.modal[data-safety-v151] .wish-offers-v132:not(:has([data-offer-id])){display:none}
 .safety-hold-v151{margin:10px 0 12px;padding:12px 14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--c-sand-87);background:var(--c-sand-98);font-size:14px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
 .safety-hold-v151.tone-stop{border-color:var(--c-red-77);background:var(--g-danger-soft)}
 .safety-hold-v151 p{margin:6px 0 0}
 .safety-hold-head-v151{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .safety-reasons-v151{margin:6px 0 0;padding-left:20px}
 .safety-reasons-v151 li{margin:2px 0}
-.safety-reasons-v151 a{color:var(--forest,var(--g-green))}
+.safety-hold-v151 a{color:var(--forest,var(--g-green))}
 .safety-reason-v151{padding:8px 10px;border-radius:var(--g-radius-sm,10px);background:rgba(255,255,255,.65)}
+.safety-hold-v151>.btn{margin-top:12px}
 .safety-appeal-box-v151{margin-top:10px}
+.tone-stop>.safety-appeal-box-v151>summary{display:flex;justify-content:center;min-height:44px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-paper)}
 .safety-appeal-box-v151>summary{display:inline-flex;align-items:center;min-height:40px;cursor:pointer;color:var(--forest,var(--g-green));font-weight:600}
 .safety-appeal-box-v151>summary:focus-visible,.safety-flag-v151 :focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
 .safety-hold-v151.in-offer-v151{margin:10px 0 0}

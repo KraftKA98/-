@@ -173,20 +173,23 @@ function openRequestEditor(id = null, prefill = {}) {
   if ((!configured || id) && !requireAuth()) return;
   if (requestEditorState?.busy) return toast('Дождись сохранения');
   const original = id ? requests.find(request => request.id === id) : null;
-  if (id && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
+  // Новый аудит, п. 673: отклонённое модератором желание автор исправляет, но только вместе с повторной проверкой.
+  const fix = !!original && window.gimmiSafetyV151?.canFix?.(id);
+  if (id && !fix && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
   const values = original ? requestEditPrefill(original) : prefill;
   let body = requestFormMarkup(values);
   if (original)
     body =
-      '<p class="small muted">Изменения увидят продавцы. Полученные предложения сохранятся со своими прежними условиями.</p>' +
-      body.replace('Опубликовать желание', 'Сохранить изменения');
+      `<p class="small muted">${fix ? 'После исправления желание проверит модератор. До его решения желание видишь только ты.' : 'Изменения увидят продавцы. Полученные предложения сохранятся со своими прежними условиями.'}</p>` +
+      body.replace('Опубликовать желание', fix ? 'Отправить на проверку' : 'Сохранить изменения');
   enterViewV50('editor:' + (id || 'new'), () => openRequestEditor(id, prefill));
-  modal({ title: original ? 'Редактировать желание' : 'Новое желание', body });
+  modal({ title: fix ? 'Исправить желание' : original ? 'Редактировать желание' : 'Новое желание', body });
   requestEditorState = {
     id: original?.id || crypto.randomUUID(),
     original,
     revision: original?.revision || 0,
     editing: !!original,
+    fix,
     keep: requestPhotoPaths(original),
     files: [],
     busy: false,
@@ -377,6 +380,7 @@ async function submitRequestEditor(event) {
     }
     const message =
       (createdNow ? 'Желание опубликовано' : 'Изменения сохранены') +
+      (state.fix ? '. Желание ушло на проверку' : '') +
       (failed ? `. Не загрузилось фото: ${failed}. Их можно добавить через редактирование.` : '') +
       (late.length ? '. Фото ещё проверяется, добавим сами' : '');
     if (failed) {

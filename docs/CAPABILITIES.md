@@ -65,6 +65,7 @@
 | Видимость профиля (фото гостям, поисковики) | `consent-v157.js` | `gimmi_publicity_v157`, `gimmi_seo_hidden_v157` | `consents_v157_test.sql` |
 | Двухфакторная защита: окно «Подтверди вход» до загрузки данных (подписчик `refresh:start`), ответ сервера «нужен код» / «сеанс завершён» (событие `gimmi:access`), строки «Сменить пароль» и «Сменить почту» в настройках | `mfa-v144.js` | `gimi_mfa_status_v144`, `gimmi_access.pre_request()` | `security_v157_test.sql`, `access_v164_browser.cjs` |
 | Безопасность чатов, жалобы | `safety-v151.js` | `gimmi_safety_v151` | `safety_v151_browser.cjs` |
+| Решение модератора у автора: «На проверке», «Отклонено», обжалование; отклонённое желание — «Исправить и отправить снова» (новый аудит, п. 673): правка только автором и только с повторной проверкой, до решения желание скрыто, предел 5 в сутки | `hold-v164.js` (по требованию, грузит `safety-v151.js`, когда есть такая публикация), правка — `openRequestEditor`; модератору «было / стало» — `safety-admin-v151.js` | `gimmi_safety_v151` (`mine`: `can_fix`, `rule`, `resent`), триггер `gimmi_moderation.resubmit`, `gimmi_v151_safety.queue.rejected_text` | `wish_resubmit_test.sql`, `buyer_side_browser.cjs` |
 | Выгрузка своих данных | `security-v144.js` | `gimi_data_export_v144` | `consents_v157_test.sql` |
 | PRO-оповещения продавцам | — | `gimmi_ops_v151.task_pro_alerts_v157` → `hochu_pro_alert_batch_v192` | `dev_v157_test.sql` |
 | Страницы желаний для поисковиков | `build-seo.mjs`, `gimmi-seo-pages-v140.yml` | `gimmi_seo_hidden_v157` | — |
