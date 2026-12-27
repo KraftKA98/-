@@ -38,7 +38,7 @@ select pg_temp.ok(public.gimmi_seller_about('  Ремонт   айфонов и 
 create temp table f as select public.gimmi_match_feed() as j;
 select pg_temp.ok((select array_agg(i #>> '{r,title}') from f, jsonb_array_elements(j -> 'items') i) = array['Ремонт iPhone 13, разбит экран', 'Замена экрана на ноутбуке'], 'показаны подходящие; диван и закрытое желание — нет');
 select pg_temp.ok((select j #>> '{items,0,words}' from f) like '%iphon%' and (select (j #>> '{items,0,city}')::boolean from f) and not (select (j #>> '{items,1,city}')::boolean from f), 'есть причина: слова и свой город');
-select pg_temp.ok(not (select j::text from f) ~ '912|description', 'описание и телефон покупателя в подборке не передаются');
+select pg_temp.ok(not (select j::text from f) ~ '912[ ()-]*345|345-67|description', 'описание и телефон покупателя в подборке не передаются');
 select pg_temp.act(buyer) from u;
 select public.gimmi_seller_about('Ремонт айфонов и ноутбуков');
 select pg_temp.ok(jsonb_array_length(public.gimmi_match_feed() -> 'items') = 0, 'свои желания не предлагаются');
@@ -50,7 +50,8 @@ update gimmi_v156_private.flags set enabled = true, needs_edition = false where 
 select pg_temp.ok(public.gimmi_match_pending('чужой') = '{"ok": false}', 'чужой пропуск не подходит');
 create temp table p as select public.gimmi_match_pending((select token from gimmi_match.settings)) as j;
 select pg_temp.ok((select jsonb_array_length(j -> 'items') from p) = 4, 'в очереди три открытых желания и одна специализация');
-select pg_temp.ok(not (select j::text from p) ~ '912|345-67', 'телефон из описания в модель не уходит');
+-- ищем в самом тексте: в случайных номерах записей «912» иногда выпадает само
+select pg_temp.ok((select bool_and(not (i ->> 'text') ~ '912|345|67-89') from p, jsonb_array_elements(j -> 'items') i), 'телефон из описания в модель не уходит');
 create function pg_temp.vec(a float8) returns jsonb language sql as $$ select jsonb_agg(case when n = 1 then a when n = 2 then sqrt(1 - a * a) else 0 end order by n) from generate_series(1, 256) n $$;
 select pg_temp.ok(public.gimmi_match_save((select token from gimmi_match.settings), jsonb_build_array(
   jsonb_build_object('k', 'seller', 'id', (select seller from u), 'vec', pg_temp.vec(1)),
