@@ -48,6 +48,9 @@ submitRequestEditor = async function (event) {
     form.append(box);
     box.focus();
     box.scrollIntoView({ block: 'start' });
+    /* Аудит 164.3.109, п. 5: название и выбранная модель явно о разном — подсказка на предпросмотре */
+    const shown = wishPreviewV42;
+    if (form.elements.detail_brand?.value) gimmiCore.lazy('wish-match-v164.js', () => window.gimmiWishMatch).then(m => m.show(shown)).catch(e => gimmiCore.report('wish-match', 'publication-v42', e));
   } catch (e) {
     toast(e.message || 'Проверь желание');
     const host = $('requestEditorError');

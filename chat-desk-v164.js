@@ -19,7 +19,7 @@
 .desk-side-v164 .inbox-top-v158>.muted{display:none}
 /* сделка уже рядом: кнопка «Сделка и история» внутри переписки и «Чат» внутри сделки ни к чему */
 .desk-side-v164.is-deal [data-action=deal-chat],.desk-v164:has(>.is-deal) #modal.chat-modal button[data-on-click^="openDealFlow("]{display:none}`, 'screens');
-  let list = null, deal = null, chat = null, tab = '', ticket = 0;
+  let list = null, deal = null, chat = null, tab = '', summary = '', reading = false, more = false, timer = 0;
   const overlay = $('overlay'), box = $('modal');
   const parse = () => { const m = /^(offer|direct)-chat:(.+)$/.exec(viewCurrentV50?.key || ''); return m && user && overlay.classList.contains('show') ? { kind: m[1], id: m[2] } : null; };
   /* Панели — часть того же окна: читалка с экрана должна видеть их вместе с перепиской. */
@@ -28,11 +28,17 @@
     if (on) { overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', 'Чаты'); box.setAttribute('role', 'region'); box.removeAttribute('aria-modal'); }
     else { for (const name of ['role', 'aria-modal', 'aria-label']) overlay.removeAttribute(name); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); }
   }
-  function dropDeal() { ticket++; deal?.remove(); deal = null; }
+  function dropDeal() { deal?.remove(); deal = null; }
   function hide() {
     if (!list) return;
     dropDeal(); list.remove(); list = null; chat = null; tab = '';
     frame(false);
+  }
+  /* Окно сузили, а фокус был в исчезнувшей панели: возвращаем его в переписку, а не в начало страницы (аудит 164.3.109, п. 9). */
+  function resize() {
+    const side = document.activeElement?.closest?.('.desk-side-v164');
+    sync();
+    if (side && !side.isConnected && parse()) box.querySelector('textarea')?.focus({ preventScroll: true });
   }
   const side = (name, label, body) => { const el = document.createElement('aside'); el.className = 'desk-side-v164 ' + name; el.setAttribute('aria-label', label); el.innerHTML = body.toString(); return el; };
 
@@ -55,12 +61,50 @@
   async function showDeal() {
     const offer = chat.kind === 'offer' && DEAL.matches && offers.find(o => o.id === chat.id), d = offer && gimmiCore.dealOf(offer.request_id, offer.id);
     if (!d || d.offer_id !== offer.id) return dropDeal();
-    if (deal?.dataset.deal === d.id) return;
+    if (deal?.dataset.deal === d.id) return look();
     dropDeal();
     deal = side('is-deal', 'Сделка', html`<h2>Сделка</h2><div><section data-workspace-private id="dealFlowPanel" class="loader">Загрузка…</section></div>`);
     deal.dataset.deal = d.id;
     box.after(deal);
+    summary = JSON.stringify(window.gimiStatesV121?.row(d.id) || null);
     await fillDealFlow(d.id, $('dealFlowPanel'));
+  }
+  /* Аудит 164.3.109, п. 8: вторая сторона сделала шаг, а чат открыт. Перечитываем сделку и перерисовываем только её панель, и только
+     если на сервере правда другое. Переписку, набранный текст и фокус не трогаем; пока человек заполняет поле в самой панели —
+     не перерисовываем под руками, а предлагаем «Показать новое». force — своё действие или «Обновить». */
+  const busy = host => [...host.querySelectorAll('input:not([type=hidden]),textarea')].some(f => f === document.activeElement || (/^(checkbox|radio)$/.test(f.type) ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
+  async function reread(force) {
+    if (!deal) return;
+    if (reading) { more = more || (force ? 'force' : 'look'); return; }
+    const panel = deal, id = panel.dataset.deal, host = panel.querySelector('#dealFlowPanel'), actor = user?.id;
+    reading = true;
+    try {
+      if (!host.dealShown) return await fillDealFlow(id, host); // первая загрузка не удалась
+      const data = await workspaceRpc('deal_get', { deal_id: id });
+      if (user?.id !== actor || deal !== panel || JSON.stringify(data) === host.dealShown || Number(data.revision) < Number(host.dataset.flowRevision)) return;
+      if (!force && busy(host)) {
+        if (!panel.querySelector('[data-deal-new]')) panel.querySelector('h2').insertAdjacentHTML('afterend', '<p class="notice" role="status" data-deal-new>Сделка изменилась. <button type="button" class="mini-link" data-action="desk-deal-new">Показать новое</button></p>');
+        return;
+      }
+      panel.querySelector('[data-deal-new]')?.remove();
+      const box = host.parentElement, top = box.scrollTop, now = document.activeElement, mark = host.contains(now) && (now.closest('[data-deal-row]')?.dataset.dealRow || 'next');
+      host.innerHTML = dealFlowMarkup(data);
+      window.gimmiDealScreen.after(data, host);
+      box.scrollTop = top;
+      if (mark) (host.querySelector(`[data-deal-row="${mark}"]>summary`) || host.querySelector('.deal-next-v36 button'))?.focus({ preventScroll: true });
+    } catch (e) {
+      gimmiCore.report('desk-deal', 'chat-desk-v164', e); // нет связи: на экране прежний этап, следующее событие перечитает
+    } finally {
+      reading = false;
+      if (more) { const next = more === 'force'; more = false; void reread(next); }
+    }
+  }
+  /* сводка состояний изменилась — перечитать саму сделку */
+  function look() {
+    const now = deal && JSON.stringify(window.gimiStatesV121?.row(deal.dataset.deal) || null);
+    if (!deal || now === summary) return;
+    summary = now;
+    return reread();
   }
 
   function sync() {
@@ -84,6 +128,16 @@
   hooks.on('inbox:drawn', draw, watch);
   hooks.on('chat:seen', ({ id }) => { const row = list?.querySelector(`.inbox-row-v158.is-unread[data-id="${CSS.escape(id)}"]`); if (row) { row.classList.remove('is-unread'); row.querySelector('.attention-count-v97')?.remove(); } }, watch);
   hooks.on('refresh:done', () => { if (chat) void showDeal(); }, watch);
-  for (const m of [LIST, DEAL]) m.addEventListener('change', sync);
-  window.gimmiDesk = { sync };
+  hooks.on('states:loaded', look, watch);
+  document.addEventListener('gimmi:live', ({ detail: { table, row } }) => {
+    if (!deal || !row || !['notifications', 'deals'].includes(table)) return;
+    if (row.id !== deal.dataset.deal && row.offer_id !== chat.id && row.request_id !== offers.find(o => o.id === chat.id)?.request_id) return;
+    clearTimeout(timer);
+    timer = setTimeout(reread, 250); // шаг даёт два события подряд: уведомление и строку сделки
+  });
+  actions.on('desk-deal-new', () => reread(true));
+  for (const m of [LIST, DEAL]) m.addEventListener('change', resize);
+  /* true — эта сделка открыта рядом с перепиской, отдельное окно не нужно */
+  const renew = id => { if (deal?.dataset.deal !== id) return false; void reread(true); return true; };
+  window.gimmiDesk = { sync, renew };
 })();

@@ -79,7 +79,7 @@ async function flow(browser, mode) {
     await want(page, title); await waitForm(page);
     let text = await modalText(page);
     check(`${tag}: гостю открывается форма желания, а не экран входа`, /Новое желание/.test(text) && !/Вход в ГИММИ/.test(text) && (await values(page))?.title === title, text.slice(0, 200));
-    check(`${tag}: в форме сказано, что вход понадобится только перед публикацией`, /Войти или зарегистрироваться понадобится только перед публикацией/.test(text), text.slice(-400));
+    check(`${tag}: в форме сказано, что вход понадобится только перед публикацией`, /[Вв]ойти понадобится только перед публикацией/.test(text), text.slice(-400));
     check(`${tag}: форма гостя помещается по ширине`, await fits(page), await wide(page));
     await fillWish(page, { photo: true, description: 'Нужен лёгкий, с хорошей батареей' });
     let draft = await stored(page);

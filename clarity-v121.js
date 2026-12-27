@@ -173,13 +173,17 @@
     if (r.status === 'open' ? expired(r) : r.expired_at) return mine ? { ...make('wish_expired', 'Срок желания вышел', 'you', 'Всё ещё ищешь?', { kind: 'renew', id: r.id, label: 'Да, ищу' }), more: { kind: 'bought', id: r.id, label: 'Уже купил' } } : make('wish_expired', 'Срок желания вышел', 'buyer', '', null, 'done');
     if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '');
     const own = list('offers').filter(o => o.request_id === r.id);
+    /* Аудит 164.3.109, п. 1: торги кончились — новых предложений не будет (сервер их не примет), и статус это говорит. */
+    const ended = safe(() => auctionOverV164(r), null);
     if (mine) {
+      if (!own.length && ended && ended.best_price == null) return make('wish_auction_over', 'Торги завершены', 'you', 'Ставок не было. Новые предложения к этому желанию уже не придут: торги запускают один раз.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
       if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
       const asked = own.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
       return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + own.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + own.length });
     }
     const my = uid ? own.find(o => o.seller_id === uid) : null;
     if (my) return offerState(my, r);
+    if (ended) return make('wish_auction_over', 'Торги завершены', ended.best_price == null ? 'none' : 'buyer', (ended.best_price == null ? 'Ставок не было.' : 'Покупатель выбирает продавца.') + ' Новые предложения не принимаются.', { kind: 'write', id: r.id, label: 'Написать покупателю' });
     return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Войди, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
   }
   function crowdState(c) {
@@ -227,6 +231,8 @@
     if (kind === 'wish') return call('showRequest', id);
     if (kind === 'offer') return call('openOffer', id);
     if (kind === 'share') return call('shareWish', id);
+    if (kind === 'write') return call('openBuyerChatV50', id);
+    if (kind === 'again') return safe(() => { const { id: _, revision, status, ...same } = requestEditPrefill(requestOf(id)); openRequest(same); return true; }, false);
     if (kind === 'lifetime') return call('openRequestLifetime', id);
     if (kind === 'renew') return gimiCloseV117.renew(requestOf(id), source); // код кабинета: своё желание видит только вошедший
     if (kind === 'bought') return call('toggleStatus', id, 'closed');
@@ -299,6 +305,7 @@
     let existing = null;
     if (a && a.kind === 'offers') { existing = modalNode.querySelector('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
     else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[data-on-click^="openOffer("]');
+    else if (a && a.kind === 'write') existing = modalNode.querySelector('button[data-on-click^="openBuyerChatV50("]');
     else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
     const own = slot.querySelector('[data-state-action-v121]');

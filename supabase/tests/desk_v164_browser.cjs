@@ -64,7 +64,8 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     await until(p, () => document.querySelectorAll('#favoriteWishesV164 > .wish-card').length === 2);
     const tiles = () => p.evaluate(() => { const c = [...document.querySelectorAll('#favoriteWishesV164 > .wish-card')].map(x => x.getBoundingClientRect()); return { look: document.getElementById('favoriteWishesV164').dataset.viewV69, row: Math.abs(c[0].top - c[1].top) < 2, on: document.querySelector('.fav-wishes-v164 [aria-pressed=true]')?.dataset.viewV69, wide: document.documentElement.scrollWidth > innerWidth, h: Math.round(document.querySelector('.fav-wishes-v164 .view-toggle-v69 button').getBoundingClientRect().height) }; });
     let t = await tiles(); check('п. 640: избранное сначала списком, переключатель есть', t.look === 'list' && t.on === 'list' && !t.row && t.h >= 44, t);
-    await p.locator('.fav-wishes-v164 [data-view-v69=grid]').click(); t = await tiles();
+    await p.locator('.fav-wishes-v164 [data-view-v69=grid]').click();
+    await until(p, () => [...document.querySelectorAll('#favoriteWishesV164 > .wish-card')].every(x => { const c = getComputedStyle(x); return c.opacity === '1' && /^(none|0px( 0px)?)$/.test(c.translate); })); t = await tiles(); // вторая карточка въезжает: меряем после появления
     check('«Плиткой» — по две карточки в ряд, без прокрутки вбок', t.look === 'grid' && t.on === 'grid' && t.row && !t.wide, t);
     await p.evaluate(() => navigate('catalog'));
     check('в каталоге тот же вид', await until(p, () => document.getElementById('catalogRequests').dataset.viewV69 === 'grid'));

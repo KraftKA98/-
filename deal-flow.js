@@ -19,6 +19,7 @@ function dealFlowMarkup(s) {
 const dealScreenV164 = () => gimmiCore.lazy('deal-screen-v164.js', () => window.gimmiDealScreen);
 async function openDealFlow(id) {
   if (!requireAuth()) return;
+  if (window.gimmiDesk?.renew(id)) return; // сделка уже открыта рядом с перепиской — обновляем её там, чат не закрываем
   /* 164.3.79: окно сделки — в истории переходов, поэтому «←» из него и из окон поверх него ведёт на шаг назад. */
   enterViewV50('deal-flow:' + id, () => openDealFlow(id));
   modal({

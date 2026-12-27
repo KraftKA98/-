@@ -12,13 +12,16 @@
     form.dataset.orderV87 = '1';
     const notes = [
       form.querySelector(':scope > .buyer-quota-v58'),
-      form.querySelector(':scope > .draft-recovery-v52'),
+      form.querySelector(':scope > .draft-recovery-v52:not(.guest-draft-v121)'),
       form.querySelector(':scope > #socialDraftStatus')
     ].filter(Boolean);
     const box = document.createElement('div');
     box.className = 'form-notes-v87';
     form.append(box);
     for (const note of notes) box.append(note);
+    /* Аудит 164.3.109, п. 3: гостю о заполнении без регистрации — сразу под «Шаг 1 из 3», а не под формой. */
+    const guest = form.querySelector(':scope > .guest-draft-v121');
+    if (guest) form.querySelector('.wizard-progress-v59').after(guest);
     /* Две заметки о черновике говорят об одном: оставляем одну. */
     const device = box.querySelector('.draft-recovery-v52 > p[role="status"]');
     if (device && box.querySelector('#socialDraftStatus') && starts(device, 'Текст и фото черновика сохраняются'))

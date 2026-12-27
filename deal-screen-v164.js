@@ -181,6 +181,7 @@
   /* После вывода: метки для сверки состояния (clarity-v121), сводка передачи, фото вещи, место спора и закрытого общения. */
   function after(s, host) {
     host.dataset.deal = s.deal_id;
+    host.dealShown = JSON.stringify(s); // что именно на экране: по нему chat-desk-v164.js решает, перерисовывать ли
     host.dataset.flowRevision = String(s.revision);
     host.dataset.flowStage = String(s.stage || ''); // ГИММИ 158 (AUDIT-031): этап на экране — для сверки со сводкой статусов
     host.dataset.flowAgreed = Boolean(s.buyer_agreed) + '|' + Boolean(s.seller_agreed);
