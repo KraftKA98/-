@@ -74,7 +74,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     check('удержание: недозревшие недели — «рано», а не 0 %', await until(c, () => /Удержание по неделе регистрации/.test(document.getElementById('growth164')?.innerText || '')) && /рано/.test(await T()) && !/\b0%/.test(await T()), await T());
     /* Аудит 116, п. 729: новичок с разрешением — источник и запись в журнале; сам нажал «Только необходимые» — источника нет, стоит дата отзыва. */
     console.log('4. Разрешение на аналитику у вошедшего');
-    const fresh = S.addUser('gn' + n), own = () => S.admin(`select coalesce((select source || '/' || campaign from gimmi_v156_private.user_sources where user_id = ${q(fresh.id)}), '-') || ' ' || coalesce((select string_agg(revision || case when revoked_at is null then ' да' else ' отозвано' end, ',' order by id) from gimmi_v157_private.consents where user_id = ${q(fresh.id)} and doc = 'analytics'), '-')`);
+    const fresh = Object.assign(S.addUser('gn' + n), { created_at: new Date().toISOString() }), own = () => S.admin(`select coalesce((select source || '/' || campaign from gimmi_v156_private.user_sources where user_id = ${q(fresh.id)}), '-') || ' ' || coalesce((select string_agg(revision || case when revoked_at is null then ' да' else ' отозвано' end, ',' order by id) from gimmi_v157_private.consents where user_id = ${q(fresh.id)} and doc = 'analytics'), '-')`);
     const N = await S.openBrowser(browser, { origin: ORIGIN, startAs: fresh, cookieChoice: null });
     const p = await N.open('?utm_source=vk&utm_campaign=novyj');
     await until(p, () => !!user && !!profile);
