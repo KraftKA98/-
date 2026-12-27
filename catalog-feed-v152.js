@@ -464,7 +464,7 @@
   function paintStars() {
     if (view() !== 'stars') return;
     const S2 = S.stars,
-      intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
+      intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p>${signedIn() && window.starsV151 ? '<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div>' : ''}</div>`;
     if (!signedIn()) {
       pane.innerHTML =
         intro +
@@ -485,7 +485,7 @@
       body = `<p class="small muted">Только числа: участники, объём и округлённые бюджеты — без имён и ссылок на желания.${S2.city ? ' Город из фильтров: ' + h(S2.city) + '.' : ''}</p><div class="scards-v152">${S2.list.map(starCard).join('')}</div>`;
     pane.innerHTML =
       intro +
-      `<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div><div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
+      `<div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
   }
 
   /* ---------- Каталог: прежняя отрисовка + вкладки ---------- */
@@ -621,9 +621,15 @@
     gimmiCard.paint('row');
   }, 1500);
   /* ---------- 159.4 · AUDIT-104: фильтры — левой колонкой на широком экране ----------
-     Та же панель «Фильтры желаний»: от 1180 px она переносится из окна в колонку слева от ленты и всегда открыта;
+     Та же панель «Фильтры желаний»: от 1024 px (аудит 116, п. 695) она переносится из окна в колонку слева от ленты и всегда открыта;
      уже экран — возвращается в окно. Состояние фильтров общее (catalogFilterV2321), черновик колонки — его копия. */
-  const wideV159 = matchMedia('(min-width:1180px)');
+  const wideV159 = matchMedia('(min-width:1024px)');
+  /* Аудит 116, пп. 695, 696: вид каталога на компьютере — отдельным файлом, телефон его не скачивает. */
+  const wideLook = () => {
+    if (wideV159.matches) gimmiCore.lazy('catalog-wide-v164.js').catch(e => gimmiCore.report('catalog_wide', 'catalog-feed-v152', e));
+  };
+  wideLook();
+  wideV159.addEventListener('change', wideLook);
   let sideV159 = null;
   const byIdV159 = id => document.getElementById(id);
   function primeSideV159() {
@@ -645,7 +651,7 @@
     );
     if (!overlay || !cat || !sheet) return;
     /* innerWidth — на случай, когда браузер сообщает о смене ширины позже (WebKit): колонка только на широком экране сейчас */
-    if (wideV159.matches && innerWidth >= 1180) {
+    if (wideV159.matches && innerWidth >= 1024) {
       if (!sideV159) {
         sideV159 = document.createElement('aside');
         sideV159.id = 'catalogSideV159';

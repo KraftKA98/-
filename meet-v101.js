@@ -34,7 +34,23 @@
 .meet-foot-v164{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;gap:var(--g-space-2);margin:0 -18px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
 .meet-detail-v101>.meet-foot-v164{margin:0 -18px}
 .meet-foot-v164 .btn{flex:1 1 auto;min-width:0;margin:0;padding-inline:10px}
-.modal:has(.meet-foot-v164){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}`, 'screens');
+.modal:has(.meet-foot-v164){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* Аудит 116, п. 695: на компьютере условия встреч — левой панелью, как фильтры у желаний; на телефоне обёртки не видно. */
+.meet-side-v164,.meet-side-v164>div{display:contents}
+@media (min-width:1024px){
+.meet-side-v164{display:block;position:absolute;top:28px;bottom:28px;left:24px;width:var(--side-v164)}
+.meet-side-v164>div{position:sticky;top:calc(var(--header-h-v77,58px) + 16px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;border:1px solid var(--g-line);border-radius:var(--g-radius-lg);background:var(--g-paper)}
+.meet-side-v164>div>*{margin:0;padding:0}
+.meet-side-v164 .meet-how-v164{order:1}
+.meet-side-v164 .meet-filters-v101{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.meet-side-v164 .meet-scope-v101{display:grid;grid-template-columns:3fr 1.6fr 2.2fr;gap:0;margin:0;padding:4px}
+.meet-side-v164 .meet-scope-v101 .tab{min-width:0;padding-inline:2px;font-size:13px}
+.meet-side-v164 .meet-city-v101{max-width:none}
+.meet-side-v164 .meet-formats-v101{flex-wrap:wrap;overflow:visible}
+#meet .meet-head-v101{margin-top:16px}
+#meet .meet-list-v101{grid-template-columns:repeat(auto-fill,minmax(max(320px,(100% - 24px)/3),1fr));margin-top:20px}
+}
+@media (min-width:1024px) and (max-width:1100px){#meet .meet-list-v101{grid-template-columns:minmax(0,1fr)}}`, 'screens');
 
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const ICON = {
@@ -119,7 +135,7 @@
 <div class="meet-head-v101"><h2 id="meetTitleV101" class="title-v76">Идём <em>вместе</em></h2>
   <button type="button" class="btn ghost" data-meet-new-v101 data-icon="plus" aria-label="Позвать людей"><span class="cc-long-v163">Позвать людей</span><span class="cc-short-v163">Позвать</span></button></div>
 <div class="catalog-kinds-v60 meet-kinds-v152" id="meetKindsV163"></div>
-<details class="meet-how-v164"><summary>Как это работает</summary><p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></details>
+<div class="meet-side-v164"><div><details class="meet-how-v164"><summary>Как это работает</summary><p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></details>
 <div class="meet-filters-v101">
   <div class="tabs meet-scope-v101" role="group" aria-label="Какие желания показывать">
     <button type="button" class="tab" data-meet-scope-v101="active" aria-pressed="true">Актуальные</button>
@@ -128,7 +144,7 @@
   </div>
   <label class="meet-city-v101"><span class="sr-only">Город</span><select class="field" id="meetCityV101" aria-label="Город"><option value="">Все города</option></select></label>
 </div>
-<div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div>
+<div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div></div></div>
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
 <p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Приём авансов через ГИММИ не подключён. Не переводи деньги за бронь в чате. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
 
