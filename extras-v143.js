@@ -90,7 +90,7 @@
     if (!row) return;
     const mine = row.buyer_id === me();
     if (!mine) {
-      if (row.status === 'open' && !row.is_hidden && !sent.has(id)) {
+      if (row.status === 'open' && !row.is_hidden && !sent.has(id) && (me() || window.gimmiCookies?.analytics() === true)) {
         sent.add(id);
         db.rpc('gimi_wish_view_v143', { p_request_id: id, p_device: me() ? null : device() }).then(
           () => {},

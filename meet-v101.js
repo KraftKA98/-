@@ -244,7 +244,7 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
         ? (Number(row.budget) ? 'до ' + priceText(row.budget) + ' с человека' : 'бесплатно')
         : 'бюджет обсуждается';
     const time = mainTime(row);
-    return `<article class="card meet-card-v101${closed ? ' is-closed' : ''}" data-meet-card-v101="${row.id}" tabindex="0" role="button" aria-label="${esc(row.title)}">
+    return `<article class="card meet-card-v101${closed ? ' is-closed' : ''}" data-meet-card-v101="${row.id}"${state.scope === 'active' && signedIn() && !row.is_author && !closed ? ' data-hide-v164' : ''} tabindex="0" role="button" aria-label="${esc(row.title)}">
 <div class="meet-card-top-v101"><span class="meet-format-v101">${icon(row.format)}${f[1]}</span><span class="meet-status-v101" data-status="${row.status}">${STATUS[row.status] || ''}</span></div>
 <h3>${esc(row.title)}</h3>
 <ul class="meet-meta-v101"><li>${esc(row.city)}</li><li>${esc(time)}</li><li>${esc(price)}</li></ul>
@@ -259,17 +259,20 @@ ${counter(row)}${myBadge(row)}</article>`;
       list.innerHTML = `<div class="empty"><p>${esc(state.error)}</p><button type="button" class="btn ghost" data-meet-reload-v101>Повторить</button></div>`;
       return;
     }
-    if (!state.rows.length) {
+    /* 164.3.115: скрытые встречи не показываем только в «Актуальных»; в «Моих» и «Истории» они остаются */
+    const rows = state.scope === 'active' ? state.rows.filter(row => !workspaceHiddenCards.has(row.id)) : state.rows,
+      hidden = state.scope === 'active' ? hiddenLinkV164('meet') : '';
+    if (!rows.length) {
       const filtered = state.city || state.format;
       list.innerHTML =
         state.scope === 'history'
           ? '<div class="empty"><h3>В истории пока пусто</h3><p>Здесь остаются состоявшиеся, отменённые и не собравшиеся встречи.</p></div>'
           : state.scope === 'mine'
             ? '<div class="empty"><h3>Здесь появятся твои встречи</h3><p>Желания, которые ты создаёшь или где отмечаешь интерес.</p><button type="button" class="btn" data-meet-new-v101>Позвать людей</button></div>'
-            : `<div class="empty"><h3>${filtered ? 'По этому фильтру пока пусто' : 'Пока никто никого не позвал'}</h3><p>${filtered ? 'Попробуй другой город или формат — или позови людей сам.' : 'Стань первым: опиши, чем хочется заняться, и сколько людей нужно.'}</p><button type="button" class="btn" data-meet-new-v101>Позвать людей</button></div>`;
+            : `<div class="empty"><h3>${filtered ? 'По этому фильтру пока пусто' : hidden ? 'Новых встреч пока нет' : 'Пока никто никого не позвал'}</h3><p>${filtered ? 'Попробуй другой город или формат — или позови людей сам.' : hidden ? 'Остальные ты скрыл — их можно вернуть.' : 'Стань первым: опиши, чем хочется заняться, и сколько людей нужно.'}</p><button type="button" class="btn" data-meet-new-v101>Позвать людей</button></div>${hidden}`;
       return;
     }
-    list.innerHTML = state.rows.map(card).join('');
+    list.innerHTML = rows.map(card).join('') + hidden;
   }
   async function load(quiet = false) {
     const seq = ++state.seq;
@@ -564,6 +567,8 @@ ${t && Number(t.deposit) > 0 ? `<p class="small meet-deposit-v164">Аванс 30
       : row(`data-meet-next-v101="on" data-id="${d.id}"`, 'Позвать на следующую', 'Один раз сообщим, когда появится ' + esc(nextText(d))));
     out.push(row(`data-meet-share-v101="${d.id}"`, 'Поделиться'));
     if (signedIn() && !d.is_author) out.push(row(`data-action="report-v164" data-type="meet" data-id="${d.id}"`, 'Пожаловаться на встречу'));
+    if (signedIn() && !d.is_author && !CLOSED.includes(d.status))
+      out.push(row(`data-action="card-hide" data-kind="meet" data-id="${d.id}" data-title="${esc(d.title)}"`, hideButtonV164(d.id), workspaceHiddenCards.has(d.id) ? '' : 'Не показывать в «Актуальных»'));
     return `<ul class="meet-rows-v164">${out.join('')}</ul>`;
   }
   function proposalsBlock(d) {
@@ -1104,6 +1109,7 @@ ${gimmiCore.pdNote()}
     wasSignedIn = now;
   }
   document.addEventListener('gimmi:refreshed', accountChanged);
+  document.addEventListener('gimmi:hidden', () => state.loaded && paintList());
   accountChanged();
   async function openLinked() {
     const id = new URLSearchParams(location.search).get('meet');

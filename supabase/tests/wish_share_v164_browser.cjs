@@ -31,7 +31,7 @@ const win = page => page.evaluate(sel => { const d = document.querySelector(sel)
     const LINK = `${ORIGIN}open/?wish=${W}&share=1`, personal = new RegExp(`Аркадий|Секретов|g14share|@|test\\.local|${buyer.id}|\\+7`);
 
     console.log('1. Автор, телефон: окно с текстом');
-    const A = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer }); await stubShare(A.ctx);
+    const A = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer, cookieChoice: 'analytics' }); await stubShare(A.ctx);
     const a = await A.open('');
     a.setDefaultTimeout(15000);
     await a.waitForFunction(id => !!user && requests.some(r => r.id === id), W);
@@ -84,7 +84,7 @@ const win = page => page.evaluate(sel => { const d = document.querySelector(sel)
     await A.ctx.close();
 
     console.log('3. Продавец, компьютер: чужое желание, копирование');
-    const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller, desktop: true, context: { permissions: ['clipboard-read', 'clipboard-write'] } });
+    const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller, desktop: true, cookieChoice: 'analytics', context: { permissions: ['clipboard-read', 'clipboard-write'] } });
     const b = await B.open('');
     b.setDefaultTimeout(15000);
     await b.waitForFunction(id => !!user && requests.some(r => r.id === id), W);
@@ -106,7 +106,7 @@ const win = page => page.evaluate(sel => { const d = document.querySelector(sel)
     await B.ctx.close();
 
     console.log('4. Гость приходит по ссылке');
-    const G = await S.openBrowser(browser, { origin: ORIGIN });
+    const G = await S.openBrowser(browser, { origin: ORIGIN, cookieChoice: 'analytics' });
     const g = await G.open(LINK.slice(ORIGIN.length));
     check('ссылка открывает само желание', await g.waitForFunction(t => (document.querySelector('.overlay.show #modal')?.innerText || '').includes(t), 'Диван раскладной серый ' + n, { timeout: 20000 }).then(() => true, () => false), g.url());
     /* 164.3.99 (п. 401): у открытого желания свой адрес ?wish=<id> — его можно обновить и переслать; метки share в нём нет. */

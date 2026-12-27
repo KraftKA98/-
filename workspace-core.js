@@ -1,6 +1,7 @@
 // v25 account-scoped helpers. Private data stays on the server.
 let workspaceViewer = null,
   workspaceHidden = new Set(),
+  workspaceHiddenCards = new Map(), // 164.3.115: скрытые группы и встречи — номер → { kind: 'crowd' | 'meet', title }
   workspaceBlocks = new Set();
 async function workspaceRpc(action, data = {}) {
   const { data: result, error } = await db.rpc('hochu_workspace_v25', { p_action: action, p_data: data });
@@ -44,6 +45,7 @@ function syncWorkspaceIdentity() {
   if (actor === workspaceViewer) return;
   workspaceViewer = actor;
   workspaceHidden = new Set();
+  workspaceHiddenCards = new Map();
   workspaceBlocks = new Set();
   for (const host of document.querySelectorAll('[data-workspace-private]'))
     host.innerHTML = '<p class="muted">Аккаунт изменился. Открой раздел заново.</p>';
@@ -51,10 +53,12 @@ function syncWorkspaceIdentity() {
 }
 async function loadWorkspaceIdentity(actor) {
   try {
-    const [hidden, blocked] = await Promise.all([workspaceRpc('hidden_list'), workspaceRpc('block_list')]);
+    const [hidden, blocked, cards] = await Promise.all([workspaceRpc('hidden_list'), workspaceRpc('block_list'), db.rpc('gimmi_hidden')]);
     if (user?.id !== actor) return;
     workspaceHidden = new Set((hidden || []).map(r => r.request_id));
     workspaceBlocks = new Set((blocked || []).map(r => r.user_id));
+    workspaceHiddenCards = new Map((Array.isArray(cards.data) ? cards.data : []).map(c => [c.id, c]));
+    document.dispatchEvent(new Event('gimmi:hidden')); // список встреч (meet-v101.js) перерисует себя сам
     renderHomeFeed();
     renderCatalog();
     renderMatches();

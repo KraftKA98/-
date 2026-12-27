@@ -381,7 +381,7 @@ function previewCountV138(source,f,button,note){
       if(!current())return;
       const {data}=await pageQueryV138(db.rpc('gimi_catalog_v138',{p_filter:filter,p_offset:0}),entry.controller);
       if(!current())return;
-      const groups=source==='home'&&!filter.auction?crowdHomeV43.filter(c=>
+      const groups=source==='home'&&!filter.auction?crowdShownV164().filter(c=>
         categoryMatches(c.category,f.category)&&cityMatchesRequest(c.city,f.city)&&
         requestSearchMatches(c,f.query)&&brandMatchesRequest(c,f.brand)&&modelMatchesRequest(c,f.model,f.brand)&&
         (!f.min||c.wanted_price!=null&&c.wanted_price>=Number(f.min))&&

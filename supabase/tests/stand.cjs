@@ -187,7 +187,7 @@ function addUser(name, { moderator = false, city = 'Екатеринбург', e
 }
 function session(who) {
   const exp = Math.floor(Date.now() / 1000) + 86400;
-  const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, created_at: '2026-01-01T00:00:00Z' };
+  const user = { id: who.id, aud: 'authenticated', role: 'authenticated', email: who.email, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: who.meta || {}, created_at: who.created_at || '2026-01-01T00:00:00Z' };
   return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: who.id, role: 'authenticated', exp, email: who.email })}.c3RhbmQ`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'stand-' + who.name, user };
 }
 
@@ -336,7 +336,7 @@ function gotrue(st, method, p, query, body, token) {
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
-async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, realAuth = false, context = {} } = {}) {
+async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, realAuth = false, context = {}, cookieChoice = 'necessary' } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
   const st = { ctx, who: startAs, confirmEmail, realAuth, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
   /* Кто делает запрос к данным: в «настоящем входе» — владелец ключа из заголовка (с номером сеанса и уровнем входа). */
@@ -347,6 +347,17 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   };
   /* 164.3.84 (п. 135): запрещённый политикой скрипт (встроенный обработчик, чужой адрес) — ошибка страницы в любом сценарии. */
   await ctx.addInitScript(idleProbe);
+  /* Обычные сценарии — посетитель уже выбрал только необходимое. Аналитические сценарии указывают analytics,
+     сценарий первого визита — null и проверяет настоящий выбор кнопками. Не подменяем производственное поведение. */
+  if (cookieChoice !== null) {
+    if (!['necessary', 'analytics'].includes(cookieChoice)) throw Error('Unknown cookie choice');
+    const revision = fs.readFileSync(path.join(ROOT, 'cookie-choice.js'), 'utf8').match(/REV = '([^']+)'/)?.[1];
+    if (!revision) throw Error('Cookie revision missing');
+    await ctx.addInitScript(({ site, revision, analytics }) => {
+      if (location.origin === site && !localStorage.getItem('gimmi_cookie_choice'))
+        localStorage.setItem('gimmi_cookie_choice', JSON.stringify({ revision, analytics, at: Date.now() }));
+    }, { site: new URL(origin).origin, revision, analytics: cookieChoice === 'analytics' });
+  }
   await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && /^script-src/.test(e.effectiveDirective)) setTimeout(() => { throw Error('Политика содержимого: ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber + ' ' + e.sample); }); }));
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));

@@ -77,29 +77,37 @@
   /* source-end */
   S.firstVisit = firstVisit;
   const FIRST = 'gimmi_first_visit_v156';
-  if (!read(FIRST))
-    write(FIRST, {
-      ...firstVisit(location.search, document.referrer, location.hostname),
-      at: new Date().toISOString(),
-      sent: 0
-    });
+  // Маркер приглашения/поделиться может быть удалён из адресной строки до выбора. Не сохраняем его в хранилище и не передаём до разрешения.
+  const initialSearch = location.search;
+  const allowed = () => window.gimmiCookies?.analytics() === true;
+  function captureSource() {
+    if (allowed() && !read(FIRST))
+      write(FIRST, {
+        ...firstVisit(initialSearch, document.referrer, location.hostname),
+        at: new Date().toISOString(),
+        sent: 0
+      });
+  }
+  captureSource();
+  let visitInFlight = false;
   async function countVisit() {
     const v = read(FIRST);
-    if (!v || v.sent === true || v.sent >= 3 || !ready() || !S.on('utm_sources')) return;
+    if (visitInFlight || !allowed() || !v || v.sent === true || v.sent >= 3 || !ready() || !S.on('utm_sources')) return;
+    visitInFlight = true;
     write(FIRST, { ...v, sent: (Number(v.sent) || 0) + 1 });
     try {
       const { error } = await db.rpc('gimmi_visit_v156', { p_source: v.s, p_medium: v.m, p_campaign: v.c, p_ref: v.r });
-      if (!error) write(FIRST, { ...read(FIRST), sent: true });
+      if (!error && allowed()) write(FIRST, { ...read(FIRST), sent: true });
     } catch {
       /* повторим при следующем открытии, не больше трёх раз */
-    }
+    } finally { visitInFlight = false; }
   }
   /* ГИММИ 164 (аудит, п. 276): раз в день сообщаем «новое» или «повторное» посещение — без идентификатора. */
   const DAY = 'gimmi_session_day_v164';
   async function countSession() {
     const today = new Date().toISOString().slice(0, 10),
       first = read(FIRST);
-    if (read(DAY) === today || !ready() || !S.on('utm_sources')) return;
+    if (!allowed() || read(DAY) === today || !ready() || !S.on('utm_sources')) return;
     write(DAY, today);
     const { error } = await db.rpc('gimmi_session', {
       p_returning: !!first?.at && String(first.at).slice(0, 10) < today
@@ -110,7 +118,8 @@
     const id = me(),
       v = read(FIRST),
       key = 'gimmi_utm_sent_v156:' + id;
-    if (!id || !v || read(key) || !S.on('utm_sources')) return;
+    if (!allowed() || !id || !v || read(key) || !S.on('utm_sources')) return;
+    if (!user.created_at || Date.parse(v.at) > Date.parse(user.created_at)) return;
     try {
       const { error } = await db.rpc('gimmi_utm_attach_v156', {
         p_source: v.s,
@@ -119,7 +128,7 @@
         p_ref: v.r,
         p_first_at: v.at
       });
-      if (!error && me() === id) write(key, 1);
+      if (!error && allowed() && me() === id) write(key, 1);
     } catch {
       /* повторим при следующем обновлении */
     }
@@ -167,6 +176,7 @@
   async function sendSteps() {
     clearTimeout(sending);
     sending = 0;
+    if (!allowed()) { waiting.clear(); return; }
     if (!waiting.size || !ready()) return;
     const steps = [...waiting],
       v = read(FIRST) || {};
@@ -184,11 +194,25 @@
   }
   const flush = () => sendSteps().catch(e => gimmiCore.report('step-count', 'gimmi-v156', e));
   function step(name) {
-    if (done.has(name)) return;
+    if (!allowed() || done.has(name)) return;
     done.add(name);
     waiting.add(name);
     if (!sending) sending = setTimeout(flush, 5000); // соседние шаги уходят одним запросом
   }
+  window.addEventListener('gimmi:cookie-choice', () => {
+    if (!allowed()) {
+      waiting.clear(); done.clear(); clearTimeout(sending); sending = 0;
+      return;
+    }
+    captureSource();
+    void S.loadFlags().then(async () => {
+      await countVisit();
+      await countSession();
+      await attachSource();
+      step('open');
+      if (byShare) step('shared');
+    }).catch(e => gimmiCore.report('cookie-choice', 'gimmi-v156', e));
+  });
   const count = (point, name) => gimmiCore.hooks.on(point, () => step(name), { order: 900, module: 'gimmi-v156' });
   count('request:published', 'publish');
   count('wish:ask', 'ask'); // п. 278: показали уточняющие вопросы

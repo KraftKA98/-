@@ -126,25 +126,59 @@ async function hideDiscoveryRequest(id, button) {
     toast('Желание скрыто. Вернуть его можно в подборках.');
   });
 }
+/* 164.3.115: «Скрыть» для групп и встреч. Отметка личная: карточки нет только в общей ленте этого человека, в «Моих» она остаётся. */
+async function hideCardV164(kind, id, hidden = true, title = '') {
+  if (!requireAuth()) return;
+  const stamp = accountStampV29(),
+    { error } = await db.rpc('gimmi_hide', { p_kind: kind, p_id: id, p_hidden: hidden });
+  if (error) throw error;
+  if (!accountCurrentV29(stamp)) return;
+  if (hidden) workspaceHiddenCards.set(id, { id, kind, title });
+  else workspaceHiddenCards.delete(id);
+  renderHomeFeed();
+  renderCatalog();
+  document.dispatchEvent(new Event('gimmi:hidden'));
+  if (hidden) offerUndoV57(kind === 'crowd' ? 'Группа скрыта' : 'Встреча скрыта', () => hideCardV164(kind, id, false));
+}
+const hideButtonV164 = id => (workspaceHiddenCards.has(id) ? 'Вернуть в ленту' : 'Скрыть: неинтересно');
+/* Ссылка под списком: сколько скрыто. Открывает общий список скрытого. */
+function hiddenLinkV164(kind) {
+  const n = [...workspaceHiddenCards.values()].filter(c => c.kind === kind).length;
+  return n ? `<button type="button" class="mini-link" data-action="hidden-open">${kind === 'crowd' ? 'Скрытые группы' : 'Скрытые встречи'}: ${n}</button>` : '';
+}
+gimmiCore.actions.on('hidden-open', () => openHiddenRequests());
+gimmiCore.actions.on('card-hide', el =>
+  workspaceBusy(el, async () => {
+    const { kind, id, title } = el.dataset,
+      listed = el.closest('#hiddenRequestsV25');
+    await hideCardV164(kind, id, !workspaceHiddenCards.has(id), title);
+    if (listed) el.closest('article').remove();
+    else if (el.closest('#modal')) closeModal();
+  })
+);
 async function openHiddenRequests() {
   if (!requireAuth()) return;
   const actor = user.id;
   modal({
-    title: 'Скрытые желания',
+    title: 'Скрытое',
     body: '<section id="hiddenRequestsV25" data-workspace-private>Загрузка…</section>'
   });
   const host = $('hiddenRequestsV25');
   try {
     const rows = await workspaceRpc('hidden_list');
     if (user?.id !== actor || !host.isConnected) return;
-    host.innerHTML = rows.length
-      ? rows
+    const cards = [...workspaceHiddenCards.values()].map(
+      c =>
+        `<article class="card"><p class="small muted">${c.kind === 'crowd' ? 'Совместная покупка' : 'Встреча'}</p><b>${esc(c.title)}</b><button type="button" class="btn ghost block" data-action="card-hide" data-kind="${c.kind}" data-id="${esc(c.id)}">Вернуть в ленту</button></article>`
+    );
+    host.innerHTML =
+      cards.join('') +
+        rows
           .map(
             r =>
-              `<article class="card"><b>${esc(r.title)}</b><button class="btn ghost block" data-on-click="restoreHiddenRequest('${r.request_id}',this)">Вернуть в подборки</button></article>`
+              `<article class="card"><p class="small muted">Желание</p><b>${esc(r.title)}</b><button class="btn ghost block" data-on-click="restoreHiddenRequest('${r.request_id}',this)">Вернуть в ленту</button></article>`
           )
-          .join('')
-      : '<p class="empty">Скрытых желаний нет</p>';
+          .join('') || '<p class="empty">Здесь будет то, что ты скроешь: желания, группы и встречи</p>';
   } catch (e) {
     if (user?.id === actor && host.isConnected) host.textContent = workspaceError(e);
   }

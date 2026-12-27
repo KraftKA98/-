@@ -39,7 +39,7 @@ function countFilterResultsV54(source, f) {
   if (!filterRangeValidV54(f)) return null;
   const items =
     source === 'home'
-      ? [...publicRequests(), ...crowdHomeV43.map(c => ({ ...c, budget: c.wanted_price }))]
+      ? [...publicRequests(), ...crowdShownV164().map(c => ({ ...c, budget: c.wanted_price }))]
       : visibleCatalogRequests();
   return items.filter(
     r =>

@@ -43,7 +43,13 @@ function seed(n) {
 }
 
 async function open(browser, who, size, opts = {}) {
-  const st = await S.openBrowser(browser, { desktop: !!size.desktop, origin: ORIGIN, startAs: who, context: size.context });
+  const st = await S.openBrowser(browser, { desktop: !!size.desktop, origin: ORIGIN, startAs: who, context: size.context, cookieChoice: opts.priorVisit ? 'analytics' : 'necessary' });
+  // Сценарий атрибуции: в этом браузере уже было разрешённое первое посещение до регистрации.
+  // Аккаунт и его сделки заранее создаются стендом, поэтому время визита дано как фикстура, а не подменяется код сайта.
+  if (opts.priorVisit) await st.ctx.addInitScript(({ site, first }) => {
+    if (location.origin === site && !localStorage.getItem('gimmi_first_visit_v156'))
+      localStorage.setItem('gimmi_first_visit_v156', JSON.stringify(first));
+  }, { site: new URL(ORIGIN).origin, first: opts.priorVisit });
   const consoleErrors = [];
   st.ctx.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) consoleErrors.push(m.text().slice(0, 300)); });
   const page = await st.open(opts.suffix || '');
@@ -93,7 +99,9 @@ async function userScreens(browser, size) {
   console.log(`\n=== ${tag.toUpperCase()} · ПОЛЬЗОВАТЕЛИ ===`);
   calm();
   /* ---------- покупатель ---------- */
-  const b = await open(browser, d.buyer, size, { suffix: '?utm_source=telegram&utm_medium=post&utm_campaign=zima' }), p = b.page;
+  d.buyer.created_at = new Date(one(`select created_at from auth.users where id = ${q(d.buyer.id)}`)).toISOString();
+  const priorVisit = { s: 'telegram', m: 'post', c: 'zima', r: null, at: new Date(Date.parse(d.buyer.created_at) - 1000).toISOString(), sent: 0 };
+  const b = await open(browser, d.buyer, size, { suffix: '?utm_source=telegram&utm_medium=post&utm_campaign=zima', priorVisit }), p = b.page;
   const first = await p.evaluate(() => JSON.parse(localStorage.getItem('gimmi_first_visit_v156') || 'null'));
   check(tag, 'метки первого визита сохранены на устройстве', first && first.s === 'telegram' && first.m === 'post' && first.c === 'zima', first);
   check(tag, 'адрес страницы без личных данных (метки только читаются)', !/phone|email|uid/i.test(p.url()));
