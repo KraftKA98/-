@@ -147,6 +147,29 @@ const S = require('./stand.cjs'), pw = require('playwright');
           });
           check('плитка и окно желания показывают одно и то же число предложений', same.tile === '1 предложение' && same.inside === same.tile, same);
         }
+        if (width === 390 || width === 320) {
+          /* 164.3.112: списком карточка группы и желания — компактная, цена и участники по одному разу, нажимается целиком */
+          await p2.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); gimmiLook.set('list'); });
+          await p2.waitForFunction(() => getComputedStyle(document.querySelector('#homeRequests > .crowd-card-v44 .crowd-foot-v164')).display === 'flex', null, { timeout: 5000 }).catch(() => null);
+          const list = await p2.evaluate(tag => [...document.querySelectorAll('#homeRequests > .card')].filter(c => c.querySelector('h3')?.textContent.includes(tag)).map(c => {
+            const seen = x => !!x && x.getClientRects().length > 0, price = c.querySelector('.wish-budget'), style = getComputedStyle(price), text = c.innerText;
+            const cover = c.querySelector(':scope > :is(.request-cover,.crowd-cover-v44,.empty-cover-v56)').getBoundingClientRect();
+            return { title: c.querySelector('h3').textContent.slice(0, 22), crowd: c.classList.contains('crowd-card-v44'), h: c.offsetHeight, cover: [Math.round(cover.width), Math.round(cover.height)], over: c.scrollWidth > c.clientWidth + 1,
+              plain: style.backgroundColor === 'rgba(0, 0, 0, 0)', left: style.textAlign, strong: parseFloat(getComputedStyle(price.querySelector('strong')).fontSize), prices: (text.match(/Цена обсуждается|Не указана/g) || []).length, people: (text.match(/1 из 8/g) || []).length,
+              corp: !!c.querySelector('.corp-card-v145'), small: [...c.querySelectorAll('button')].filter(b => seen(b) && b !== price && b.offsetHeight < 40).length,
+              /* кнопки не наезжают друг на друга */
+              hit: [...c.querySelectorAll('button')].filter(b => seen(b) && b !== price).some((b, i, all) => all.slice(i + 1).some(o => { const p = b.getBoundingClientRect(), q = o.getBoundingClientRect(); return p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1; })) };
+          }), String(n));
+          check(`список, ${width} px: карточки не выше 300 px (заказ компании — 370), картинка 72 × 72, кнопки не наезжают`, list.length >= 6 && list.every(x => x.h <= (x.corp ? 370 : 300) && !x.hit && x.cover.join() === '72,72' && !x.over && !x.small), list);
+          check(`список, ${width} px: у группы «Цена обсуждается» и участники — по одному разу, без серой полосы`, list.filter(x => x.crowd).every(x => x.plain && ['left', 'start'].includes(x.left) && x.strong <= 18 && x.prices === 1 && x.people === 1) && list.some(x => x.crowd), list.filter(x => x.crowd));
+          const press = await p2.evaluate(async () => {
+            const wait = async f => { for (let i = 0; i < 60; i++) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return ''; };
+            const card = document.querySelector('#homeRequests > .wish-card[data-wish-id]'); card.querySelector('h3').click();
+            const wish = await wait(() => document.querySelector('.overlay.show #modal')?.innerText.includes(card.querySelector('h3').firstChild.textContent.slice(0, 12)));
+            return { wish: !!wish };
+          });
+          check(`список, ${width} px: желание открывается нажатием на карточку`, press.wish, press);
+        }
         check(`плитки, ${width} px: ошибок страницы нет`, !st2.pageErrors.length && !st2.unhandled.length, st2.pageErrors.concat(st2.unhandled));
         await st2.ctx.close();
       }
