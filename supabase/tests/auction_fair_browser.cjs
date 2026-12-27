@@ -118,7 +118,8 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     await sp.click('dialog.g-ask button[value="ok"]');
     check('ставка отозвана: цена вернулась к 53 500, в истории — «ты отозвал ставку 3 ₽»', await until(sp, () => /ты отозвал ставку 3 ₽/.test(document.querySelector('.overlay.show [data-fair-marks]')?.textContent || '') && !document.querySelector('.overlay.show [data-action="auction-withdraw"]'), null, 20000) && admin(`select price from public.offers where id = ${q(O4)}`) === '53500.00', [await panelText(sp), admin(`select price from public.offers where id = ${q(O4)}`)]);
     check('лучшая цена торгов — 53 500 ₽', best(W) === 53500, best(W));
-    check('ошибок на страницах нет', !bs.errors.length && !bs.pageErrors.length && !ss.errors.length && !ss.pageErrors.length, [...bs.errors, ...bs.pageErrors, ...ss.errors, ...ss.pageErrors]);
+    const wrong = [...bs.errors, ...bs.pageErrors, ...ss.errors, ...ss.pageErrors].filter(e => !/22023 Цена должна быть не выше/.test(e)); // два отказа опоздавшим ставкам — намеренные
+    check('ошибок на страницах нет', !wrong.length, wrong);
     await bs.ctx.close(); await ss.ctx.close();
 
     /* ── Снимки панели: 390 и 1280, светлая и тёмная тема ── */
