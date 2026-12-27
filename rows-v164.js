@@ -89,7 +89,7 @@ summary.g-line-open::-webkit-details-marker{display:none}
   C.actions.on('line-more', el => { el.disabled = true; void history(el.parentElement, el.parentElement.rest691 || []); });
 
   /* ---------- Регулярные покупки ---------- */
-  const repeat = r => String(H`<details class="g-line-group" name="g-repeat"><summary class="g-line g-line-open">${pic(r.category, r.title)}<span class="g-line-text"><b>${r.title}</b><small>${dot(['каждые ' + C.plural(Number(r.interval_days), 'день', 'дня', 'дней'), C.when(r.next_at, 1)])}</small></span><span class="g-line-sum"><b>${money(r.budget)}</b></span></summary>
+  const repeat = r => String(H`<details class="g-line-group" name="g-repeat"><summary class="g-line g-line-open">${pic(r.category, r.title)}<span class="g-line-text"><b>${r.title}</b><small>каждые ${C.plural(Number(r.interval_days), 'день', 'дня', 'дней')} · ${C.when(r.next_at, 1)}</small></span><span class="g-line-sum"><b>${money(r.budget)}</b></span></summary>
     <div class="g-line-more"><button type="button" class="btn" data-repeat-new="${r.id}">Создать желание сейчас</button><button type="button" class="btn gray" data-on-click="socialDo(this,'recurring_delete',{id:'${r.id}'},()=>openRecurringPurchases())">Удалить график</button></div></details>`);
 
   window.gimmiRows = { seller, history, repeat, pic, dot };

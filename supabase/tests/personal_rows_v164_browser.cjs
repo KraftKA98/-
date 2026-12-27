@@ -66,7 +66,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid 
     seed(`insert into hochu_social_private.recurring (buyer_id,title,category,city,budget,interval_days,next_at) values (${q(who.id)},'Корм для кота','Животные','Екатеринбург',1500,30,now()+interval '9 days')`);
     await p.evaluate(() => { closeModal(); return openRecurringPurchases(); });
     const G = '#modal .g-line-group ';
-    check('регулярная покупка — строкой, действия спрятаны', await till(p, () => !!document.querySelector('#modal .g-line-group')) && /Корм для кота\s+каждые 30 дней · .+\s+1 500 ₽/.test((await p.innerText(G + 'summary')).replace(/ /g, ' ')) && !(await p.isVisible('#modal [data-repeat-new]')), await p.innerText(G + 'summary').catch(() => ''));
+    check('регулярная покупка — строкой, действия спрятаны', await till(p, () => !!document.querySelector('#modal .g-line-group')) && /Корм для кота\s+каждые\s30\sдней\s·\s[^<>]+\s1\s500\s₽/.test(await p.innerText(G + 'summary')) && !(await p.isVisible('#modal [data-repeat-new]')), await p.innerText(G + 'summary').catch(() => ''));
     await p.click(G + 'summary');
     check('по нажатию — «Создать желание сейчас» и «Удалить график»', await p.isVisible('#modal [data-repeat-new]') && await p.isVisible(G + '.btn.gray') && !(await small('#modal .g-line-group')).length);
     await shot('691-recurring-390');
