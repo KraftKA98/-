@@ -4,6 +4,7 @@
    • «Предложения» (новый аудит, п. 502).
    Группы: «Твой шаг», «Ждём покупателя» и внизу «Отклонены» (п. 653). Нажатие раскрывает под строкой прежнюю полную карточку со всеми её кнопками
    (наличие, условия, история, заметка, чат): её по-прежнему дополняют другие модули. «Архив» — последней строкой.
+   Раскрытая карточка — словами продавца, с «Добавить» у пропущенного (own, аудит 116, п. 666); тот же вид — в окне желания.
    Состояние — та же таблица, что в карточке и сделке (gimiStatesV121). Файл — по требованию (navigation-v34.js). */
 (() => {
   'use strict';
@@ -28,7 +29,10 @@
 .offer-row-v164.is-you .offer-text-v164>small:first-of-type{color:var(--g-green);font-weight:600}
 .offer-sum-v164>b{font-size:var(--fs-16);font-weight:600;font-variant-numeric:tabular-nums}
 .offer-rest-v164{justify-content:space-between;min-height:52px;font-weight:600}
-.offer-rows-v164>.detailed-offer{margin-top:0}`, 'screens');
+.offer-rows-v164>.detailed-offer{margin-top:0}
+.offer-gaps-v164{margin:0;padding:0;list-style:none}
+.offer-gaps-v164>li{display:flex;align-items:center;justify-content:space-between;gap:var(--g-space-3);min-height:44px;border-top:1px solid var(--g-line);font-size:var(--fs-14)}
+.offer-seen-v164>:not(summary){margin:var(--g-space-2) 0}`, 'screens');
 
   const pic = (r, title) => { const photo = requestPhotoPaths(r)[0]; return H`<span class="offer-pic-v164" aria-hidden="true">${H.raw(gimmiWishArtV159(r?.category || '', title || r?.title || ''))}${photo ? H`<img data-request-photo="${photo}" alt="" loading="lazy" hidden>` : ''}</span>`; };
   const part = (name, list, draw) => (list.length ? H`<h3>${name} · ${list.length}</h3>${list.map(draw)}` : '');
@@ -81,6 +85,54 @@
     if (opened) button?.scrollIntoView({ block: 'nearest' });
   });
   C.actions.on('offer-archive', () => setArchiveV34(!view.archive));
+
+  /* ---------- Своё предложение (п. 666) ---------- */
+  const WORDS = { 'Предложение продавца': 'Твоё предложение', 'Цена продавца': 'Твоя цена', 'Когда можно получить': 'Когда передашь', 'Уточнить у продавца': 'Не указано', 'Профиль продавца': 'Твоя страница', 'Стоимость доставки уточняется': 'Стоимость доставки не указана', 'Доставка: цену нужно уточнить': 'Стоимость доставки не указана' };
+  function ownCard(card, o) {
+    const brief = card.querySelector(':scope > .offer-brief-v59');
+    if (!brief || card.dataset.own) return;
+    card.dataset.own = '1';
+    const r = requests.find(x => x.id === o.request_id), t = offerTerms(o), goods = offerGoodsCategory(r?.category || ''), can = /offer-edit/.test(window.gimmiOffers?.tools(o) || '');
+    const unit = brief.querySelector('small.unit-v122[data-unit-v122="unknown"]'), delivery = [...brief.querySelectorAll('small')].find(x => x.textContent === 'Доставка: цену нужно уточнить');
+    const gaps = [
+      !t.handover && t.handover_days == null && ['Срок не указан', 'offer_handover'],
+      goods && !t.delivery && ['Доставка не указана', 'offer_delivery', delivery],
+      goods && t.delivery && offerShippingCost(o) === null && ['Стоимость доставки не указана', 'offer_shipping', delivery],
+      unit && ['Не указано, за что цена', 'edit_unit', unit]
+    ].filter(Boolean);
+    if (can && gaps.length) {
+      for (const [, , small] of gaps) small?.remove();
+      if (gaps[0][1] === 'offer_handover') brief.children[2]?.remove(); // «Когда передашь: не указано» — той же строкой с «Добавить»
+      brief.insertAdjacentHTML('afterend', H`<ul class="offer-gaps-v164">${gaps.map(([text, field]) => H`<li><span>${text}</span><button type="button" class="mini-link" data-action="offer-edit" data-offer="${o.id}" data-field="${field}">Добавить</button></li>`)}</ul>`);
+    }
+    /* Страница, оценка, доверие и скорость ответа — то, что видит покупатель: одной строкой, раскрывается. */
+    const rating = card.querySelector(':scope > [data-offer-rating]'), head = card.querySelector(':scope > .row.between');
+    if (rating) {
+      const seen = document.createElement('details');
+      seen.className = 'offer-seen-v164';
+      seen.innerHTML = '<summary>Так тебя видит покупатель</summary>';
+      const link = head?.querySelector('[data-on-click^="showSeller("]');
+      if (link) { link.textContent = 'Твоя страница →'; seen.append(link); }
+      while (rating.nextElementSibling?.matches('.trust-chip-v151,[data-rt156],.repute-v164')) seen.append(rating.nextElementSibling);
+      seen.querySelector('summary').nextElementSibling ? seen.querySelector('summary').nextElementSibling.after(rating) : seen.append(rating);
+      card.querySelector(':scope > .card-primary-v34')?.before(seen);
+      head?.querySelector('.presence-v41')?.remove();
+      head?.querySelector('[data-on-click^="clarifyOffer("]')?.remove(); // спрашивать себя не о чем
+      const menu = head?.querySelector('details');
+      if (menu && !menu.querySelector('button')) menu.remove();
+      if (head && !head.childElementCount) head.remove();
+    }
+    const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const word = WORDS[walk.currentNode.data.trim()]; if (word) walk.currentNode.data = word; else if (/Цена продавца|^Продавца · /.test(walk.currentNode.data)) walk.currentNode.data = walk.currentNode.data.replace('Цена продавца', 'цена').replace(/^Продавца/, 'Твоя'); }
+  }
+  function ownHtml(html, o) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    ownCard(t.content.firstElementChild, o);
+    return t.innerHTML;
+  }
+  /* Окно желания нарисовано раньше, чем пришёл этот файл. */
+  const ownAll = () => { for (const card of document.querySelectorAll('#modal .detailed-offer[data-offer-id]')) { const o = offers.find(x => x.id === card.dataset.offerId); if (o?.seller_id === user?.id) ownCard(card, o); } };
 
   /* ---------- «Желания» и «Сделки» (п. 689) ---------- */
   const TURN = { Requests: 'Ждём продавцов', buyer: 'Ждём продавца', seller: 'Ждём покупателя' };
@@ -135,5 +187,5 @@
   document.addEventListener('gimmi:states', again);
   C.actions.on('wish-row', el => void showRequest(el.dataset.id));
   C.actions.on('deal-row', el => void openArchivedDeal(el.dataset.id));
-  window.gimmiOfferRows = { paint, wishes, deals, again };
+  window.gimmiOfferRows = { paint, wishes, deals, again, own: ownHtml, ownAll };
 })();

@@ -157,6 +157,36 @@ const parts = {
     await ctx.close();
   },
 
+  async 666(browser, n) {
+    const A = S.addUser('mo_a' + n), B = S.addUser('mo_b' + n), w = wish(A, 'Гантели разборные'), o = offer(B, w, 4500, 'Условия предложения:\nГарантия: Продавца\nГарантия, месяцев: 6\n\nПочти новые, отдам вместе с ковриком');
+    const { page: p, pageErrors, ctx } = await enter(browser, B); await mine(p, 'offers');
+    await p.click(`#activityContent [data-offer="${o}"]`);
+    const CARD = `.detailed-offer[data-offer-id="${o}"]`, all = root => p.evaluate(s => { const c = document.querySelector(s); c.querySelectorAll('details').forEach(d => { d.open = true; }); return c.innerText.replace(/\s+/g, ' '); }, root);
+    check('«Твоё предложение» и «Твоя цена»', await see(p, /Твоё предложение .*Твоя цена 4 500 ₽/, CARD), await text(p, CARD));
+    check('пропущенное — строками с «Добавить»', await see(p, /Срок не указан Добавить Доставка не указана Добавить Не указано, за что цена Добавить/, CARD), await text(p, CARD));
+    check('страница и оценка — под «Так тебя видит покупатель»', await p.evaluate(s => { const c = document.querySelector(s), d = c.querySelector('.offer-seen-v164'); return !!d && !d.open && d.contains(c.querySelector('[data-offer-rating]')) && d.contains(c.querySelector('[data-on-click^="showSeller("]')); }, CARD));
+    await shot(p, '666-mine', true);
+    const own = await all(CARD);
+    check('свой взгляд — без «продавца» и «у продавца»', !/продавца/i.test(own), own);
+    for (const [field, name] of [['offer_handover', 'срок'], ['offer_delivery', 'доставка'], ['edit_unit', 'единица цены']]) {
+      await p.click(`${CARD} [data-field="${field}"]`);
+      check('«Добавить» открывает нужное поле: ' + name, await until(p, f => document.activeElement?.name === f && document.activeElement.checkVisibility(), field), await p.evaluate(() => document.activeElement?.name));
+      if (field !== 'edit_unit') await p.evaluate(() => closeModal());
+    }
+    await p.selectOption('[name=edit_unit]', 'piece'); await p.evaluate(() => { const f = document.querySelector('#modal form[data-action-submit="offer-edit-save"]'); f.querySelector('details').open = true; f.elements.offer_handover.value = 'завтра'; f.elements.offer_delivery.value = 'Самовывоз'; });
+    await p.click('#modal form[data-action-submit="offer-edit-save"] button[type=submit]');
+    check('дополнил — в предложении срок, доставка и единица цены', await until(p, () => !document.querySelector('.overlay.show')) && /Получение товара: Самовывоз[\s\S]*Срок передачи: завтра[\s\S]*Единица цены: за штуку/.test(admin(`select description from public.offers where id = ${q(o)}`)), admin(`select description from public.offers where id = ${q(o)}`));
+    check('цена прежняя, строк «Добавить» больше нет', admin(`select price::int from public.offers where id = ${q(o)}`) === '4500' && await until(p, s => !!document.querySelector(s) && !document.querySelector(s + ' [data-field]'), CARD), await text(p, CARD));
+    await p.evaluate(id => showRequest(id), w);
+    check('в окне желания — тот же вид', await see(p, /Твоё предложение/, '#modal ' + CARD) && !/продавца/i.test(await all('#modal ' + CARD)), await text(p, '#modal ' + CARD));
+    check('без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+    const b = await enter(browser, A);
+    const seen = await b.page.evaluate(([w, o]) => { showRequest(w); const t = document.createElement('div'); t.innerHTML = detailedOfferCard(offers.find(x => x.id === o)); return t.textContent; }, [w, o]);
+    check('взгляд покупателя прежний', /Предложение продавца/.test(seen) && !/Твоё предложение|Добавить|Так тебя видит/.test(seen), seen.slice(0, 200));
+    await b.ctx.close();
+  },
+
   async 646(browser, n) {
     const A = S.addUser('mq_a' + n), B = S.addUser('mq_b' + n), C = S.addUser('mq_c' + n), D = S.addUser('mq_d' + n);
     const w = wish(A, 'Городской велосипед', { category: 'Велосипеды', description: 'Бренд / марка: Stels, Forward или Merida\nРазмер: рама 19–20″\nСостояние: Не имеет значения\nПолучение: Любой вариант\n\nНужны крылья' });
