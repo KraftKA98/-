@@ -197,7 +197,8 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       }
       await open(page, WP);
       await page.locator(M + ' .wact-v164 button', { hasText: 'Знаю, где купить' }).click();
-      check(`${tag}: «Знаю, где купить» работает`, await page.waitForFunction(() => /Вход|Войти|Войди/.test(document.querySelector('#overlay.show #modal')?.innerText || '') || document.querySelector('#overlay.show #modal form')).then(() => true, () => false));
+      check(`${tag}: «Знаю, где купить» работает`, await page.waitForFunction(seller => seller ? !!document.querySelector('dialog.g-tip-form[open] textarea') : /Вход|Войти|Войди/.test(document.querySelector('#overlay.show #modal')?.innerText || ''), !!startAs).then(() => true, () => false));
+      if (startAs) { await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]')); }
       await open(page, WP);
       await page.locator(M + ' .wact-v164 button', { hasText: 'Предложить вариант' }).click();
       check(`${tag}: «Предложить вариант» ${startAs ? 'открывает форму' : 'ведёт ко входу'}`, await page.waitForFunction(seller => seller ? !!document.querySelector('#overlay.show #modal form [name=price]') : /Вход|Войти|Войди|почт/i.test(document.querySelector('#overlay.show #modal')?.innerText || ''), !!startAs).then(() => true, () => false));
