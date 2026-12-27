@@ -67,6 +67,7 @@
     "voice_v157_test.sql",
     "buyer_card_test.sql",
     "rebuy_v157_test.sql",
+    "seller_numbers_test.sql",
     "security_v158_test.sql",
     "ux_v158_test.sql",
     "dbperf_v158_test.sql",
