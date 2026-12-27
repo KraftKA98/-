@@ -24,11 +24,11 @@ const text = (page, sel = '.overlay.show #modal') => page.evaluate(s => document
 const see = (page, re, sel = '.overlay.show #modal') => until(page, ([s, r]) => new RegExp(r).test(document.querySelector(s)?.innerText.replace(/\s+/g, ' ') || ''), [sel, re.source]);
 const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png` }); } };
 const wish = (b, title, category = 'Электроника') => { calm(); return S.runAs(b, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(b.id)}, ${q(title)}, '', ${q(category)}, 'Екатеринбург', 60000) returning id`); };
-const offer = (s, w, price) => { calm(); return S.runAs(s, `insert into public.offers (request_id, seller_id, price, description) values (${q(w)}, ${q(s.id)}, ${price}, 'Новое, в упаковке') returning id`); };
+const offer = (s, w, price, words = 'Новое, в упаковке') => { calm(); return S.runAs(s, `insert into public.offers (request_id, seller_id, price, description) values (${q(w)}, ${q(s.id)}, ${price}, ${q(words)}) returning id`); };
 const pick = (b, o) => { calm(); S.runAs(b, `select public.gimi_selection_v122('select', jsonb_build_object('offer_id', ${q(o)}, 'expected', public.gimi_selection_v122('terms', jsonb_build_object('offer_id', ${q(o)}))->'version'))`); return admin(`select id from public.deals where offer_id = ${q(o)}`); };
 const step = (who, d, name, extra = {}) => { calm(); return S.rpc(who, 'hochu_workspace_v25', { p_action: 'deal_step', p_data: { deal_id: d, step: name, revision: Number(admin(`select revision from hochu_workspace_private.flow where deal_id = ${q(d)}`)), ...extra } }); };
-const deal = (b, s, title, to = 'selected', price = 4680) => {
-  const w = wish(b, title), o = offer(s, w, price), d = pick(b, o);
+const deal = (b, s, title, to = 'selected', price = 4680, words) => {
+  const w = wish(b, title), o = offer(s, w, price, words), d = pick(b, o);
   if (to !== 'selected') { step(b, d, 'agree'); step(s, d, 'agree'); }
   if (to === 'shipped' || to === 'completed') step(s, d, 'shipped');
   if (to === 'completed') step(b, d, 'received');
@@ -323,6 +323,33 @@ const look = page => page.evaluate(() => {
       await D.cancel(sp, 'Товар закончился', 'Последний забрали утром');
       check('причина и пара слов уходят вместе', await see(sp, /Сделка отменена/, '.overlay.show #dealFlowPanel') && admin(`select cancel_reason from hochu_workspace_private.flow where deal_id = ${q(y.d)}`) === 'Товар закончился. Последний забрали утром');
       check('482: ошибок на страницах нет', !clean(buy, sel).length, clean(buy, sel));
+      await buy.ctx.close(); await sel.ctx.close();
+    }
+
+    if (part('п. 657. Самовывоз и встреча: слова и кнопка по способу получения')) {
+      const [A, B] = pair(657), way = x => 'Условия предложения:\nПолучение товара: ' + x + '\n\nНовое, в упаковке';
+      const date = (d, note) => { calm(); const rev = () => Number(admin(`select coalesce((select revision from hochu_guidance_private.schedule where deal_id = ${q(d)}), 0)`));
+        S.rpc(B, 'hochu_guidance_v32', { p_action: 'propose', p_data: { deal_id: d, at: new Date(Date.now() + 864e5).toISOString(), note, revision: rev() } }); S.rpc(A, 'hochu_guidance_v32', { p_action: 'accept', p_data: { deal_id: d, revision: rev() } }); };
+      const pick1 = deal(A, B, 'Коляска для прогулок', 'agreed', 4680, way('Самовывоз')), met = deal(A, B, 'Книга электронная', 'agreed', 4680, way('Самовывоз и доставка')), sent = deal(A, B, 'Лыжи беговые', 'agreed', 4680, way('Доставка')), plain = deal(A, B, 'Сервиз чайный', 'agreed');
+      date(met.d, 'Место: метро Геологическая'); date(sent.d, ''); drain();
+      const sel = await enter(browser, B), sp = sel.page, buy = await enter(browser, A), bp = buy.page;
+      const see657 = page => page.evaluate(() => { const n = document.querySelector('.overlay.show .deal-next-v36'); return { t: n.innerText.replace(/\s+/g, ' '), big: [...n.querySelectorAll('.btn')].map(b => b.innerText.trim()).join('|'), link: n.querySelector('.g-deal-sent')?.innerText || '', aria: n.querySelector('.g-deal-steps')?.parentElement.textContent || '' }; });
+      await openDeal(sp, pick1.d); let v = await see657(sp);
+      check('продавец до готовности: главная кнопка «Готов к передаче», «Отправил доставкой» — мелкой ссылкой', /^Готов к передаче\|Чат\|Дата$/.test(v.big) && v.link === 'Отправил доставкой', v);
+      for (const x of [pick1, met, sent, plain]) step(B, x.d, 'ready');
+      for (const [x, name] of [[pick1, 'самовывоз'], [met, 'назначена встреча']]) {
+        await openDeal(sp, x.d); await S.settle(sp, 2500, 300); v = await see657(sp); if (x === pick1) await shot(sp, '657-seller-390');
+        check(`${name}, продавец: «дальше — встреча», ждём покупателя, отправка — мелкой ссылкой`, /дальше — встреча/.test(v.t) && /Ждём, когда покупатель заберёт заказ\./.test(v.t) && v.big === 'Чат|Дата' && v.link === 'Отправил доставкой' && !/тправка|Товар отправлен/.test(v.t), v);
+        await openDeal(bp, x.d); await S.settle(bp, 2500, 300); v = await see657(bp); if (x === met) await shot(bp, '657-buyer-390');
+        check(`${name}, покупатель: «дальше — встреча», «Получил» на месте`, /дальше — встреча/.test(v.t) && /^Получил — завершить сделку\|/.test(v.big) && !/тправ/.test(v.t), v);
+      }
+      for (const [x, name] of [[sent, 'доставка (дата согласована)'], [plain, 'способ не указан']]) {
+        await openDeal(sp, x.d); await S.settle(sp, 2500, 300); v = await see657(sp);
+        check(`${name}: всё по-прежнему`, /дальше — отправка/.test(v.t) && /^Товар отправлен\|Чат\|Дата$/.test(v.big) && !v.link, v);
+      }
+      await openDeal(sp, pick1.d); await sp.click('.overlay.show .g-deal-sent');
+      check('передумали встречаться: «Отправил доставкой» отмечает отправку', await until(sp, () => document.querySelector('.overlay.show #dealFlowPanel')?.dataset.flowStage === 'shipped') && /Товар отправлен · дальше — получение/.test((await see657(sp)).t), await see657(sp));
+      check('657: ошибок на страницах нет', !clean(buy, sel).length, clean(buy, sel));
       await buy.ctx.close(); await sel.ctx.close();
     }
 

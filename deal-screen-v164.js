@@ -37,6 +37,7 @@
       '.g-deal-date{margin-top:12px;padding-top:12px;border-top:1px solid var(--g-line)}.g-deal-date>b{display:block;font-size:var(--fs-18);overflow-wrap:anywhere}' +
       '.g-deal-place{display:block;font-size:var(--fs-14);overflow-wrap:anywhere}' +
       '.g-deal-date .row,.g-deal-quick{display:flex;gap:8px}.g-deal-date .btn,.g-deal-quick>.btn{flex:1 1 0;min-width:0;margin-top:8px}' +
+      '.g-deal-sent{display:block;min-height:44px;margin:0 auto}' +
       '.g-deal-date .btn.ghost{flex:0 0 auto;white-space:nowrap}' +
       '.deal-next-v36:has(.g-deal-note,>.notice) .state-hint-v121{display:none}' + // одна фраза: своё пояснение карточки важнее общего
       '.g-deal-row,.g-deal-row.deal-history-v36{margin:0;padding:0;border-top:1px solid var(--g-line)}.g-deal-row:last-of-type{border-bottom:1px solid var(--g-line)}' +
@@ -92,10 +93,17 @@
   const thing = (s, c) =>
     H`<button type="button" class="g-deal-thing" data-action="deal-wish" data-request="${s.request_id}" aria-label="Открыть желание «${s.title || ''}»">${pic(s, c)}${what(s, c)}</button>`;
 
+  /* Аудит 116, п. 657: отправлять нечего — самовывоз или назначена встреча. Способ получения приходит с сервера (card.delivery), а пока его нет в
+     ответе — из согласованных условий сделки. Способ не указан и встречи нет — всё как при доставке. */
+  function meets(s) {
+    const c = s.card || {}, way = c.delivery ?? offerTerms({ description: deals.find(d => d.id === s.deal_id)?.offer_description }).delivery;
+    return !s.service && (way === 'Самовывоз' || !!(c.date?.agreed_at && (c.date.place || way !== 'Доставка')));
+  }
+
   /* ---------- Полоска этапов: подписаны только текущий и следующий ---------- */
   function progress(s) {
     const order = ['selected', 'agreed', ...(s.service ? ['started', 'work_done'] : ['ready', 'shipped']), 'received', 'completed'];
-    const names = ['Выбор', 'Условия', s.service ? 'Работа' : 'Подготовка', s.service ? 'Результат' : 'Отправка', 'Получение', 'Итог'];
+    const names = ['Выбор', 'Условия', s.service ? 'Работа' : 'Подготовка', s.service ? 'Результат' : s.stage !== 'shipped' && meets(s) ? 'Встреча' : 'Отправка', 'Получение', 'Итог'];
     const i = order.indexOf(s.stage);
     if (i < 0) return '';
     return H`<ol class="g-deal-steps" role="img" aria-label="Этап ${i + 1} из ${names.length}: ${names[i]}">${names.map((n, k) => H.raw(k < i ? '<li class="done"></li>' : k === i ? '<li aria-current="step"></li>' : '<li></li>'))}</ol>
@@ -135,6 +143,9 @@
 
   /* ---------- Главное действие ---------- */
   function main(s, acts, review) {
+    const sent = meets(s) && acts.find(a => a[0] === 'shipped'); // на случай, если передумали встречаться
+    if (sent)
+      return `${acts.length > 1 ? stepButton(s, acts[0]) : '<p class="small g-deal-note">Ждём, когда покупатель заберёт заказ.</p>'}<button type="button" class="mini-link g-deal-sent" data-action="deal-step" data-deal="${gimmiCore.esc(s.deal_id)}" data-step="shipped" data-rev="${Number(s.revision)}">Отправил доставкой</button>`;
     if (acts[0]) return String(stepButton(s, acts[0])) + acts.slice(1).map(a => stepButton(s, a, 'ghost')).join('');
     if (s.is_buyer && s.stage === 'completed' && !review)
       return `<button type="button" class="btn block" ${MAIN} data-action="deal-review" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Оставить отзыв продавцу</button>`;
