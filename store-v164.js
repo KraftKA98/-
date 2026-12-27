@@ -9,22 +9,30 @@
     .store-v164{display:grid;gap:12px;padding-top:12px;border-top:5px solid var(--g-green)}
     .store-v164 :is(h3,p){margin:0;overflow-wrap:anywhere}
     .store-v164 .qa-text{white-space:pre-line}
-    .store-goods-v164{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;margin:0;padding:0;list-style:none}
-    .store-goods-v164 li{display:grid;align-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface)}
-    .store-goods-v164 b{overflow-wrap:anywhere}
-    .store-goods-v164 span{white-space:nowrap}
-    .store-goods-v164 .store-pic-v164{display:grid;place-items:center;height:96px;border-radius:var(--g-radius-sm,10px);background:var(--g-soft);color:var(--g-green)}
-    .store-pic-v164 svg{width:44px;height:44px}
+    .store-cta-v164{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+    .store-cta-v164>.btn{margin:0;text-decoration:none}.store-cta-v164>a:only-child{grid-column:1/-1}
+    .store-goods-v164{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:8px;margin:0;padding:0;list-style:none}
+    .store-goods-v164 li{display:grid;grid-template:"p t t" "p c a" "p l a"/52px minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:12px;min-height:112px;padding:9px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface)}
+    .store-goods-v164 b{grid-area:t;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25;overflow-wrap:anywhere}
+    .store-goods-v164 strong{grid-area:c;font-size:18px;line-height:1.5;white-space:nowrap}
+    .store-goods-v164 .mini-link{grid-area:l;justify-self:start;min-height:0}
+    .store-goods-v164 .btn{grid-area:a;align-self:end;width:auto;min-height:44px;margin:0;padding:0 14px;white-space:nowrap}
+    .store-goods-v164 .store-pic-v164{grid-area:p;align-self:start;display:grid;place-items:center;width:52px;height:52px;border-radius:var(--g-radius-sm,10px);background:var(--g-soft);color:var(--g-green)}
+    .store-pic-v164 svg{width:32px;height:32px}
+    @media(max-width:360px){.store-cta-v164>.btn{padding-inline:10px}.store-goods-v164 li{grid-template-columns:36px minmax(0,1fr) auto;column-gap:8px;padding-inline:10px}.store-goods-v164 .store-pic-v164{width:36px;height:36px}.store-pic-v164 svg{width:24px;height:24px}.store-goods-v164 strong{font-size:16px}.store-goods-v164 .btn{padding:0 10px}}
+    @media(min-width:860px){#modal:has(.store-goods-v164 li:nth-child(2)){max-width:820px}}
     .store-link-v164{display:grid;gap:8px;margin:12px 0}`, 'screens');
   const linkOf = slug => { const u = new URL('./open/store/', location.href); u.search = '?store=' + encodeURIComponent(slug); return u.href; };
   const linkBox = slug => html`<div class="store-link-v164"><label class="fieldset"><span class="fieldlabel">Ссылка на витрину</span><input class="field" readonly value="${linkOf(slug)}"></label><div class="workspace-actions"><button type="button" class="btn" data-action="store-copy">Скопировать ссылку</button>${navigator.share ? html`<button type="button" class="btn ghost" data-action="store-share">Поделиться</button>` : ''}</div></div>`;
 
   let shown = null, waiting = '', held = false;
   const off = () => html`<p><b>Витрина выключена</b></p><p class="muted">Магазин её закрыл, или в ссылке ошибка. В каталоге — желания покупателей и предложения продавцов.</p><button type="button" class="btn block" data-on-click="closeModal();navigate('catalog')">Открыть каталог</button>`;
+  /* Аудит 116, п. 662: товар — строка. Фотографий товаров в базе витрин нет, поэтому рисунок раздела маленький, а цена крупная. */
+  const row = (p, i) => html`<li><span class="store-pic-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(p.category, p.title))}</span><b title="${p.title}">${p.title}</b><strong>${money(p.price)}</strong>${html.raw(growthExternal(p.url, 'На сайте').replace('btn ghost', 'mini-link'))}${shown.own ? '' : html`<button type="button" class="btn ghost" data-action="store-want" data-i="${i}">Хочу такой</button>`}</li>`;
   const view = s => html`<section class="store-v164"><h3>${s.name}</h3><p class="small muted">${s.city || 'Все города'}</p>${s.about ? html`<p class="qa-text">${s.about}</p>` : ''}
-      ${s.own ? html`<p class="notice small">Так витрину видит любой, у кого есть ссылка.</p>${linkBox(s.slug)}` : html`<button type="button" class="btn block" data-main-action-v51 data-action="store-write" data-slug="${s.slug}">Написать магазину</button>`}
-      ${html.raw(growthExternal(s.url, 'Сайт магазина'))}
-      ${s.items.length ? html`<ul class="store-goods-v164">${s.items.map((p, i) => html`<li><span class="store-pic-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(p.category, p.title))}</span><b>${p.title}</b><span>${money(p.price)} · в наличии</span><div class="workspace-actions">${s.own ? '' : html`<button type="button" class="btn ghost" data-action="store-want" data-i="${i}">Хочу такой</button>`}${html.raw(growthExternal(p.url, 'На сайте магазина'))}</div></li>`)}</ul>` : html`<p class="empty">${s.own ? 'Товаров на витрине нет: сюда попадают только товары в наличии, обновлённые за последние сутки.' : 'Товаров на витрине сейчас нет. Напиши магазину, что ищешь.'}</p>`}</section>`;
+      ${s.own ? html`<p class="notice small">Так витрину видит любой, у кого есть ссылка.</p>${linkBox(s.slug)}` : ''}
+      <div class="store-cta-v164">${s.own ? '' : html`<button type="button" class="btn" data-main-action-v51 data-action="store-write" data-slug="${s.slug}">Написать магазину</button>`}${html.raw(growthExternal(s.url, s.own ? 'Сайт магазина' : 'Сайт'))}</div>
+      ${s.items.length ? html`<p class="small muted">Товары в наличии: ${s.items.length}</p><ul class="store-goods-v164">${s.items.map(row)}</ul>` : html`<p class="empty">${s.own ? 'Товаров на витрине нет: сюда попадают только товары в наличии, обновлённые за последние сутки.' : 'Товаров на витрине сейчас нет. Напиши магазину, что ищешь.'}</p>`}</section>`;
   async function open(slug) {
     slug = String(slug || '').trim().toLowerCase();
     enterViewV50('store:' + slug, () => open(slug));
