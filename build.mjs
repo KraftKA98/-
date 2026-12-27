@@ -137,6 +137,9 @@ for (const file of ['design.html', 'brand.html']) {
   if (!styles || !next.includes(styles)) throw Error(file + ': некуда подставить стили сайта');
   writeFileSync(file, next);
 }
+/* Новый аудит, п. 740: на странице «не найдено» ссылки работают и без скриптов — путь сайта берётся из SITE. */
+const lost = readFileSync('404.html', 'utf8'), found = lost.replace(/(id="(home|cats)" href=")[^"]*/g, (_, head, id) => head + new URL(id === 'cats' ? 'category/' : '', SITE).pathname);
+if (found !== lost) writeFileSync('404.html', found);
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
