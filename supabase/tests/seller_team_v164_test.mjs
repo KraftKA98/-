@@ -175,5 +175,26 @@ console.log('Аудит 116, п. 704. Ссылки-приглашения: сп�
   admin(`delete from hochu_social_private.gimmi_team_links where shop_id=${q(shop)}`);
 }
 
+console.log('Аудит 116, п. 709. Чёрный список и одно уведомление на приглашение');
+{
+  calm(); const lead = mkUser('lead2'), man = mkUser('man'), S = (plan(lead), makeShop(lead, 'Лавка приглашений'));
+  const bell = () => (admin('select gimmi_outbox.drain()'), notes(man, 'Приглашение в команду')), text = () => admin(`select string_agg(body, '|') from public.notifications where recipient_id=${q(man)} and title='Приглашение в команду'`);
+  const call = role => team(lead, 'invite', { shop_id: S, user_id: man, role }), at = () => admin(`select coalesce(string_agg(t::text, ';'),'') from hochu_social_private.team t where shop_id=${q(S)}`);
+  const block = (a, b) => admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(a)}, ${q(b)})`), free = () => admin(`delete from hochu_workspace_private.blocks where ${q(man)} in (owner_id, other_id)`);
+  const NO = 'Пригласить этого человека нельзя';
+  for (const [who, a, b] of [['человек заблокировал владельца', man, lead], ['владелец заблокировал человека', lead, man]]) {
+    block(a, b); let bad = null; for (let i = 0; i < 5; i++) { const r = call('manager'); if (r.ok || r.err !== NO) bad = r; }
+    check(`отказ: ${who} — «${NO}», записей и уведомлений нет`, !bad && at() === '' && bell() === 0, bad); free();
+  }
+  const five = Array.from({ length: 5 }, () => call('manager'));
+  check('без блокировки: первое — приглашение, остальные четыре — «уже», уведомление одно', five[0].data?.status === 'pending' && !five[0].data.already && five.slice(1).every(r => r.data?.already === true) && bell() === 1, [five, bell()]);
+  check('та же просьба с другой ролью: приглашение исправлено, второго уведомления нет', call('viewer').ok && /viewer,pending/.test(at()) && bell() === 1 && /роль — наблюдатель/.test(text()), [at(), text()]);
+  social(lead, 'team_remove', { shop_id: S, user_id: man });
+  check('отменил и позвал снова: уведомление по-прежнему одно', call('viewer').ok && !call('viewer').data?.never && bell() === 1, text());
+  check('принял', team(man, 'accept', { shop_id: S, accept: true }).ok);
+  block(man, lead);
+  check('роль того, кто уже в команде, чёрный список не держит', call('manager').ok && call('manager').data?.already === true && /viewer,active/.test(at()) && team(man, 'accept', { shop_id: S, accept: true }).ok && call('viewer').ok && /viewer,active/.test(at()), at());
+}
+
 console.log(`Команда и витрина: ${passed} пройдено, ${failed} не пройдено`);
 process.exit(failed ? 1 : 0);
