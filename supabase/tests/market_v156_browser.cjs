@@ -105,26 +105,17 @@ async function userScreens(browser, size) {
   const first = await p.evaluate(() => JSON.parse(localStorage.getItem('gimmi_first_visit_v156') || 'null'));
   check(tag, 'метки первого визита сохранены на устройстве', first && first.s === 'telegram' && first.m === 'post' && first.c === 'zima', first);
   check(tag, 'адрес страницы без личных данных (метки только читаются)', !/phone|email|uid/i.test(p.url()));
-  /* CL2-FIX-02: пока открыто окно (например, форма отзыва), оценка ГИММИ не появляется поверх него. */
-  await p.evaluate(() => modal({ title: 'Оставить отзыв продавцу', body: '<p>Форма отзыва</p>' }));
-  const overModal = await p.waitForSelector('.v156-nps', { timeout: 9000 }).then(() => true).catch(() => false);
-  check(tag, 'оценка ГИММИ не появляется поверх открытого окна', !overModal);
-  await p.evaluate(() => closeModal());
-  /* п. 495: любое другое окно тоже считается — голос открыт, опроса нет. */
-  const voiceOpen = await p.evaluate(() => openWishVoiceV151()).then(() => p.waitForSelector('.wv-sheet-v151', { timeout: 9000 })).then(() => true, () => false);
-  const overVoice = await p.waitForSelector('.v156-nps', { state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
-  check(tag, 'голос открыт — опроса нет', voiceOpen && !overVoice, { voiceOpen, overVoice });
-  await p.locator('.wv-sheet-v151 [data-wv-close]').first().click();
-  /* Оценка ГИММИ появляется после завершённой сделки (когда экран свободен). */
+  /* Аудит 116, п. 686: опрос — строка в «Моих делах», а не окно; на главной и поверх окон его нет. */
+  await p.waitForFunction(() => window.gimmiMarketV156 && performance.now() > 9000, null, { timeout: 20000 }).catch(() => {});
+  check(tag, 'на главной оценки ГИММИ нет', !(await p.locator('.v156-nps').count()));
+  await p.evaluate(() => navigate('activity'));
   const npsShown = await p.waitForSelector('.v156-nps', { timeout: 15000 }).then(() => true).catch(() => false);
-  check(tag, 'после сделки показана оценка ГИММИ 0–10', npsShown && await p.locator('.v156-nps [data-nps-score]').count() === 11);
+  check(tag, 'после сделки в «Моих делах» — строка с «Оценить», без шкалы', npsShown && await p.locator('.v156-nps [data-nps-open]').isVisible() && !(await p.locator('[data-nps-score]').count()));
   check(tag, 'источник визита передан на сервер после входа', one(`select coalesce(source, '') || '|' || coalesce(campaign, '') from gimmi_v156_private.user_sources where user_id = ${q(d.buyer.id)}`) === 'telegram|zima');
   check(tag, 'визит учтён в агрегатах', Number(one(`select coalesce(sum(n), 0) from gimmi_v156_private.visits where source = 'telegram' and campaign = 'zima'`)) >= 1);
   if (npsShown) {
-    await p.evaluate(() => openWishVoiceV151()); await p.waitForSelector('.wv-sheet-v151');
-    const under = await p.waitForSelector('.v156-nps', { state: 'hidden', timeout: 3000 }).then(() => true, () => false);
-    await p.locator('.wv-sheet-v151 [data-wv-close]').first().click();
-    check(tag, 'голос открыли при показанном опросе — опрос спрятался и вернулся', under && await p.waitForSelector('.v156-nps', { state: 'visible', timeout: 5000 }).then(() => true, () => false));
+    await p.click('.v156-nps [data-nps-open]');
+    check(tag, '«Оценить» раскрывает шкалу 0–10', await p.locator('.v156-nps [data-nps-score]').count() === 11);
     check(tag, 'карточка оценки помещается в экран', await noScroll(p) && await p.evaluate(() => { const r = document.querySelector('.v156-nps').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await shot(p, `${size.key}-nps`);
     check(tag, '«Отправить» недоступна до выбора оценки', await p.locator('.v156-nps [data-nps-send]').isDisabled());
@@ -191,6 +182,7 @@ async function userScreens(browser, size) {
   /* ---------- невыбранный продавец ---------- */
   const o = await open(browser, d.s2, size), po = o.page;
   await openWish(po, d.chosen);
+  await po.waitForSelector('#modal [data-choice-v156]', { timeout: 20000 }).catch(() => {});
   const res = await text(po, '#modal [data-choice-v156]');
   check(tag, 'невыбранный продавец видит обезличенный итог', res.includes('Покупатель выбрал другое предложение') && res.includes('дешевле'), res || await text(po, '#modal'));
   check(tag, 'итог без имени и цены конкурента', !res.includes('8900') && !res.includes('8 900') && !res.includes('v156s'));
@@ -204,6 +196,7 @@ async function userScreens(browser, size) {
   /* ---------- продавец смотрит желание покупателя ---------- */
   const s = await open(browser, d.s1, size), ps = s.page;
   await openWish(ps, d.empty);
+  await ps.waitForSelector('#modal [data-buyer-badges-v156]', { timeout: 20000 }).catch(() => {});
   const badges = await text(ps, '#modal [data-buyer-badges-v156]');
   check(tag, 'признаки покупателя: телефон подтверждён и 1 завершённая сделка', badges.includes('Телефон подтверждён') && badges.includes('1 завершённая сделка'), badges || await text(ps, '#modal'));
   check(tag, 'признаков «отвечает на сообщения» нет без переписки (только положительные)', !badges.includes('Отвечает на сообщения'));

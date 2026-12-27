@@ -1409,13 +1409,6 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .card-primary-v34.pair-v158{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card-primary-v34.pair-v158>.btn{margin:0;min-height:44px}
 
-/* AUDIT-038: опрос «Порекомендуешь ГИММИ?» не перекрывает открытые окна (переписку, сравнение, желание)
-   и возвращается сам после закрытия; шкала 0–10 — в одну строку на любом телефоне. */
-.v156-nps[hidden],body:has(.overlay.show) .v156-nps,body:has(dialog[open]) .v156-nps{display:none}
-.v156-nps .v156-scale{grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
-.v156-nps .v156-scale button{min-height:44px}
-@media (max-width:420px){.v156-nps .v156-scale{gap:2px}.v156-nps .v156-scale button{font-size:14px;border-radius:var(--g-radius-sm,10px)}}
-
 /* AUDIT-083: «Что дальше» после публикации желания. */
 .published-v158{display:grid;gap:6px;margin:0 0 12px;padding:14px;border-radius:var(--g-radius-md,14px);background:var(--mint,var(--g-soft));border:1px solid var(--line)}
 .published-v158 strong{font-size:16px}

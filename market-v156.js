@@ -1,7 +1,7 @@
 // ГИММИ 156: функции маркетплейса для пользователей. Загружается лениво из gimmi-v156.js (lazyScriptV138).
 //   AUD-056 «Обычно отвечает за ~N ч» в карточке предложения и профиле продавца (только при 5+ ответах за 30 дней);
 //   AUD-060 «Пока нет предложений»: три действия — поднять бюджет, расширить город/доставку, позвать продавцов;
-//   AUD-063 вопрос «Порекомендуете ГИММИ другу?» после завершённой сделки (не чаще раза в 30 дней, решает сервер);
+//   AUD-063 вопрос «Порекомендуете ГИММИ другу?» после завершённой сделки (не чаще раза в 30 дней, решает сервер) — строкой, п. 686;
 //   AUD-064 отпечаток фото предложения (dHash 64 бита) считается здесь, в браузере, и уходит на сервер;
 //   AUD-066 причина выбора предложения (покупатель, одним нажатием) и обезличенный итог для остальных продавцов;
 //   AUD-067 положительные признаки покупателя в карточке желания.
@@ -60,14 +60,20 @@
 .v156-pick{display:flex;flex-wrap:wrap;gap:8px}
 .v156-pick button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#d9d3c4);background:var(--g-paper);color:inherit;font:inherit;cursor:pointer}
 .v156-pick button[aria-pressed=true]{background:var(--forest,#2f4a3a);border-color:var(--forest,#2f4a3a);color:var(--g-surface,#fff)}
-.v156-nps{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;width:min(560px,calc(100vw - 20px));box-sizing:border-box;padding:16px;border-radius:var(--g-radius-lg,20px);background:var(--g-paper);border:1px solid var(--line,#e2ddcf);box-shadow:0 10px 30px rgba(0,0,0,.16);display:grid;gap:10px;max-height:calc(100vh - 40px);overflow:auto}
-.v156-nps h3{margin:0;font-size:18px}
-.v156-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
-.v156-scale button{min-height:40px;padding:0;border-radius:var(--g-radius-sm,10px);border:1px solid var(--line,#d9d3c4);background:var(--g-paper);color:inherit;font:inherit;font-weight:750;cursor:pointer}
+.v156-nps{display:grid;gap:8px;margin:12px 0;padding:4px 4px 4px 14px;border-radius:var(--g-radius-md,14px);background:var(--g-surface);border:1px solid var(--g-line)}
+.v156-nps:has(.v156-scale){padding:4px 14px 14px}
+.v156-nps:has(.v156-scale) .v156-nps-line{margin-right:-10px}
+.v156-nps p{margin:0}
+.v156-nps-line{display:flex;align-items:center;gap:8px}
+.v156-nps-line>b{flex:1 1 0;min-width:0;font-size:14px;font-weight:600;line-height:1.3}
+.v156-nps-line>.btn{min-height:44px;padding:8px 12px;font-size:14px}
+.v156-nps-line>.g-icon-btn{flex:none;font-size:22px;line-height:1}
+.v156-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+.v156-scale button{min-height:44px;padding:0;border-radius:var(--g-radius-sm,10px);border:1px solid var(--line,#d9d3c4);background:var(--g-paper);color:inherit;font:inherit;font-weight:750;cursor:pointer}
 .v156-scale button[aria-checked=true]{background:var(--forest,#2f4a3a);border-color:var(--forest,#2f4a3a);color:var(--g-surface,#fff)}
 .v156-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted,#6f6a5f)}
 .v156-nps textarea{width:100%;box-sizing:border-box;min-height:64px}
-@media (max-width:420px){.v156-scale{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:420px){.v156-scale{gap:2px}.v156-scale button{font-size:14px}}
 `;
   gimmiCore.style('v156css', css); // AUDIT-039: в слой legacy
   gimmiCore.style(
@@ -503,62 +509,45 @@
   }
 
   /* ======================= AUD-063: оценка ГИММИ ======================= */
-  let npsOpen = false,
-    npsWait = null;
-  /* п. 495: занят экран, если открыто любое окно, а не три известных: слой, <dialog>, окно голоса, просмотр фото, меню.
-     Прозрачность не считаем: окно, которое ещё проявляется, уже открыто. */
-  const busyScreen = () =>
-    [...document.querySelectorAll('.overlay.show, dialog[open], [role=dialog], [aria-modal=true], [popover]:popover-open')].some(
-      el => !el.closest('.v156-nps') && (el.matches('.overlay.show') || el.checkVisibility({ visibilityProperty: true }))
-    );
-  /* Следим общим наблюдателем за любым окном: открылось или закрылось. toggle — для всплывающих меню (popover). */
-  const WATCH = { attributes: ['class', 'open', 'hidden', 'aria-modal'] };
-  function watchScreen(fn) {
-    const off = gimmiCore.dom.on(fn, WATCH);
-    document.addEventListener('toggle', fn, true);
-    return () => { off(); document.removeEventListener('toggle', fn, true); };
-  }
-  function waitFree(actor) {
-    if (npsWait) return;
-    npsWait = watchScreen(() => {
-      if (busyScreen()) return;
-      npsWait();
-      npsWait = null;
-      setTimeout(() => {
-        if (me() === actor) void nps();
-      }, 1200);
-    });
-  }
-  async function nps() {
-    const actor = me();
-    if (!actor || npsOpen || !on('nps_after_deal')) return;
-    /* CL2-FIX-02: опрос не появляется поверх открытого окна (например, формы отзыва) — ждём, пока экран освободится. */
-    if (busyScreen()) return waitFree(actor);
-    const s = await rpc('gimmi_nps_v156', { p_action: 'state', p_data: {} });
-    if (!s?.ask || me() !== actor || npsOpen || document.querySelector('.v156-nps')) return;
-    if (busyScreen()) return waitFree(actor);
-    npsOpen = true;
-    const box = document.createElement('section');
-    box.className = 'v156-nps';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-labelledby', 'npsTitleV156');
-    box.dataset.npsV156 = '';
-    box.innerHTML = `<h3 id="npsTitleV156">Порекомендуешь ГИММИ другу?</h3><p class="small muted">Оцени от 0 до 10. Ответ увидит только команда ГИММИ.</p>
+  /* Аудит 116, п. 686: опрос — строка в «Моих делах» под «Нужно сделать» и на экране завершённой сделки, а не окно поверх
+     страницы. Шкала раскрывается по «Оценить», «×» откладывает до следующего срока. На главной, в чатах и на других экранах
+     опроса нет. true — вопрос ждёт ответа (gimmi-v156.js спросит снова после перезагрузки). */
+  let npsRow = null;
+  const npsPlace = () => {
+    const page = document.getElementById('activity'), box = npsRow?.box;
+    const deal = document.querySelector('#overlay.show #dealFlowPanel[data-flow-stage="completed"] > .deal-next-v36');
+    if (!npsRow) return;
+    if (me() !== npsRow.actor) return npsRow.close();
+    const tabs = page?.classList.contains('active') && page.querySelector('.activity-tabs-v34');
+    if (deal) { if (deal.nextElementSibling !== box) deal.after(box); }
+    else if (!tabs) box.remove();
+    else if (tabs.previousElementSibling !== box) tabs.before(box); // «Нужно сделать» встаёт выше: tasks-list-v164.js
+  };
+  const NPS_ASK = '<div class="v156-nps-line"><b id="npsTitleV156">Порекомендуешь ГИММИ другу?</b><button type="button" class="btn ghost" data-nps-open>Оценить</button><button type="button" class="g-icon-btn" data-nps-later aria-label="Не сейчас" title="Не сейчас">×</button></div>';
+  const NPS_FORM = `<div class="v156-nps-line"><b id="npsTitleV156">Порекомендуешь ГИММИ другу?</b><button type="button" class="g-icon-btn" data-nps-later aria-label="Не сейчас" title="Не сейчас">×</button></div>
+      <p class="small muted">Оцени от 0 до 10. Ответ увидит только команда ГИММИ.</p>
       <div class="v156-scale" role="radiogroup" aria-label="Оценка от 0 до 10">${Array.from({ length: 11 }, (_, i) => `<button type="button" role="radio" aria-checked="false" data-nps-score="${i}">${i}</button>`).join('')}</div>
       <div class="v156-ends"><span>Точно нет</span><span>Обязательно</span></div>
       <label class="small">Что нам улучшить? <span class="muted">(необязательно)</span><textarea class="field" maxlength="1000" data-nps-text placeholder="Например, чего не хватило"></textarea></label>
-      <div class="v156-acts"><button type="button" class="btn" data-nps-send disabled>Отправить</button><button type="button" class="btn ghost" data-nps-later>Не сейчас</button></div>`;
+      <button type="button" class="btn" data-nps-send disabled>Отправить</button>`;
+  async function nps() {
+    const actor = me();
+    if (!actor || !on('nps_after_deal')) return false;
+    if (npsRow?.actor === actor) return true;
+    const s = await rpc('gimmi_nps_v156', { p_action: 'state', p_data: {} });
+    if (!s?.ask || me() !== actor || npsRow) return !!npsRow;
+    const box = document.createElement('section');
+    box.className = 'v156-nps';
+    box.setAttribute('aria-labelledby', 'npsTitleV156');
+    box.dataset.npsV156 = '';
+    box.innerHTML = NPS_ASK;
     let score = null,
       busy = false;
-    /* Окно открыли уже поверх опроса — он прячется и возвращается сам, выбранная оценка остаётся. */
-    const unwatch = watchScreen(() => {
-      const hide = busyScreen();
-      if (box.hidden !== hide) box.hidden = hide; // запись того же значения — тоже изменение: наблюдатель вызвал бы себя без конца
-    });
+    const off = gimmiCore.dom.on(npsPlace, { attributes: ['class'] });
     const close = () => {
-      unwatch();
+      off();
       box.remove();
-      npsOpen = false;
+      npsRow = null;
     };
     const finish = async (action, data) => {
       if (busy) return;
@@ -576,7 +565,10 @@
     box.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
-      if (b.dataset.npsScore !== undefined) {
+      if (b.matches('[data-nps-open]')) {
+        box.innerHTML = NPS_FORM;
+        box.querySelector('[data-nps-score]').focus({ preventScroll: true });
+      } else if (b.dataset.npsScore !== undefined) {
         score = Number(b.dataset.npsScore);
         box.querySelectorAll('[data-nps-score]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
         box.querySelector('[data-nps-send]').disabled = false;
@@ -584,10 +576,9 @@
         void finish('answer', { score, comment: box.querySelector('[data-nps-text]').value.trim().slice(0, 1000) });
       else if (b.matches('[data-nps-later]')) void finish('dismiss', {});
     });
-    box.addEventListener('keydown', e => {
-      if (e.key === 'Escape') void finish('dismiss', {});
-    });
-    document.body.append(box);
+    npsRow = { actor, box, close };
+    npsPlace();
+    return true;
   }
 
   window.gimmiMarketV156 = {

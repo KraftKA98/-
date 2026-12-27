@@ -68,6 +68,36 @@ const parts = {
     await s.ctx.close();
   },
 
+  async 686(browser, n) {
+    const A = S.addUser('np_a' + n), B = S.addUser('np_b' + n), D = deal(A, B, 'Кресло для чтения', { status: 'completed', picked: 4, closed: 1 }); wish(A, 'Лампа настольная');
+    const { page: p, pageErrors, ctx } = await enter(browser, A);
+    const ready = await p.evaluate(() => gimmiV156.loadFlags().then(() => gimmiV156.market()).then(m => m.nps()));
+    check('вопрос готов, но на главной его нет', ready === true && await p.locator('.v156-nps').count() === 0, ready);
+    await p.evaluate(() => navigate('inbox')); check('в «Чатах» — тоже', await until(p, () => mode === 'inbox') && await p.locator('.v156-nps').count() === 0);
+    await mine(p);
+    check('в «Моих делах» — строка «Порекомендуешь ГИММИ другу?» с «Оценить»', await see(p, /^Порекомендуешь ГИММИ другу\? Оценить ×$/, '.v156-nps'), await text(p, '.v156-nps'));
+    const place = () => p.evaluate(() => { const box = document.querySelector('.v156-nps'), b = box.getBoundingClientRect(), t = document.querySelector('.activity-tabs-v34').getBoundingClientRect(), a = document.getElementById('attentionV53'); return { fixed: getComputedStyle(box).position, above: b.bottom <= t.top + 1, under: !a || a.getBoundingClientRect().bottom <= b.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    let at = await place();
+    check('390: в потоке страницы, под «Нужно сделать» и над вкладками — ничего не накрывает', at.fixed === 'static' && at.above && at.under && at.wide, at);
+    await shot(p, '686-line');
+    await p.setViewportSize({ width: 1440, height: 900 }); at = await place();
+    check('1440: то же', at.fixed === 'static' && at.above && at.under && at.wide, at);
+    await p.setViewportSize({ width: 390, height: 844 });
+    check('шкалы нет, пока не нажал «Оценить»', await p.locator('[data-nps-score]').count() === 0);
+    await p.evaluate(id => openArchivedDeal(id), D);
+    check('на экране завершённой сделки — та же строка', await until(p, () => !!document.querySelector('#dealFlowPanel .v156-nps')));
+    await p.click('#dealFlowPanel [data-nps-open]');
+    check('«Оценить» раскрывает шкалу 0–10', await p.locator('[data-nps-score]').count() === 11 && await p.locator('[data-nps-send]').isDisabled());
+    await shot(p, '686-deal');
+    await p.evaluate(() => closeModal());
+    check('закрыл сделку — строка вернулась в «Мои дела»', await until(p, () => !!document.querySelector('#activity > .v156-nps')));
+    await p.click('.v156-nps [data-nps-later]');
+    check('«×» убирает и записывает «не сейчас»', await until(p, () => !document.querySelector('.v156-nps')) && admin(`select count(*) from gimmi_v156_private.nps where user_id = ${q(A.id)} and score is null`) === '1');
+    check('до следующего срока не спрашивает', await p.evaluate(() => gimmiV156.loadFlags().then(() => gimmiV156.market()).then(m => m.nps())) === false && await p.locator('.v156-nps').count() === 0);
+    check('без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
   async 646(browser, n) {
     const A = S.addUser('mq_a' + n), B = S.addUser('mq_b' + n), C = S.addUser('mq_c' + n), D = S.addUser('mq_d' + n);
     const w = wish(A, 'Городской велосипед', { category: 'Велосипеды', description: 'Бренд / марка: Stels, Forward или Merida\nРазмер: рама 19–20″\nСостояние: Не имеет значения\nПолучение: Любой вариант\n\nНужны крылья' });
