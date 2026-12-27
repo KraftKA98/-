@@ -72,7 +72,27 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     check('владелец не считается', await until(c, () => true) && S.admin('select coalesce(sum(n), 0) from gimmi_growth.steps') === all, S.admin('select * from gimmi_growth.steps'));
     await c.evaluate(() => gimmiControlV156.open(document.getElementById('growth164'), 'retention'));
     check('удержание: недозревшие недели — «рано», а не 0 %', await until(c, () => /Удержание по неделе регистрации/.test(document.getElementById('growth164')?.innerText || '')) && /рано/.test(await T()) && !/\b0%/.test(await T()), await T());
-    const errors = [G, B, C].flatMap(x => x.pageErrors);
+    /* Аудит 116, п. 729: новичок с разрешением — источник и запись в журнале; сам нажал «Только необходимые» — источника нет, стоит дата отзыва. */
+    console.log('4. Разрешение на аналитику у вошедшего');
+    const fresh = S.addUser('gn' + n), own = () => S.admin(`select coalesce((select source || '/' || campaign from gimmi_v156_private.user_sources where user_id = ${q(fresh.id)}), '-') || ' ' || coalesce((select string_agg(revision || case when revoked_at is null then ' да' else ' отозвано' end, ',' order by id) from gimmi_v157_private.consents where user_id = ${q(fresh.id)} and doc = 'analytics'), '-')`);
+    const N = await S.openBrowser(browser, { origin: ORIGIN, startAs: fresh, cookieChoice: null });
+    const p = await N.open('?utm_source=vk&utm_campaign=novyj');
+    await until(p, () => !!user && !!profile);
+    // Первый визит был до регистрации: метка с разрешением уже лежит в браузере, дата регистрации — позже.
+    S.admin(`update auth.users set created_at = now() where id = ${q(fresh.id)}`);
+    await p.evaluate(() => {
+      const at = Date.now() - 6e5;
+      localStorage.setItem('gimmi_cookie_choice', JSON.stringify({ revision: '2026-12-27', analytics: true, at }));
+      localStorage.setItem('gimmi_first_visit_v156', JSON.stringify({ s: 'vk', m: null, c: 'novyj', r: null, at: new Date(at).toISOString(), sent: true }));
+    });
+    await p.reload();
+    await until(p, () => !!user && !!profile);
+    check('источник сохранён вместе с записью о разрешении', await wait(() => own() === 'vk/novyj 2026-12-27 да'), own());
+    await p.evaluate(() => window.gimmiCookies.open());
+    await p.locator('[data-cookie-necessary]').click();
+    check('«Только необходимые»: источник удалён на сервере, стоит дата отзыва', await wait(() => own() === '- 2026-12-27 отозвано'), own());
+    check('отметка «удалить» снята после ответа сервера', await until(p, () => localStorage.getItem('gimmi_analytics_off') === 'null'));
+    const errors = [G, B, C, N].flatMap(x => x.pageErrors);
     check('ошибок страницы нет', errors.length === 0, errors);
   } catch (e) { check('сценарий без исключений', false, String(e.stack || e)); }
   finally { await browser.close(); server.close(); console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`); process.exit(failed ? 1 : 0); }

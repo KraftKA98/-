@@ -42,6 +42,17 @@ reload.gimmiCookies.open();
 choose(reload,'necessary');
 assert.equal(reload.gimmiCookies.analytics(),false);
 for (const key of ['gimi_device_v143','gimmi_session_day_v164','gimmi_utm_sent_v156:account']) assert.equal(reload.localStorage.getItem(key),null);
+// Аудит 116, п. 729: на сервер об отказе сообщает только явное нажатие; редакция и время выбора доступны для записи в журнал.
+{
+  const x = create(), seen = [];
+  x.addEventListener('gimmi:cookie-choice', e => seen.push([e.detail.analytics, e.detail.chosen]));
+  assert.equal(x.gimmiCookies.choice(), null);
+  choose(x,'accept'); choose(x,'necessary');
+  x.dispatchEvent(new x.StorageEvent('storage',{key:'gimmi_cookie_choice'}));
+  assert.deepEqual(seen,[[true,true],[false,true],[false,false]]);
+  assert.equal(x.gimmiCookies.choice().revision,'2026-12-27');
+  assert.ok(Date.now()-x.gimmiCookies.choice().at<60000);
+}
 assert.equal(create({saved:{...saved,revision:'old'}}).gimmiCookies.analytics(),false);
 assert.equal(create({saved:{...saved,at:Date.now()-181*86400000}}).gimmiCookies.analytics(),false);
 for (const file of ['gimmi-v156.js','metrics-v153.js','extras-v143.js']) assert.match(readFileSync(file,'utf8'),/gimmiCookies\?\.analytics\(\)/);

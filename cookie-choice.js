@@ -21,7 +21,8 @@
   choice = read();
   if (!choice?.analytics) cleanup();
   const analytics = () => !!choice?.analytics && Date.now() - choice.at < TTL;
-  const notify = () => window.dispatchEvent(new CustomEvent('gimmi:cookie-choice', { detail: { analytics: analytics() } }));
+  // chosen — человек нажал кнопку сам, а не просто открыл сайт на новом устройстве (аудит 116, п. 729).
+  const notify = chosen => window.dispatchEvent(new CustomEvent('gimmi:cookie-choice', { detail: { analytics: analytics(), chosen: chosen === true } }));
   function render() {
     const hide = !!choice && !editing;
     document.documentElement.toggleAttribute('data-gimmi-cookie-hide', hide);
@@ -35,7 +36,7 @@
     if (!choice.analytics) cleanup();
     editing = false;
     render();
-    notify();
+    notify(true);
   }
   function mount() {
     panel = document.getElementById('gimmiCookieChoice');
@@ -52,7 +53,7 @@
       panel.querySelector('[data-cookie-necessary]').focus({ preventScroll: true });
     }
   }
-  window.gimmiCookies = Object.freeze({ analytics, open, selected: () => !!choice });
+  window.gimmiCookies = Object.freeze({ analytics, open, selected: () => !!choice, choice: () => choice });
   window.addEventListener('storage', e => {
     if (e.key !== KEY && e.key !== null) return;
     choice = read();
