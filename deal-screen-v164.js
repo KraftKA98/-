@@ -333,7 +333,7 @@
     modal({
       title: 'Отмена сделки',
       body: String(H`<form data-workspace-private id="dealCancelForm">
-        <fieldset class="g-deal-reasons"><legend class="fieldlabel">Почему отменяешь? Причину увидит ${buyer ? 'продавец' : 'покупатель'}</legend>
+        <fieldset class="g-deal-reasons" data-choose="Выбери причину"><legend class="fieldlabel">Почему отменяешь? Причину увидит ${buyer ? 'продавец' : 'покупатель'}</legend>
           ${list.map(x => H`<label><input type="radio" name="why" value="${x}" required><span>${x}</span></label>`)}</fieldset>
         <label class="fieldlabel" for="dealCancelNote">Пара слов (по желанию)</label><textarea class="field" id="dealCancelNote" name="note" maxlength="400"></textarea>
         <p class="small muted">Отмена не возвращает деньги автоматически. После отмены продолжить сделку нельзя. Вторая сторона ещё 14 дней сможет открыть претензию, а если отменяет продавец — покупатель сможет оставить отзыв о несостоявшейся сделке.</p>

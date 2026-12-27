@@ -7,22 +7,27 @@ function fieldErrorV54(field, message) {
   if (!field) return;
   const form = field.form || field.closest?.('.mobile-filter-sheet');
   if (!form) return;
-  let id = field.dataset.errorV54;
+  /* Аудит 116, п. 648: точки выбора с одним именем — один вопрос: подсказка одна, после всей группы, и связана с ней. */
+  const dots = field.type === 'radio' && field.name ? [...form.querySelectorAll('input[type=radio]')].filter(r => r.name === field.name) : [field];
+  let host = field, id = field.dataset.errorV54;
+  if (field.type === 'radio') do host = host.parentElement; while (host !== form && !dots.every(r => host.contains(r)));
   if (!id) {
     id = 'field-error-v54-' + crypto.randomUUID();
-    field.dataset.errorV54 = id;
+    for (const r of dots) r.dataset.errorV54 = id;
     const note = document.createElement('span');
     note.id = id;
     note.className = 'field-error-v54';
     note.setAttribute('role', 'alert');
-    field.insertAdjacentElement('afterend', note);
+    host.insertAdjacentElement(host === form || host.tagName === 'FIELDSET' ? 'beforeend' : 'afterend', note);
   }
-  const note = document.getElementById(id);
-  if (note) note.textContent = message || friendlyFieldErrorV54(field);
-  field.setAttribute('aria-invalid', 'true');
-  const described = new Set((field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
-  described.add(id);
-  field.setAttribute('aria-describedby', [...described].join(' '));
+  const note = document.getElementById(id), text = message || friendlyFieldErrorV54(field);
+  if (note && note.textContent !== text) note.textContent = text;
+  if (host === field) field.setAttribute('aria-invalid', 'true');
+  for (const el of new Set([host, dots[0]])) {
+    const described = new Set((el.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+    described.add(id);
+    el.setAttribute('aria-describedby', [...described].join(' '));
+  }
   for (let p = field.parentElement; p && p !== form; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
 }
 function clearFieldErrorV54(field) {
@@ -192,7 +197,7 @@ else setTimeout(initComfortEnhancementsV54, 0);
 
 function friendlyFieldErrorV54(field) {
   const v = field.validity;
-  if (v?.valueMissing) return 'Заполни это поле';
+  if (v?.valueMissing) return field.type === 'radio' ? field.closest('[data-choose]')?.dataset.choose || 'Выбери один вариант' : 'Заполни это поле';
   if (v?.badInput) return 'Введи число';
   if (v?.rangeUnderflow) return 'Укажи значение не меньше ' + field.min;
   if (v?.rangeOverflow) return 'Укажи значение не больше ' + field.max;
