@@ -78,9 +78,9 @@
 /* v17.4: мобильный чат с закреплённой отправкой */
 .modal.chat-modal{height:min(90dvh,850px);max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom));height:min(calc(var(--viewport-height-v54,100dvh) - 14px),850px);max-height:calc(var(--viewport-height-v54,100dvh) - 14px)}
 .chat-modal .modalhead{flex:0 0 auto}
-.chat-modal .chat-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.chat-modal .chat-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
 .chat-modal .chat{height:auto;overflow:visible}
-.chat-modal .chat-composer{flex:0 0 auto;margin-top:8px;flex-wrap:wrap;overflow-y:auto;align-items:flex-end}
+.chat-modal .chat-composer{flex:0 1 auto;margin-top:8px;overflow-y:auto;align-items:flex-end}
 .chat-modal .chat-composer .field{min-width:0;flex:1}
 .chat-modal .chat-composer .btn{flex:0 0 auto;min-height:47px}
 .chat-deal-actions{display:grid;gap:8px;margin:10px 0}
