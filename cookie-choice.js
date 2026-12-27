@@ -23,9 +23,12 @@
   const analytics = () => !!choice?.analytics && Date.now() - choice.at < TTL;
   const notify = () => window.dispatchEvent(new CustomEvent('gimmi:cookie-choice', { detail: { analytics: analytics() } }));
   function render() {
-    if (!panel) return;
-    panel.hidden = !!choice && !editing;
+    const hide = !!choice && !editing;
+    document.documentElement.toggleAttribute('data-gimmi-cookie-hide', hide);
+    if (panel) panel.hidden = hide;
   }
+  // До разбора body: выбранная ранее плашка скрыта сразу, а новый посетитель видит её без сдвига страницы.
+  render();
   function select(allowed) {
     choice = { revision: REV, analytics: allowed === true, at: Date.now() };
     try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { choice = { ...choice, tabOnly: true }; }
