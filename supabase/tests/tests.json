@@ -143,7 +143,8 @@
     "fn_calls_v164_test.sql",
     "tips_test.sql",
     "limits_test.sql",
-    "offer_held_test.sql"
+    "offer_held_test.sql",
+    "goods_marks_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
