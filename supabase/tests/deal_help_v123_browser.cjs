@@ -221,6 +221,7 @@ async function flow(browser, mode) {
   await press(p, `${M} #growthPanel form:has(textarea[name=body]) [type=submit]`, 400);
   await p.waitForFunction(() => /Уточните, пожалуйста/.test(document.querySelector('.overlay.show .modal .support-thread')?.innerText || ''), null, { timeout: 12000 }).catch(() => {});
   await p.waitForSelector(CARD, { timeout: 8000 }).catch(() => {});
+  check(`${tag}: переписку с поддержкой можно прокрутить с клавиатуры, у неё есть имя (аудит 116, п. 697)`, await p.evaluate(m => { const t = document.querySelector(m + ' .support-thread'); t.focus(); return document.activeElement === t && t.getAttribute('aria-label') === 'Переписка с поддержкой'; }, '.overlay.show .modal'));
   check(`${tag}: ответ поддержки работает как прежде: статус «Ждём ответа», автор получил уведомление, блок сделки на месте`, one(`select status from hochu_service_private.tickets where id = ${q(t1)}`) === 'waiting' && count('public.notifications', `recipient_id = ${q(buyer.id)} and title like 'Поддержка%'`) === notesBefore + 1 && await p.locator(CARD).count() === 1, await modalText(p));
   await openDeal(u, A.deal);
   text = await blockText(u, slotOf(A.deal));

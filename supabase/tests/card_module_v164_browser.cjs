@@ -39,7 +39,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: person }), p = await st.open();
       await p.waitForSelector('#homeRequests .wish-card[data-wish-id]', { timeout: 20000 }); await S.settle(p, 12000, 1200);
       await watch(p); await p.evaluate(() => renderHomeFeed()); await S.settle(p, 8000, 900);
-      const home = await changes(p), whole = await p.evaluate(() => [...document.querySelectorAll('#homeRequests .wish-card')].every(c => c.querySelector('.state-chip-v121') && !c.querySelector('.ring-v76,.first-v77') && c.querySelector('.wish-footer .action-icon svg') && c.querySelector('.empty-cover-v56 svg')));
+      const home = await changes(p), whole = await p.evaluate(() => [...document.querySelectorAll('#homeRequests .wish-card')].every(c => c.querySelector('.state-chip-v121') && !c.querySelector('.ring-v76,.first-v77') && c.querySelector('.wish-footer .action-icon svg') && c.querySelector('.empty-cover-v56[role=img][aria-label] svg')));
       check(who + ', главная: карточка собрана целиком и после показа не меняется', whole && !home.length, { whole, home: home.slice(0, 12), n: home.length });
       const front = exact(await cards(p, '#homeRequests'));
       check(who + ', главная: цена на карточке — та, что указал покупатель (п. 543)', front.length > 0 && front.every(c => c.price === c.want), front);

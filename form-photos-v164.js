@@ -253,6 +253,7 @@ async function sendOfferWithPhotosV54(event, id) {
   } catch (error) {
     if (accountCurrentV29(stamp) && form.isConnected) {
       failSubmitV52(form, error.message || 'Не удалось отправить');
+      if (/^Цена должна быть не выше/.test(error.message)) void loadAuctionOfferForm(id, form, true);
       toast(error.message || 'Не удалось отправить');
     }
   } finally {

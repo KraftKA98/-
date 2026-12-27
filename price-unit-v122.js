@@ -643,7 +643,7 @@
       text += gap ? ` · на ${minorText(Math.abs(gap))} ${gap > 0 ? 'меньше' : 'больше'} бюджета` : ' · ровно в бюджет';
     const budget =
       request && wish.declared && (multiplied || wish.code !== unit || unit === 'hour')
-        ? `Бюджет покупателя (${minorText(limitKop)}) указан ${wish.label}.`
+        ? `Бюджет покупателя (${minorText(limitKop)}) указан ${wish.label.replace(/\.$/, '')}.`
         : '';
     const full = [text, budget].filter(Boolean).join(' ');
     if (status.textContent !== full) status.textContent = full;

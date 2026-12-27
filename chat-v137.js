@@ -26,6 +26,7 @@ function patchChatRowsV137(s,html){
     let row=form.querySelector('.chat-input-row-v137');
     if(!row){row=document.createElement('div');row.className='chat-input-row-v137';form.append(row);}
     for(const el of [...form.children])if(el!==row&&el.matches('.dm-attachment-row,textarea[name=body],button[type=submit],.voice-start-v55'))row.append(el);
+    row.querySelector('[type=submit]')?.setAttribute('aria-label','Отправить сообщение'); // в личном чате на кнопке одна стрелка (аудит 116, п. 697)
     for(const button of form.querySelectorAll('[data-upload-act-v127="remove"]'))if(button.textContent!=='×'){button.title=button.getAttribute('aria-label')||'Убрать вложение';button.textContent='×';}
     row.classList.toggle('chat-input-offer-v137',!row.querySelector('.dm-attachment-row'));
     const attachment=row.querySelector('.dm-attachment-row label');

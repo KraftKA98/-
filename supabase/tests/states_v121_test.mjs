@@ -119,6 +119,7 @@ admin(`update hochu_workspace_private.flow set stage = 'received', revision = re
 check('получение подтверждено: покупателю «Заверши сделку», продавцу «Покупатель завершает сделку»', db_.stage === 'received' && dealState(db_, {}).label === 'Заверши сделку' && dealState(ds, {}).label === 'Покупатель завершает сделку', { db_, ds });
 step(buyer, D, 'complete'); db_ = dealRow(buyer, D);
 check('сделка завершена: «Сделка завершена» у обоих, недоступных действий нет', db_.status === 'completed' && dealState(db_, {}).label === 'Сделка завершена' && dealState(dealRow(seller, D), {}).label === 'Сделка завершена' && dealBlocked(db_, {}) === null, db_);
+check('660: отзыв оставлен — «Спасибо за отзыв», пока нет — приглашение', dealState(db_, { reviewed: true }).hint === 'Спасибо за отзыв.' && dealState(db_, {}).hint === 'Можно оставить отзыв продавцу.', dealState(db_, { reviewed: true }));
 
 // ───────────────────────── 4. Дата, отмена, старые записи ─────────────────────────
 section('4. Предложенная дата, отмена, старые записи');

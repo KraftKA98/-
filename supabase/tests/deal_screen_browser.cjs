@@ -92,6 +92,8 @@ const look = page => page.evaluate(() => {
           check(`${role}, ${width} px: на всех этапах вещь и главная кнопка без прокрутки, «Чат» один, пять строк, ничего не выходит за окно`, !bad.length, bad[0]);
           console.log(`      высота окна, ${role}, ${width} px: ${sizes.join(', ')}`);
         }
+        await openDeal(page, ds.selected.d); const own = await page.evaluate(() => document.querySelector('.overlay.show [data-deal-row="terms"] summary small').textContent);
+        check(`${role}: п. 660 — о себе «Ты ещё не подтвердил условия», а не в третьем лице`, own === `Ты ещё не подтвердил условия, ${role === 'покупатель' ? 'продавец' : 'покупатель'} ещё не подтвердил`, own);
         check(`${role}: п. 647 — тёмная кнопка одна, и это следующий шаг`, !pale.length, pale);
         check(`${role}: ошибок на странице нет`, !clean(st).length, clean(st));
         await st.ctx.close();
@@ -100,9 +102,9 @@ const look = page => page.evaluate(() => {
       const st = await enter(browser, A), page = st.page;
       await openDeal(page, ds.agreed.d);
       check('карточка «сейчас»: чей шаг и одна фраза, полоска с подписью текущего этапа и следующего, «Получил», «Чат» и «Дата»',
-        await see(page, /^\s*Продавец готовит заказ Шаг продавца Условия согласованы · дальше — подготовка Продавец ещё не отметил передачу\. Если всё уже у тебя, ждать отметку не нужно\. Получил — завершить сделку Чат Дата\s*$/, '.overlay.show .deal-next-v36')
+        await see(page, /^\s*Продавец готовит заказ Шаг продавца Этап 2 из 6: Условия согласованы · дальше — подготовка Продавец ещё не отметил передачу\. Если всё уже у тебя, ждать отметку не нужно\. Получил — завершить сделку Чат Дата\s*$/, '.overlay.show .deal-next-v36')
         && await page.evaluate(() => document.querySelectorAll('.overlay.show .g-deal-steps li').length === 6 && document.querySelectorAll('.overlay.show .g-deal-steps li.done').length === 1
-          && document.querySelector('.overlay.show .g-deal-steps').getAttribute('aria-label') === 'Этап 2 из 6: Условия'), await text(page, '.overlay.show .deal-next-v36'));
+          && !document.querySelector('.overlay.show .g-deal-steps').hasAttribute('role') && document.querySelector('.overlay.show .g-deal-stage').textContent.startsWith('Этап 2 из 6: Условия согласованы') && document.querySelector('.overlay.show .g-deal-stage .sr-only').offsetWidth === 1), await text(page, '.overlay.show .deal-next-v36'));
       await D.rows(page); await S.settle(page, 4000, 400);
       const inside = await page.evaluate(() => {
         const row = name => document.querySelector(`.overlay.show [data-deal-row="${name}"]`), t = name => row(name).innerText.replace(/\s+/g, ' ');
@@ -249,6 +251,7 @@ const look = page => page.evaluate(() => {
       await page.click(D.FINISH + ' [type=submit]');
       check('оценка и метка сохранены одним отзывом, окно закрылось', await until(page, () => !document.querySelector('dialog.g-deal-finish')) && admin(`select rating || '|' || comment from public.seller_reviews where deal_id = ${q(x.d)}`) === '5|Быстро. Спасибо', admin(`select rating || '|' || comment from public.seller_reviews where deal_id = ${q(x.d)}`));
       check('в сделке — «Твой отзыв»', await see(page, /Сделка завершена.*Твой отзыв: ★★★★★/, '.overlay.show .deal-next-v36'), await text(page, '.overlay.show .deal-next-v36'));
+      check('660: после отзыва — «Спасибо за отзыв», оставить его больше не предлагают', await see(page, /Спасибо за отзыв\./, '.overlay.show .deal-next-v36') && !/Можно оставить отзыв/.test(await text(page)), await text(page, '.overlay.show .deal-next-v36'));
       /* Пальцем до конца; «Позже» закрывает. */
       const y = deal(A, B, 'Беговел красный', 'shipped');
       await page.evaluate(() => refreshAll()); await openDeal(page, y.d); await page.click('.overlay.show .deal-next-v36 [data-step="received"]'); await page.waitForSelector(D.FINISH + ' .g-slide-knob');

@@ -33,7 +33,7 @@
     const stage = d.status === 'cancelled' ? 'cancelled' : d.status === 'completed' ? 'completed' : d.stage;
     switch (stage) {
       case 'cancelled': return make('deal_cancelled', 'Сделка отменена', 'none', 'Причина и подробности сохранены в истории сделки.', open, 'stop');
-      case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? 'Можно оставить отзыв продавцу.' : 'История сделки сохранена.', open, 'done');
+      case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? (ctx.reviewed ? 'Спасибо за отзыв.' : 'Можно оставить отзыв продавцу.') : 'История сделки сохранена.', open, 'done');
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
         if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
@@ -125,7 +125,7 @@
   function dealContext(local, request) {
     const goods = request ? safe(() => offerGoodsCategory(request.category), null) : null;
     const unknown = !!local && local.offer_description != null && goods === true && safe(() => offerShippingCost({ description: local.offer_description, price: local.offer_price }) === null, false);
-    return { deliveryUnknown: unknown, service: goods === false };
+    return { deliveryUnknown: unknown, service: goods === false, reviewed: !!local && safe(() => reviews.some(x => x.deal_id === local.id), false) };
   }
   function dealStateFor(local, request) {
     const uid = me(), participant = !!uid && (local.buyer_id === uid || local.seller_id === uid), row = st.deals.get(local.id);

@@ -375,7 +375,7 @@
       <details class="summary-all-v164"><summary>Все условия</summary>${built.html}${status}${next}</details>
       ${load}`
       : `${head}
-      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда ты открываешь его.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
+      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились после того, как ты его открыл.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
       ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
       ${built.html}
       ${ask}

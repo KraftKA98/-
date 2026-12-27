@@ -106,8 +106,8 @@
     const names = ['Выбор', 'Условия', s.service ? 'Работа' : 'Подготовка', s.service ? 'Результат' : s.stage !== 'shipped' && meets(s) ? 'Встреча' : 'Отправка', 'Получение', 'Итог'];
     const i = order.indexOf(s.stage);
     if (i < 0) return '';
-    return H`<ol class="g-deal-steps" role="img" aria-label="Этап ${i + 1} из ${names.length}: ${names[i]}">${names.map((n, k) => H.raw(k < i ? '<li class="done"></li>' : k === i ? '<li aria-current="step"></li>' : '<li></li>'))}</ol>
-      <p class="g-deal-stage"><b>${dealStageLabels[s.stage]}</b>${i < names.length - 1 ? H` <span>· дальше — ${names[i + 1].toLowerCase()}</span>` : ''}</p>`;
+    return H`<ol class="g-deal-steps" aria-hidden="true">${names.map((n, k) => H.raw(k < i ? '<li class="done"></li>' : k === i ? '<li aria-current="step"></li>' : '<li></li>'))}</ol>
+      <p class="g-deal-stage"><span class="sr-only">Этап ${i + 1} из ${names.length}: </span><b>${dealStageLabels[s.stage]}</b>${i < names.length - 1 ? H` <span>· дальше — ${names[i + 1].toLowerCase()}</span>` : ''}</p>`;
   }
   /* Чей шаг — пока состояние сделки (clarity-v121) не пришло или не показывается. */
   function turn(s) {
@@ -168,7 +168,7 @@
     if (!s.is_buyer && s.stage === 'completed')
       act += buyerReviewV164(s.deal_id).replace('ghost block"', 'block" ' + MAIN);
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
-    const agreed = s.stage === 'selected' ? `Покупатель ${s.buyer_agreed ? 'согласен' : 'ещё не подтвердил'}, продавец ${s.seller_agreed ? 'согласен' : 'ещё не подтвердил'}` : '';
+    const agreed = s.stage === 'selected' ? `Ты ${(s.is_buyer ? s.buyer_agreed : s.seller_agreed) ? 'согласен' : 'ещё не подтвердил условия'}, ${s.is_buyer ? 'продавец' : 'покупатель'} ${(s.is_buyer ? s.seller_agreed : s.buyer_agreed) ? 'согласен' : 'ещё не подтвердил'}` : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
     const bar = s.case || shut ? '' : progress(s);
     const events = s.events || [];

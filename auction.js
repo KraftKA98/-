@@ -264,16 +264,16 @@ async function openAuctionBid(id, provided) {
       throw Error('Снижение цены сейчас недоступно. Обнови торги');
     modal({
       title: 'Снизить свою цену',
-      body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: ${money(state.best_price)}<br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${gimmiCore.when(state.ends_at, 1)}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
+      body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: <span data-bid-best>${money(state.best_price)}</span><br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${gimmiCore.when(state.ends_at, 1)}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
     });
-    $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state.own_price));
+    $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state));
     gimmiCore.hooks.run('auction:form', { form: $('auctionBidForm'), state });
   } catch (error) {
     same(1);
     toast(auctionError(error));
   }
 }
-async function submitAuctionBid(event, offer, expected) {
+async function submitAuctionBid(event, offer, state) {
   event.preventDefault();
   const form = event.currentTarget;
   if (form.dataset.busy || !requireAuth()) return;
@@ -289,7 +289,7 @@ async function submitAuctionBid(event, offer, expected) {
     const { data, error } = await db.rpc('hochu_auction_lower_v244', {
       p_offer_id: offer.id,
       p_price: price,
-      p_expected_price: expected
+      p_expected_price: state.own_price
     });
     if (error) throw error;
     if (user?.id !== owner) return;
@@ -303,13 +303,22 @@ async function submitAuctionBid(event, offer, expected) {
     loadNotifications().catch(() => {});
     toast('Новая цена принята');
   } catch (error) {
-    if (form.isConnected) alert.textContent = auctionError(error);
+    /* Аудит 116, п. 660: пока человек думал, кто-то снизил цену — сразу показываем новую лучшую и подставляем допустимую. */
+    const now = await auctionRead(offer.request_id).catch(() => null); /* ignore: останется текст отказа */
+    if (!form.isConnected || user?.id !== owner) return;
+    const moved = now?.can_bid && Number(now.max_next_price) < Number(state.max_next_price);
+    if (moved) {
+      Object.assign(state, now);
+      $('modal').querySelector('[data-bid-best]').textContent = money(now.best_price);
+      form.elements.price.max = form.elements.price.value = now.max_next_price;
+    }
+    alert.textContent = moved ? `Лучшая цена уже ${money(now.best_price)}. Подставили ${money(now.max_next_price)} — проверь и подтверди.` : auctionError(error);
   } finally {
     delete form.dataset.busy;
     if (form.isConnected) button.disabled = false;
   }
 }
-async function loadAuctionOfferForm(id, form) {
+async function loadAuctionOfferForm(id, form, refused) {
   const host = form?.querySelector('[data-auction-form]');
   if (!host) return;
   const owner = user?.id;
@@ -326,6 +335,7 @@ async function loadAuctionOfferForm(id, form) {
     if (active) {
       form.elements.price.max = state.max_next_price;
       form.elements.price.step = '0.01';
+      if (refused) form.elements.price.value = state.max_next_price; // п. 660: цену успели снизить
       gimmiCore.hooks.run('auction:form', { form, state });
     }
   } catch (error) {

@@ -77,6 +77,25 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     await sp.click('.overlay.show form button[type=submit]');
     check('честная ставка 53 500 отправлена без вопроса', await until(sp, () => !document.querySelector('dialog.g-ask') && !document.querySelector('.overlay.show form [name=price]'), null, 20000) && admin(`select price from public.offers where request_id = ${q(W)} and seller_id = ${q(s4.id)}`) === '53500.00', admin(`select price from public.offers where request_id = ${q(W)} and seller_id = ${q(s4.id)}`));
 
+    /* Аудит 116, п. 660: пока человек думал, цену снизили — отказ не прячется, форма показывает новую лучшую и подставляет допустимую. */
+    const W2 = wish(buyer, 'Монитор для работы 27', 60000); S.rpc(buyer, 'hochu_auction_start_v244', { p_request_id: W2, p_hours: 24, p_min_step: 500 }); bid(s1, W2, 55000);
+    const lower = (who, w, price, was) => { calm(); return S.rpc(who, 'hochu_auction_lower_v244', { p_offer_id: admin(`select id from public.offers where request_id = ${q(w)} and seller_id = ${q(who.id)}`), p_price: price, p_expected_price: was }); };
+    calm(); await sp.evaluate(() => refreshAll()); await sp.evaluate(id => openOffer(id), W2); await until(sp, () => document.querySelector('.overlay.show form')?.dataset.fairGuard === '1');
+    await sp.fill('.overlay.show form [name=price]', '54500'); await sp.fill('.overlay.show form [name=description]', 'Новый монитор, гарантия год'); bid(s2, W2, 54000);
+    await sp.click('.overlay.show form button[type=submit]');
+    const late = await until(sp, () => document.querySelector('.overlay.show form [name=price]')?.value === '53500') && await sp.evaluate(() => ({ now: document.querySelector('.overlay.show [data-auction-form]').innerText, say: document.querySelector('.overlay.show [data-submit-feedback-v52]').innerText }));
+    check('первая ставка опоздала: в форме новая лучшая 54 000 ₽ и допустимая 53 500, двойных точек нет', /Лучшая цена: 54\s000 ₽/.test(late.now) && /не выше/.test(late.say) && !/\.\./.test(late.say), late);
+    await sp.click('.overlay.show form button[type=submit]');
+    check('повтор с подставленной ценой принят', await until(sp, () => !document.querySelector('.overlay.show form [name=price]'), null, 20000) && best(W2) === 53500, best(W2));
+    const O2 = admin(`select id from public.offers where request_id = ${q(W2)} and seller_id = ${q(s4.id)}`);
+    await sp.evaluate(() => refreshAll()); await until(sp, id => offers.some(o => o.id === id), O2); await sp.evaluate(id => openAuctionBid(id), O2); await sp.waitForSelector('#auctionBidForm [name=price]');
+    lower(s2, W2, 52000, 54000); await sp.click('#auctionBidForm button[type=submit]');
+    const moved = await until(sp, () => document.querySelector('#auctionBidForm [name=price]')?.value === '51500') && await sp.evaluate(() => document.getElementById('modal').innerText.replace(/\s+/g, ' '));
+    check('снижение опоздало: «Лучшая цена уже 52 000 ₽. Подставили 51 500 ₽ — проверь и подтверди»', /Лучшая цена: 52 000 ₽/.test(moved) && /Лучшая цена уже 52 000 ₽\. Подставили 51 500 ₽ — проверь и подтверди\./.test(moved) && best(W2) === 52000, moved);
+    await shot(sp, '660-bid-desktop');
+    await sp.click('#auctionBidForm button[type=submit]');
+    check('подтвердил — ставка 51 500 принята', await until(sp, () => !document.querySelector('#auctionBidForm'), null, 20000) && best(W2) === 51500, best(W2));
+
     /* Опечатка при снижении: вопрос → «Да, цена верная» → ставка 3 ₽ → «Отозвать ставку». */
     const O4 = admin(`select id from public.offers where request_id = ${q(W)} and seller_id = ${q(s4.id)}`);
     await sp.evaluate(() => closeModal());
