@@ -6,12 +6,14 @@
 //  · п. 481 — «Проведи, чтобы завершить» вместо окна браузера; после завершения то же окно просит оценку;
 //  · п. 436 — за два часа до встречи: «Мы на месте» и общий знак двух сторон (tag-v164.js);
 //  · п. 482 — отмена: причина одним нажатием, кнопка отмены — красная, рядом «Не отменять».
+//  · аудит 116, п. 645 — вторая сторона сделала шаг: экран сам перечитывает сделку и говорит, что изменилось.
 // Подгружается при открытии сделки (deal-flow.js), в стартовый объём не входит. Блоки других модулей (условия — summary-v122,
 // помощь — help-v123, сотрудник — team-v120, состояние — clarity-v121) встают на места, отмеченные здесь.
 (() => {
   const H = gimmiCore.html, money = gimmiCore.money, OVER = ['completed', 'cancelled'];
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motionV64 === 'off';
   const seen = new Map(); // последние данные открытых сделок: окну отмены и окну завершения нужны вещь и роль
+  let asking = null; // открыто «Проведи, чтобы завершить»: ему сообщаем, что вторая сторона сделала шаг
   const opened = new Map(); // строки, которые человек раскрыл в сделке: после шага и возврата «назад» остаются раскрытыми
 
   gimmiCore.style(
@@ -56,6 +58,7 @@
       '.g-slide-knob{position:absolute;top:4px;left:4px;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--g-pine);color:var(--g-surface);font-size:var(--fs-22);line-height:1;cursor:grab;touch-action:none}' +
       '.g-slide.is-back .g-slide-knob{transition:transform .38s cubic-bezier(.2,1.4,.4,1)}.g-slide.is-back .g-slide-fill{transition:width .38s cubic-bezier(.2,1.4,.4,1)}' +
       '@keyframes g-slide-nudge{35%{transform:translateX(22px)}70%{transform:translateX(0)}}.g-slide.is-nudge .g-slide-knob{animation:g-slide-nudge .5s}' +
+      '#dealFlowPanel>[data-deal-news]{margin:12px 0 0}#dealFlowPanel>[data-deal-new]{position:sticky;top:0;z-index:3;margin:0 0 12px}' +
       '.g-slide.is-busy{opacity:.6}.g-deal-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}' +
       'html[data-motion-v64=off] .g-slide *{transition:none;animation:none}@media(prefers-reduced-motion:reduce){.g-slide *{transition:none;animation:none}}',
     'screens'
@@ -181,10 +184,11 @@
   /* После вывода: метки для сверки состояния (clarity-v121), сводка передачи, фото вещи, место спора и закрытого общения. */
   function after(s, host) {
     host.dataset.deal = s.deal_id;
-    host.dealShown = JSON.stringify(s); // что именно на экране: по нему chat-desk-v164.js решает, перерисовывать ли
+    host.dealShown = JSON.stringify(s); // что именно на экране: по нему reread решает, перерисовывать ли
     host.dataset.flowRevision = String(s.revision);
     host.dataset.flowStage = String(s.stage || ''); // ГИММИ 158 (AUDIT-031): этап на экране — для сверки со сводкой статусов
     host.dataset.flowAgreed = Boolean(s.buyer_agreed) + '|' + Boolean(s.seller_agreed);
+    summary = state(s.deal_id);
     if (typeof loadHandoverV55 === 'function') void loadHandoverV55(s.deal_id, host);
     window.gimmiDealRules?.place(s, host);
     if (s.card?.photo) queueRequestPhotos();
@@ -209,6 +213,81 @@
     );
   }
 
+  /* ---------- Аудит 116, п. 645: вторая сторона сделала шаг, а сделка открыта (окно или панель рядом с перепиской) ----------
+     Перечитываем по живому обновлению, при возврате на вкладку и после отказа «Этап изменился», перерисовываем, только если на сервере
+     правда другое, и называем, что изменилось. Раскрытые строки, прокрутка и фокус — на месте. Пока человек заполняет поле в самой
+     сделке, не перерисовываем под руками, а предлагаем «Показать новое». force — своё действие или «Обновить». */
+  const DID = { agreement: 'подтвердил условия', agreed: 'подтвердил условия', ready: 'отметил: заказ готов', shipped: 'отметил: товар отправлен', started: 'отметил: работа начата',
+    work_done: 'отметил: работа выполнена', received: 'подтвердил получение', completed: 'завершил сделку', returned: 'вернул сделку в работу', cancelled: 'отменил сделку' };
+  const fresh = (was, now) => (now.events || []).slice((was.events || []).length).filter(e => (e.actor === 'buyer') !== now.is_buyer);
+  function news(was, now) {
+    const peer = now.is_buyer ? 'Продавец' : 'Покупатель', e = fresh(was, now).pop(), a = was.card || {}, b = now.card || {};
+    if (e && DID[e.stage]) return `${peer}${Date.now() - Date.parse(e.created_at) < 6e5 ? ' только что' : ''} ${DID[e.stage]}.`;
+    if (now.case && !was.case) return now.case.mine ? 'Спор открыт.' : `${peer} открыл спор.`;
+    if (was.case && !now.case) return 'Спор закрыт.';
+    if (Number(a.price) !== Number(b.price)) return `Цена сделки теперь ${money(b.price)}.`;
+    if (b.date?.proposal_at && !b.date.own && b.date.proposal_at !== a.date?.proposal_at) return `${peer} предлагает дату.`;
+    if (b.date?.agreed_at && b.date.agreed_at !== a.date?.agreed_at) return 'Дата согласована.';
+    return now.revision === was.revision ? '' : 'Этап сделки изменился.';
+  }
+  const filling = host => [...host.querySelectorAll('input:not([type=hidden]),textarea')].some(f => f === document.activeElement || (/^(checkbox|radio)$/.test(f.type) ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
+  function repaint(s, host) {
+    const text = news(JSON.parse(host.dealShown), s), box = host.closest('#modal') || host.parentElement, top = box.scrollTop;
+    const now = document.activeElement, mark = host.contains(now) && (now.closest('[data-deal-row]')?.dataset.dealRow || 'next');
+    host.innerHTML = markup(s);
+    if (text) host.querySelector('.deal-next-v36').insertAdjacentHTML('beforebegin', String(H`<p class="notice small" role="status" data-deal-news>${text}</p>`));
+    after(s, host);
+    box.scrollTop = top;
+    if (mark) (host.querySelector(`[data-deal-row="${mark}"]>summary`) || host.querySelector('.deal-next-v36 button'))?.focus({ preventScroll: true });
+  }
+  const panel = id => { const host = $('dealFlowPanel'); return host?.dealShown && (!id || host.dataset.deal === id) ? host : null; };
+  /* Свежая сделка с сервера — на экран, если она на нём, и в окно завершения. */
+  async function renew(id, force) {
+    const actor = user?.id, s = await workspaceRpc('deal_get', { deal_id: id }), host = panel(id);
+    if (user?.id !== actor) return s;
+    if (host && JSON.stringify(s) !== host.dealShown && Number(s.revision) >= Number(host.dataset.flowRevision)) {
+      if (force || !filling(host)) repaint(s, host);
+      else if (!host.querySelector('[data-deal-new]')) host.insertAdjacentHTML('afterbegin', '<p class="notice" role="status" data-deal-new>Сделка изменилась. <button type="button" class="mini-link" data-action="deal-new">Показать новое</button></p>');
+      asking?.(s, id);
+    } else seen.set(id, s);
+    return s;
+  }
+  let reading = false, more = '', timer = 0, summary = '';
+  async function reread(force) {
+    const host = $('dealFlowPanel'), id = host?.dataset.deal;
+    if (reading) return void (more = more || (force ? 'force' : 'look'));
+    if (!user || !panel()) return;
+    reading = true;
+    try {
+      await renew(id, force);
+    } catch (e) {
+      gimmiCore.report('deal_reread', 'deal-screen', e); // нет связи: на экране прежний этап, следующее событие перечитает
+    } finally {
+      reading = false;
+      if (more) { const next = more === 'force'; more = ''; void reread(next); }
+    }
+  }
+  /* Отказ «Этап изменился»: показываем, что изменилось, вместо просьбы «Обнови сделку». */
+  async function stale(e, id) {
+    if (e?.code !== '40001') return e;
+    const was = seen.get(id), s = await renew(id, true);
+    return Error((was && news(was, s)) || 'Сделка изменилась.');
+  }
+  const watch = { module: 'deal-screen' }, state = id => id + JSON.stringify(window.gimiStatesV121?.row(id) || null);
+  gimmiCore.hooks.on('states:loaded', () => { // без живого канала: сводка состояний изменилась — перечитать саму сделку
+    const id = panel()?.dataset.deal;
+    if (id && state(id) !== summary) { summary = state(id); void reread(); }
+  }, watch);
+  document.addEventListener('gimmi:live', ({ detail: { table, row } }) => {
+    const s = seen.get(panel()?.dataset.deal);
+    if (!s || !row || document.hidden || !['notifications', 'deals'].includes(table) || (row.id !== s.deal_id && row.offer_id !== s.offer_id && row.request_id !== s.request_id)) return;
+    clearTimeout(timer);
+    timer = setTimeout(reread, 250); // шаг даёт два события подряд: уведомление и строку сделки
+  });
+  document.addEventListener('visibilitychange', () => document.hidden || void reread());
+  addEventListener('online', () => void reread());
+  gimmiCore.actions.on('deal-new', () => reread(true));
+
   /* ---------- Действия экрана ---------- */
   gimmiCore.actions.on('deal-step', el => updateDealFlow(el.dataset.deal, el.dataset.step, Number(el.dataset.rev), el));
   gimmiCore.actions.on('deal-chat', el => openChat(el.dataset.offer));
@@ -219,7 +298,11 @@
   /* п. 468: согласие с датой — одно нажатие прямо в сделке. */
   gimmiCore.actions.on('deal-date-ok', el =>
     workspaceBusy(el, async actor => {
-      await guidanceRpcV32('accept', { deal_id: el.dataset.deal, revision: Number(el.dataset.rev), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      try {
+        await guidanceRpcV32('accept', { deal_id: el.dataset.deal, revision: Number(el.dataset.rev), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      } catch (e) {
+        throw await stale(e, el.dataset.deal); // дату успели поменять — показываем новую
+      }
       if (user?.id !== actor) return;
       toast('Дата согласована');
       if (el.isConnected) await openDealFlow(el.dataset.deal);
@@ -268,9 +351,20 @@
       workspaceAction(event, async (actor, f) => {
         const data = new FormData(f), why = data.get('why'), text = String(data.get('note') || '').trim();
         const reason = why === 'Другое' ? text : text ? why + '. ' + text : why;
-        await workspaceRpc('deal_step', gimmiCore.once(f, { deal_id: id, step: 'cancel', revision, reason })); // п. 525
+        let over = 'cancelled';
+        try {
+          await workspaceRpc('deal_step', gimmiCore.once(f, { deal_id: id, step: 'cancel', revision, reason })); // п. 525
+        } catch (e) {
+          if (e?.code !== '40001') throw e;
+          const text = (await stale(e, id)).message, now = seen.get(id);
+          if (![...OVER, 'received'].includes((over = now.stage))) {
+            revision = Number(now.revision);
+            throw Error(text + ' Если всё равно отменяешь — нажми ещё раз.');
+          }
+          toast(text); // отменять уже нечего: показываем сделку
+        }
         if (user?.id === actor && f.isConnected) {
-          if (d) d.status = 'cancelled';
+          if (d && over === 'cancelled') d.status = over;
           await openDealFlow(id);
         }
       })
@@ -284,11 +378,12 @@
     complete: () => 'Сделка завершится, после этого можно оставить отзыв.'
   };
   const TAGS = ['Всё как в описании', 'Быстро', 'Вежливо', 'Честная цена'];
-  /* run() делает сам шаг на сервере и возвращает новое состояние сделки; окно закрывается, только когда человек его закрыл. */
+  /* run(шаг, номер этапа) делает сам шаг на сервере и возвращает новое состояние сделки; окно закрывается, только когда человек его закрыл. */
   async function finish(id, step, run) {
     /* Из «Моих дел» экран сделки ещё не открывали: берём её данные, чтобы человек видел, что именно завершает. */
-    if (!seen.has(id)) seen.set(id, await workspaceRpc('deal_get', { deal_id: id }));
-    const s = seen.get(id), c = s.card || {};
+    if (!panel(id)) await renew(id);
+    let s = seen.get(id);
+    const c = s.card || {};
     const d = document.createElement('dialog');
     d.className = 'g-ask g-deal-finish';
     d.setAttribute('aria-labelledby', 'dealFinishTitle');
@@ -316,7 +411,18 @@
       knob.disabled = true;
       note.textContent = 'Завершаем…';
       try {
-        const now = await run();
+        let now;
+        /* п. 645: пока окно открыто, вторая сторона сделала шаг. Её обычный шаг получению не мешает — повторяем один раз сами;
+           спор, другая цена или отмена — показываем и ждём нового движения. */
+        for (let again = false; !now; again = true)
+          try {
+            now = await run(step, Number(s.revision));
+          } catch (e) {
+            if (e?.code !== '40001') throw e;
+            const was = s, next = await renew(id, true), text = moved(next);
+            if (again || !easy(was, next)) throw Error(text + (track.hidden ? '' : ' Проверь и проведи ещё раз.'));
+          }
+        asking = null;
         if (!d.isConnected) return;
         if (now?.stage === 'completed' && now.is_buyer && step !== 'complete' && !reviews.some(r => r.deal_id === id)) rate();
         else d.close();
@@ -328,6 +434,24 @@
         note.textContent = workspaceError(e);
       }
     }
+    /* Сделка изменилась под открытым окном: новые слова, цена и номер этапа; завершать больше нечего — остаётся «Закрыть». */
+    const easy = (a, b) => {
+      const did = (b.events || []).slice((a.events || []).length);
+      return did.length > 0 && did.every(e => e.actor === 'seller' && ['ready', 'shipped', 'started', 'work_done'].includes(e.stage)) && !a.case === !b.case && (a.contact || '') === (b.contact || '') && a.card?.price === b.card?.price;
+    };
+    function moved(next) {
+      const text = news(s, next), can = steps(next).map(a => a[0]).find(a => SURE[a]);
+      s = next;
+      d.querySelector('.g-deal-thing').innerHTML = String(H`${pic(s, s.card || {})}${what(s, s.card || {}, 'dealFinishTitle')}`);
+      if (s.card?.photo) queueRequestPhotos();
+      track.hidden = !can;
+      d.querySelector('[data-finish="plain"]')?.remove();
+      d.querySelector('[data-finish="close"]').textContent = can ? 'Не сейчас' : 'Закрыть';
+      if (can) step = can;
+      d.querySelector('[data-finish-text]').textContent = can ? SURE[step](s) : '';
+      return text;
+    }
+    asking = (next, of) => { if (of === id && !busy) note.textContent = moved(next); };
     /* Нажатие без движения: круг качается и показывает, куда вести; после двух таких нажатий — обычная кнопка. */
     function nudge() {
       taps++;
@@ -420,7 +544,7 @@
       d.querySelector('input[name=rating]')?.focus();
     }
     d.showModal();
-    return new Promise(done => d.addEventListener('close', () => { d.remove(); done(); }, { once: true }));
+    return new Promise(done => d.addEventListener('close', () => { d.remove(); done(); }, { once: true })).finally(() => (asking = null));
   }
 
   /* п. 492: кто и за какую вещь — тем же блоком, что в сделке. Нет данных сделки на экране — пусто. */
@@ -429,5 +553,5 @@
     return s ? String(H`<div class="g-deal-thing">${pic(s, s.card || {})}${what(s, s.card || {})}</div>`) : '';
   };
 
-  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head };
+  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale };
 })();

@@ -49,8 +49,8 @@ async function fillDealFlow(id, host) {
 }
 async function updateDealFlow(id, step, revision, button) {
   return workspaceBusy(button, async actor => {
-    const run = async () => {
-      const s = await workspaceRpc('deal_step', { deal_id: id, step, revision });
+    const run = async (now = step, rev = revision) => {
+      const s = await workspaceRpc('deal_step', { deal_id: id, step: now, revision: rev });
       if (user?.id !== actor) return s;
       /* Новый аудит, п. 452: получение, закрытие своего спора и завершение — одно действие на сервере. */
       if (s.stage === 'completed' && typeof priorOffersV33 !== 'undefined') priorOffersV33.clear();
@@ -66,7 +66,12 @@ async function updateDealFlow(id, step, revision, button) {
     };
     /* Новый аудит, п. 481: завершение — «Проведи, чтобы завершить» в своём окне; оно же потом просит оценку. */
     if (['received', 'settle', 'complete'].includes(step)) return (await dealScreenV164()).finish(id, step, run);
-    await run();
+    try {
+      await run();
+    } catch (e) {
+      /* Аудит 116, п. 645: вторая сторона успела раньше — экран перечитывает сделку и говорит, что изменилось. */
+      throw user?.id === actor ? await (await dealScreenV164()).stale(e, id) : e;
+    }
   });
 }
 // 164.3.79 (п. 289): «Рассказать, что пошло не так» — тот же бланк отзыва, но о несостоявшейся сделке.
