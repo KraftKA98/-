@@ -152,6 +152,62 @@ const S = require('./stand.cjs');
       await offline(false);
     });
     await st.ctx.close();
+    server.close();
+
+    /* Новый аудит, п. 720: выпуск при плохой связи. «Следующая версия» — та же сборка с другим номером и другим именем одного
+       файла; папку сайта подменяем ссылкой. Не докачался один файл — без сети открывается прежняя версия; докачался — в кэше
+       только новая и полная. */
+    const box = fs.mkdtempSync(path.join(require('os').tmpdir(), 'gimmi-sw-')), live = path.join(box, 'live'), next = path.join(box, 'next');
+    const put = to => { fs.rmSync(live, { force: true }); fs.symlinkSync(to, live); };
+    const build = '00000000000000aa', big = manifest.assets.find(a => /^bundle-3-.*\.js$/.test(a)), renamed = 'bundle-3-00000000aa.js';
+    fs.mkdirSync(next);
+    for (const f of fs.readdirSync(S.ROOT)) if (!['.git', 'node_modules', 'supabase', 'index.html', 'sw.js', 'version.json', big].includes(f)) fs.symlinkSync(path.join(S.ROOT, f), path.join(next, f));
+    const text = f => fs.readFileSync(path.join(S.ROOT, f), 'utf8').replaceAll(manifest.build, build).replaceAll(big, renamed);
+    for (const f of ['index.html', 'sw.js', 'version.json']) fs.writeFileSync(path.join(next, f), text(f));
+    put(S.ROOT);
+    const server2 = await S.serve(port, '/', { root: live });
+    try {
+      for (const broken of [true, false]) {
+        const s2 = await S.openBrowser(browser, { origin, context: { serviceWorkers: 'allow' } });
+        let cut = false; await s2.ctx.route(/supabase\.co/, route => (cut ? route.abort('internetdisconnected') : route.fallback()));
+        const net = async on => { cut = !on; await s2.ctx.setOffline(!on); };
+        const p = await s2.ctx.newPage();
+        const kept = () => p.evaluate(async () => { const out = {}; for (const k of (await caches.keys()).filter(k => k.startsWith('gimi-pwa-'))) out[k.slice(9)] = (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname.slice(1)); return out; }).catch(() => ({}));
+        const wait = async ok => { let c; for (let i = 0; i < 80; i++) { c = await kept(); if (ok(c)) return c; await S.settle(p, 400, 100); } return c; };
+        const shown = () => p.evaluate(() => document.querySelector('meta[name=gimmi-build]')?.content || document.title);
+        const whole = (c, id, list) => !!c[id]?.includes('') && list.every(a => c[id].includes(a)), newer = manifest.assets.map(a => (a === big ? renamed : a));
+        fs.rmSync(path.join(next, renamed), { force: true });
+        put(S.ROOT);
+        await p.goto(origin);
+        await wait(c => whole(c, manifest.build, manifest.assets));
+        put(next); if (!broken) fs.writeFileSync(path.join(next, renamed), fs.readFileSync(path.join(S.ROOT, big)));
+        await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
+        const active = () => p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !r.installing && !r.waiting));
+        await wait(c => !!c[build]); for (let i = 0; i < 60 && !await active(); i++) await S.settle(p, 400, 100);
+        if (broken) await check('выпуск, один файл не докачался: прежняя полная копия на месте, без сети открывается она', async () => {
+          const c = await kept();
+          assert(whole(c, manifest.build, manifest.assets), 'прежняя копия стёрта: ' + JSON.stringify(Object.keys(c)));
+          assert(!c[build].includes(''), 'неполная оболочка сохранена');
+          await net(false); await p.goto(origin, { waitUntil: 'domcontentloaded' });
+          assert.equal(await shown(), manifest.build);
+          assert(await p.waitForFunction(() => typeof gimmiCore === 'object' && typeof showRequest === 'function', null, { timeout: 15000 }).then(() => true, () => false), 'страница без сети не работает');
+          await net(true);
+          fs.writeFileSync(path.join(next, renamed), fs.readFileSync(path.join(S.ROOT, big)));
+          await p.goto(origin);
+          const after = await wait(x => whole(x, build, newer) && !x[manifest.build]);
+          assert.deepEqual(Object.keys(after), [build], 'после докачки: ' + JSON.stringify(Object.keys(after)));
+          assert(whole(after, build, newer), 'новая копия неполная');
+        });
+        else await check('обычный выпуск: в кэше только новая версия, полная, и без сети открывается она', async () => {
+          const c = await wait(x => whole(x, build, newer) && !x[manifest.build]);
+          assert.deepEqual(Object.keys(c), [build]);
+          assert(whole(c, build, newer), 'новая копия неполная');
+          await net(false); await p.goto(origin, { waitUntil: 'domcontentloaded' });
+          assert.equal(await shown(), build);
+        });
+        await s2.ctx.close();
+      }
+    } finally { server2.close(); fs.rmSync(box, { recursive: true, force: true }); }
   } finally {
     await browser.close();
     server.close();
