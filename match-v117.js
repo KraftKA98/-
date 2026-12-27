@@ -518,5 +518,5 @@
       cache.clear();
     }
   });
-  window.gimiMatchV117 = { loadWish, decorateWish };
+  window.gimiMatchV117 = { loadWish, decorateWish, fillCrowdForm };
 })();

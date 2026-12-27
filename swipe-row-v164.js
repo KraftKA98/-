@@ -87,6 +87,7 @@
       swipePanel().hidden = true;
       SW.card = null;
       SW.id = '';
+      document.dispatchEvent(new Event('gimmi:swiped')); // карточка на месте: список встреч может обновиться (аудит 116, п. 679)
     };
     if (now || stillV164()) done();
     else setTimeout(done, 420);
@@ -219,5 +220,7 @@
   };
   gimmiCore.hooks.on('catalog:after', ready, { order: 330, module: 'swipe-row-v164' });
   ready();
-  window.gimmiSwipe = { guard };
+  /* карточка этого списка сдвинута или её ведёт палец: перерисовывать список сейчас нельзя */
+  const held = list => [SW.card, SW.drag?.card].some(card => !!card && list.contains(card));
+  window.gimmiSwipe = { guard, held };
 })();

@@ -53,7 +53,10 @@
     staff: x => [STAFF[x.info?.step] || 'Задача по сделке магазина', 'Открыть'],
     /* пп. 479, 480: встречу перенесли; место из резерва ждёт до срока */
     moved: x => ['Встречу перенесли на ' + day(x.at) + ' — ты идёшь?', 'Иду'],
-    seat: x => ['Место за тобой до ' + day(x.info?.until), 'Занять']
+    seat: x => ['Место за тобой до ' + day(x.info?.until), 'Занять'],
+    /* аудит 116, пп. 671, 674: совместная покупка ждёт ответа участника или нажатия продавца */
+    crowd: x => [`Берёшь за ${money(x.info?.price)}? Ответь до ${day(x.at)}`, 'Подтверждаю'],
+    crowdopen: x => [`Набралось ${x.info?.have} из ${x.info?.min} — открой подтверждение`, 'Открыть']
   };
   const wishOf = x => {
     const n = x.notice, offer = x.source === 'msg' ? x.id : n?.offer_id;
@@ -144,6 +147,7 @@
     }
     if (x.kind === 'chat') return void openDirectChatV237(x.id);
     if (['moved', 'seat'].includes(x.kind)) return void gimiMeetV101.open(x.id);
+    if (x.info?.campaign) return void openCrowdV43(x.info.campaign);
     if (['date', 'due'].includes(x.kind)) return void openDealScheduleV32(x.id);
     if (x.kind === 'terms') return void gimiSummaryV122.review(x.id);
     if (x.kind === 'case') return void openDealProtection(x.id);
@@ -197,6 +201,14 @@
         if (error) throw error;
         await loadNotifications();
       });
+    if (x.kind === 'crowd')
+      return quick(x, 'Участие подтверждено', async () => {
+        const { error } = await db.rpc('hochu_crowd_respond_deal_v211', { p_deal_id: x.id, p_decision: 'confirmed' });
+        if (error) throw error;
+        await loadNotifications();
+      });
+    if (x.kind === 'crowdopen')
+      return void gimmiCore.lazy('crowd-deal-v164.js', () => window.gimmiCrowdDeal).then(m => m.start({ id: x.id, campaign: x.info.campaign, price: x.info.price }));
     /* получение необратимо: спрашиваем подтверждение (то же, что в сделке), из списка одним нажатием не выполняем */
     if (x.kind === 'receive' && x.info?.rev != null)
       return void Promise.resolve(updateDealFlow(x.id, 'received', x.info.rev, document.createElement('button'))).then(reload);

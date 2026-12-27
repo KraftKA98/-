@@ -188,13 +188,17 @@
   }
   function crowdState(c) {
     const active = c.status === 'open' && new Date(c.ends_at) > new Date() && !c.done, member = !!(c.joined || c.creator);
-    const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1);
-    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : 'Группа закрыта для новых участников', 'none', member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.', member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
-    const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null;
-    const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null;
-    if (!bids.length) return make('crowd_wait_bids', 'Ждём предложений продавцов', 'sellers', 'Участников: ' + members + ' из ' + target + '. Продавцы предложат цену за штуку при нужном числе покупателей.', join);
-    if (pricing && pricing.best != null) return make('crowd_price', 'Порог цены достигнут', 'sellers', 'Набралось участников для цены продавца. Присоединение не оформляет покупку — подтверждение идёт отдельно.', join, 'wait');
-    return make('crowd_gather', 'Группа набирается', 'members', 'Участников: ' + members + ' из ' + target + '.' + (next && Number(next.missing) > 0 ? ' До цены продавца не хватает: ' + Number(next.missing) + '.' : ''), join);
+    const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1), got = members + ' из ' + target;
+    const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null, best = 'best_price' in c ? c.best_price : pricing?.best;
+    /* Аудит 116, пп. 671, 674, 675: чей ход и чем кончилось — словами. */
+    if (c.confirming) return make('crowd_confirm', c.needs_reply ? 'Подтверди покупку' : 'Идёт подтверждение', c.needs_reply ? 'you' : 'members', 'Участники отвечают, берут ли товар. Итог придёт уведомлением.');
+    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : c.status !== 'open' ? 'Группа закрыта' : (best == null ? 'Не набралось: ' : 'Срок вышел, собралось ') + got, 'none', c.done ? (member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.') : 'Никто никому не должен.' + (c.can_extend ? ' Можно продлить сбор на неделю или собрать заново.' : member && !c.creator ? ' Организатор может продлить сбор.' : ''), member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
+    const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null, uid = me();
+    const mine = uid && bids.find(b => b.seller_id === uid && !b.low && Number(b.min_buyers) <= members);
+    if (mine) return make('crowd_open', 'Набралось ' + members + ' из ' + mine.min_buyers + ' — открой подтверждение', 'you', 'Участники ждут: после твоего нажатия каждый ответит, берёт ли товар.');
+    if (!bids.length) return make('crowd_wait_bids', 'Ждём предложений продавцов', 'sellers', 'Участников: ' + got + '. Продавцы предложат цену за штуку при нужном числе покупателей.', join);
+    if (best != null) return make('crowd_price', member ? 'Ждём продавца: он откроет подтверждение' : 'Порог цены достигнут', 'sellers', 'Людей для цены продавца хватает. Присоединение не оформляет покупку: дальше каждый ответит, берёт ли товар.', join, 'wait');
+    return make('crowd_gather', 'Группа набирается', 'members', 'Участников: ' + got + '.' + (next && Number(next.missing) > 0 ? ' До цены продавца не хватает: ' + Number(next.missing) + '.' : ''), join);
   }
 
   /* ---------- Действия рядом со статусом и «следующий шаг» у причины ---------- */
@@ -462,7 +466,7 @@
       if (line.dataset.signV121 !== s.key + s.label) { line.dataset.signV121 = s.key + s.label; line.innerHTML = chipHtml(s); }
     }
     const modalNode = overlay(), key = viewKey(); if (!modalNode || !key.startsWith('crowd:')) return;
-    const detail = modalNode.querySelector('section.crowd-detail-v52'), c = list('crowd').find(x => x.id === key.slice(6)); if (!detail || !c) return;
+    const detail = modalNode.querySelector('section.crowd-detail-v52'), c = list('crowd').find(x => x.id === key.slice(6)); if (!detail || !c || detail.matches('.crowd-visit-v164')) return;
     const s = crowdState(c), member = !!(c.joined || c.creator);
     let block = detail.querySelector(':scope > .crowd-block-v121');
     if (!block) { block = document.createElement('div'); block.className = 'crowd-block-v121'; detail.prepend(block); }

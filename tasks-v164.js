@@ -9,7 +9,7 @@
   const st = { stamp: null, actions: null, calls: null, notices: true, more: false, ready: false, open: false, seq: 0, busy: null, chats: {} };
   /* Виды дел с сервера, которые знает сайт; подписи, фото и ответ в строке — в tasks-list-v164.js (новый аудит, п. 469). */
   const ASKS = { 'Срок сделки · предложена дата': 'date:', 'Продавец предложил изменить условия сделки': 'terms:' };
-  const KINDS = ['chat', 'date', 'agree', 'handover', 'work_done', 'receive', 'complete', 'case', 'due', 'terms', 'staff', 'moved', 'seat'];
+  const KINDS = ['chat', 'date', 'agree', 'handover', 'work_done', 'receive', 'complete', 'case', 'due', 'terms', 'staff', 'moved', 'seat', 'crowd', 'crowdopen'];
   let rows = [];
   const gone = new Set(); // дела, на которые только что ответили в строке: «вид:id»
 
@@ -54,6 +54,7 @@
       /* п. 473: приглашение в команду и запрос контактов ждут ответа прямо в уведомлении (notice-go-v164.js). */
       if (!noticeNeedsReplyV36(n) && (n.read_at || !['invite', 'contact'].includes(n.kind))) continue;
       if (n.offer_id && /^Новое сообщение/.test(n.title)) told.add(n.offer_id);
+      if (st.crowd && n.kind === 'crowd') continue; // аудит 116, п. 671: это дело сервер отдаёт по состоянию покупки
       if (staleOffer(n)) { stale.push(n.id); continue; }
       if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
       /* п. 476: одна строка. Аудит 116, п. 650: сервер такого дела больше не называет — ответили в самой сделке или она закрыта. */
@@ -108,7 +109,7 @@
       const ok = r => r.status === 'fulfilled' && Array.isArray(r.value?.rows);
       st.actions = ok(actions) ? actions.value.rows : null;
       st.more = ok(actions) && !!actions.value.more;
-      if (ok(actions)) st.chats = actions.value.chats || {};
+      if (ok(actions)) { st.chats = actions.value.chats || {}; st.crowd = actions.value.crowd; }
       st.calls = ok(calls) ? calls.value.rows : null;
       st.notices = notices.status === 'fulfilled';
       st.ready = true;
@@ -179,6 +180,13 @@
   };
   gimmiCore.hooks.on('refresh:done', limitCheck, { order: 410, module: 'tasks-v164' });
   gimmiCore.hooks.on('notices:loaded', limitCheck, { module: 'tasks-v164' });
+  /* п. 671: пришло уведомление о совместной покупке — её дела могли измениться. */
+  let crowdLast;
+  gimmiCore.hooks.on('notices:loaded', () => {
+    const id = notifications.find(n => n.kind === 'crowd')?.id;
+    if (crowdLast !== undefined && id !== crowdLast) { attentionCacheV138 = null; void load(); }
+    crowdLast = id || '';
+  }, { module: 'tasks-v164' });
 
   /* Новый аудит, п. 454: переписку по предложению открыли и дочитали — сервер ставит отметку и гасит уведомления
      «Новое сообщение» по ней; число у «Чатов», строка переписки и дело «ответить» гаснут сразу. */

@@ -385,8 +385,9 @@
           box.className = 'crowd-delivery-v117';
           box.dataset.deliveryV117 = id;
           box.innerHTML = '<h3>Получение и доставка</h3><div class="loader">Загружаем условия получения…</div>';
-          const anchor = detail.querySelector('.crowd-terms-v52');
-          if (anchor) anchor.before(box);
+          const anchor = detail.querySelector('.crowd-terms-v52'), get = detail.querySelector('.cv-get');
+          if (get) get.append(box); /* аудит 116, п. 676: у того, кто ещё не вступил, — строкой */
+          else if (anchor) anchor.before(box);
           else detail.append(box);
           if (open.id !== id) open = { id, form: null };
           void load(id);

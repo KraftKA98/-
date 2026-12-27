@@ -373,7 +373,8 @@ async function featureDelivery(browser, desktop) {
   S.rpc(seller2, 'hochu_crowd_bid_v200', { p_campaign_id: cid, p_min_buyers: 3, p_unit_price: 59000, p_details: 'Опт от трёх штук' });
   const crowdDeals0 = count('public.hochu_crowd_deals_v210'), deals0 = count('public.deals');
   const D = M + ` [data-delivery-v117="${cid}"]`;
-  const sec = page => blockText(page, D);
+  /* аудит 116, п. 676: у того, кто ещё не вступил, получение — свёрнутой строкой */
+  const sec = async page => { await page.evaluate(d => { const fold = document.querySelector(d)?.closest('details.cv-get'); if (fold) fold.open = true; }, D); return blockText(page, D); };
   const reload = async page => { await press(page, D + ' [data-delivery-refresh-v117]', 1300); };
   const place = 'Вход №3 со стороны ул. Вайнера, у стойки информации', area = 'ТЦ «Гринвич», центр';
 

@@ -133,7 +133,7 @@ console.log('5. п. 590: цена 1 ₽ — ниже трети желаемой
   const jb = bid(J, G, 2, 1), en = auto(J, jb.out);
   let dt = detail(B, G);
   check('цена 1 ₽ принята, но помечена и лучшей не считается; сама не запускается', jb.ok && en.ok && dt.best_price === null && dt.bids.length === 1 && dt.bids[0].low === true && deals(G) === '', dt);
-  check('«Новая доступная цена» по ней не рассылается', admin(`select count(*) from public.notifications where recipient_id = ${q(B)} and body like '%Термопоты вместе%' and title like '%Новая доступная цена%'`) === '0');
+  check('«Новая цена» по ней не рассылается', admin(`select count(*) from public.notifications where recipient_id = ${q(B)} and body like '%Термопоты вместе%' and title like '%новая цена%'`) === '0');
   const jo = open(J, jb.out);
   check('отказ: продавец открывает сделку по 1 ₽ — «Цена намного ниже желаемой: подтверждение по ней открывает организатор группы»', refused(jo, 'Цена намного ниже желаемой: подтверждение по ней открывает организатор группы') && deals(G) === '', jo);
   const stranger = open(B, jb.out);

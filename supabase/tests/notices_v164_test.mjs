@@ -144,7 +144,7 @@ console.log('4. Уведомление помнит, о чём оно (п. 475)'
     'Предложение к регулярной покупке': 'repeat', 'Скоро удалим старые желания': 'oldwish', 'Скоро удалим старую переписку': 'oldchat', 'Имя изменено, проверяем': 'name',
     'Имя в профиле изменено': 'name', 'Имя «Мир» разрешено': 'name', 'Обмен с МойСклад остановился': 'biz', 'Приглашение в ХОЧУ Network': 'network', 'Поддержка · новое обращение': 'tickets',
     'Споры без движения': 'cases', 'Новая заявка продавца на проверку': 'verify', 'Проверенный продавец сменил имя': 'verify', 'Отзыв согласия на обработку данных': 'consent',
-    '👥 ТОЛПОЙ · Новая доступная цена': 'crowd' };
+    'Совместная покупка: новая цена': 'crowd' };
   admin(`insert into public.notifications (recipient_id, title, body) select ${q(S2)}, t, 'проверка вида' from unnest(array[${Object.keys(TITLES).map(q).join(',')}]) t`);
   const kinds = Object.fromEntries(rows(S2, `body = 'проверка вида'`).map(n => [n.title, n.kind]));
   check('записи без ссылки получают вид по заголовку: ' + Object.keys(TITLES).length + ' заголовков', Object.entries(TITLES).every(([t, k]) => kinds[t] === k), Object.entries(TITLES).filter(([t, k]) => kinds[t] !== k).map(([t]) => t + '=' + kinds[t]));

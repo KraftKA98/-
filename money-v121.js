@@ -88,10 +88,11 @@
     if ((name === 'min' || name === 'max') && input.getAttribute('inputmode') === 'decimal') return true;                                  // диапазон бюджета в подписке продавца
     return false;
   }
+  const WORDS = new Set(['budget', 'wanted_price']); // «2 тыс» — бюджет желания и цена группы (п. 449; аудит 116, п. 678)
   function options(input) {
     const fixed = TEXT_FIELDS[input.name] && !input.hasAttribute('min') ? TEXT_FIELDS[input.name] : null;
     if (fixed) return { decimals: fixed.decimals, min: fixed.min, max: fixed.max, required: input.required };
-    return { decimals: /\./.test(input.getAttribute('step') || '') ? 2 : 0, min: attrMinor(input.getAttribute('min')), max: attrMinor(input.getAttribute('max')), required: input.required, words: input.name === 'budget' };
+    return { decimals: /\./.test(input.getAttribute('step') || '') ? 2 : 0, min: attrMinor(input.getAttribute('min')), max: attrMinor(input.getAttribute('max')), required: input.required, words: WORDS.has(input.name) };
   }
   let serial = 0;
   function hintOf(input) {
@@ -122,7 +123,7 @@
     input.setAttribute('maxlength', '24');
     Object.defineProperty(input, 'value', {
       configurable: true, enumerable: true,
-      get() { const result = parse(typed(this), { decimals: 2, words: this.name === 'budget' }); return result.value ?? ''; },
+      get() { const result = parse(typed(this), { decimals: 2, words: WORDS.has(this.name) }); return result.value ?? ''; },
       set(next) { native.set.call(this, next === null || next === undefined ? '' : String(next)); check(this); }
     });
     check(input);
@@ -149,7 +150,7 @@
       if (typeof focusWishFieldV53 === 'function' && form?.elements?.title && form.elements.city && input.name) focusWishFieldV53(form, input.name);
       for (let fold = input.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
       input.focus(); input.scrollIntoView({ block: 'center' });
-      if (typeof toast === 'function') toast(input.validationMessage || 'Проверь сумму');
+      if (typeof toast === 'function' && !form?.wizardV59) toast(input.validationMessage || 'Проверь сумму');
     } catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
   }
   function scan(root = document) {

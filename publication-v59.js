@@ -155,17 +155,15 @@ function showWizardStepV59(form, step, focus = false) {
 function validateWizardStepV59(form, step) {
   const w = form.wizardV59;
   if (!w) return true;
-  if (step === 1 && form.querySelector('.category-picker') && !isKnownCategory(form.elements.category?.value)) {
-    toast('Выбери категорию');
-    const field = form.querySelector('[name=categoryParent]');
-    field?.focus();
+  /* Аудит 116, п. 678: первым — самое верхнее незаполненное поле; причина один раз, под полем (её пишет forms-comfort-v54) */
+  for (const field of w.sections[step - 1].querySelectorAll('input,select,textarea')) {
+    const category = field.name === 'categoryParent' && !isKnownCategory(form.elements.category?.value);
+    if (!category && !(field.willValidate && !field.checkValidity())) continue;
+    if (category) fieldErrorV54(field, 'Выбери категорию');
+    field.focus();
+    field.scrollIntoView({ block: 'center' });
     return false;
   }
-  for (const field of w.sections[step - 1].querySelectorAll('input,select,textarea'))
-    if (field.willValidate && !field.checkValidity()) {
-      field.reportValidity();
-      return false;
-    }
   if (step === 2 && w.kind === 'crowd')
     try {
       descriptionWithBrand(new FormData(form), form.elements.category.value, 1000);

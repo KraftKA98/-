@@ -106,7 +106,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => gimiMeetV101.openCreate());
     await p.waitForSelector('#modal form[data-meet-submit-v101=create]', { timeout: 15000 });
     const day = await p.evaluate(() => { const d = new Date(Date.now() + 5 * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
-    await p.fill('#meetTitleInV101', 'Настолки в субботу ' + n); await p.fill('#meetCityInV101', 'Екатеринбург'); await p.fill('#meetTimeInV101', day); await p.fill('#meetNeedInV101', '4');
+    await p.click('#modal .meet-radio-v101:has([value=boardgames])'); await p.fill('#meetTitleInV101', 'Настолки в субботу ' + n); await p.fill('#meetCityInV101', 'Екатеринбург'); await p.fill('#meetTimeInV101', day); await p.fill('#meetNeedInV101', '4');
     lose = 1;
     await p.locator('#modal form[data-meet-submit-v101=create] button[type=submit]').click();
     await p.waitForFunction(() => /Не знаем, дошло ли/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => null);
