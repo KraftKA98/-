@@ -331,7 +331,7 @@
     }
     const { form, state, kind } = b,
       fields = draft.fields;
-    gimmiCore.hooks.run('draft:restore', { kind, form, state });
+    gimmiCore.hooks.run('draft:restore', { kind, form, state, fields });
     b.paused = true; // поля меняются по одному: сохраняем, когда у формы уже номер этого черновика
     const picker = form.querySelector('.category-picker');
     if (picker && isKnownCategory(fields.category)) {
