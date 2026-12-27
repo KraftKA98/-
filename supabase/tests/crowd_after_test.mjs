@@ -141,7 +141,7 @@ console.log('6. п. 471: «Новая доступная цена» помнит
   const G4 = group(A, 'Термосы стальные');
   [A, B].forEach(u => join(u, G4));
   const b = bid(S, G4, 2, 2000);
-  check('у «Новой доступной цены» есть своя группа', b.ok && notes(B, G4, true).length === 1 && notes(B, G4, true)[0].startsWith('price=👥 ТОЛПОЙ · Новая доступная цена'), notes(B, G4, true));
+  check('у «Новой доступной цены» есть своя группа', b.ok && notes(B, G4, true).length === 1 && notes(B, G4, true)[0].startsWith('price=Совместная покупка: новая цена'), notes(B, G4, true));
   const anon = run(null, `select public.gimmi_crowd_notice_target(gen_random_uuid())`);
   const anon2 = run(null, `select public.gimmi_crowd_tell_buyers(gen_random_uuid(), 'привет')`);
   check('гостю новые функции недоступны', !anon.ok && !anon2.ok && /permission denied/.test(anon.err + anon2.err), [anon, anon2]);

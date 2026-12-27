@@ -69,7 +69,7 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     check('уведомление «Подтверди совместную покупку до …» с кнопкой «Открыть группу»',
       await until(buyer.page, () => [...document.querySelectorAll('.overlay.show .notif')].some(x => /Подтверди совместную покупку до .+\(МСК\)/.test(x.querySelector('b').textContent) && x.querySelector('[data-action="crowd-notice"]')?.textContent === 'Открыть группу')), await text(buyer.page, '.overlay.show #modal'));
     check('оно считается делом, которое ждёт ответа («Нужно сделать»)', await buyer.page.evaluate(() => notifications.some(x => /^Подтверди совместную/.test(x.title) && noticeNeedsReplyV36(x))));
-    check('та же кнопка у «Новой доступной цены»', await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].some(x => /Новая доступная цена/.test(x.querySelector('b').textContent) && !!x.querySelector('[data-action="crowd-notice"]'))));
+    check('та же кнопка у «Новой доступной цены»', await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].some(x => /овместная покупка: новая цена/.test(x.querySelector('b').textContent) && !!x.querySelector('[data-action="crowd-notice"]'))));
     await shot(buyer.page, 'crowd-notice-phone');
     await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].find(x => /Подтверди совместную/.test(x.querySelector('b').textContent)).querySelector('[data-action="crowd-notice"]').click());
     check('кнопка открыла группу; в панели — продавец и счёт «Подтвердили 0, нужно не меньше 2, не ответили 4»',
