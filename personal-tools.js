@@ -106,7 +106,7 @@ function openRequestDrafts() {
       rows
         .map(
           d =>
-            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${esc([d.data.category, gimmiCore.when(d.updated_at)].filter(Boolean).join(' · '))}</p><div class="workspace-grid"><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
+            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${d.data.category ? esc(d.data.category) + ' · ' : ''}${gimmiCore.when(d.updated_at)}</p><div class="workspace-grid"><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
               <button class="btn gray" data-on-click="socialDo(this,'draft_delete',{id:'${d.id}'},()=>openRequestDrafts())">Удалить</button></div></article>`
         )
         .join('') || '<p class="empty">Новых незавершённых желаний пока нет</p>'

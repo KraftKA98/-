@@ -72,6 +72,13 @@ const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid 
     await shot('691-recurring-390');
     await p.click('#modal [data-repeat-new]');
     check('«Создать желание сейчас» открывает форму с названием', await till(p, () => document.querySelector('#modal form [name=title]')?.value === 'Корм для кота'));
+    /* ---------- Черновики: время словами, а не разметкой ---------- */
+    seed(`insert into hochu_social_private.drafts (id,user_id,data) values (${q(uid())},${q(who.id)},'{"title":"Черновик лампы","category":"Электроника"}')`);
+    await p.evaluate(() => { closeModal(); return openRequestDrafts(); });
+    await till(p, () => !!document.querySelector('#modal [data-restore-draft]'));
+    const note = await p.innerText('#modal .card .small').catch(() => '');
+    check('черновик: категория и время словами', /^Электроника · [^<>]+$/.test(note), note);
+
     /* ---------- п. 698: галочки и соседние кнопки — общее правило, на телефоне и на компьютере ---------- */
     const mine = uid(); seed(`insert into public.requests (id,buyer_id,title,description,category,city,budget,status) values (${q(mine)},${q(who.id)},${q('Свой чайник ' + n)},'Описание желания для проверки окна','Электроника','Екатеринбург',3500,'open')`);
     await p.evaluate(() => { closeModal(); return refreshAll(); });
