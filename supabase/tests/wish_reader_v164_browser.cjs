@@ -185,6 +185,12 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
         await open(page, WC);
         const own = await panel(page);
         check('продавец уже ответил: его предложение видно, раздел на месте', !!own.offers && await page.evaluate(() => /8\s?500/.test(document.getElementById('requestOffers').textContent)), own);
+        force(`insert into hochu_auction_private.auctions (request_id, buyer_id, starts_at, ends_at, min_step) select id, buyer_id, now() - interval '1 hour', now() + interval '1 day', 100 from public.requests where id = ${S.q(WS)}`);
+        await open(page, WS);
+        await page.waitForFunction(() => /Идут торги/.test(document.querySelector('#modal .auction-panel')?.textContent || '') && document.querySelector('#modal .wact-v164 .g-tips'));
+        await S.settle(page, 1500);
+        const trade = await panel(page);
+        check('идут торги: в панели одно главное действие, кнопка торгов осталась в своём блоке', trade.buttons.filter(t => /^Предложить/.test(t)).join() === 'Предложить вариант' && await page.evaluate(() => /Предложить/.test(document.querySelector('#modal .auction-panel').textContent)), trade.buttons);
         await open(page, WN);
         const none = await panel(page);
         check('предложений нет: строки «Уже предложили» нет, рисунок вместо фото не показан', !none.count && !none.photo && none.price && none.act, none);

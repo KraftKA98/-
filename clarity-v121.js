@@ -305,10 +305,11 @@
     const slot = block.querySelector('.state-action-v121');
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
-    if (a && a.kind === 'offers') { existing = modalNode.querySelector('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[data-on-click^="openOffer("]');
-    else if (a && a.kind === 'write') existing = modalNode.querySelector('button[data-on-click^="openBuyerChatV50("]');
-    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[data-on-click^="showDeal("]');
+    const find = sel => modalNode.querySelector(sel + '[data-adopted-v121]') || modalNode.querySelector(sel); // сначала прежняя: на компьютере блок торгов стоит раньше панели действий (п. 688)
+    if (a && a.kind === 'offers') { existing = find('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
+    else if (a && a.kind === 'offer') existing = find('button[data-on-click^="openOffer("]');
+    else if (a && a.kind === 'write') existing = find('button[data-on-click^="openBuyerChatV50("]');
+    else if (a && a.kind === 'deal') existing = find('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
     const own = slot.querySelector('[data-state-action-v121]');
     /* Гимми 141: «Поделиться желанием» — не срочное действие, поэтому кнопка стоит в самом низу карточки, а не над ценой. */
