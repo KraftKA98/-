@@ -112,7 +112,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
           check('498: причина подбора — внутри желания (подписка на весь раздел)', await until(page, () => /Подписка: Компьютеры · Пермь/.test(document.querySelector('#modal #demandWhyV164')?.textContent || '')), await page.evaluate(() => document.querySelector('#modal #demandWhyV164')?.textContent));
           await shot(page, '498-why'); await page.evaluate(() => closeModal());
           // прежние окна открываются из «Ещё»
-          for (const [go, want] of [['queue', /Желания для тебя/], ['hidden', /Скрытые желания/], ['discovery', /подборк/i], ['auctions', /торги/i]]) {
+          for (const [go, want] of [['queue', /Желания для тебя/], ['hidden', /Скрытое/], ['discovery', /подборк/i], ['auctions', /торги/i]]) {
             await page.evaluate(() => { document.getElementById('matchMoreV164').open = true; });
             await page.click(`#matchMoreV164 [data-go="${go}"]`);
             check(`498: «Ещё» → ${go}`, await until(page, src => new RegExp(src, 'i').test((document.querySelector('.overlay.show .modal') || document.querySelector('.page.active')).textContent), want.source));

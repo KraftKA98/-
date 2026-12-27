@@ -56,6 +56,8 @@ showCrowdV200 = function (id) {
     status.textContent = c.creator ? 'Ты организатор' : c.joined ? 'Ты участвуешь' : 'Вместе — совместные покупки';
     host.prepend(status);
     supportButtonV61('crowd', id, host);
+    if (user && !c.creator)
+      host.lastElementChild.insertAdjacentHTML('beforebegin', `<button type="button" class="mini-link" data-action="card-hide" data-kind="crowd" data-id="${esc(id)}" data-title="${esc(c.title)}">${hideButtonV164(id)}</button>`);
   }
   return result;
 };

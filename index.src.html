@@ -159,7 +159,7 @@ function renderHomeFeed(){
  const sort=homeSortSelectedV232;
  loadCrowdHomeV43();
  const page=remoteResultsV138('home');
- const current=[...pageRowsV138(page,publicRequests()),...crowdHomeV43.map(c=>({...c,_crowd_v43:true,budget:c.wanted_price}))].filter(r=>
+ const current=[...pageRowsV138(page,publicRequests()),...crowdShownV164().map(c=>({...c,_crowd_v43:true,budget:c.wanted_price}))].filter(r=>
   requestSearchMatches(r,q)&&
   cityMatchesRequest(r.city,city)&&
   categoryMatches(r.category,category)&&brandMatchesRequest(r,homeBrandFilter)&&modelMatchesRequest(r,homeModelFilter,homeBrandFilter)&&

@@ -62,7 +62,7 @@ gimmiCore.actions.on('crowd-how', el =>
 );
 const crowdGatherV164 = c => c.status === 'open' && Date.parse(c.ends_at) > Date.now();
 function crowdRowsV164() {
-  if (crowdStateV164 === 'open') return catalogGroupsV60.filter(crowdGatherV164);
+  if (crowdStateV164 === 'open') return catalogGroupsV60.filter(c => crowdGatherV164(c) && !workspaceHiddenCards.has(c.id));
   return crowdV200.filter(
     crowdStateV164 === 'closed'
       ? c => !crowdGatherV164(c)
@@ -333,7 +333,9 @@ function paintCatalogGroupsV60() {
             : groupEmptyV149(f)) +
     (crowdStateV164 === 'mine'
       ? '<button type="button" class="mini-link" data-action="crowd-all-mine">Архив моих групп</button>'
-      : '');
+      : crowdStateV164 === 'open'
+        ? hiddenLinkV164('crowd')
+        : '');
   $('catalogFilterSummary').textContent =
     failed && !rows.length
       ? 'Совместные покупки · список пока недоступен'
