@@ -8,24 +8,32 @@ const PORT = Number(process.env.PORT || 8748), ORIGIN = `http://localhost:${PORT
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('FAIL  ' + name + ' — ' + String(JSON.stringify(extra)).slice(0, 700)); } };
 const until = (p, fn, arg, ms = 9000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
-const part = async (name, run) => { if (ONLY.length && !ONLY.includes(name)) return; console.log('\n' + name); try { await run(); } catch (e) { check(name + ': сценарий дошёл до конца', false, e.message.split('\n')[0]); } };
+let before = null;
+const part = async (name, run) => { if (ONLY.length && !ONLY.includes(name)) return; console.log('\n' + name); try { await before?.(); await run(); } catch (e) { check(name + ': сценарий дошёл до конца', false, e.message.split('\n')[0]); } };
 async function run(engine) {
   console.log('\n=== ' + engine + ' ===');
   const server = await S.serve(PORT), browser = await playwright[engine].launch();
-  const buyer = S.addUser('a110b' + engine), seller = S.addUser('a110s' + engine), other = S.addUser('a110o' + engine);
-  S.admin(`update public.profiles set display_name='Марина Белова' where id=${q(buyer.id)}; update public.profiles set display_name='Олег Седов' where id=${q(seller.id)}; update public.profiles set display_name='Инна Котова' where id=${q(other.id)}`);
+  /* У каждой части свои люди: иначе полный прогон упирается в суточный предел желаний одного человека. */
+  let buyer, seller, other, turn = 0;
+  const people = () => {
+    turn++;
+    [buyer, seller, other] = ['b', 's', 'o'].map(k => S.addUser('a110' + k + engine + turn));
+    S.admin(`update public.profiles set display_name='Марина Белова' where id=${q(buyer.id)}; update public.profiles set display_name='Олег Седов' where id=${q(seller.id)}; update public.profiles set display_name='Инна Котова' where id=${q(other.id)}`);
+  };
+  const own = engine === 'chromium' ? {} : { permissions: [] }; // разрешения буфера обмена есть только в Chromium
   const wish = (who, title, budget = 30000) => { S.admin('delete from gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); return S.runAs(who, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(who.id)}, ${q(title)}, 'Нужен в хорошем состоянии', 'Электроника', 'Екатеринбург', ${budget}) returning id`).trim(); };
   const give = (r, who = seller, price = 25000) => S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(r)}, ${q(who.id)}, ${price}, 'Новый, гарантия год') returning id`).trim();
   const auction = r => S.rpc(buyer, 'hochu_auction_start_v244', { p_request_id: r, p_hours: 24, p_min_step: 500 });
   const over = r => S.admin(`update hochu_auction_private.auctions set starts_at = now() - interval '1 day', ends_at = now() - interval '1 minute' where request_id = ${q(r)}`);
   const open = async (who, context, path = '') => {
-    const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, desktop: !context.isMobile, context }), p = await st.open(path);
+    const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, desktop: !context.isMobile, context: { ...context, ...own } }), p = await st.open(path);
     await p.waitForFunction(w => typeof requests !== 'undefined' && requestsReadyV138 && (!w || (!!user && profile?.id === user.id)), !!who, { timeout: 30000 });
     await S.settle(p, 800);
     return { st, p };
   };
   const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, WIDE = { viewport: { width: 1280, height: 860 } };
   try {
+    before = people;
     await part('торги', async () => {
       const live = wish(buyer, 'Монитор для работы'), none = wish(buyer, 'Колонка для кухни'), bids = wish(buyer, 'Принтер лазерный'), plain = wish(buyer, 'Наушники для бега');
       for (const r of [live, none, bids]) auction(r);
@@ -113,7 +121,7 @@ async function run(engine) {
       check('после перезагрузки и отказа от входа черновик на месте', await until(p, () => document.querySelector('#modal form [name=title]')?.value === 'Самокат складной'));
       check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
       /* хранилище браузера недоступно */
-      const shut = await S.openBrowser(browser, { origin: ORIGIN, context: PHONE });
+      const shut = await S.openBrowser(browser, { origin: ORIGIN, context: { ...PHONE, ...own } });
       await shut.ctx.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, val) { if (/gimi_guest_wish/.test(k)) throw new DOMException('QuotaExceededError', 'QuotaExceededError'); return set.call(this, k, val); }; });
       const p2 = await shut.open(); await p2.waitForFunction(() => typeof requestsReadyV138 !== 'undefined' && requestsReadyV138, null, { timeout: 30000 });
       await p2.evaluate(() => openRequestEditor(null)); await p2.waitForSelector('#modal form [name=title]'); await p2.fill('#modal [name=title]', 'Самокат складной');
