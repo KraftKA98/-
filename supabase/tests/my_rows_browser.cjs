@@ -1,4 +1,4 @@
-// ГИММИ (аудит 164.3.115, пп. 653, 663, 666, 686, 689, 646) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
+// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
 //   STAND_DB=<стенд> STAND_PORT=… PORT=… node supabase/tests/my_rows_browser.cjs [папка для снимков]     ONLY=653 — один раздел
 const pw = require('playwright');
 const S = require('./stand.cjs');
@@ -10,7 +10,6 @@ const LIST = '#activityContent', PHONE = { viewport: { width: 390, height: 844 }
 const text = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), sel);
 const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
 const see = (page, re, sel) => until(page, ([s, r]) => new RegExp(r).test((document.querySelector(s)?.innerText || '').replace(/\s+/g, ' ')), [sel, re.source]);
-const gone = (page, sel) => until(page, s => !document.querySelector(s)?.checkVisibility(), sel);
 const shot = async (page, name, fullPage) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage }); } };
 const enter = async (browser, who, context = PHONE) => {
   const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context }), page = await st.open(''); page.setDefaultTimeout(15000);
@@ -19,7 +18,19 @@ const enter = async (browser, who, context = PHONE) => {
 };
 const wish = (who, title, more = {}) => { calm(); return S.runAs(who, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(who.id)}, ${q(title)}, ${q(more.description || 'Описание')}, ${q(more.category || 'Спорт')}, 'Тюмень', ${more.budget || 20000}) returning id`); };
 const offer = (who, id, price = 9000, description = 'Хороший вариант, отдам завтра') => { calm(); return S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(id)}, ${q(who.id)}, ${price}, ${q(description)}) returning id`); };
-const decline = (who, id, active = true) => S.runAs(who, `select public.hochu_trade_v55('feedback', jsonb_build_object('offer_id', ${q(id)}, 'active', ${active}, 'reason', 'price', 'note', ''))`);
+
+/* Сделка: выбрана, при желании закрыта; days — сколько дней назад выбрали и закрыли. */
+const TERMS = 'Новый, гарантия год, самовывоз';
+const deal = (buyer, seller, title, { price = 9000, status = 'selected', picked = 0, closed = 0 } = {}) => {
+  const w = wish(buyer, title), o = offer(seller, w, price, TERMS); calm();
+  S.runAs(buyer, `select public.gimi_select_offer_v58(${q(o)}::uuid, ${price}, ${q(TERMS)})`);
+  const d = admin(`select id from public.deals where request_id = ${q(w)}`), at = days => `now() - interval '${days} days'`;
+  if (status !== 'selected') admin(`set session_replication_role = replica; update public.deals set status = ${q(status)}, selected_at = ${at(picked)}, completed_at = ${status === 'completed' ? at(closed) : 'null'} where id = ${q(d)};
+    update hochu_workspace_private.flow set stage = ${q(status)}, updated_at = ${at(closed)} where deal_id = ${q(d)}; insert into hochu_workspace_private.events (deal_id, actor_id, stage, note, created_at) values (${q(d)}, ${q(buyer.id)}, ${q(status)}, '', ${at(closed)}); set session_replication_role = origin`);
+  return d;
+};
+const mine = (page, tab) => page.evaluate(tab => { navigate('activity'); if (tab) setActivityV34(tab); }, tab);
+const noNps = (...who) => admin(`insert into gimmi_v156_private.nps (user_id, role) values ${who.map(u => `(${q(u.id)}, 'buyer')`).join(', ')}`);
 
 const parts = {
   async 653(browser, n) {
@@ -55,6 +66,38 @@ const parts = {
     await shot(w, '653-seller', true);
     check('продавец: без ошибок страницы', !s.pageErrors.length, s.pageErrors);
     await s.ctx.close();
+  },
+
+  async 655(browser, n) {
+    const A = S.addUser('ar_a' + n), B = S.addUser('ar_b' + n); noNps(A, B);
+    /* Выбрали в одном месяце, закрыли в другом — и у завершённой, и у отменённой. */
+    deal(A, B, 'Велосипед складной', { status: 'completed', picked: 70, closed: 35 }); deal(A, B, 'Палатка на двоих', { status: 'cancelled', picked: 100, closed: 5 });
+    deal(A, B, 'Рюкзак походный', { status: 'completed', picked: 65, closed: 64 }); deal(A, B, 'Лодка надувная');
+    const pages = [];
+    for (const [who, role, title] of [[A, 'buyer', 'Мои покупки'], [B, 'seller', 'Мои продажи']]) {
+      const { page: p, pageErrors, ctx } = await enter(browser, who); pages.push(pageErrors);
+      for (const status of ['archive', 'all']) {
+        await p.evaluate(([role, status]) => { growthArchive = { ...growthArchive, status, search: '' }; void openDealArchive(role); }, [role, status]);
+        await until(p, k => document.querySelectorAll('#archiveListV164 .deal-row-v164').length === k, status === 'all' ? 4 : 3);
+        const list = await p.evaluate(() => { let head = ''; const out = [], heads = []; for (const x of document.querySelectorAll('#archiveListV164 > *')) { if (x.matches('.deal-month-v164')) heads.push(head = x.textContent); else if (x.dataset.id) out.push([head, x.querySelector('.deal-sum-v164 .small').textContent, x.querySelector('.deal-text-v164 b').textContent]); } return { out, heads }; });
+        const short = { янв: 'Январь', февр: 'Февраль', мар: 'Март', апр: 'Апрель', мая: 'Май', июн: 'Июнь', июл: 'Июль', авг: 'Август', сент: 'Сентябрь', окт: 'Октябрь', нояб: 'Ноябрь', дек: 'Декабрь' };
+        const fits = list.out.every(([h, d]) => { const m = d.replace(/^\d+\s*/, '').replace('.', ''); const k = Object.keys(short).find(x => m.startsWith(x)); return k && h.startsWith(short[k]); });
+        check(`${title}, ${status}: месяц даты равен заголовку, месяцы не повторяются`, list.out.length === (status === 'all' ? 4 : 3) && fits && new Set(list.heads).size === list.heads.length, list);
+        if (status === 'archive') check(`${title}: сверху — закрытая последней (отменённая)`, list.out[0]?.[2] === 'Палатка на двоих', list.out);
+      }
+      check(`окно называется «${title}»`, await see(p, new RegExp(title), '#modal .modal-head, #modal'), (await text(p, '#modal')).slice(0, 100));
+      await shot(p, '655-' + role);
+      await p.evaluate(() => closeModal());
+      if (role === 'buyer') {
+        await mine(p); await p.click('#activity [data-action="open-demand-v158"]');
+        check('кнопка «Мои покупки» открывает раздел «Мои покупки», адрес #demand', await until(p, () => { const t = document.getElementById('demandTitleV151'); return t.checkVisibility() && t.textContent === 'Мои покупки' && location.hash === '#demand'; }), await p.evaluate(() => [location.href, mode]));
+      }
+      const found = [];
+      for (const page of ['home', 'activity', 'profile', 'demand']) { await p.evaluate(x => navigate(x), page); await S.settle(p, 3000, 300); if (await p.evaluate(() => /Мой спрос/.test(document.body.textContent + document.title))) found.push(page); }
+      check(`${title}: «Мой спрос» на экранах не встречается`, !found.length, found);
+      await ctx.close();
+    }
+    check('без ошибок страницы', !pages.flat().length, pages.flat());
   }
 };
 

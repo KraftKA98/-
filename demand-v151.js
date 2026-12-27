@@ -1,4 +1,4 @@
-/* ГИММИ 151 (CL-018): вход в «Мой спрос» — личное пространство покупателя.
+/* ГИММИ 151 (CL-018): вход в «Мои покупки» — личное пространство покупателя.
    Здесь только лёгкая часть: страница #demand, пункт меню профиля, раздел документов в окне сделки и ленивая загрузка.
    Сам раздел (покупки, расходы, экономия, документы, гарантии) — demand-page-v151.js, грузится при первом открытии. */
 (() => {
@@ -20,7 +20,7 @@
   const home = document.getElementById('home');
   const page = document.createElement('section');
   page.id = 'demand'; page.className = 'page demand-v151'; page.setAttribute('aria-labelledby', 'demandTitleV151');
-  page.innerHTML = '<div class="dm-head-v151"><p class="dm-kicker-v151">Личный кабинет покупателя</p><div role="heading" aria-level="2" class="dm-title-v151" id="demandTitleV151">Мой спрос</div></div><div id="demandRootV151" class="dm-root-v151" aria-busy="true"></div>';
+  page.innerHTML = '<div class="dm-head-v151"><p class="dm-kicker-v151">Личный кабинет покупателя</p><div role="heading" aria-level="2" class="dm-title-v151" id="demandTitleV151">Мои покупки</div></div><div id="demandRootV151" class="dm-root-v151" aria-busy="true"></div>';
   if (home) home.after(page);
   const isOpen = () => typeof mode !== 'undefined' && mode === 'demand';
   function skeleton() {
@@ -38,7 +38,7 @@
   }
   /* ГИММИ 159 (AUDIT-023): подписчик navigate:after вместо обёртки navigate. */
   gimmiCore.hooks.on('navigate:after', () => sync(), { order: 130, module: 'demand-v151' });
-  /* ГИММИ 158 (AUDIT-087): «Мой спрос» (покупки, повтор желания, гарантии) открывается и из «Моих дел». */
+  /* ГИММИ 158 (AUDIT-087): «Мои покупки» (покупки, повтор желания, гарантии) открывается и из «Моих дел». */
   gimmiCore.actions.on('open-demand-v158', () => window.openDemandV151());
   window.openDemandV151 = () => {
     if (typeof requireAuth === 'function' && !requireAuth()) return;
@@ -71,7 +71,7 @@
         const count = html.slice(at).match(/<span class="profile-group-count">(\d+)<\/span>/);
         if (grid > 0) {
           const insertAt = grid + '<div class="profile-menu-grid">'.length;
-          html = html.slice(0, insertAt) + btn('🧾 Мой спрос: покупки, чеки и гарантии', 'openDemandV151()') + html.slice(insertAt);
+          html = html.slice(0, insertAt) + btn('🧾 Мои покупки: чеки и гарантии', 'openDemandV151()') + html.slice(insertAt);
           if (count) html = html.slice(0, at) + html.slice(at).replace(count[0], `<span class="profile-group-count">${Number(count[1]) + 1}</span>`);
         }
       }
@@ -86,7 +86,7 @@
       const html = base.apply(this, arguments);
       try {
         if (typeof html !== 'string' || html.includes('data-demand-open-v151') || !html.startsWith('<div class="profile-shortcuts">')) return html;
-        const mine = btn('🧾 Мой спрос', 'openDemandV151()').replace('<button ', '<button data-demand-open-v151 ');
+        const mine = btn('🧾 Мои покупки', 'openDemandV151()').replace('<button ', '<button data-demand-open-v151 ');
         const at = '<div class="profile-shortcuts">'.length;
         return html.slice(0, at) + mine + html.slice(at);
       } catch { return html; }
@@ -99,7 +99,7 @@
     const shortcuts = document.querySelector('#profile .profile-shortcuts');
     if (shortcuts && !shortcuts.querySelector('[data-demand-open-v151]')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = shortcuts.querySelector('button')?.className || 'btn ghost';
-      b.dataset.demandOpenV151 = ''; b.textContent = '🧾 Мой спрос'; b.addEventListener('click', () => window.openDemandV151());
+      b.dataset.demandOpenV151 = ''; b.textContent = '🧾 Мои покупки'; b.addEventListener('click', () => window.openDemandV151());
       shortcuts.prepend(b);
     }
     // ГИММИ 156: дубль в сетке прячем и явным классом — WebKit не всегда пересчитывает правило :has()
@@ -109,7 +109,7 @@
       shortcuts.querySelectorAll('[data-demand-open-v151]').forEach(x => x.classList.toggle('dm-dup-v156', tile));
     }
   }
-  // ГИММИ 158 (AUDIT-026): кнопка «Мой спрос» — только в профиле, наблюдаем страницу профиля, а не весь документ.
+  // ГИММИ 158 (AUDIT-026): кнопка «Мои покупки» — только в профиле, наблюдаем страницу профиля, а не весь документ.
   const profilePage = document.getElementById('profile');
   if (profilePage) new MutationObserver(() => { if (!timer) timer = setTimeout(paint, 150); }).observe(profilePage, { childList: true, subtree: true });
 

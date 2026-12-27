@@ -275,7 +275,7 @@ async function looks(browser, who, name, show) {
       await until(bp, () => !!document.querySelector('#noticePanelV36 details')); await bp.evaluate(() => document.querySelectorAll('#noticePanelV36 details').forEach(d => { d.open = true; }));
       check('покупателю: уведомление с причиной и что делать', await see(bp, /Продавец удалил аккаунт.*Ищу мольберт.*на 4 680 ₽ закрыта\. Если ты уже заплатил — напиши в поддержку\. Желание снова открыто/), await text(bp));
       await bp.click('.overlay.show [data-action="departed-archive"]');
-      check('в архиве: что, сумма, дата и поддержка', await see(bp, /Архив покупок.*Ищу мольберт.*4 680 ₽.*Закрыта \d\d\.\d\d\.\d{4}.*Вторая сторона удалила аккаунт.*Написать в поддержку/) && /Спор передан в поддержку: обращение №\d+/.test(await text(bp)), await text(bp));
+      check('в архиве: что, сумма, дата и поддержка', await see(bp, /Мои покупки.*Ищу мольберт.*4 680 ₽.*Закрыта \d\d\.\d\d\.\d{4}.*Вторая сторона удалила аккаунт.*Написать в поддержку/) && /Спор передан в поддержку: обращение №\d+/.test(await text(bp)), await text(bp));
       if (SHOTS) await looks(browser, A, '458-archive', async p => { await p.evaluate(() => openDealArchive('buyer', 0)); return see(p, /Вторая сторона удалила/); });
       await bp.evaluate(() => [...document.querySelectorAll('#modal [data-action="departed-help"]')].find(b => /обращения/.test(b.textContent)).click());
       check('обращение по спору — в поддержке', await see(bp, /Спор по сделке: вторая сторона удалила аккаунт/), await text(bp));
