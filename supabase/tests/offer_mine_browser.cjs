@@ -34,7 +34,7 @@ const mine = async page => { await page.evaluate(() => refreshAll().then(() => {
     check('ответ ждут: сообщение покупателя и истёкший срок', got.filter(r => r.you).map(r => r.title + ': ' + r.now).sort().join('|') === 'Настройка роутера: Срок предложения истёк|Смартфон на 128 ГБ: Покупатель ждёт ответа', got);
     const size = await p.evaluate(() => ({ page: document.documentElement.scrollHeight, screen: innerHeight }));
     check('8 предложений — не больше полутора экранов телефона', size.page <= size.screen * 1.5, size);
-    check('«Нужно сделать» на этой вкладке не повторяется, второго ряда вкладок нет', await p.evaluate(() => !document.getElementById('attentionV53')?.checkVisibility() && !document.getElementById('activitySellerTabsV157') && !document.querySelector('#activityToolsV34 button')));
+    check('«Нужно сделать» — одной строкой и на этой вкладке (аудит 116, п. 663), второго ряда вкладок нет', await p.evaluate(() => { const h = document.getElementById('attentionV53'); return !h || (h.checkVisibility() && !h.querySelector('article')); }) && await p.evaluate(() => !document.getElementById('activitySellerTabsV157') && !document.querySelector('#activityToolsV34 button')));
     await shot(p, 'rows-390', true);
     const sel = `.offer-row-v164[data-offer="${offers[2]}"]`, card = `${LIST} .detailed-offer[data-offer-id="${offers[2]}"]`;
     await p.click(sel);

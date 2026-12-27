@@ -68,6 +68,65 @@ const parts = {
     await s.ctx.close();
   },
 
+  async 663(browser, n) {
+    const A = S.addUser('mt_a' + n), B = S.addUser('mt_b' + n), N = S.addUser('mt_n' + n), w = wish(A, 'Санки детские'); offer(B, w);
+    const tab = p => p.evaluate(() => document.querySelector('.activity-tabs-v34 .active')?.id);
+    const s = await enter(browser, B), p = s.page; await mine(p);
+    check('продавец без желаний попадает на «Предложения»', await see(p, /Санки детские/, LIST) && await tab(p) === 'tabOffers', [await tab(p), await text(p, LIST)]);
+    await p.evaluate(() => { setActivityV34('requests'); navigate('home'); navigate('activity'); });
+    check('выбрал «Желания» сам — выбор помнится', await see(p, /Нет желаний в работе/, LIST) && await tab(p) === 'tabRequests', await tab(p));
+    await p.reload(); await p.waitForFunction(() => typeof user !== 'undefined' && !!user && refreshV164.own()); await mine(p);
+    check('и после перезагрузки', await see(p, /Нет желаний в работе/, LIST) && await tab(p) === 'tabRequests', await tab(p));
+    await s.ctx.close();
+    const b = await enter(browser, A); await mine(b.page);
+    check('покупатель — на «Желаниях»', await see(b.page, /Санки детские/, LIST) && await tab(b.page) === 'tabRequests', await tab(b.page));
+    await b.ctx.close();
+    const f = await enter(browser, N); await mine(f.page);
+    check('новичок — на «Желаниях», есть «Создать желание»', await tab(f.page) === 'tabRequests' && await see(f.page, /Создать желание|Загадать/, '#activity'), await text(f.page, '#activity'));
+    check('без ошибок страницы', ![s, b, f].flatMap(x => x.pageErrors).length, [s, b, f].flatMap(x => x.pageErrors));
+    await b.ctx.close(); await f.ctx.close();
+  },
+
+  async 689(browser, n) {
+    const A = S.addUser('mw_a' + n), B = S.addUser('mw_b' + n); noNps(A, B);
+    admin(`update public.profiles set display_name = 'Велолавка' where id = ${q(B.id)}`);
+    const titles = Array.from({ length: 25 }, (_, i) => `Вещь номер ${i + 1}`), D = deal(A, B, 'Электронная книга', { price: 7800 });
+    /* 25 желаний за один день правила не дают: кладём «позавчерашние» прямо в базу. */
+    const ids = titles.map(t => admin(`set session_replication_role = replica; insert into public.requests (buyer_id, title, description, category, city, budget, status, created_at, expires_at) values (${q(A.id)}, ${q(t)}, 'Описание', 'Спорт', 'Тюмень', 4000, 'open', now() - interval '2 days', now() + interval '20 days') returning id; set session_replication_role = origin`).split('\n')[0]);
+    offer(B, ids[3]); offer(B, ids[7]);
+    const DATE = new Date(Date.now() + 3 * 864e5);
+    const { page: p, pageErrors, ctx } = await enter(browser, A); await mine(p);
+    const rows = () => p.evaluate(() => [...document.querySelectorAll('#activityContent .offer-row-v164')].map(x => ({ id: x.dataset.id, text: x.innerText.replace(/\s+/g, ' '), y: x.getBoundingClientRect().bottom + scrollY, state: x.querySelector('small')?.textContent, pic: x.querySelector('.offer-pic-v164')?.getBoundingClientRect().width, h: x.getBoundingClientRect().height })));
+    await see(p, /Твой шаг · [23] .*Ждём продавцов · 2[34]/, LIST);
+    const list = await rows();
+    check('желания строками, у каждой — состояние словами и фото 48', list.length >= 25 && list.every(x => x.state && Math.round(x.pic) === 48 && x.h < 100), list.slice(0, 3));
+    check('сверху — «Твой шаг», потом «Ждём продавцов»', await see(p, /^Твой шаг · [23] .*Выбери предложение.*Ждём продавцов · 2[34]/, LIST), (await text(p, LIST)).slice(0, 300));
+    check('справа — «до 4 000 ₽» и число предложений', list.some(x => /до 4 000 ₽ 1 предложение$/.test(x.text)) && list.some(x => /до 4 000 ₽ нет ответов$/.test(x.text)), list.slice(0, 4));
+    check('в первых 844 точках — не меньше трёх желаний', list.filter(x => x.y <= 844).length >= 3, list.slice(0, 4).map(x => x.y));
+    check('сердца и «Поделиться» в строках нет', await p.evaluate(() => !document.querySelector('#activityContent :is(.wish-card,.favorite-button,.quick-actions-v45)')));
+    check('«Нужно сделать» — одна строка с числом', await p.evaluate(() => { const h = document.getElementById('attentionV53'); return h.children.length === 1 && h.offsetHeight < 80 && /^Нужно сделать\s*\d+$/.test(h.innerText.trim()); }), await text(p, '#attentionV53'));
+    await shot(p, '689-wishes'); await shot(p, '689-wishes-full', true);
+    await p.click('#attentionV53 [data-action="tasks-unfold"]');
+    check('нажал — дела раскрылись', await until(p, () => document.querySelectorAll('#attentionV53 article').length > 0));
+    await p.click('#attentionV53 [data-action="tasks-unfold"]');
+    check('нажал ещё раз — свернулись', await until(p, () => !document.querySelector('#attentionV53 article')));
+    const at = ids[7];
+    await p.focus(`#activityContent [data-id="${at}"]`); await p.keyboard.press('Enter');
+    check('Enter открывает желание', await see(p, /Вещь номер 8/, '#modal'));
+    check('внутри желания — «Поделиться»', await until(p, () => /Поделиться/.test(document.querySelector('#modal')?.innerHTML || '')));
+    await p.evaluate(() => closeModal());
+    await mine(p, 'deals');
+    check('сделки строками: состояние, вторая сторона, цена', await see(p, /Твой шаг · 1 Электронная книга .* Велолавка.* 7 800 ₽/, LIST), await text(p, LIST));
+    await p.evaluate(([d, at]) => { gimiStatesV121.row(d).agreed_at = at; document.dispatchEvent(new Event('gimmi:states')); }, [D, DATE.toISOString()]);
+    check('назначена встреча — дата в строке', await see(p, /Велолавка · встреча \d+ [а-я]+/, LIST), await text(p, LIST));
+    await shot(p, '689-deals');
+    await p.focus(`#activityContent [data-id="${D}"]`); await p.keyboard.press('Enter');
+    check('Enter открывает сделку', await until(p, () => !!document.querySelector('#dealFlowPanel[data-deal]')));
+    check('капсула сделки в «Моих делах» осталась', await p.evaluate(() => { closeModal(); return true; }) && await until(p, () => !!document.querySelector('.g-cap')?.checkVisibility()));
+    check('без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
   async 686(browser, n) {
     const A = S.addUser('np_a' + n), B = S.addUser('np_b' + n), D = deal(A, B, 'Кресло для чтения', { status: 'completed', picked: 4, closed: 1 }); wish(A, 'Лампа настольная');
     const { page: p, pageErrors, ctx } = await enter(browser, A);

@@ -49,7 +49,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const rows = await changes(p);
       check(who + ', каталог: строка собрана целиком и после показа не меняется', !rows.length, { n: rows.length, rows: rows.slice(0, 12) });
       if (person === buyer) {
-        await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForSelector('#activityContent .g-wish--full'); await S.settle(p, 8000, 900);
+        await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForSelector('#activityContent .offer-rows-v164'); await p.evaluate(() => { document.getElementById('activityContent').innerHTML = requests.filter(r => r.buyer_id === user.id).map(requestCard).join(''); gimmiCard.paint(); }); /* «Мои дела» — строками (аудит 116, п. 689); полная карточка — запасной вид, если строки не загрузились */ await p.waitForSelector('#activityContent .g-wish--full'); await S.settle(p, 8000, 900);
         const full = await p.evaluate(() => [...document.querySelectorAll('#activityContent .g-wish--full')].map(c => [c.querySelector('h3').textContent.slice(0, 10), c.querySelector('.state-chip-v121')?.dataset.stateV121, c.querySelector('.wish-footer > .btn.block').textContent.trim(), c.dataset.whoV160]));
         const own = exact(await cards(p, '#activityContent'));
         check('«Мои дела»: цена на каждой карточке — та, что в базе (п. 543)', own.length === 4 && own.every(c => c.price === c.want) && new Set(own.map(c => c.price)).size === 4, own);
@@ -228,7 +228,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
         const st4 = await S.openBrowser(browser, { origin, startAs: owner, context: { reducedMotion: 'no-preference' } }), p4 = await st4.open();
         await p4.waitForSelector('#homeRequests .card', { timeout: 20000 });
         await p4.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); });
-        await p4.waitForSelector('#activityContent .g-wish--full .request-cover'); await S.settle(p4, 10000, 1200);
+        await p4.waitForSelector('#activityContent .offer-rows-v164'); await p4.evaluate(() => { document.getElementById('activityContent').innerHTML = requests.filter(r => r.buyer_id === user.id).map(requestCard).join(''); gimmiCard.paint(); });
+        await p4.evaluate(() => queueRequestPhotos()); await p4.waitForSelector('#activityContent .g-wish--full .request-cover'); await S.settle(p4, 10000, 1200);
         const still = await p4.evaluate(() => {
           const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
           const moving = document.getAnimations().filter(a => a.playState === 'running' && a.effect?.target && a.effect.getComputedTiming().iterations === Infinity);

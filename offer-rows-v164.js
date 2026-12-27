@@ -1,29 +1,41 @@
-/* ГИММИ 164 (новый аудит, п. 502): «Мои дела → Предложения» строками — значок, название желания, что сейчас происходит, цена.
+/* ГИММИ 164: строки «Моих дел» — одного вида на трёх вкладках: фото вещи, название, что сейчас происходит, справа цена.
+   • «Желания» и «Сделки» (аудит 116, п. 689): нажатие открывает желание или сделку. Сердце, «Поделиться» и «Было → Стало» —
+     внутри желания; строка называет словами всё, что было метками на карточке (проверка модератором, торги, изменения).
+   • «Предложения» (новый аудит, п. 502).
    Группы: «Твой шаг», «Ждём покупателя» и внизу «Отклонены» (п. 653). Нажатие раскрывает под строкой прежнюю полную карточку со всеми её кнопками
    (наличие, условия, история, заметка, чат): её по-прежнему дополняют другие модули. «Архив» — последней строкой.
    Состояние — та же таблица, что в карточке и сделке (gimiStatesV121). Файл — по требованию (navigation-v34.js). */
 (() => {
   'use strict';
   const C = gimmiCore, H = C.html;
-  let opened = '', view = null;
+  const S = window.gimiStatesV121;
+  let opened = '', view = null, own = null, dealing = null;
   C.style('offer-rows-v164', `
-#activity:has(#tabOffers.active) #attentionV53{display:none}
 #activityDeskV164{min-height:44px;padding:var(--g-space-2) var(--g-space-4);font-size:var(--fs-14)}
 .offer-rows-v164>h3{margin:var(--g-space-4) 0 var(--g-space-1);font-size:var(--fs-14);font-weight:600;color:var(--g-muted)}
 .offer-rows-v164>h3:first-child{margin-top:var(--g-space-2)}
+/* «Показать: в работе» — на одной строке с первой группой желаний: выше первая строка */
+#activity:has(#tabRequests.active):has(.offer-rows-v164>h3:first-child) #activityShowV164:not([aria-expanded=true]){float:right;margin:0}
+#activity:has(#tabRequests.active):has(#activityShowV164:not([aria-expanded=true],[hidden])) .offer-rows-v164>h3:first-child{min-height:44px;margin:0;line-height:44px}
 .offer-row-v164,.offer-rest-v164{display:flex;align-items:center;gap:var(--g-space-3);width:100%;min-height:60px;padding:var(--g-space-2) 0;border:0;border-top:1px solid var(--g-line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.offer-row-v164>svg,.offer-row-v164>.g-art{flex:none;width:40px;height:40px;color:var(--g-green)}
-.offer-row-v164>span{flex:1 1 0;min-width:0;display:grid;gap:2px}
+.offer-pic-v164{position:relative;flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:var(--g-radius-sm);background:var(--g-soft);color:var(--g-green);overflow:hidden}
+.offer-pic-v164>:is(svg,.g-art){width:28px;height:28px}
+.offer-pic-v164>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.offer-text-v164{flex:1 1 0;min-width:0;display:grid;gap:2px}
+.offer-sum-v164{flex:none;max-width:40%;display:grid;gap:2px;justify-items:end;text-align:right}
 .offer-row-v164 strong{font-size:var(--fs-16);font-weight:600;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .offer-row-v164 small{font-size:var(--fs-14);line-height:1.3;color:var(--g-muted)}
-.offer-row-v164.is-you small{color:var(--g-green);font-weight:600}
-.offer-row-v164>b{flex:none;max-width:40%;font-size:var(--fs-16);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.offer-row-v164.is-you .offer-text-v164>small:first-of-type{color:var(--g-green);font-weight:600}
+.offer-sum-v164>b{font-size:var(--fs-16);font-weight:600;font-variant-numeric:tabular-nums}
 .offer-rest-v164{justify-content:space-between;min-height:52px;font-weight:600}
 .offer-rows-v164>.detailed-offer{margin-top:0}`, 'screens');
 
+  const pic = (r, title) => { const photo = requestPhotoPaths(r)[0]; return H`<span class="offer-pic-v164" aria-hidden="true">${H.raw(gimmiWishArtV159(r?.category || '', title || r?.title || ''))}${photo ? H`<img data-request-photo="${photo}" alt="" loading="lazy" hidden>` : ''}</span>`; };
+  const part = (name, list, draw) => (list.length ? H`<h3>${name} · ${list.length}</h3>${list.map(draw)}` : '');
+
   /* Что сейчас происходит и чей шаг. Сначала то, что ждёт ответа от продавца прямо сейчас. */
   function stateOf(o) {
-    const m = tradeOfferMetaV55.get(o.id), s = window.gimiStatesV121.offer(o), h = m?.hold;
+    const m = tradeOfferMetaV55.get(o.id), s = S.offer(o), h = m?.hold;
     if (s?.who === 'you' && s.key !== 'offer_expired' && s.key !== 'offer_arrival') return [s.label, true];
     if (!C.dealOf(o.request_id) && !view.archive) {
       if (h && h.answer === null && Date.parse(h.until) > Date.now()) return ['Просит придержать · ответь', true];
@@ -36,16 +48,17 @@
   }
   function row([o, [text, you]]) {
     const r = requests.find(x => x.id === o.request_id), open = opened === o.id;
-    return H`<button type="button" class="offer-row-v164${you ? ' is-you' : ''}" data-action="offer-row" data-offer="${o.id}" aria-expanded="${open}">${H.raw(gimmiWishArtV159(r?.category || '', r?.title || ''))}<span><strong>${r?.title || 'Желание'}</strong><small>${text}</small></span><b>${C.money(o.price)}</b></button>${open ? H.raw(offerCard(o)) : ''}`;
+    return H`<button type="button" class="offer-row-v164${you ? ' is-you' : ''}" data-action="offer-row" data-offer="${o.id}" aria-expanded="${open}">${pic(r)}<span class="offer-text-v164"><strong>${r?.title || 'Желание'}</strong><small>${text}</small></span><span class="offer-sum-v164"><b>${C.money(o.price)}</b></span></button>${open ? H.raw(offerCard(o)) : ''}`;
   }
   /* fresh — данные пришли заново: карточка рисуется новой. Иначе раскрытая карточка переносится как есть, вместе с набранным. */
   function draw(fresh) {
     const { host, rows, archive, rest } = view, all = rows.map(o => [o, stateOf(o)]);
-    const part = (name, list) => (list.length ? H`<h3>${name} · ${list.length}</h3>${list.map(row)}` : '');
     if (!rows.some(o => o.id === opened)) opened = '';
     const kept = !fresh && opened && host.querySelector(`.offer-rows-v164>.detailed-offer[data-offer-id="${opened}"]`);
+    host.rowsV164 = '';
     host.innerHTML = String(H`<div class="offer-rows-v164">${archive ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive">← Предложения в работе</button>${rows.length ? all.map(row) : H`<div class="empty">В архиве пока нет предложений</div>`}`
-      : H`${part('Твой шаг', all.filter(x => x[1][1]))}${part('Ждём покупателя', all.filter(x => !x[1][1] && !x[1][2]))}${part('Отклонены', all.filter(x => x[1][2]))}${rows.length ? '' : H`<div class="empty">Нет предложений в работе</div>`}${rest ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive"><span>Архив</span><span class="muted">${rest} →</span></button>` : ''}`}</div>`);
+      : H`${part('Твой шаг', all.filter(x => x[1][1]), row)}${part('Ждём покупателя', all.filter(x => !x[1][1] && !x[1][2]), row)}${part('Отклонены', all.filter(x => x[1][2]), row)}${rows.length ? '' : H`<div class="empty">Нет предложений в работе</div>`}${rest ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive"><span>Архив</span><span class="muted">${rest} →</span></button>` : ''}`}</div>`);
+    queueRequestPhotos();
     if (kept) host.querySelector('.offer-rows-v164>.detailed-offer').replaceWith(kept);
     else if (opened) { loadOfferGallery(opened); void hydrateTradeOffersV55(rows.filter(o => o.id === opened)); }
   }
@@ -55,7 +68,7 @@
     draw(true);
     /* Срок, просьбы и состояния приходят отдельно: перерисовываем, если что-то изменилось, и не трогаем раскрытую карточку. */
     const was = () => rows.map(o => stateOf(o).join()).join('|'), old = was();
-    if (rows.length) Promise.all([hydrateTradeOffersV55(rows), window.gimmiOffers?.pact(), window.gimiStatesV121.loaded() || window.gimiStatesV121.refresh()])
+    if (rows.length) Promise.all([hydrateTradeOffersV55(rows), window.gimmiOffers?.pact(), S.loaded() || S.refresh()])
       .then(() => same(v) && was() !== old && draw())
       .catch(e => C.report('offer-rows', 'offer-rows-v164', e));
   }
@@ -68,5 +81,59 @@
     if (opened) button?.scrollIntoView({ block: 'nearest' });
   });
   C.actions.on('offer-archive', () => setArchiveV34(!view.archive));
-  window.gimmiOfferRows = { paint };
+
+  /* ---------- «Желания» и «Сделки» (п. 689) ---------- */
+  const TURN = { Requests: 'Ждём продавцов', buyer: 'Ждём продавца', seller: 'Ждём покупателя' };
+  const line = (action, id, you, face, title, notes, price, side) => H`<button type="button" class="offer-row-v164${you ? ' is-you' : ''}" data-action="${action}" data-id="${id}"${action === 'wish-row' ? H` data-wish-id="${id}"` : ''}>${face}<span class="offer-text-v164"><strong>${title}</strong>${notes.filter(Boolean).map(x => H`<small>${x}</small>`)}</span><span class="offer-sum-v164"><b>${price}</b>${side ? H`<small>${side}</small>` : ''}</span></button>`;
+  const yours = s => !!s && (['you', 'both'].includes(s.who) || s.tone === 'act');
+  /* Вставляем только изменившееся: прокрутка, фокус и уже показанные фото остаются на месте. */
+  function put(host, html) {
+    if (host.rowsV164 === html && host.querySelector('.offer-rows-v164')) return;
+    const held = host.contains(document.activeElement) && document.activeElement.dataset.id;
+    host.innerHTML = host.rowsV164 = html;
+    if (held) host.querySelector(`.offer-row-v164[data-id="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+    queueRequestPhotos();
+  }
+  function wishRow([r, s]) {
+    const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, trade = auctionFeedPhase(auctionFeedSummaries.get(r.id)) === 'active';
+    const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
+    const group = ask('group', r), what = group && Object.assign(document.createElement('template'), { innerHTML: group }).content.querySelector('.sv151-plaque-text')?.textContent, unit = ask('unit', r)?.label;
+    const more = [ask('hold', r.id)?.label, trade && 'идут торги', ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
+      ask('corp', r) && 'корпоративный заказ', what].filter(Boolean).join(' · ');
+    const side = deal ? '' : live ? C.plural(live, 'предложение', 'предложения', 'предложений') : r.status === 'open' ? 'нет ответов' : '';
+    return line('wish-row', r.id, yours(s), pic(r), r.title, [s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения', more], deal?.offer_price ? C.money(deal.offer_price) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
+  }
+  /* head и tail — пояснение архива и кнопка «Загрузить более ранние желания»: их передаёт navigation-v34.js. */
+  function wishes(host, rows, archive, head, tail) {
+    own = { host, rows, archive, head, tail };
+    drawWishes();
+  }
+  function drawWishes() {
+    const { host, rows, archive, head, tail } = own, all = rows.map(r => [r, S.wish(r)]);
+    put(host, head + H`<div class="offer-rows-v164">${archive ? all.map(wishRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), wishRow)}${part(TURN.Requests, all.filter(x => !yours(x[1])), wishRow)}`}</div>${rows.length ? '' : H`<div class="empty">${archive ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`}` + tail);
+  }
+  function dealRow([d, s]) {
+    const at = d.status === 'selected' && S.row(d.id)?.agreed_at, r = { category: d.category, title: d.title, image_paths: d.photo ? [d.photo] : [] };
+    const state = s?.label || { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[d.status] || 'В работе';
+    return line('deal-row', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + C.until(at).replace(/ · .*/, '')].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
+  }
+  function deals(host, items, role, archive, tail) {
+    dealing = { host, items, role, archive, tail };
+    drawDeals();
+  }
+  function drawDeals() {
+    const { host, items, role, archive, tail } = dealing, all = items.map(d => [d, S.ofDeal(d.id)]);
+    put(host, H`<div class="offer-rows-v164">${archive ? all.map(dealRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), dealRow)}${part(TURN[role], all.filter(x => !yours(x[1])), dealRow)}`}</div>${items.length ? '' : H`<p class="empty">Сделок в этом разделе пока нет</p>`}` + tail);
+  }
+  /* Пришли состояния, отметки или итоги торгов — строки меняются на месте: зовёт модуль карточки, вместе с карточками. */
+  const again = () => {
+    if (mode !== 'activity') return;
+    if (activityMode === 'requests' && own?.host.querySelector('.offer-rows-v164') && !gimmiDrafts.view.open) drawWishes();
+    if (activityMode === 'deals' && dealing?.host.querySelector('.offer-rows-v164') && !gimmiDrafts.view.open) drawDeals();
+  };
+  C.hooks.on('states:loaded', again, { module: 'offer-rows-v164' });
+  document.addEventListener('gimmi:states', again);
+  C.actions.on('wish-row', el => void showRequest(el.dataset.id));
+  C.actions.on('deal-row', el => void openArchivedDeal(el.dataset.id));
+  window.gimmiOfferRows = { paint, wishes, deals, again };
 })();

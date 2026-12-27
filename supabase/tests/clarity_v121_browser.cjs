@@ -33,8 +33,8 @@ const closeAll = page => page.evaluate(() => { if (document.querySelector('.over
 const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await S.settle(page, 2200, 500); };
 const tab = async (page, mode, extra = '') => { await closeAll(page); await page.evaluate(([mode, extra]) => { navigate('activity'); activityMode = mode; if (extra) (0, eval)(extra); renderActivity(); }, [mode, extra]); await S.settle(page, 1800, 500); };
 /* Подписи статуса на всех поверхностях для одной сделки/желания. */
-const cardChip = (page, wish) => txt(page, `#activityContent article.wish-card[data-wish-id="${wish}"] .wish-top .chip`);
-const dealsChip = (page, deal) => page.evaluate(id => { const b = document.querySelector(`#activityContent button[data-on-click="openArchivedDeal('${id}')"]`), c = b && b.parentElement; return c ? (c.querySelector('.chip')?.textContent || '') + '|' + (c.querySelector('.state-who-v121')?.textContent || '') : ''; }, deal);
+const cardChip = (page, wish) => txt(page, `#activityContent [data-action="wish-row"][data-id="${wish}"] small`);
+const dealsChip = (page, deal) => page.evaluate(id => { const c = document.querySelector(`#activityContent [data-action="deal-row"][data-id="${id}"]`); let h = c; while (h && h.tagName !== 'H3') h = h.previousElementSibling; return c ? c.querySelector('small').textContent + '|' + (h?.textContent.replace(/ · \d+$/, '') || '') : ''; }, deal);
 const blockOf = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); return b ? { chip: b.querySelector('.state-chip-v121')?.textContent || '', who: b.querySelector('.state-who-v121')?.textContent || '', hint: b.querySelector('.state-hint-v121')?.textContent || '', action: [...b.querySelectorAll('.state-action-v121 > *')].filter(x => !x.hidden).map(x => x.innerText.trim()).join(' + '), aria: b.querySelector('.state-chip-v121')?.getAttribute('aria-label') || '' } : null; }, sel);
 const surfaces = async (page, d, role) => {
   const out = {};
@@ -57,8 +57,8 @@ async function wishes(browser) {
   const b = await open(browser, buyer), p = b.page;
   await tab(p, 'requests');
   check('«Мои дела»: желание без предложений — «Ждём предложений»', await cardChip(p, wA) === 'Ждём предложений', await cardChip(p, wA));
-  check('«Мои дела»: желание с предложениями — «Выбери предложение», кнопка называет действие', await cardChip(p, wB) === 'Выбери предложение' && await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`) === 'Смотреть предложения · 2', [await cardChip(p, wB), await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`)]);
-  check('подпись статуса доступна экранному чтецу вместе с тем, чей шаг', (await p.getAttribute(`#activityContent article.wish-card[data-wish-id="${wB}"] .wish-top .chip`, 'aria-label')) === 'Статус: Выбери предложение. Твой шаг');
+  check('«Мои дела»: желание с предложениями — «Выбери предложение», справа число предложений', await cardChip(p, wB) === 'Выбери предложение' && await txt(p, `#activityContent [data-id="${wB}"] .offer-sum-v164 > small`) === '2 предложения', [await cardChip(p, wB), await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`)]);
+  check('желание, где шаг твой, стоит в группе «Твой шаг», ожидающее — в «Ждём продавцов»', await p.evaluate(([a, b]) => { const under = id => { let h = document.querySelector(`#activityContent [data-id="${id}"]`); while (h && h.tagName !== 'H3') h = h.previousElementSibling; return h?.textContent || ''; }; return /^Твой шаг · \d+$/.test(under(b)) && /^Ждём продавцов · \d+$/.test(under(a)); }, [wA, wB]));
   check('«Мои дела» с длинным названием без горизонтальной прокрутки', await noScroll(p));
   await shot(p, '1-activity');
   // желание без предложений
@@ -280,7 +280,7 @@ async function reasons(browser) {
   why = await lp.evaluate(() => { const w = document.querySelector('#activityContent .why-v121'); return w ? { text: w.querySelector('.why-text-v121').textContent, next: w.querySelector('.why-next-v121')?.textContent || '' } : null; });
   check('сделок нет и предложений ещё нет: «ждём предложений» и переход к своим желаниям', why && /ждём предложений/.test(why.text) && why.next === 'Мои желания', why);
   await press(lp, '#activityContent .why-next-v121', 1500);
-  check('«Мои желания» открывает вкладку желаний', await lp.evaluate(id => !!document.querySelector(`#activityContent article.wish-card[data-wish-id="${id}"]`), w2));
+  check('«Мои желания» открывает вкладку желаний', await lp.evaluate(id => !!document.querySelector(`#activityContent [data-action="wish-row"][data-id="${id}"]`), w2));
   await lp.evaluate(() => openBuyerSubscriptionV58()); await S.settle(lp, 2500, 500);
   const sub = await lp.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.querySelector('[data-action="tariffs-buyer"]'); return { title: m.querySelector('.modalhead h2')?.innerText || '', order: !!b && !b.disabled, dead: [...m.querySelectorAll('button:disabled')].filter(x => !x.nextElementSibling?.classList.contains('disabled-note-v54')).length }; });
   check('тарифы: одна страница, заявка на подписку доступна, недоступных кнопок без причины нет', /Тарифы/.test(sub.title) && sub.order && sub.dead === 0, sub);

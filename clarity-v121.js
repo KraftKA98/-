@@ -399,20 +399,14 @@
   }
 
   /* ---------- 4. «Мои дела» → сделки ---------- */
+  /* Состояние сделки для строки «Моих дел» (offer-rows-v164.js): этап или null, если сервер его не прислал. */
+  function ofDeal(id) {
+    const row = st.actor === me() && st.deals.get(id); if (!row) return null;
+    const ctx = dealContext(list('deals').find(d => d.id === id), requestOf(row.request_id)); ctx.period = period(row.expected_from, row.expected_to);
+    return dealState(row, ctx);
+  }
   function paintDealsList() {
     const host = document.getElementById('activityContent'); if (!host || safe(() => activityMode !== 'deals', true)) return;
-    for (const button of host.querySelectorAll('article.card > button[data-on-click^="openArchivedDeal("]')) {
-      const id = (button.getAttribute('data-on-click').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
-      const row = st.deals.get(id), local = list('deals').find(d => d.id === id);
-      let s = null;
-      if (row) { const request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to); s = dealState(row, ctx); }
-      else if (st.ok && chip.textContent.trim() === 'В работе') s = make('deal_unclear', 'Условия требуют уточнения', 'none', '', null, 'unclear');
-      if (!s) continue;
-      setChip(chip, s);
-      let who = card.querySelector(':scope > .state-who-v121');
-      if (s.whoText) { if (!who) { who = document.createElement('span'); who.className = 'state-who-v121'; chip.after(who); } if (who.textContent !== s.whoText) { who.textContent = s.whoText; who.dataset.whoV121 = s.who; } }
-      else if (who) who.remove();
-    }
     /* Раздел пуст, потому что продавец ещё не выбран: причина и следующий шаг. */
     const empty = host.querySelector(':scope > p.empty');
     if (empty && !host.querySelector('.why-v121') && safe(() => !activityArchiveV34 && activityRoleV34 === 'buyer', false)) {
@@ -580,6 +574,6 @@
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
-  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
+  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
     asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,7 @@
    а отдают данные:  gimmiCard.from('status', r => …)  — и просят пройтись ещё раз:  gimmiCard.paint().
    Виды карточки:
      feed  — плитка в лентах главной и каталога;   tile — та же плитка в окнах (поиск, скрытые);
-     full  — «Мои дела» и избранное;               early — первая страница ленты до загрузки основного кода;
+     full  — избранное в «Моих делах»;             early — первая страница ленты до загрузки основного кода;
      row   — строка каталога: шаблон вида лежит в файле каталога (gimmiCard.view), на главной его не скачивают.
    Источники данных: status (этап и чей шаг), art (рисунок категории), unit (за что бюджет), offers (число предложений — метка словами),
    activity (строка о предложениях), updates («Было → Стало»), hold (проверка модератором), corp (корпоративный заказ), group (группа «Вместе»). */
@@ -160,6 +160,7 @@
   const deep = new Set();
   function pass() {
     queued = false;
+    W.gimmiOfferRows?.again(); // строки «Моих дел»
     const cards = document.querySelectorAll('.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]'), again = new Set(deep);
     deep.clear();
     if (!cards.length) return;
@@ -198,6 +199,7 @@
   W.gimmiCore.hooks.on('navigate:after', () => paint(), { order: 200, module: 'wish-card-v164' });
 
   W.gimmiCard = Object.freeze({
+    ask, // строки «Моих дел» (offer-rows-v164.js) спрашивают те же источники
     from(name, fn) { sources.set(name, fn); paint(); },
     view(name, def) { views.set(name, def); },
     html, early, paint, into, setChip, statusChip, baseStatus, emptyCover, cover, icon, hash

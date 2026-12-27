@@ -104,8 +104,8 @@ const SHOTS = process.argv[2] || '';
 
     /* ---------- п. 461 ---------- */
     await p.evaluate(() => { navigate('activity'); setActivityV34('requests'); }); await settle(p); await shot(p, '461-cards');
-    const chip = id => p.evaluate(id => document.querySelector(`#activityContent article.wish-card[data-wish-id="${id}"] .wish-top .chip`)?.textContent.trim() || '', id);
-    check('п. 461: на карточке в «Моих делах» — «Ответь на вопрос» вместо «Ждём предложений»', await chip(W2) === 'Ответь на вопрос', await chip(W2));
+    const chip = id => p.evaluate(id => document.querySelector(`#activityContent [data-action="wish-row"][data-id="${id}"] small`)?.textContent.trim() || '', id);
+    check('п. 461: в строке «Моих дел» — «Ответь на вопрос» вместо «Ждём предложений»', await chip(W2) === 'Ответь на вопрос', await chip(W2));
     check('желание со скрытым вопросом — «Ждём предложений»', await chip(W3) === 'Ждём предложений', await chip(W3));
     await p.evaluate(id => showRequest(id), W2); await p.waitForSelector('#overlay.show aside.next-step-v58 form.state-ask-v164', { timeout: 15000 }).catch(() => null); await settle(p); await shot(p, '461-frame');
     const frame = () => p.evaluate(() => { const a = document.querySelector('#overlay.show aside.next-step-v58'); return a ? { chip: a.querySelector('.state-chip-v121')?.textContent.trim(), who: a.querySelector('.state-who-v121')?.textContent.trim() || '', q: a.querySelector('.state-ask-v164 > p')?.innerText.trim() || '', field: !!a.querySelector('.state-ask-v164 textarea'), button: a.querySelector('.state-ask-v164 button')?.textContent.trim() || '', top: Math.round(a.getBoundingClientRect().top), wide: a.scrollWidth <= a.clientWidth + 1 } : null; });

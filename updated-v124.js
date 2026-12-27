@@ -928,7 +928,7 @@
     return items.length ? activityMarkup(id, items) : null;
   });
   const activityShown = () =>
-    !!document.querySelector('#activity.page.active #activityContent article.wish-card[data-wish-id]');
+    !!document.querySelector('#activity.page.active #activityContent :is(.wish-card,[data-action="wish-row"])');
   function loadMarksIfShown() {
     if (activityShown()) loadMarks(false);
   }

@@ -202,7 +202,7 @@ async function answers(browser) {
   const asked = who => admin(`select coalesce((select state || (asked_from is not null)::text from gimi_meet_private.confirmations where meet_id = ${q(M)} and user_id = ${q(who.id)}), 'нет')`);
   check('после переноса место за каждым, вопрос задан', asked(P1) === 'confirmedtrue' && asked(P2) === 'confirmedtrue', [asked(P1), asked(P2)]);
   let s = await session(browser, P1), p = s.page;
-  check('в «Нужно сделать» — «ты идёшь?» с кнопкой «Иду»', await p.evaluate(() => navigate('activity')) === undefined && await until(p, () => [...document.querySelectorAll('.page.active, .overlay.show #modal')].some(x => /Встречу перенесли на .* ты идёшь\?/.test(x.textContent.replace(/\s+/g, ' ')))), (await text(p, '.page.active')).slice(0, 600));
+  check('в «Нужно сделать» — «ты идёшь?» с кнопкой «Иду»', await p.evaluate(() => navigate('activity')) === undefined && await until(p, () => !!document.querySelector('#attentionV53 [data-action="tasks-unfold"]')) && await p.click('#attentionV53 [data-action="tasks-unfold"]') === undefined && await until(p, () => [...document.querySelectorAll('.page.active, .overlay.show #modal')].some(x => /Встречу перенесли на .* ты идёшь\?/.test(x.textContent.replace(/\s+/g, ' ')))), (await text(p, '.page.active')).slice(0, 600));
   await shot(p, '479-todo-390');
   await p.evaluate(() => navigate('meet'));
   check('на карточке встречи — метка «нужен ответ»', await until(p, id => /нужен ответ/.test(document.querySelector(`#meet [data-meet-card-v101="${id}"]`)?.textContent || ''), M), (await text(p, '#meet')).slice(0, 600));

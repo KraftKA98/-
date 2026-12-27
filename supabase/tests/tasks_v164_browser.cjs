@@ -29,7 +29,8 @@ const SHOTS = process.argv[2] || '';
   const ready = p => p.waitForFunction(() => !!window.gimmiTasks && typeof user !== 'undefined' && !!user, null, { timeout: 20000 });
   const settle = p => S.settle(p, 12000, 900);
   const nav = p => p.evaluate(() => { const el = document.getElementById('tasksNavV164'); return el.hidden ? '' : el.textContent.trim(); });
-  const block = p => p.evaluate(() => { const h = document.getElementById('attentionV53'); return { shown: !!h && !h.hidden, count: h?.querySelector('.attention-count-v97')?.textContent.trim() || '', rows: [...(h?.querySelectorAll('article') || [])].map(a => a.querySelector('strong').innerText.trim() + ' | ' + (a.querySelector('.muted')?.innerText.trim() || '')), links: h?.querySelector('.attention-links-v53')?.innerText || '' }; });
+  /* Аудит 116, п. 689: дела — одной строкой с числом, список внутри по нажатию. */
+  const block = p => p.evaluate(() => { const h = document.getElementById('attentionV53'); h?.querySelector('[data-action="tasks-unfold"][aria-expanded="false"]')?.click(); return { shown: !!h && !h.hidden, count: h?.querySelector('.attention-count-v97')?.textContent.trim() || '', rows: [...(h?.querySelectorAll('article') || [])].map(a => a.querySelector('strong').innerText.trim() + ' | ' + (a.querySelector('.muted')?.innerText.trim() || '')), links: h?.querySelector('.attention-links-v53')?.innerText || '' }; });
   const bell = p => p.evaluate(async () => { await openNotificationsV36(); const h = document.getElementById('noticePanelV36'); return { line: document.getElementById('noticeTasksV164')?.innerText.trim() || '', tabs: h.querySelectorAll('[aria-label="Тип уведомлений"]').length, events: h.querySelectorAll('#notificationsList article.notif').length, text: h.textContent }; });
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   try {
