@@ -97,6 +97,8 @@
     confirmed: 'подтверждено',
     false_positive: 'ложное срабатывание'
   };
+  /* Аудит 116, п. 707: запрещённые товары отмечаются и в открытых текстах. */
+  const SOURCE = { direct: 'Личный чат', offer: 'Чат по предложению', question: 'Открытый вопрос', answer: 'Открытый ответ', comment: 'Комментарий', post: 'Запись сообщества', storefront: 'Витрина магазина' };
   const KIND = { request: 'Желание', offer: 'Предложение', sender: 'Отправитель' };
 
   function queueItem(x) {
@@ -136,7 +138,7 @@ ${
     return `<article class="sa-item-v151" data-sa-event-v151="${h(x.id)}">
 <h3>${h(x.rule_title)}</h3>
 <div class="sa-chips-v151"><span class="chip" data-tone="${x.level === 'high' ? 'high' : 'medium'}">${x.level === 'high' ? 'Высокий риск' : 'Средний риск'}</span><span class="chip">${h(STATUS[x.status] || x.status)}</span><span class="chip">приоритет ${h(x.priority)}</span>${x.recipient_ok ? '<span class="chip">получатель: «не мошенничество»</span>' : ''}</div>
-<p class="sa-meta-v151">${h(x.source === 'direct' ? 'Личный чат' : x.source === 'offer' ? 'Чат по предложению' : x.source === 'question' ? 'Вопрос/ответ' : 'Комментарий')} · отправитель ${h(x.sender_name)} · высокий риск за 7 дней: ${h(x.sender_high_7d)} · ${h(when(x.created_at))}</p>
+<p class="sa-meta-v151">${h(SOURCE[x.source] || x.source)} · отправитель ${h(x.sender_name)} · высокий риск за 7 дней: ${h(x.sender_high_7d)} · ${h(when(x.created_at))}</p>
 <p class="sa-frag-v151">${h(x.fragment)}</p>${x.dispute_text ? `<p><b>Отправитель оспорил:</b> ${h(x.dispute_text)}</p>` : ''}
 ${open ? `<div class="sa-actions-v151"><button type="button" class="btn warn" data-sa-event-act-v151="confirmed" data-id="${h(x.id)}">Подтвердить</button><button type="button" class="btn" data-sa-event-act-v151="false_positive" data-id="${h(x.id)}">Ложное срабатывание</button></div>` : ''}
 </article>`;
