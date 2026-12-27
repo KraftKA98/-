@@ -96,5 +96,17 @@ console.log('Аудит 116, п. 661. «Не нашёл» — итог тихо 
   check('срок вышел молча — итога и упрёка нет', seen(w3) === null && json(say(E, w3)).list.length === 0 && result(w3, sellers[0]) === 'missed');
   check('посторонний итога не видит', json(say(sellers[1], w)).checked === undefined);
 }
+console.log('Аудит 116, п. 658. Торги закончились — «ответить позже» нельзя');
+{
+  const E = mkUser('buyer4'), F = mkUser('seller5'), w = wish(E, 'Ищу насос'), w2 = wish(E, 'Ищу кактус');
+  const bids = (x, span) => force(`insert into hochu_auction_private.auctions (request_id, buyer_id, starts_at, ends_at, min_step) values (${q(x)}, ${q(E)}, now() - interval '2 hours', now() + interval '${span}', 100)`);
+  bids(w, '2 hours'); bids(w2, '-1 minute');
+  check('торги идут — обещать можно', json(say(F, w)).can === true && json(say(F, w, 'give', at(3))).ok);
+  check('торги закончились — кнопки нет', json(say(F, w2)).can === false);
+  held('обещание после торгов', w2, () => say(F, w2, 'give', at(3)), 'Торги завершены. Новые предложения к этому желанию не принимаются');
+  force(`update hochu_auction_private.auctions set ends_at = now() where request_id = ${q(w)}`);
+  check('торги кончились раньше срока обещания — строки у автора нет', json(say(E, w)).list.length === 0);
+  move(w, F, '-1 minute'); tick(); check('и пропуском это не считается', result(w, F) === 'none', result(w, F));
+}
 check('личные данные удаляются вместе с аккаунтом', admin('select count(*) from gimmi_core.deletion_gaps()') === '0');
 done();
