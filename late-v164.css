@@ -1261,3 +1261,28 @@ details.frow-v164[open]{padding-bottom:12px}
 .crowd-head-v164{flex-wrap:wrap}
 .crowd-people-v164{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 .crowd-people-v164 li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.crowd-detail-v52>.mini-link{margin-right:16px}
+.crowd-turn-v164{display:grid;gap:8px;margin:0 0 12px}
+.crowd-turn-v164 p{margin:0}
+/* Аудит 116, п. 676: группа глазами того, кто ещё не вступил, — рамка с ценой, три шага, кнопка закреплена внизу */
+.crowd-visit-v164{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--g-space-3)}
+.crowd-visit-v164>:is(.btn,.mini-link,.request-details-v51,details){margin:0}
+.cv-top,.cv-frame{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--g-space-3)}
+.cv-frame{padding:var(--g-space-4);border:1px solid var(--g-line);border-radius:var(--g-radius-lg);background:var(--g-surface)}
+.cv-frame>*,.cv-price p,.cv-steps{margin:0}
+.cv-frame .crowd-photos-v43{flex-wrap:nowrap;overflow-x:auto}
+.cv-frame .crowd-photos-v43:not(.crowd-cover-v44)>span:nth-child(n),.cv-frame .crowd-photos-v43>span:nth-child(n) img{flex:none;width:88px;height:88px;object-fit:cover}
+.crowd-visit-v164 .cv-frame>.crowd-progress-v52{padding:0;border:0;background:none}
+.cv-price{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--g-space-2)}
+.cv-price strong{display:block;font-size:var(--fs-40);font-weight:750;line-height:1.15;overflow-wrap:anywhere}
+.cv-price small{color:var(--g-muted);font-size:var(--fs-14)}
+.cv-steps{list-style:none;padding:0;display:grid;gap:var(--g-space-3);counter-reset:cv}
+.cv-steps li{counter-increment:cv;position:relative;padding-left:40px;color:var(--g-muted);font-size:var(--fs-14);line-height:1.4}
+.cv-steps li::before{content:counter(cv);position:absolute;left:0;top:0;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--g-moss);color:var(--g-green);font-weight:600}
+.cv-steps b{display:block;color:var(--g-ink);font-size:var(--fs-16);font-weight:600}
+.cv-get{border-top:1px solid var(--g-line)}
+.cv-get>summary{min-height:48px;padding:12px 0;font-weight:600;cursor:pointer}
+.crowd-visit-v164>.mini-link{justify-self:start;min-height:44px}
+.cv-foot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;margin-inline:-18px;padding:8px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
+.modal:has(.cv-foot){scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+@media(min-width:900px){#modal:has(.crowd-visit-v164){max-width:880px}.cv-top{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--g-space-5,24px)}}
