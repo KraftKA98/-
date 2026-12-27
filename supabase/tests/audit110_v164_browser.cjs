@@ -116,7 +116,8 @@ async function run(engine) {
       await p.fill('#modal [name=title]', 'Самокат складной'); await p.fill('#modal [name=city]', 'Пермь').catch(() => {});
       await until(p, () => /Самокат/.test(localStorage.getItem('gimi_guest_wish_v121') || ''));
       await p.evaluate(() => closeModal()); await p.evaluate(() => { enterViewV50('auth:wish', () => openAuth()); openAuth(); }); await p.evaluate(() => closeModal());
-      await p.reload(); await p.waitForFunction(() => typeof requestsReadyV138 !== 'undefined' && requestsReadyV138 && !!document.getElementById('guestDraftBarV121'), null, { timeout: 30000 });
+      /* S.reload: WebKit записывает ошибкой страницы запрос, который оборвала сама перезагрузка; ошибки до и после неё считаются */
+      await S.reload(p, st); await p.waitForFunction(() => typeof requestsReadyV138 !== 'undefined' && requestsReadyV138 && !!document.getElementById('guestDraftBarV121'), null, { timeout: 30000 });
       await p.locator('#guestDraftBarV121 [data-guest-bar-v121=resume]').click();
       check('после перезагрузки и отказа от входа черновик на месте', await until(p, () => document.querySelector('#modal form [name=title]')?.value === 'Самокат складной'));
       check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();

@@ -15,7 +15,7 @@ const seedOffer = (who, wish) => S.runAs(who, `insert into public.offers (reques
 /* «Поделиться» телефона: запоминаем, что отправляется; window.testShare = 'cancel' — человек закрыл окно. */
 const fakeShare = page => page.addInitScript(() => { window.shared = []; navigator.share = async d => { if (window.testShare === 'cancel') throw new DOMException('закрыто', 'AbortError'); window.shared.push(d); }; });
 const open = async (browser, who, path = '', context = {}) => {
-  const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context });
+  const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context, cookieChoice: 'analytics' });
   const page = await st.ctx.newPage(); await fakeShare(page);
   await page.goto(ORIGIN + path);
   await page.waitForFunction(() => typeof db !== 'undefined' && !!db && requestsReadyV138, null, { timeout: 30000 });

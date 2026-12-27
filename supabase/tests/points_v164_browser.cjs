@@ -12,7 +12,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   S.admin(`insert into hochu_growth_private.shops (owner_id, name, url) values (${q(seller.id)}, 'Лавка «Тест»', 'https://example.invalid/')`);
   const open = async (who, tail = '', options = {}) => {
-    const st = await S.openBrowser(browser, { origin, startAs: who, ...options }), p = await st.ctx.newPage(), errors = [];
+    const st = await S.openBrowser(browser, { origin, startAs: who, cookieChoice: 'analytics', ...options }), p = await st.ctx.newPage(), errors = [];
     p.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
     await p.goto(origin + tail, { waitUntil: 'load' });
     await p.waitForFunction(w => typeof openPointSigns === 'function' && !!db && (!w || !!user), !!who, { timeout: 30000 });

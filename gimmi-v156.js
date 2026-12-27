@@ -77,11 +77,13 @@
   /* source-end */
   S.firstVisit = firstVisit;
   const FIRST = 'gimmi_first_visit_v156';
+  // Маркер приглашения/поделиться может быть удалён из адресной строки до выбора. Не сохраняем его в хранилище и не передаём до разрешения.
+  const initialSearch = location.search;
   const allowed = () => window.gimmiCookies?.analytics() === true;
   function captureSource() {
     if (allowed() && !read(FIRST))
       write(FIRST, {
-        ...firstVisit(location.search, document.referrer, location.hostname),
+        ...firstVisit(initialSearch, document.referrer, location.hostname),
         at: new Date().toISOString(),
         sent: 0
       });
