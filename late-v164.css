@@ -1078,7 +1078,6 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
  .brand-g-v74 path:first-child{--rise:0px;--rise-x:var(--shift,-6px);--rise-from:.35;animation:g-rise .32s ease-out}
  .brand-g-v74 path:nth-child(2){--rise:0px;--rise-x:var(--shift,-6px);--rise-from:.35;animation:g-rise .32s ease-out reverse both;animation-direction:normal;--shift:6px}
  .brand-g-v74 circle,.pulse153 circle{--rise:0px;--rise-scale:.45;--rise-from:.35;animation:g-rise .42s ease-out;fill:var(--gold);transform-origin:center}
- .loader:not(:has(*)):before{content:"";display:inline-block;width:12px;height:12px;margin-right:10px;border:solid var(--pine);border-width:3px 0 0 3px;--rise:0px;--rise-scale:.45;--rise-from:.35;animation:g-rise 1s infinite alternate}
 }
 .achievement153{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--line);font-size:14px;color:var(--secondary)}
 .achievement153 svg{width:28px;height:28px;fill:var(--sage)}

@@ -232,7 +232,7 @@ async function loadChatWindowV29(kind, id, options = {}) {
 }
 
 // GIMMI v60.1: one auth bootstrap and one feed refresh per account; bounded retries.
-const loadTimingV601 = { page: 12000, refresh: 25000, retry: 800 };
+const loadTimingV601 = { page: 12000, refresh: 25000, retry: 800, slow: 6000 };
 let authObservedV601 = false,
   authBootstrapV601 = null,
   authWakeV601 = null,
@@ -342,7 +342,9 @@ async function resolveAuthV601() {
   });
   return authBootstrapV601;
 }
+/* 164.3.111: bootstrap === 'slow' — загрузка ещё идёт, но долго: знак продолжает двигаться, «Повторить» начинает заново. */
 function showLoadFailureV601(message, bootstrap = false) {
+  if (bootstrap === 'slow' && requestsReadyV138) return clearLoadFailureV601(); // желания уже пришли
   feedLoadErrorV601 = { message, bootstrap };
   for (const id of ['homeRequests', 'catalogRequests']) {
     const host = $(id);
@@ -353,15 +355,18 @@ function showLoadFailureV601(message, bootstrap = false) {
     panel.className = 'notice';
     panel.dataset.loadFailureV601 = 'true';
     panel.setAttribute('role', 'status');
-    const text = document.createElement('p');
+    const text = document.createElement('p'), mark = document.createElement('span');
     text.textContent = message;
+    mark.className = 'g-load';
+    mark.setAttribute('aria-hidden', 'true');
+    if (bootstrap === 'slow') panel.append(mark);
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn ghost';
     /* Новый аудит, п. 528: сервер не принимает ключ входа и после обновления — не «Повторить», а «Войти». */
     b.textContent = bootstrap === 'auth' ? 'Войти' : 'Повторить';
     b.onclick = () =>
-      bootstrap === 'auth' ? db.auth.signOut({ scope: 'local' }).finally(() => openAuth()) : bootstrap ? location.reload() : refreshAll();
+      bootstrap === 'auth' ? db.auth.signOut({ scope: 'local' }).finally(() => openAuth()) : bootstrap === 'slow' ? feedAgainV164() : bootstrap ? location.reload() : refreshAll();
     panel.append(text, b);
     const check = document.createElement('button');
     check.type = 'button';
@@ -373,13 +378,38 @@ function showLoadFailureV601(message, bootstrap = false) {
     panel.append(check);
     host.prepend(panel);
   }
+  if (bootstrap !== 'slow') feedWordV164('Не загружено');
   const count = $('homeFeedCountV231');
   if (count)
-    count.textContent = requests.length ? 'Показаны ранее загруженные желания' : 'Не удалось загрузить желания';
+    count.textContent = bootstrap === 'slow' ? '' : requests.length ? 'Показаны ранее загруженные желания' : 'Не удалось загрузить желания';
 }
 function clearLoadFailureV601() {
   feedLoadErrorV601 = null;
   document.querySelectorAll('[data-load-failure-v601]').forEach(n => n.remove());
+}
+/* «Повторить», пока прежняя загрузка висит: обычное обновление присоединилось бы к ней и ждало вместе с ней. Бросаем её и её
+   стартовый запрос и начинаем новую. Не определён даже вход — ждёт сам клиент входа, помогает только перезагрузка страницы. */
+function feedAgainV164() {
+  if (!authObservedV601) return location.reload();
+  if (refreshFlightV601) refreshFlightV601.active = false;
+  refreshFlightV601 = null;
+  refreshSequenceV29++;
+  homeBootV156.skip();
+  return refreshAll();
+}
+/* Последнее слово строки над каталогом («Все категории · Новые · …»), пока числа ещё нет. */
+function feedWordV164(word) {
+  const line = $('catalogFilterSummary');
+  if (line?.textContent && !requestsReadyV138) line.textContent = line.textContent.replace(/[^·]*$/, ' ' + word);
+}
+/* Пустое место ленты на время прохода: после «Повторить» снова видно, что идёт загрузка. */
+function feedWaitV164() {
+  if (requestsReadyV138) return;
+  feedWordV164('Загружаем…');
+  for (const id of ['homeRequests', 'catalogRequests']) {
+    const host = $(id);
+    if (host && !host.childElementCount) host.innerHTML = '<div class="loader" role="status">Загружаем желания…</div>';
+  }
 }
 function refreshSingleFlightV601() {
   // п. 114: refresh:done — один раз на проход
@@ -394,10 +424,14 @@ function refreshSingleFlightV601() {
   if (flight) flight.active = false;
   const run = { stamp: current, active: true, promise: null, from: Date.now() };
   refreshFlightV601 = run;
+  const slow = setTimeout(() => {
+    if (refreshFlightV601 === run && !requestsReadyV138) showLoadFailureV601('Загружаем дольше обычного — похоже, связь медленная. Можно подождать или начать заново.', 'slow');
+  }, loadTimingV601.slow);
   // Assign the promise before starting: auth events cannot create a second same-account run.
   run.promise = Promise.resolve()
     .then(async () => {
       clearLoadFailureV601();
+      feedWaitV164();
       const from = run.from;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -414,7 +448,7 @@ function refreshSingleFlightV601() {
           run.active = false;
           refreshSequenceV29++;
           if (attempt === 0) {
-            showLoadFailureV601('Загрузка задерживается. Повторяем попытку…');
+            showLoadFailureV601('Загрузка задерживается. Повторяем попытку…', 'slow');
             await new Promise(resolve => setTimeout(resolve, loadTimingV601.retry));
             if (refreshFlightV601 !== run || !accountCurrentV29(run.stamp)) return false;
             run.active = true;
@@ -428,13 +462,16 @@ function refreshSingleFlightV601() {
             showLoadFailureV601(
               navigator.onLine === false
                 ? 'Нет подключения к интернету. Проверь соединение и повтори попытку.'
-                : 'ГИММИ сейчас не отвечает. Это на нашей стороне — попробуй через минуту.'
+                : gData.lastDown() >= from || error?.name !== 'LoadTimeoutError' && !['timeout', 'network'].includes(gData.classify(error, error?.status).kind)
+                  ? 'ГИММИ сейчас не отвечает. Это на нашей стороне — попробуй через минуту.'
+                  : 'Не получилось загрузить желания: ответ не пришёл. Возможно, дело в связи — попробуй другую сеть или отключи VPN.'
             );
           /* ГИММИ 158 (AUDIT-143): сбой сервера — не совет «проверь интернет» */ return false;
         }
       }
     })
     .finally(() => {
+      clearTimeout(slow);
       run.active = false;
       if (refreshFlightV601 === run) refreshFlightV601 = null;
     });

@@ -103,7 +103,7 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
     if (!requireAuth()) return;
     const stamp = accountStampV29();
     enterViewV50('attention-calls:' + offset, () => calls(offset));
-    modal({ title: 'Пропущенные звонки', body: '<section id="attentionCallsV53" data-workspace-private role="status">Загружаем звонки…</section>' });
+    modal({ title: 'Пропущенные звонки', body: '<section id="attentionCallsV53" data-workspace-private role="status"><p class="loader">Загружаем звонки…</p></section>' });
     const host = $('attentionCallsV53');
     try {
       const data = await attentionCallsRpcV53('list', { offset });

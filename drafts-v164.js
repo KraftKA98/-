@@ -832,7 +832,7 @@
       '<h3>На этом устройстве</h3><p class="small muted">Черновики не расходуют лимит и не публикуются автоматически.</p>' +
       (rows.map(card).join('') ||
         '<div class="empty">На устройстве пока нет черновиков.<p class="small muted">Начни новое желание — незавершённую запись можно будет продолжить здесь.</p><button class="btn ghost" type="button" data-action="draft-new">Создать желание</button></div>') +
-      '<section id="accountDraftListV59">Загружаем черновики аккаунта…</section>';
+      '<section id="accountDraftListV59"><p class="loader">Загружаем черновики аккаунта…</p></section>';
     const host = $('accountDraftListV59'),
       current = () => accountCurrentV29(stamp) && seq === serial && host.isConnected && view.open;
     socialRpc('drafts').then(

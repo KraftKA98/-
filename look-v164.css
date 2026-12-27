@@ -71,9 +71,6 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 .tab.active{background:var(--paper);color:var(--graphite);box-shadow:var(--shadow-1)}
 
 /* ---------- Состояния загрузки ---------- */
-.loader:not(:has(*)){position:relative;min-height:132px;border-radius:var(--g-radius-lg,20px);border:1px solid rgba(27,34,29,.06);color:var(--c-green-55);font-size:13px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding:14px;letter-spacing:.02em}
-.loader:not(:has(*))::before{content:"";position:absolute;left:20px;top:20px;width:44px;height:44px;border-radius:var(--g-radius-md,14px);background:rgba(255,253,248,.75);box-shadow:64px 6px 0 -14px rgba(255,253,248,.75)}
-.loader:not(:has(*))::after{content:"";position:absolute;left:20px;right:20px;top:78px;height:12px;border-radius:var(--g-radius-sm,10px);background:rgba(255,253,248,.75)}
 /* Контейнер, в который уже загрузили содержимое, перестаёт быть заглушкой. */
 .loader:has(*){padding:0;text-align:start;color:inherit}
 
@@ -241,7 +238,6 @@ html[data-motion-v64="off"] *,html[data-motion-v64="off"] *::before,html[data-mo
 html[data-motion-v64="off"] .reveal-v64{opacity:1;translate:none;scale:none}
 html[data-motion-v64="off"] .ticker-track-v64{animation:none;flex-wrap:nowrap;white-space:nowrap;gap:34px;width:max-content}
 html[data-motion-v64="off"] .stage-inner-v64{transform:none}
-html[data-motion-v64="off"] .loader{animation:none!important}
 @media(prefers-reduced-motion:reduce){html:not([data-motion-v64="on"]) .ticker-track-v64{animation:none}}
 @media(max-width:380px){.want-v64{padding:0 20px}.bottom .nav{font-size:var(--fs-13)}}
 

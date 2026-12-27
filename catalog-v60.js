@@ -192,10 +192,7 @@ gimmiCore.actions.on('catalog-section', el => {
   if (mode !== 'catalog') navigate('catalog');
 });
 gimmiCore.actions.on('catalog-joint', el => catalogSectionsV163.setJoint(el.dataset.joint));
-gimmiCore.actions.on('catalog-create', () => {
-  if (catalogKindV60 === 'crowd') newCrowdV200();
-  else openRequest();
-});
+gimmiCore.actions.on('catalog-create', () => newCrowdV200());
 function prepareCatalogKindsV60() {
   const page = $('catalog'),
     crowd = catalogKindV60 === 'crowd';
@@ -235,12 +232,7 @@ function prepareCatalogKindsV60() {
   const create = $('catalogCreateV60');
   if (create && create.dataset.kindV60 !== catalogKindV60) {
     create.dataset.kindV60 = catalogKindV60;
-    create.innerHTML = String(
-      crowd
-        ? gimmiCore.html`<span class="cc-long-v163">Создать группу</span><span class="cc-short-v163">Группа</span>`
-        : gimmiCore.html`<span class="cc-long-v163">Создать желание</span><span class="cc-short-v163">Желание</span>`
-    );
-    create.setAttribute('aria-label', crowd ? 'Создать совместную покупку' : 'Создать желание');
+    create.hidden = !crowd; // 164.3.111: желание создаёт «Хочу» в навигации — вторая такая же кнопка не нужна
     /* 164.3.19 (п. 042): заголовок совпадает с вкладкой */ const t = $('catalog').querySelector(':scope > .row h2');
     if (t) t.innerHTML = crowd ? 'Совместные <em>покупки</em>' : 'Каталог <em>желаний</em>';
   }
