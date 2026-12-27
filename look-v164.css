@@ -23,10 +23,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 /* ---------- Каркас ---------- */
 .page{max-width:760px;margin-inline:auto;padding:18px 16px}
-#home,#catalog,#meet{max-width:1180px}
+#home,#catalog,#meet,#earlyCatalog{max-width:1180px}
 /* 164.3.12 (аудит, п. 060): на широком экране каталог шире — три колонки на 1440 и четыре на 1920 */
-@media(min-width:1400px){#catalog,#meet{max-width:1440px}}
-@media(min-width:1800px){#catalog,#meet{max-width:1720px}#workNav:not([hidden])~#main>:is(#catalog,#meet).active{width:min(calc(100% - 440px),1440px)}}
+@media(min-width:1400px){#catalog,#meet,#earlyCatalog{max-width:1440px}}
+@media(min-width:1800px){#catalog,#meet,#earlyCatalog{max-width:1720px}#workNav:not([hidden])~#main>:is(#catalog,#meet).active{width:min(calc(100% - 440px),1440px)}}
 .page.active:not(#home){--rise:14px;--rise-scale:.992;animation:g-rise .46s var(--ease)}
 .page-back-row-v50{max-width:1180px;margin-inline:auto}
 

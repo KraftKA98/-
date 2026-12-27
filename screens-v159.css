@@ -82,7 +82,7 @@
   /* ---------- Каталог на широком экране: фильтры — левой колонкой 280 px (AUDIT-104) ---------- */
   @media (min-width:1024px){
     /* Аудит 116, п. 695: у всех разделов каталога слева панель, содержимое — с одного и того же места */
-    :is(#catalog,#meet){--side-v164:280px;position:relative;padding-left:calc(var(--side-v164) + 48px)}
+    :is(#catalog,#meet,#earlyCatalog){--side-v164:280px;position:relative;padding-left:calc(var(--side-v164) + 48px)}
     .cside-v159{position:absolute;top:28px;bottom:28px;left:24px;width:var(--side-v164)}
     .cside-v159>.mobile-filter-sheet{position:sticky;top:calc(var(--header-h-v77,58px) + 16px);width:100%;max-width:none;max-height:calc(100dvh - var(--header-h-v77,58px) - 32px);padding:16px;border-radius:var(--g-radius-lg,20px);border:1px solid var(--line);background:var(--g-paper);box-shadow:none;animation:none}
     .cside-v159 .mobile-filter-content>*{animation:none}
@@ -97,7 +97,7 @@
   }
   /* 1180–1439 px: у вошедшего слева ещё рабочее меню — колонка фильтра уже, чтобы лента оставалась в две колонки */
   @media (min-width:1024px) and (max-width:1439px){
-    :is(#catalog,#meet){--side-v164:232px;padding-left:272px}
+    :is(#catalog,#meet,#earlyCatalog){--side-v164:232px;padding-left:272px}
     .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
   }
 
