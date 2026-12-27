@@ -316,9 +316,9 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
       await ready(page); await page.evaluate(id => openShopTeam(id), shop);
       await until(page, () => !!document.querySelector('[data-action=crew-link]'));
       check('704: ссылок нет — лишнего раздела нет', await page.locator('[data-crew-links]').count() === 0);
-      for (let i = 1; i <= 3; i++) { await page.click('[data-action=crew-link]'); await until(page, k => document.querySelectorAll('[data-action=crew-revoke]').length === k, i); }
-      const box = await page.evaluate(() => { const b = document.querySelector('[data-crew-links]'), k = b?.querySelector('button').getBoundingClientRect(); return { text: b?.innerText || '', rows: b?.querySelectorAll('[data-action=crew-revoke]').length, tall: k?.height >= 40, wide: document.documentElement.scrollWidth <= innerWidth }; });
-      check('704: действующие ссылки — роль, срок и «Отозвать»', /Действующие ссылки/.test(box.text) && /Менеджер · до \d\d\.\d\d\.\d{4}/.test(box.text) && box.rows === 3 && box.tall && box.wide, box);
+      for (let i = 1; i <= 3; i++) { if (i === 3) await page.check('[name=crew_role][value=viewer]'); await page.click('[data-action=crew-link]'); await until(page, k => document.querySelectorAll('[data-action=crew-revoke]').length === k, i); }
+      const box = await page.evaluate(() => { const b = document.querySelector('[data-crew-links]'); return { text: b?.innerText || '', rows: b?.querySelectorAll('[data-action=crew-revoke]').length, tall: [...b.querySelectorAll('button')].every(x => { const h = x.getBoundingClientRect().height; return h >= 40 && h < 60; }), wide: document.documentElement.scrollWidth <= innerWidth }; });
+      check('704: действующие ссылки — роль, срок и «Отозвать»', /Действующие ссылки/.test(box.text) && /Менеджер · до \d\d\.\d\d\.\d{4}/.test(box.text) && /Наблюдатель · до/.test(box.text) && box.rows === 3 && box.tall && box.wide, box);
       await page.locator('[data-crew-links]').scrollIntoViewIfNeeded(); await shot(page, '704-links');
       await page.click('[data-action=crew-revoke]');
       check('704: одну отозвали — две остались', await until(page, () => document.querySelectorAll('[data-action=crew-revoke]').length === 2) && left() === '2', left());

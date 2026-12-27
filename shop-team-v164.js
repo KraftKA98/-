@@ -19,6 +19,7 @@
     .crew-row-v164 p{margin:0}
     .crew-link-v164{display:grid;gap:8px}
     .crew-pass-v164{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .crew-pass-v164 .btn{flex:none}
     .crew-roles-v164{display:grid;gap:4px;margin:0;padding:0;border:0}
     .crew-roles-v164 label{display:flex;align-items:flex-start;gap:8px;min-height:44px;padding:8px 0}`, 'screens');
   const team = (action, data) => gimmiCore.rpc('gimmi_team', { p_action: action, p_data: data });
