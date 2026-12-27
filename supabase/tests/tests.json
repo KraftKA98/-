@@ -325,6 +325,7 @@
     "docs_update_v164_browser.cjs",
     "card_module_v164_browser.cjs",
     "catalog_tools_v164_browser.cjs",
+    "swipe_home_v164_browser.cjs",
     "seller_status_v164_browser.cjs",
     "share_link_v164_browser.cjs",
     "speech_model_v164_browser.cjs",

@@ -48,7 +48,7 @@
     if (event.target.dataset.wishId) showRequest(event.target.dataset.wishId);
   });
   window.addEventListener('click', event => {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || window.gimmiSwipe?.guard(event)) return; // палец только что сдвигал карточку — это не нажатие
     const card = event.target.closest?.(WHOLE);
     if (!card || event.target.closest('button:not(.photo-retry-v51),a,input,select,details')) return;
     const id = card.dataset.wishId;
@@ -57,6 +57,11 @@
     event.stopPropagation();
     showRequest(id);
   }, true);
+  /* 164.3.113: сдвиг карточки влево («Слежу», «Скрыть») в каталоге и на главной — вошедшему на устройстве с касаниями. */
+  gimmiCore.hooks.on('refresh:done', () => {
+    if (typeof user === 'undefined' || !user || !matchMedia('(any-pointer:coarse)').matches) return;
+    gimmiCore.lazy('swipe-row-v164.js').catch(error => gimmiCore.report('swipe_load', 'view-v69', error));
+  }, { module: 'view-v69' });
   window.gimmiLook = { get, set, toggle, paint, KEYS };
   paint();
 })();
