@@ -255,7 +255,7 @@ async function submitRequestEditor(event) {
     title: String(values.get('title') || '').trim(),
     category: String(values.get('category') || ''),
     city: String(values.get('city') || '').trim(),
-    budget: Number(values.get('budget')),
+    budget: gimiPriceUnitV122.wishBudget(values),
     description: ''
   };
   const controlStates = [...form.elements].map(control => [control, control.disabled]);

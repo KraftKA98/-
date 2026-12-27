@@ -20,7 +20,7 @@ submitRequestEditor = async function (event) {
       record = {
         title: String(f.get('title') || '').trim(),
         city: String(f.get('city') || '').trim(),
-        budget: Number(f.get('budget')),
+        budget: gimiPriceUnitV122.wishBudget(f),
         quantity: Number(f.get('quantity') || 1),
         category: String(f.get('category') || ''),
         description: requestDescription(f, String(f.get('category') || ''))

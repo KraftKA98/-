@@ -5,6 +5,8 @@
    Желание — пометкой «Бюджет указан за …» в первом блоке описания (рядом с прежними «за месяц» и «за сутки»).
    Сумма предложения (offers.price) и бюджет желания (requests.budget), как и раньше, указаны ЗА ВСЁ количество:
    цена за единицу × количество считается один раз — при заполнении формы, сервер сверяет равенство в копейках.
+   Желание на несколько штук (аудит 116, п. 656): в форме выбор «за 1 шт.» или «за все N» и итог словами; в базу идёт сумма за всё,
+   пометки «Бюджет указан за штуку» у таких желаний нет. У прежних с пометкой автору показан вопрос — сами сумму не меняем.
    При показе сумма ни на что не умножается: рядом с ней выводится единица и расчёт из сохранённых строк.
    Старые записи без этих строк не дополняются догадками: «Единица цены требует уточнения».
    Чистые функции расчёта (CORE) работают без браузера: require('./price-unit-v122.js'). */
@@ -383,7 +385,7 @@
               ? `за ${n}${NBSP}${plural(n, 'комплект', 'комплекта', 'комплектов')}`
               : UNITS.kit
             : UNITS[code];
-      return { code, declared: true, own: true, label, note: own };
+      return { code, declared: true, own: true, label, note: n > 1 ? (code === 'kit' ? 'Бюджет указан ' + label : '') : own };
     }
     if (old) return { code: 'period', declared: true, own: false, label: OLD_NOTES[old], note: old };
     if (n > 1) return { code: 'lot', declared: true, own: false, label: `за ${n}${NBSP}шт.`, note: null };
@@ -455,7 +457,11 @@
     return rows.filter(([, was, now]) => was !== now).map(([label, was, now]) => ({ label, was, now }));
   }
 
+  /* Бюджет желания за всё количество по данным формы. */
+  const wishBudget = data => Number(data.get('budget')) * (data.get('budget_for') === 'one' ? Number(data.get('quantity')) : 1);
+
   const CORE = {
+    wishBudget,
     UNITS,
     LABELS: L,
     UNKNOWN,
@@ -643,7 +649,7 @@
       text += gap ? ` · на ${minorText(Math.abs(gap))} ${gap > 0 ? 'меньше' : 'больше'} бюджета` : ' · ровно в бюджет';
     const budget =
       request && wish.declared && (multiplied || wish.code !== unit || unit === 'hour')
-        ? `Бюджет покупателя (${minorText(limitKop)}) указан ${wish.label}.`
+        ? `Бюджет покупателя: ${minorText(limitKop)} ${wish.label}${n > 1 && wish.code !== 'kit' ? `, это ${minorText(limitKop / n)} за штуку` : ''}.`.replace('..', '.')
         : '';
     const full = [text, budget].filter(Boolean).join(' ');
     if (status.textContent !== full) status.textContent = full;
@@ -780,12 +786,15 @@
       const html = base.apply(this, arguments);
       try {
         const chosen = UNITS[prefill.priceUnitV122] ? prefill.priceUnitV122 : '',
-          legacy = !!prefill.id && !chosen;
+          legacy = !!prefill.id && !chosen,
+          many = quantityForV55(prefill) > 1;
         const select = `<span class="unit-wish-v122" data-unit-wish-v122><span class="small muted">Бюджет указан</span><select class="field" name="budget_unit" aria-label="За что указан бюджет"${chosen || legacy ? ' data-unit-touched-v122="1"' : ''}>${legacy ? '<option value="" selected>не указано</option>' : ''}${Object.entries(
           UNITS
         )
           .map(([code, label]) => `<option value="${code}"${code === chosen ? ' selected' : ''}>${label}</option>`)
-          .join('')}</select></span>`;
+          .join('')}</select><span class="corp-seg-v145" role="radiogroup" aria-label="За что бюджет" hidden>${['one', 'all']
+          .map(v => `<label><input type="radio" name="budget_for" value="${v}" required disabled${many && v === 'all' && chosen !== 'piece' ? ' checked' : ''}> <span></span></label>`)
+          .join('')}</span><span class="small" data-budget-total role="status"></span></span>`;
         return html.replace(/(<input class="field" type="number"[^>]*name="budget"[^>]*>)/, '$1' + select);
       } catch {
         return html;
@@ -807,7 +816,7 @@
     requestDescription = function (formData, category) {
       const text = base.apply(this, arguments);
       const code = String(formData?.get?.('budget_unit') || '');
-      if (!UNITS[code] || noteBlocked(category, String(formData.get('detail_intent') || ''))) return text;
+      if (!UNITS[code] || (code === 'piece' && Number(formData.get('quantity')) > 1) || noteBlocked(category, String(formData.get('detail_intent') || ''))) return text;
       const copy = new FormData();
       for (const [key, value] of formData) if (key !== 'description') copy.append(key, value);
       const head = base.call(this, copy, category),
@@ -844,7 +853,31 @@
       hour: 'Бюджет за час до, ₽',
       job: 'Бюджет за всю работу до, ₽'
     }[select.value];
-    if (label && caption && label.textContent !== caption) label.textContent = caption;
+    /* п. 656: несколько штук — «за 1 шт.» или «за все N». Сумму, набранную до количества, сами не толкуем: просим выбрать. */
+    const el = form.elements,
+      many = n > 1 && !el.corp_on?.checked && ['', 'piece'].includes(select.value),
+      seg = box.querySelector('[role=radiogroup]'),
+      sum = kop(el.budget.value);
+    seg.hidden = !many;
+    box.firstChild.hidden = select.hidden = many;
+    seg.querySelectorAll('input').forEach((radio, i) => {
+      radio.disabled = !many;
+      radio.nextElementSibling.textContent = i ? `за все ${n}` : 'за 1 шт.';
+    });
+    if (many && !el.budget_for.value && !sum) el.budget_for.value = 'one';
+    const one = el.budget_for.value === 'one',
+      asks = many && !el.budget_for.value,
+      lot = select.value === 'kit' ? plural(n, 'комплект', 'комплекта', 'комплектов') : 'шт.',
+      text = many && one ? 'Бюджет за 1 шт. до, ₽' : asks ? 'Бюджет до, ₽' : many ? `Общий бюджет за ${n} шт., ₽` : caption;
+    if (label && text && label.textContent !== text) label.textContent = text;
+    box.lastChild.textContent =
+      n < 2 || !sum || el.corp_on?.checked
+        ? ''
+        : asks
+          ? `${minorText(sum)} — за штуку или за все ${n}? Выбери, чтобы продавцы поняли верно.`
+          : many && one
+            ? `${minorText(sum)} × ${n} шт. = ${minorText(sum * n)} за всё. Так увидят продавцы.`
+            : `${minorText(sum)} за ${n} ${lot} — это ${minorText(sum / n)} за ${lot === 'шт.' ? 'штуку' : 'комплект'}.`;
   }
   if (typeof refreshRequestBudget === 'function') {
     const base = refreshRequestBudget;
@@ -860,13 +893,13 @@
   }
   document.addEventListener('change', event => {
     const select = event.target;
-    if (select?.name !== 'budget_unit' || !select.closest('[data-unit-wish-v122]')) return;
-    select.dataset.unitTouchedV122 = '1';
+    if (!/^budget_(unit|for)$/.test(select?.name) || !select.closest('[data-unit-wish-v122]')) return;
+    if (select.name === 'budget_unit') select.dataset.unitTouchedV122 = '1';
     if (select.form && typeof refreshRequestBudget === 'function') refreshRequestBudget(select.form);
   });
   document.addEventListener('input', event => {
     const form = event.target?.form;
-    if (form?.elements?.budget_unit && event.target.name === 'quantity')
+    if (form?.elements?.budget_unit && ['quantity', 'budget'].includes(event.target.name))
       setTimeout(() => {
         try {
           syncWishForm(form);
@@ -875,6 +908,10 @@
         }
       }, 0);
   });
+  gimmiCore.actions.on('budget-ask', el => {
+    openRequestEditor(el.dataset.id);
+    focusWishFieldV53($('modal').querySelector('form'), 'budget');
+  });
   /* Пометка единицы в карточке желания выводится отдельной строкой, как прежние «Бюджет указан за месяц». */
   if (typeof requestDetailsMarkupV51 === 'function') {
     const base = requestDetailsMarkupV51;
@@ -882,7 +919,12 @@
       const unit = wishUnit(request?.description, quantityOf(request));
       if (!unit.own) return base.apply(this, arguments);
       const html = base.call(this, { ...request, description: setWishNote(request.description, null) });
-      const note = `<p class="budget-note-v51" data-unit-note-v122>${safe(unit.note)}</p>`;
+      const n = quantityOf(request),
+        note = unit.note
+          ? `<p class="budget-note-v51" data-unit-note-v122>${safe(unit.note)}</p>`
+          : editableWish(request)
+            ? `<p class="notice" data-budget-ask>${minorText(kop(request.budget))} — за штуку или за все ${n}? Продавцы видят эту сумму за ${n} шт. <button type="button" class="g-link" data-action="budget-ask" data-id="${request.id}">Уточнить</button></p>`
+            : '';
       return /<section class="request-details-v51"[^>]*>/.test(html)
         ? html.replace(/(<section class="request-details-v51"[^>]*>)/, '$1' + note)
         : note + html.replace('<p class="small muted">Без описания</p>', '');
@@ -903,7 +945,7 @@
         else if (wishUnit(request?.description, 1).code === 'kit')
           return html
             .replace('шт.', plural(quantityOf(request), 'комплект', 'комплекта', 'комплектов'))
-            .replace('за единицу', 'за комплект');
+            .replace('за штуку', 'за комплект');
       } catch (e) {
         reportError('caught_error', 'price-unit-v122', 'offerPriceText', e);
       }
