@@ -54,6 +54,7 @@
     hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] },
     /* CL2-FIX-08: читающие функции (STABLE в базе), добавленные после v151. */
     gimmi_flags_v156: { ttl: 300000, tags: ['flags'] },
+    gimmi_hidden: { ttl: 0, tags: ['hidden'] }, // п. 714: скрытые группы и встречи
     gimmi_account_state: { ttl: 0, tags: ['roles'] }, // новый аудит, п. 420: состояние своего аккаунта
     /* ГИММИ 158 (AUDIT-025): проверка согласий только читает (STABLE) — без кэша, но и без сброса чужого кэша. */
     gimmi_consent_status_v157: { ttl: 0, tags: ['consent'] },
@@ -417,7 +418,8 @@
       const isRpc = !!m[1], name = m[2];
       const plain = isRpc && method === 'POST' && url.endsWith('/rpc/' + name), base = plain ? url.slice(0, -name.length) : '';
       const go = init2 => (plain ? send(input, init2, name, base) : inner(input, init2));
-      const read = method === 'GET' || method === 'HEAD' || (isRpc && Object.prototype.hasOwnProperty.call(READ_RPC, name));
+      const read = method === 'GET' || method === 'HEAD' || (isRpc && (Object.prototype.hasOwnProperty.call(READ_RPC, name)
+        || (Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && readAction(name, parseBody(init)?.p_action)))); // п. 718: чтение с p_action повторяется, как остальные чтения
       if (isRpc && name === 'gimmi_pure_v153') return inner(input,init);
       const outer = init?.signal || input?.signal;
       const call = async ms => {
