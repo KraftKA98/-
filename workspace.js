@@ -50,7 +50,7 @@ const workspace = (() => {
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';
     const parsed=requestEditPrefill(r);
-    const facts=requestFieldDefinitions(r.category).flatMap(([key,label])=>parsed.details[key]?[[label,parsed.details[key]]]:[]);
+    const facts=requestFieldDefinitions(r.category).flatMap(([key,label])=>parsed.details[key]?[[label,offerField(r.description,label)]]:[]);
     const watching=user&&read('watch',{})[r.id];
     return `<details class="panel153 passport154" data-watch="${r.id}"><summary>Паспорт желания</summary>
     <h3>${esc(r.title)}</h3><dl>${[['Категория',r.category],['Бюджет',r.budget?money(r.budget):'Обсуждается'],['Город',r.city],['Марка',parsed.brand],...facts,['Актуально до',r.expires_at&&new Date(r.expires_at).toLocaleDateString('ru-RU')]].filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}</dl>

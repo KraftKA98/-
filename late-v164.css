@@ -1261,3 +1261,7 @@ details.frow-v164[open]{padding-bottom:12px}
 .crowd-head-v164{flex-wrap:wrap}
 .crowd-people-v164{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 .crowd-people-v164 li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+/* Аудит 116, п. 700: размер в сантиметрах и «не больше / ровно» в одну строку (request-tools.js) */
+.size-v164{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 12px}.size-v164>*{margin:0}.size-v164>.fieldset{flex:1 1 170px;min-width:0}.size-v164>.field{width:auto}
+/* Аудит 116, п. 656: итог «5 000 ₽ × 4 шт. = 20 000 ₽ за всё» уже словами — «Сумма: 5 000 ₽» рядом не повторяем */
+form:has([data-budget-total]:not(:empty)) [name=budget]~.money-hint-v121:not(.bad){display:none}
