@@ -110,7 +110,8 @@ console.log('4. п. 668: «Мои группы» — все группы чел�
   join(D, wait); const wo = open(S2, wb.out);
   check('где ждут его ответа — первой, с полем needs_reply', wo.ok && mine(D)[0].id === wait && mine(D)[0].needs_reply === true && mine(D)[1].needs_reply === false, mine(D).map(x => [x.title, x.needs_reply]));
   answer(D, wo.out, true);
-  check('ответил — порядок обычный', mine(D)[0].id === own);
+  check('ответил — порядок обычный; у группы видно, что подтверждение ещё идёт', mine(D)[0].id === own && mine(D).find(x => x.id === wait).confirming === true && mine(D)[0].confirming === false);
+  check('продавец видит группы со своей ценой — после созданных и тех, где участвует', mine(S2).map(x => x.id).join() === wait && mine(S2)[0].joined === false && mine(S2)[0].creator === false, mine(S2).map(x => x.title));
   check('имён участников в ответе нет', !/buyer_id|display_name|participants/.test(JSON.stringify(mine(D))), Object.keys(mine(D)[0]));
   member(D, g, false);
   check('вышел — исчезла', !mine(D).some(x => x.id === g));

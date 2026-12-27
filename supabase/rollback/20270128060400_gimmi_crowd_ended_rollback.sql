@@ -110,7 +110,8 @@ CREATE OR REPLACE FUNCTION gimmi_crowd.viewer(c hochu_crowd_campaigns_v200)
  SET search_path TO ''
 AS $function$
   select case when auth.uid() is null then '{}'::jsonb
-    else jsonb_build_object('needs_reply', gimmi_crowd.needs_reply(c.id, auth.uid())) end
+    else jsonb_build_object('needs_reply', gimmi_crowd.needs_reply(c.id, auth.uid()),
+      'confirming', exists (select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id = c.id and d.status = 'confirming')) end
 $function$;
 
 CREATE OR REPLACE FUNCTION public.hochu_crowd_bid_v200(p_campaign_id uuid, p_min_buyers integer, p_unit_price numeric, p_details text DEFAULT ''::text)

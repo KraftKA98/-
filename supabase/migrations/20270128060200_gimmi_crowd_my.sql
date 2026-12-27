@@ -1,6 +1,6 @@
 -- ГИММИ: аудит 116, п. 668 — «Мои дела → Группы» показывает все группы человека.
 -- Было: hochu_crowd_v43('my') отдавала только созданные человеком; группа, куда он вступил, была видна лишь в каталоге «Мои».
--- Стало: созданные и те, куда вступил; первыми — где ждут его ответа (поле needs_reply). Имён участников в ответе нет, как и раньше.
+-- Стало: созданные, те, куда вступил, и те, где предложил цену; первыми — где ждут его ответа (поле needs_reply). Имён участников в ответе нет, как и раньше.
 -- Совместимость: набор прежних полей и страницы по 30 не изменились; выложенный сайт просто покажет больше своих групп.
 
 -- Человек ещё не ответил на идущее подтверждение: срок не вышел, он в составе покупки, решения нет.
@@ -16,22 +16,27 @@ $function$;
 create or replace function gimmi_crowd.viewer(c public.hochu_crowd_campaigns_v200)
 returns jsonb language sql stable security definer set search_path = '' as $function$
   select case when auth.uid() is null then '{}'::jsonb
-    else jsonb_build_object('needs_reply', gimmi_crowd.needs_reply(c.id, auth.uid())) end
+    else jsonb_build_object('needs_reply', gimmi_crowd.needs_reply(c.id, auth.uid()),
+      'confirming', exists (select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id = c.id and d.status = 'confirming')) end
 $function$;
 
--- Все группы человека: созданные и те, куда вступил. Сначала — где ждут его ответа, потом свои, потом чужие.
+-- Все группы человека: созданные, те, куда вступил, и те, где он продавец с ценой (их и раньше показывало «Мои» в каталоге).
+-- Сначала — где ждут его ответа, потом свои, потом где участвует, потом где предложил цену.
 -- В архиве — где набор закончился или покупка состоялась и подтверждение не идёт.
 create or replace function gimmi_crowd.my(p_user uuid, p_archive boolean, p_offset integer)
 returns jsonb language sql stable security definer set search_path = '' as $function$
   with mine as (
-    select x as c, gimmi_crowd.needs_reply(x.id, p_user) as wait, x.creator_id = p_user as own, x.created_at, x.id
+    select x as c, gimmi_crowd.needs_reply(x.id, p_user) as wait, x.created_at, x.id,
+           case when x.creator_id = p_user then 0 when m.buyer_id is not null then 1 else 2 end as part
       from public.hochu_crowd_campaigns_v200 x
-     where (x.creator_id = p_user or exists (select 1 from public.hochu_crowd_members_v200 m where m.campaign_id = x.id and m.buyer_id = p_user))
+      left join public.hochu_crowd_members_v200 m on m.campaign_id = x.id and m.buyer_id = p_user
+     where (x.creator_id = p_user or m.buyer_id is not null
+         or exists (select 1 from public.hochu_crowd_bids_v200 b where b.campaign_id = x.id and b.seller_id = p_user and b.closed_at is null))
        and hochu_crowd_media_private.visible(x) and not gimmi_v151_stars.is_star(x.id)
        and (exists (select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id = x.id and d.status = 'confirming')
          or (x.status = 'open' and x.ends_at > clock_timestamp()
              and not exists (select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id = x.id and d.status = 'completed'))) <> p_archive),
-  found as (select mine.*, row_number() over (order by wait desc, own desc, created_at desc, id desc) as n
+  found as (select mine.*, row_number() over (order by wait desc, part, created_at desc, id desc) as n
               from mine order by n offset p_offset limit 31)
   select jsonb_build_object(
     'items', coalesce((select jsonb_agg(hochu_crowd_media_private.row_json(f.c, true) order by f.n) from (select * from found order by n limit 30) f), '[]'::jsonb),

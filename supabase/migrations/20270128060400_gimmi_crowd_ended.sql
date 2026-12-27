@@ -231,6 +231,7 @@ CREATE OR REPLACE FUNCTION gimmi_crowd.viewer(c hochu_crowd_campaigns_v200)
 AS $function$
   select case when auth.uid() is null then '{}'::jsonb
     else jsonb_build_object('needs_reply', gimmi_crowd.needs_reply(c.id, auth.uid()),
+      'confirming', exists (select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id = c.id and d.status = 'confirming'),
       'can_extend', c.creator_id = auth.uid() and gimmi_crowd.extend_refusal(c) is null,
       'can_offer', c.creator_id <> auth.uid() and gimmi_crowd.late_ok(c, 2)
         and not exists (select 1 from public.hochu_crowd_members_v200 m where m.campaign_id = c.id and m.buyer_id = auth.uid())) end
