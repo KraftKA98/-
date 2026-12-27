@@ -1,16 +1,17 @@
 const sectionsV40 = [
-  ['home', '⌂', 'Главная'],
-  ['catalog', '▦', 'Каталог'],
-  ['social', '◎', 'Лента и сообщества'],
-  ['crowd', '👥', 'Совместные покупки'],
-  ['activity', '♡', 'Мои дела'],
-  ['inbox', '☰', 'Чаты'],
-  ['profile', '◉', 'Профиль']
+  // Аудит 116, п. 693: второе — имя значка из набора, те же рисунки, что в нижнем меню.
+  ['home', 'home', 'Главная'],
+  ['catalog', 'grid', 'Каталог'],
+  ['social', 'people', 'Лента и сообщества'],
+  ['crowd', 'bag', 'Совместные покупки'],
+  ['activity', 'heart', 'Мои дела'],
+  ['inbox', 'chat', 'Чаты'],
+  ['profile', 'user', 'Профиль']
 ];
 function openSectionsV40() {
   modal({
     title: 'Все разделы',
-    body: `<div class="sections-grid-v40">${sectionsV40.map(([id, icon, label]) => `<button class="btn ${mode === id ? '' : 'ghost'}" ${mode === id ? 'aria-current="page"' : ''} data-on-click="closeModal();navigate('${id}')"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}</div>`
+    body: `<div class="sections-grid-v40">${sectionsV40.map(([id, icon, label]) => `<button class="btn ${mode === id ? '' : 'ghost'}" ${mode === id ? 'aria-current="page"' : ''} data-icon="${icon}" data-on-click="closeModal();navigate('${id}')">${label}</button>`).join('')}</div>`
   });
 }
 async function phoneRpcV39(action, data = {}) {

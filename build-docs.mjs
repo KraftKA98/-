@@ -88,6 +88,13 @@ ${body}
 `;
 }
 
+/* Аудит 116, п. 694: гость меняет выбор cookie и здесь. Текст и кнопки — те же, что в плашке главной (берутся из index.src.html). */
+function cookies() {
+  const panel = readFileSync(join(ROOT, 'index.src.html'), 'utf8').match(/<section id="gimmiCookieChoice"[\s\S]*?<\/section>/)[0];
+  const style = '.g-ask{border:1px solid var(--line);border-radius:20px;padding:20px;width:min(420px,92vw);box-sizing:border-box;background:var(--card);color:inherit}.g-ask::backdrop{background:rgba(20,32,25,.5)}.g-ask p{font-size:14px}.g-ask .close{float:right;width:44px;height:44px;margin:-12px -12px 0 8px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}.g-cookie-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}button.read{border:0;font-family:inherit;cursor:pointer}.g-cookie-actions button{min-height:44px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--chip-ink)}@media(max-width:600px){.g-ask{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}';
+  return `<section class="hub-group"><div class="hub-actions"><button type="button" class="read" data-cookie-settings>Настройки cookie</button></div><div hidden>${panel}</div></section><style>${style}</style><script src="./cookie-choice.js"></script>`;
+}
+
 function hubPage() {
   const card = doc => {
     const button = pdfButton(doc);
@@ -99,6 +106,7 @@ ${tabs('hub')}
 <div class="hub-card"><p><strong>На информационном ресурсе применяются рекомендательные технологии</strong></p><div class="hub-actions"><a class="read" href="./recommendations.html">Как работают рекомендации →</a></div></div></header>
 ${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}
 ${cfg.hub.help ? `<section class="hub-group"><h2>${esc(cfg.hub.help.title)}</h2><div class="hub-card"><p>${cfg.hub.help.html}</p></div></section>` : ''}
+${cookies()}
 <button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>
 </div></body></html>
 `;

@@ -47,6 +47,8 @@ ${consent('consent', `Даю согласие на обработку моих �
     const heading = document.querySelector('#modal .modalhead h2');
     if (heading && /ГИММИ$/.test(heading.textContent))
       heading.textContent = signup ? 'Регистрация в ГИММИ' : 'Вход в ГИММИ';
+    const lead = document.querySelector('#modal .auth-lead-v65'); // аудит 116, п. 693: слова совпадают с вкладкой
+    if (lead) lead.textContent = lead.textContent.replace(/^(Войди|Создай аккаунт), чтобы/, (signup ? 'Создай аккаунт' : 'Войди') + ', чтобы');
   }
   /* AUDIT-099: причина остаётся под полем пароля, пока её не исправят. */
   function fail(form, text, wrong = false) {

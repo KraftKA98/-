@@ -7,7 +7,10 @@ const html = '<section id="gimmiCookieChoice" hidden><button data-cookie-necessa
 const create = ({saved, old = false} = {}) => {
   const dom = new JSDOM(html,{url:'https://example.test/',runScripts:'outside-only'});
   const w = dom.window;
-  w.HTMLElement.prototype.scrollIntoView = () => {};
+  w.HTMLElement.prototype.scrollIntoView = () => { throw Error('п. 694: страница не должна ехать к плашке'); };
+  /* jsdom не умеет <dialog>: показываем и закрываем как браузер */
+  w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new w.Event('close')); };
   if(saved) w.localStorage.setItem('gimmi_cookie_choice',JSON.stringify(saved));
   if(old) w.localStorage.setItem('gimmi_first_visit_v156','"old"');
   w.eval(source);
@@ -25,9 +28,20 @@ choose(w,'necessary');
 assert.equal(panel.hidden,true);
 assert.equal(w.gimmiCookies.analytics(),false);
 assert.equal(JSON.parse(w.localStorage.gimmi_cookie_choice).analytics,false);
+/* Аудит 116, п. 694: «Настройки cookie» — окно с тем же текстом и теми же двумя кнопками; плашка наверху не появляется */
+const win = () => w.document.querySelector('dialog'), names = root => [...root.querySelectorAll('[data-cookie-necessary],[data-cookie-accept]')].map(b => b.textContent).join('|');
 w.document.querySelector('[data-cookie-settings]').click();
-assert.equal(panel.hidden,false);
-choose(w,'accept');
+assert.equal(panel.hidden,true);
+assert.equal(win().open,true);
+assert.equal(names(win()),names(panel));
+win().querySelector('.close').click();
+assert.equal(win(),null);
+assert.equal(w.gimmiCookies.analytics(),false); // закрыли без выбора — выбор прежний
+w.document.querySelector('[data-cookie-settings]').click();
+w.gimmiCookies.open();
+assert.equal(w.document.querySelectorAll('dialog').length,1);
+win().querySelector('[data-cookie-accept]').click();
+assert.equal(win(),null);
 assert.equal(w.gimmiCookies.analytics(),true);
 assert.equal(panel.hidden,true);
 const saved=JSON.parse(w.localStorage.gimmi_cookie_choice);
@@ -39,10 +53,14 @@ reload.localStorage.setItem('gimi_device_v143','id');
 reload.localStorage.setItem('gimmi_session_day_v164','today');
 reload.localStorage.setItem('gimmi_utm_sent_v156:account','true');
 reload.gimmiCookies.open();
-choose(reload,'necessary');
+reload.document.querySelector('dialog [data-cookie-necessary]').click();
 assert.equal(reload.gimmiCookies.analytics(),false);
 for (const key of ['gimi_device_v143','gimmi_session_day_v164','gimmi_utm_sent_v156:account']) assert.equal(reload.localStorage.getItem(key),null);
 assert.equal(create({saved:{...saved,revision:'old'}}).gimmiCookies.analytics(),false);
 assert.equal(create({saved:{...saved,at:Date.now()-181*86400000}}).gimmiCookies.analytics(),false);
+/* п. 694: на «Документах» — та же строка и тот же текст, что в плашке главной */
+const part = file => readFileSync(file,'utf8').match(/<section id="gimmiCookieChoice"[\s\S]*?<\/section>/)?.[0].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+assert.ok(part('docs.html') && part('docs.html') === part('index.src.html'));
+assert.match(readFileSync('docs.html','utf8'),/<button[^>]*data-cookie-settings>Настройки cookie<[\s\S]*cookie-choice\.js/);
 for (const file of ['gimmi-v156.js','metrics-v153.js','extras-v143.js']) assert.match(readFileSync(file,'utf8'),/gimmiCookies\?\.analytics\(\)/);
 console.log('cookie choice: default-deny, decline, opt-in, reopening, reload, withdrawal, expiration and revision OK');

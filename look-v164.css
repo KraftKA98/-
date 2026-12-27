@@ -99,7 +99,10 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 .bottom{position:fixed;justify-content:space-around;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100vw - 24px),460px);max-width:none;height:var(--dock-h);padding:6px;border:1px solid rgba(255,255,255,.75);border-radius:var(--g-radius-lg,20px);background:rgba(251,249,243,.96);-webkit-backdrop-filter:saturate(1.6) blur(24px);backdrop-filter:saturate(1.6) blur(24px);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 22px 50px -20px rgba(22,30,24,.45),0 2px 8px rgba(22,30,24,.06);justify-content:stretch;gap:0;z-index:11}
 /* 164.3.20 (аудит, п. 009): содержимое под плавающей панелью уходит в фон страницы, а не просвечивает сквозь стекло */
 @media(max-width:1023px){.bottom::after{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);bottom:calc(-12px - env(safe-area-inset-bottom));height:calc(var(--dock-h) + 40px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,rgba(244,241,232,0),var(--milk) 46%);pointer-events:none}}
-.bottom::before{content:"";position:absolute;top:6px;bottom:6px;left:0;width:var(--iw,0px);transform:translateX(var(--ix,0px));border-radius:var(--g-radius-lg,20px);background:linear-gradient(160deg,var(--c-green-51),var(--c-green-32));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 20px -10px rgba(31,51,39,.8);transition:transform .5s var(--spring),width var(--motion-slow) var(--ease);opacity:var(--io,0)}
+.bottom::before{content:"";position:absolute;top:6px;bottom:6px;left:0;width:var(--iw,0px);transform:translateX(var(--ix,0px));border-radius:var(--g-radius-lg,20px);background:linear-gradient(160deg,var(--c-green-51),var(--c-green-32));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 20px -10px rgba(31,51,39,.8);transition:transform var(--it,0s) var(--spring),width var(--it,0s) var(--ease);opacity:var(--io,0)}
+/* Пока код не загрузился, подложка — у самого пункта; потом её двигает premium-v64 (он ставит меню свой style). */
+.bottom:not([style]) .nav.active{background:linear-gradient(160deg,var(--c-green-51),var(--c-green-32));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 20px -10px rgba(31,51,39,.8)}
+@media(min-width:1024px){.bottom:not([style]) .nav.active{clip-path:inset(3px 0 round 20px)}}
 .bottom .nav{padding:7px 2px;position:relative;flex:1 1 0;min-width:0;min-height:0;height:100%;gap:3px;font-size:var(--fs-13);font-weight:750;letter-spacing:.01em;color:var(--g-muted);border-radius:var(--g-radius-lg,20px);transition:color var(--motion-slow);-webkit-tap-highlight-color:transparent}
 .bottom .nav.active{color:var(--g-surface)}
 .bottom .nav.active i{transform:translateY(-1px) scale(1.08)}
@@ -210,7 +213,7 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 #home .seller-entry-v35 .action-seller svg{color:var(--g-moss)}
 .home-cats .cat{flex:0 0 104px;flex-direction:column;justify-content:flex-start;gap:0;min-height:112px;padding:14px 8px 12px;border-radius:var(--g-radius-lg,20px);font-size:13px;line-height:1.25;white-space:normal;scroll-snap-align:start;text-align:center}
 .home-cats .cat span{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 9px;font-size:22px;line-height:1}
-.btn .action-icon[data-line-v56="grid"]{display:none}
+.btn:not([data-icon]) .action-icon[data-line-v56="grid"]{display:none}
 .page>.btn.block+.btn.block{margin-top:8px}
 
 /* ---------- Компьютер ---------- */
@@ -442,14 +445,16 @@ html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
 
 /* ---------- Навигация на широком экране — в шапке, а не плавающей панелью ---------- */
 @media(min-width:1024px){
-  .bottom{top:7px;bottom:auto;width:auto;height:46px;padding:3px;border:0;border-radius:var(--g-radius-md,14px);background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:13}
+  .bottom{top:7px;bottom:auto;width:max-content;height:46px;padding:3px;border:0;border-radius:var(--g-radius-md,14px);background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:13}
   .bottom{grid-template-columns:repeat(5,auto)}
   .bottom .nav,.bottom .want-dock-v66{flex:none;flex-direction:row;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;font-size:14px;border-radius:var(--g-radius-md,14px)}
   .bottom .nav i svg{width:19px;height:19px}
+  .bottom .dm-nav-badge{flex:none;min-width:22px;text-align:center}
   .bottom .want-dock-v66 span{width:30px;height:30px;margin-top:0;border-radius:var(--g-radius-sm,10px);box-shadow:none}
   .bottom .want-dock-v66 svg{width:18px;height:18px}
   .app{padding-bottom:48px}
 }
+@media(min-width:1024px) and (max-width:1239px){.bottom .nav,.bottom .want-dock-v66{padding:0 9px}}
 
 /* ---------- Кнопки без своего цвета: на iPhone браузер красит их текст в синий. Берём цвет окружения. ---------- */
 :where(button){color:inherit}
@@ -555,6 +560,8 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 #modal .wizard-actions-v59,
 #modal .request-actions-v49:has(>[data-main-action-v51]){margin:14px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(251,249,243,0),var(--milk-2) 14px);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #modal .wizard-actions-v59>.btn{flex:1}
+/* Аудит 116, п. 692: панель шагов — до самого края окна (его нижний отступ — 24 px), под ней ничего не проезжает. */
+#modal .wizard-actions-v59{--edge:calc(-24px - env(safe-area-inset-bottom));bottom:var(--edge);margin-bottom:var(--edge);background:var(--milk-2);border-top:1px solid var(--g-line)}
 /* В карточке желания главная кнопка идёт первой и во всю ширину, остальные — в ряд под ней. */
 #modal .request-actions-v49{display:flex;flex-wrap:wrap;gap:8px}
 #modal .request-actions-v49>[data-main-action-v51]{order:-1;flex:1 1 100%;min-height:52px}
