@@ -1,11 +1,13 @@
-// Новый аудит 164.3.115, пп. 711, 714–716, 718, 719, 721: сбои связи не обманывают и не прерывают человека.
+// Новый аудит 164.3.115, пп. 711, 713–716, 718, 719, 721: сбои связи не обманывают и не прерывают человека.
 //  715 · публикация желания и отправка предложения: сообщение и карточка — сразу после ответа сервера, обновление данных
 //        (задержка 8 с) идёт в фоне и не закрывает то, что человек открыл за это время;
 //  714 · «скрытое» и чёрный список после сбоя догружаются сами; пока их нет, действует копия с устройства; скрытое во время
 //        загрузки не возвращается; при выходе копия стирается;
 //  716 · ссылка из письма: обрыв и 5xx — «Повторить» той же ссылкой, а не «Ссылка устарела»; отказ сервера — прежнее окно;
 //  711 · выход без связи: «Только здесь» — вышел, так и сказано; «На всех устройствах» — остался, так и сказано;
-//  718 · один сбой чтения с p_action незаметен; 721 · в подсказке о связи нет имени ошибки.
+//  718 · один сбой чтения с p_action незаметен; 721 · в подсказке о связи нет имени ошибки;
+//  719 · «Написать всем»: сбой и короткий текст не закрывают окно, повтор после потерянного ответа не рассылает второй раз;
+//  713 · подставленная в страницу разметка не запускает функции сайта.
 // Запуск: STAND_DB=<стенд> PORT=<порт> [ONLY=715,714,…] [SHOTS=<папка>] node supabase/tests/net_faults_v164_browser.cjs
 const S = require('./stand.cjs'), pw = require('playwright');
 const { admin, q } = S, PORT = Number(process.env.PORT || 9412), ORIGIN = `http://localhost:${PORT}/`;
@@ -208,6 +210,27 @@ const view = p => p.evaluate(() => ({
       check('подсказка о связи — без имени ошибки', await until(p, () => /Нет связи с сервером/.test(document.getElementById('toast').textContent), null, 15000) && !/Error/.test((await view(p)).toast), await view(p));
       await shot(p, '721-toast');
       await done('избранное', x);
+    });
+
+    /* Подставленная разметка: без нажатия не запускается ничего, по нажатию — только функции, которые сайт сам ставит в кнопки. */
+    await part('713', async () => {
+      const x = await open(null), { p } = x;
+      const r = await p.evaluate(async () => {
+        const hits = []; window.evil713 = v => { hits.push(v); };
+        const real = window.showRequest; window.showRequest = v => { hits.push(v); }; // настоящая функция из списка
+        const box = document.createElement('div'); document.body.append(box);
+        box.innerHTML = `<img src="data:image/png;base64,x" data-on-error="evil713('картинка, чужая')"><img src="data:image/png;base64,x" data-on-error="showRequest('картинка, своя')">
+          <details open data-on-toggle="showRequest('раскрытие, своя')"><summary>1</summary></details><details open data-action-toggle="logout"><summary>2</summary></details>
+          <button id="b713a" data-on-click="evil713('нажатие, чужая')">а</button><button id="b713b" data-on-click="showRequest('нажатие, своя')">б</button>
+          <img id="i713" src="data:image/png;base64,x" data-on-error="this.remove()">`;
+        await new Promise(done => setTimeout(done, 600));
+        document.getElementById('b713a').click(); document.getElementById('b713b').click();
+        await new Promise(done => setTimeout(done, 100));
+        const out = { hits, gone: !document.getElementById('i713') }; window.showRequest = real; box.remove(); return out;
+      });
+      check('подставленная разметка: сработало только нажатие со своей функцией', r.hits.join() === 'нажатие, своя', r);
+      check('готовая строка для фото, которое не загрузилось, действует', r.gone, r);
+      await x.st.ctx.close();
     });
 
     /* Окно вопроса ждёт ответа сервера: текст не пропадает, а повтор после потерянного ответа не шлёт всем второе сообщение. */
