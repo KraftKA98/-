@@ -191,6 +191,7 @@
     & :is(.request-cover,.crowd-cover-v44) :is(span,a,img){width:72px;height:72px;font-size:13px}
     & :is(.crowd-photo-more-v44,.request-cover>.chip){display:none}
     & .chip{max-width:100%;padding:3px 9px;font-size:13px;white-space:nowrap}
+    &>.row:first-child{overflow:hidden}
     & .wish-budget{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
     & .wish-budget strong{font-size:18px;line-height:1.35}
     & .wish-budget strong.calm-v164{font-size:16px;font-weight:600;letter-spacing:0;color:var(--g-muted)}

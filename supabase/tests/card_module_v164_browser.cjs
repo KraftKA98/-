@@ -162,6 +162,13 @@ const S = require('./stand.cjs'), pw = require('playwright');
           }), String(n));
           check(`список, ${width} px: карточки не выше 300 px (заказ компании — 370), картинка 72 × 72, кнопки не наезжают`, list.length >= 6 && list.every(x => x.h <= (x.corp ? 370 : 300) && !x.hit && x.cover.join() === '72,72' && !x.over && !x.small), list);
           check(`список, ${width} px: у группы «Цена обсуждается» и участники — по одному разу, без серой полосы`, list.filter(x => x.crowd).every(x => x.plain && ['left', 'start'].includes(x.left) && x.strong <= 18 && x.prices === 1 && x.people === 1) && list.some(x => x.crowd), list.filter(x => x.crowd));
+          /* завершённая группа и группа последнего дня: срок словами, без разметки в тексте; метка не заходит под картинку */
+          const ends = await p2.evaluate(() => {
+            const c0 = crowdHomeV43[0], box = document.createElement('div'); box.style.width = document.querySelector('#homeRequests').clientWidth + 'px'; document.body.append(box);
+            box.innerHTML = [{ status: 'closed', creator: false, joined: false, ends_at: new Date(Date.now() - 864e5).toISOString() }, { ends_at: new Date(Date.now() + 5 * 36e5).toISOString() }].map(x => crowdCardV43({ ...c0, ...x })).join('');
+            const out = [...box.children].map(c => ({ text: c.querySelector('.crowd-fill-v164').innerText, chip: c.querySelector('.chip').innerText.trim(), apart: c.querySelector('.chip').getBoundingClientRect().right <= c.querySelector('.empty-cover-v56,.crowd-cover-v44').getBoundingClientRect().left })); box.remove(); return out;
+          });
+          check(`список, ${width} px: срок группы словами, метка не заходит под картинку`, ends.every(x => !/[<>]/.test(x.text) && x.apart) && /закончилась вчера/.test(ends[0].text) && /завершена/.test(ends[0].chip) && /ещё \d+ ч/.test(ends[1].text), ends);
           const press = await p2.evaluate(async () => {
             const wait = async f => { for (let i = 0; i < 60; i++) { const r = f(); if (r) return r; await new Promise(r => setTimeout(r, 100)); } return ''; };
             const card = document.querySelector('#homeRequests > .wish-card[data-wish-id]'); card.querySelector('h3').click();
