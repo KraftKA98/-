@@ -318,6 +318,8 @@
       }
       if (user?.id !== actor) return;
       toast('Дата согласована');
+      attentionCacheV138 = null; // п. 650: дело о дате закрыто — число «Нужно сделать» меньше сразу
+      void window.gimmiTasks?.load();
       if (el.isConnected) await openDealFlow(el.dataset.deal);
     })
   );

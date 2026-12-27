@@ -202,6 +202,7 @@ const look = page => page.evaluate(() => {
       await sp.click('.overlay.show [data-date-submit]'); await until(sp, () => !!document.querySelector('.overlay.show #dealFlowPanel [data-deal-date="sent"]'));
       check('место — первая строка комментария, база не меняется', admin(`select note from hochu_guidance_private.events where deal_id = ${q(x.d)} order by id desc limit 1`) === 'Место: вход в ТЦ «Гринвич», у фонтана\nБуду с коробкой');
       await bp.evaluate(() => refreshAll()); await openDeal(bp, x.d);
+      const doing = () => bp.evaluate(() => (document.getElementById('tasksNavV164').textContent || '0').trim()), asked650 = await until(bp, () => Number(document.getElementById('tasksNavV164').textContent) > 0) && await doing();
       check('покупатель видит место рядом с датой', await see(bp, re('Продавец предлагает дату Завтра, DAY, 18:00 Место: вход в ТЦ «Гринвич», у фонтана'), '.overlay.show .deal-next-v36'), await text(bp, '.overlay.show .deal-next-v36'));
       check('в уведомлениях места нет', !/Гринвич/.test(admin(`select coalesce(string_agg(body, ' '), '') from public.notifications`)));
       await bp.click('.overlay.show [data-action="deal-date-ok"]'); await until(bp, () => !!document.querySelector('.overlay.show #dealFlowPanel [data-deal-date="set"]'));
@@ -214,6 +215,15 @@ const look = page => page.evaluate(() => {
       await sp.evaluate(() => refreshAll()); await sp.evaluate(id => openDealScheduleV32(id), x.d);
       check('продавец в окне даты: место и календарь', await see(sp, re('Договорились Завтра, DAY, 18:00 Место: вход в ТЦ «Гринвич», у фонтана.*Добавить в календарь')), await text(sp));
       await shot(sp, '519-window-390');
+      /* Аудит 116, п. 650: ответил в самой сделке — дела о дате нет ни в списке, ни в числе; новое предложение — снова дело. */
+      const tasks = async () => { await bp.evaluate(() => { closeModal(); attentionCacheV138 = null; return gimmiTasks.open(); }); await S.settle(bp, 6000, 500); return bp.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].map(n => n.innerText.replace(/\s+/g, ' ')).join(' ¦ ')); };
+      const propose = (days, note) => { calm(); const rev = Number(admin(`select revision from hochu_guidance_private.schedule where deal_id = ${q(x.d)}`)); return S.rpc(B, 'hochu_guidance_v32', { p_action: 'propose', p_data: { deal_id: x.d, at: new Date(Date.now() + days * 864e5).toISOString(), note, revision: rev } }); };
+      await bp.evaluate(() => refreshAll()); let todo = await tasks();
+      check('650: согласился в сделке — в «Нужно сделать» даты нет, число меньше', !/предлагает дату|предложена дата|Вторая сторона предлагает|согласиться/i.test(todo) && Number(await doing()) === Number(asked650) - 1, [todo, asked650, await doing()]);
+      propose(3, 'Не успеваю'); drain(); await bp.evaluate(() => refreshAll()); todo = await tasks();
+      check('650: новая дата — дело появилось снова, строка одна', (todo.match(/Велосипед детский/g) || []).length === 1 && await doing() === asked650, [todo, await doing()]);
+      step(A, x.d, 'received'); drain(); await bp.evaluate(() => refreshAll()); todo = await tasks();
+      check('650: сделка завершена — дела о дате нет', stageOf(x.d) === 'completed:completed' && !/Подходит|предлагает/.test(todo), [stageOf(x.d), todo]);
       check('519: ошибок на страницах нет', !clean(sel, buy).length, clean(sel, buy));
       await sel.ctx.close(); await buy.ctx.close();
     }

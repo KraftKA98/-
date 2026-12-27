@@ -8,6 +8,7 @@
   const PAGE = 30, PAGES = 10;
   const st = { stamp: null, actions: null, calls: null, notices: true, more: false, ready: false, open: false, seq: 0, busy: null, chats: {} };
   /* Виды дел с сервера, которые знает сайт; подписи, фото и ответ в строке — в tasks-list-v164.js (новый аудит, п. 469). */
+  const ASKS = { 'Срок сделки · предложена дата': 'date:', 'Продавец предложил изменить условия сделки': 'terms:' };
   const KINDS = ['chat', 'date', 'agree', 'handover', 'work_done', 'receive', 'complete', 'case', 'due', 'terms', 'staff', 'moved', 'seat'];
   let rows = [];
   const gone = new Set(); // дела, на которые только что ответили в строке: «вид:id»
@@ -55,8 +56,9 @@
       if (n.offer_id && /^Новое сообщение/.test(n.title)) told.add(n.offer_id);
       if (staleOffer(n)) { stale.push(n.id); continue; }
       if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
-      if (n.title === 'Срок сделки · предложена дата' && dealt.has('date:' + n.offer_id)) continue;
-      if (n.title === 'Продавец предложил изменить условия сделки' && dealt.has('terms:' + n.offer_id)) continue; // п. 476: одна строка
+      /* п. 476: одна строка. Аудит 116, п. 650: сервер такого дела больше не называет — ответили в самой сделке или она закрыта. */
+      const ask = ASKS[n.title];
+      if (ask && (dealt.has(ask + n.offer_id) || (st.actions && !st.more))) continue;
       const wish = /^Новое предложение/.test(n.title || '') && n.request_id;
       if (wish && offersOf.has(wish)) { offersOf.get(wish).count++; continue; }
       const key = 'notice:' + (n.qa_event || n.auction_event || n.request_event || n.title) + ':' + (n.offer_id || n.request_id || n.id);
