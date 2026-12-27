@@ -409,6 +409,9 @@ const look = page => page.evaluate(() => {
       const live1 = mk('Лампа настольная'), tab = mk('Стул складной'), swipe = mk('Плед шерстяной'), under = mk('Ваза стеклянная'), off = mk('Часы настенные'), row = mk('Полка навесная'), quarrel = mk('Рюкзак городской'), drop = mk('Зеркало круглое');
       drain();
       const buy = await enter(browser, A), bp = buy.page;
+      /* шаги совпали: пока человек не нажал сам, экран о чужом шаге не знает — перечитывание сделки ждёт его запроса */
+      const same = async work => { let go; const gate = new Promise(r => { go = r; }), url = '**/rpc/hochu_workspace_v25', hold = async route => { const body = route.request().postData() || ''; if (/deal_step/.test(body)) go(); else if (/deal_get/.test(body)) await gate; await route.fallback(); };
+        await buy.ctx.route(url, hold); try { return await work(); } finally { go(); await buy.ctx.unroute(url, hold); } };
       /* живое обновление: этап и строка о том, что изменилось; раскрытое остаётся раскрытым */
       await openDeal(bp, live1.d); await D.rows(bp, 'history'); await S.settle(bp, 1500, 200);
       step(B, live1.d, 'ready'); await live(bp, live1);
@@ -420,7 +423,7 @@ const look = page => page.evaluate(() => {
       await openDeal(bp, tab.d); step(B, tab.d, 'ready'); await bp.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       check('возврат на вкладку: сделка перечитана', await reach(bp, 'ready'), await stage(bp));
       /* шаги совпали: завершение с первого движения */
-      await openDeal(bp, swipe.d); step(B, swipe.d, 'ready'); await bp.click(receive); await D.slide(bp);
+      await openDeal(bp, swipe.d); await same(async () => { step(B, swipe.d, 'ready'); await bp.click(receive); await D.slide(bp); });
       check('провёл сразу после чужого шага — сделка завершена с первого раза', await until(bp, () => /Как всё прошло/.test(document.querySelector('dialog.g-deal-finish')?.innerText || '')) && stageOf(swipe.d) === 'completed:completed', [stageOf(swipe.d), await note(bp)]);
       await D.later(bp);
       /* шаг пришёл, когда окно уже открыто */
@@ -429,18 +432,19 @@ const look = page => page.evaluate(() => {
       await shot(bp, '645-finish-390');
       await D.slide(bp); check('и завершается первым движением', await until(bp, () => /Как всё прошло/.test(document.querySelector('dialog.g-deal-finish')?.innerText || '')) && stageOf(under.d) === 'completed:completed', stageOf(under.d)); await D.later(bp);
       /* спор — не «обычный шаг»: сам не повторяем, показываем и ждём */
-      await openDeal(bp, quarrel.d); await bp.click(receive); await bp.waitForSelector(D.FINISH); step(B, quarrel.d, 'ready');
+      await openDeal(bp, quarrel.d); await bp.click(receive); await bp.waitForSelector(D.FINISH); let was;
+      await same(async () => { step(B, quarrel.d, 'ready');
       calm(); S.rpc(B, 'hochu_growth_v26', { p_action: 'case_open', p_data: { deal_id: quarrel.d, reason: 'Покупатель не платит за заказ' } });
-      const was = trace(quarrel.d); await D.slide(bp);
+      was = trace(quarrel.d); await D.slide(bp); });
       check('продавец открыл спор: завершение само не повторяется, причина названа', await until(bp, () => /Проверь и проведи ещё раз\.$/.test(document.querySelector('dialog.g-deal-finish [data-finish-note]')?.textContent || '')) && trace(quarrel.d) === was && await see(bp, /Спор открыт/, '.overlay.show .deal-next-v36'), await note(bp));
       await D.later(bp);
       /* отмена: завершать больше нечего */
-      await openDeal(bp, off.d); await bp.click(receive); await bp.waitForSelector(D.FINISH); step(B, off.d, 'cancel', { reason: 'Товар закончился' }); await D.slide(bp);
+      await openDeal(bp, off.d); await bp.click(receive); await bp.waitForSelector(D.FINISH); await same(async () => { step(B, off.d, 'cancel', { reason: 'Товар закончился' }); await D.slide(bp); });
       check('продавец отменил: в окне сказано об этом, дорожки нет, под ним — отменённая сделка', await until(bp, () => { const d = document.querySelector('dialog.g-deal-finish'); return /^Продавец только что отменил сделку\.$/.test(d.querySelector('[data-finish-note]').textContent) && d.querySelector('.g-slide').hidden && d.querySelector('[data-finish="close"]').textContent === 'Закрыть'; }) && await stage(bp) === 'cancelled', await note(bp));
       await D.later(bp);
       /* отмена покупателем поверх чужого шага: второе нажатие проходит */
       await openDeal(bp, drop.d); await D.rows(bp, 'trouble'); await bp.click('.overlay.show [data-deal-row="trouble"] [data-action="deal-no"]'); await bp.waitForSelector('.overlay.show #dealCancelForm');
-      step(B, drop.d, 'shipped'); await D.cancel(bp, 'Больше не нужно');
+      await same(async () => { step(B, drop.d, 'shipped'); await D.cancel(bp, 'Больше не нужно'); });
       check('отмена после чужого шага: форма говорит, что изменилось', await see(bp, /Продавец только что отметил: товар отправлен\. Если всё равно отменяешь — нажми ещё раз\./, '.overlay.show #dealCancelForm') && stageOf(drop.d) === 'shipped:selected', await text(bp));
       await bp.click('.overlay.show #dealCancelForm [type=submit]');
       check('второе нажатие отменяет', await reach(bp, 'cancelled') && stageOf(drop.d) === 'cancelled:cancelled', stageOf(drop.d));

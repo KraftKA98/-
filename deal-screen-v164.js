@@ -419,7 +419,7 @@
       fill.style.width = x + 56 + 'px';
     };
     async function commit() {
-      if (busy) return;
+      if (busy || track.hidden) return; // сделку закрыли, пока круг вели
       busy = true;
       set(max(), true);
       track.classList.add('is-busy');
