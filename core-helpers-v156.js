@@ -123,7 +123,9 @@
     [/Lockout|mfa_required/i, 'Нужен вход с кодом из приложения'],
     [/deadlock detected/i, 'Два действия совпали — нажми ещё раз'],
     [/canceling statement due to statement timeout/i, 'Сервер отвечает слишком долго — попробуй ещё раз'],
-    [/Failed to fetch|NetworkError[^\n]*|Load failed|Network request failed/i, 'Нет связи с сервером — проверь интернет']
+    /* п. 721: имя ошибки перед текстом («TypeError: …») человеку ничего не говорит — убираем у любого сбоя связи */
+    [/\b(?:TypeError|TimeoutError|FetchError|AuthRetryableFetchError): /g, ''],
+    [/Failed to fetch(?: \([^)]*\))?|NetworkError[^\n]*|Load failed(?: \([^)]*\))?|Network request failed/i, 'Нет связи с сервером — проверь интернет']
   ];
   const CODES = { invalid_credentials: 'Неверная почта или пароль', email_not_confirmed: 'Почта не подтверждена — открой письмо и перейди по ссылке',
     user_already_exists: 'Аккаунт с этой почтой уже есть — войди', weak_password: 'Пароль слишком простой', '22P02': 'Неверная ссылка или значение',
@@ -181,8 +183,10 @@
   const act = attr => event => {
     const el = event.target?.closest?.('[' + attr + ']');
     if (!el) return;
-    const fn = actionMap.get(el.getAttribute(attr));
+    const name = el.getAttribute(attr), fn = actionMap.get(name);
     if (!fn) return;
+    /* п. 713: блок раскрывается и без нажатия (<details open>) — это событие вызывает только своих подписчиков */
+    if (attr === 'data-action-toggle' && !['deal-row', 'push-settings', 'speed-report'].includes(name)) return report('toggle:' + name, 'actions', Error('не из списка'));
     try { fn(el, event); } catch (error) { report('action:' + el.getAttribute(attr), 'actions', error); }
   };
   try {

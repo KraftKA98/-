@@ -103,7 +103,7 @@ function openControlV156(host, section) {
     .catch(() => {
       if (host.isConnected)
         host.innerHTML =
-          '<div class="empty">Раздел не загрузился. <button type="button" class="btn ghost" data-on-click="openControlV156($(\'adminControlV156\'))">Повторить</button></div>';
+          '<div class="empty">Раздел не загрузился. <button type="button" class="btn ghost" data-on-click="openControlV156(this.parentElement.parentElement)">Повторить</button></div>';
     });
 }
 function showControlV156(section) {

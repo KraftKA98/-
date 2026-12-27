@@ -343,6 +343,7 @@
     "clock_behind_v164_browser.cjs",
     "chat_again_v164_browser.cjs",
     "late_modal_v164_browser.cjs",
+    "net_faults_v164_browser.cjs",
     "once_v164_browser.cjs",
     "feed_keep_v164_browser.cjs",
     "route_v164_browser.cjs",
