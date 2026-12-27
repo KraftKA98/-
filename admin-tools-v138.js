@@ -82,14 +82,14 @@ function renderAdminPanel() {
   /* Новый аудит, п. 418: раздел CONTROL — свой экран: название раздела в заголовке, срок и сразу цифры. Входящие и вкладки
      модерации остаются на экране «Модерация»; сюда они не выводятся, обратно ведёт ссылка «Модерация» в заголовке раздела. */
   gimmiCore.style('adminControlV164', `.admin-control-v164>.row,.admin-control-v164>p{display:none}
-.admin-inbox-v158>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;cursor:pointer;list-style:none}
+.admin-inbox-v158>summary{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;cursor:pointer;list-style:none}
 .admin-inbox-v158>summary::-webkit-details-marker{display:none}.admin-inbox-v158>summary>span{color:var(--g-warn-ink);font-size:14px;text-align:right}
 .admin-inbox-v158>summary::after{content:"›";color:var(--g-muted-2)}.admin-inbox-v158[open]>summary::after{rotate:90deg}
 .admin-pick-v165{display:none;max-width:100%;min-width:0;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:22px;cursor:pointer}
 .admin-pick-v165 option{color:var(--g-text);background:var(--g-paper);font-size:16px;font-weight:400}
 .admin-log-v165 summary{display:inline-flex;align-items:center;min-height:44px;color:var(--g-muted);font-size:14px;cursor:pointer}
 @media(max-width:1279px){#admin>.row{flex-wrap:nowrap}#admin>.row h2{min-width:0;margin:0}#admin>.row h2>span,#admin>p,#adminContent>.admin-tabs-v164{display:none}.admin-pick-v165{display:block}
-.admin-inbox-v158{margin:8px 0 14px;padding:12px 14px}#adminContent>div>h2:first-child{display:none}}`, 'screens');
+.admin-inbox-v158{margin:8px 0 14px;padding:12px 14px}#adminContent>div>h2:first-child,.ops151-head>h2{display:none}}`, 'screens');
   $('admin')?.classList.toggle('admin-control-v164', control);
   if (control) {
     el.innerHTML = '<div id="adminControlV156"></div>';
