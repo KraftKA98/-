@@ -63,8 +63,10 @@
   });
   window.gimmiOfferSent = { paint };
   gimmiCore.actions.on('offer-sent-close', el => el.closest('.offer-sent-v157')?.remove());
-  gimmiCore.actions.on('offer-sent-chat', el => {
-    const id = el.dataset.offer;
+  gimmiCore.actions.on('offer-sent-chat', async el => {
+    const id = el.dataset.offer, same = gimmiCore.same();
+    if (!offers.some(o => o.id === id)) { el.disabled = true; await refreshAll(); } // п. 715: предложение ещё не дочиталось
+    if (!same()) return void (el.disabled = false);
     el.closest('.offer-sent-v157')?.remove();
     if (id && typeof openChat === 'function') openChat(id);
   });

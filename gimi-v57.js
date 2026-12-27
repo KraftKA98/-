@@ -201,7 +201,8 @@ setAccountV29 = function (next) {
   }
   return result;
 };
-function offerUndoV57(message, work) {
+/* back — другое действие вместо «Вернуть»: п. 715, «Открыть», когда человек уже ушёл на другой экран */
+function offerUndoV57(message, work, back) {
   clearUndoV57();
   const host = document.createElement('aside');
   host.className = 'undo-v57';
@@ -211,7 +212,7 @@ function offerUndoV57(message, work) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn ghost';
-  button.textContent = 'Вернуть'; // новый аудит, п. 426: так называется обратное действие и у «Скрыть», и у избранного
+  button.textContent = back || 'Вернуть'; // новый аудит, п. 426: так называется обратное действие и у «Скрыть», и у избранного
   host.append(label, button);
   document.body.append(host);
   const item = (undoV57 = {
@@ -228,7 +229,7 @@ function offerUndoV57(message, work) {
       await work();
       if (accountCurrentV29(item.stamp) && undoV57 === item) {
         clearUndoV57();
-        toast('Действие отменено');
+        if (!back) toast('Действие отменено');
       }
     } catch (e) {
       if (accountCurrentV29(item.stamp)) {

@@ -272,7 +272,7 @@ function renderProfile(){
 
 }
 /* Новый аудит, п. 587: signOut('ask') — окно выбора «Только здесь» / «На всех устройствах»; 'local' и 'global' — сразу. */
-async function signOut(scope){if(scope==='ask')return gimmiCore.lazy('security-v164.js',()=>window.gimmiSecurity).then(w=>w.exit(),()=>signOut('local'));try{crowdStopRealtimeV204();await gimmiCore.hooks.runAsync('auth:leave');const {error}=await db.auth.signOut(scope?{scope}:undefined);if(error)throw error;setAccountV29(null);profile=null;requestPhotoCache.clear();aiMatchResults.clear();isAdmin=false;isOwner=false;requests=[];offers=[];offerImages=[];deals=[];reviews=[];notifications=[];subscriptions=[];matchingRequests=[];ownerUsers=[];adminReports=[];adminSuspensions=[];adminReportRequestStates=new Map();adminAuditEvents=[];adminRequestItems=[];adminSection='reports';favorites=new Set();updateBadge();renderAll();await refreshAll();navigate('home');toast(scope==='global'?'Ты вышел на всех устройствах':'Выход выполнен')}catch(e){toast('Ошибка выхода: '+e.message)}}
+async function signOut(scope){if(scope==='ask')return gimmiCore.lazy('security-v164.js',()=>window.gimmiSecurity).then(w=>w.exit(),()=>signOut('local'));try{crowdStopRealtimeV204();await gimmiCore.hooks.runAsync('auth:leave');const {error}=await db.auth.signOut(scope?{scope}:undefined);if(error){const s=await db.auth.getSession();if(s.error||s.data.session)throw error}/* п. 711: ключа входа на устройстве уже нет — выход состоялся, хотя сервер не ответил */setAccountV29(null);profile=null;requestPhotoCache.clear();aiMatchResults.clear();isAdmin=false;isOwner=false;requests=[];offers=[];offerImages=[];deals=[];reviews=[];notifications=[];subscriptions=[];matchingRequests=[];ownerUsers=[];adminReports=[];adminSuspensions=[];adminReportRequestStates=new Map();adminAuditEvents=[];adminRequestItems=[];adminSection='reports';favorites=new Set();updateBadge();renderAll();navigate('home');if(error)void securityV164('left');else toast(scope==='global'?'Ты вышел на всех устройствах':'Выход выполнен');await refreshAll()}catch(e){toast(user?(scope==='global'?'Не получилось выйти на всех устройствах':'Не получилось выйти')+'. Ты всё ещё в аккаунте — попробуй ещё раз':'Ошибка выхода: '+e.message)}}
 function openEditProfile(){
  if(!requireAuth())return;
  modal({title:'Редактировать профиль',body:`<form data-on-submit="saveProfile(event)"><div class="fieldset"><label class="fieldlabel">Имя / магазин</label><input name="name" class="field" required maxlength="80" value="${esc(profile?.display_name||'')}"></div><div class="fieldset"><label class="fieldlabel">Город</label><input name="city" class="field" maxlength="100" value="${esc(profile?.city||'')}"></div><div class="fieldset"><label class="fieldlabel">Тип аккаунта</label><select class="field" name="seller_type"><option value="individual" ${profile?.seller_type!=='business'?'selected':''}>Частное лицо</option><option value="business" ${profile?.seller_type==='business'?'selected':''}>Магазин / компания</option></select></div><div class="fieldset" data-avatar-edit><span class="fieldlabel">Аватар (JPEG, PNG или WebP, до 3 МБ)</span><label class="g-file"><span>Выбрать фото</span><input type="file" accept="image/jpeg,image/png,image/webp" name="avatar" aria-label="Аватар"><span class="g-file-name" data-g-file-name></span></label></div><div class="fieldset"><label class="fieldlabel">О себе</label><textarea name="about" class="field" maxlength="700">${esc(profile?.about||'')}</textarea></div>${gimmiCore.pdNote()}<button class="btn block">Сохранить</button></form>`})
@@ -285,7 +285,7 @@ async function saveProfile(e){
   if(!await sellerStatus164.nameOk(update.display_name))return;
   const file=f.get('avatar');if(file&&file.size){validateImage(file,3);const path=`${user.id}/${crypto.randomUUID()}.${imageExt(file)}`;const up=await uploadFileV54('hochu-avatars',path,file,form);if(up.error)throw up.error;update.avatar_path=path;}
   const {error}=await db.from('profiles').update(update).eq('id',user.id);if(error)throw error;
-  closeModal();await refreshAll();toast('Профиль сохранён');
+  closeModal();toast('Профиль сохранён');await refreshAll();
  }catch(err){toast('Не удалось сохранить: '+err.message)}finally{btn.disabled=false}
 }
 function openRequest(prefill={}){openRequestEditor(null,prefill)}
@@ -305,7 +305,7 @@ async function toggleStatus(id,status){
   if(!['open','closed'].includes(status))throw new Error('Недопустимый статус');
   const {error}=await db.rpc('hochu_request_set_status_v220',{p_request_id:id,p_status:status});
   if(error)throw error;
-  closeModal();await refreshAll();toast(status==='open'?'Желание снова открыто':'Желание закрыто');
+  closeModal();toast(status==='open'?'Желание снова открыто':'Желание закрыто');await refreshAll();
  }catch(err){toast('Не удалось изменить статус: '+(err.message||'Ошибка'))}
  finally{endAction('request:status:'+id)}
 }
@@ -334,7 +334,7 @@ async function sendOffer(e,id){
    const up=await uploadFileV54('hochu-offer-images',path,file,form);if(up.error){failures++;continue}
    const ins=await db.from('offer_images').insert({offer_id:offer.id,path});if(ins.error){failures++;await db.storage.from('hochu-offer-images').remove([path])}
   }
-  sent=true;if(user?.id!==actor||!form.isConnected)return;closeModal();await refreshAll();navigate('inbox');gimmiCore.hooks.run('offer:sent',{requestId:id,offerId:offer.id,price:offer.price});toast(failures?`Отклик отправлен, но ${failures} фото не загрузились`:'Предложение отправлено!');
+  sent=true;if(user?.id!==actor||!form.isConnected)return;closeModal();void refreshAll();navigate('inbox');gimmiCore.hooks.run('offer:sent',{requestId:id,offerId:offer.id,price:offer.price});toast(failures?`Отклик отправлен, но ${failures} фото не загрузились`:'Предложение отправлено!');
  }catch(err){if(user?.id!==actor||!form.isConnected)return;const message=err.code==='23505'?'Предложение по этому желанию уже отправлено':err.message;failSubmitV52(form,message);toast(message)}finally{endSubmitV52(feedback,!sent);btn.disabled=false;endAction('offer:'+id)}
 }
 /* Аудит 164.3.109, п. 2: гостевой вид обеих вкладок — один; после входа остаёшься в той же вкладке. */
@@ -421,8 +421,9 @@ async function goFromNotification(offerId,id){
  const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',user.id);
  if(!accountCurrentV29(stamp))return;
  if(error)return toast('Не удалось открыть уведомление.');
+ const same=gimmiCore.same();
  await refreshAll();
- if(!accountCurrentV29(stamp))return;
+ if(!same())return;/* п. 715 */
  if(!offers.some(o=>o.id===offerId))return toast('Переписка больше недоступна.');
  closeModal();openChat(offerId);
 }
@@ -592,7 +593,7 @@ function openReview(id){
 }
 async function submitReview(e,id){
  e.preventDefault();/* ГИММИ 158 (AUDIT-029): касание сразу после открытия окна — это второй тап по кнопке «Оставить отзыв», не отправка. */if(Date.now()-Number(e.target.dataset.opened||0)<600||!new FormData(e.target).get('rating'))return;const f=new FormData(e.target),btn=e.target.querySelector('[type=submit]');btn.disabled=true;
- try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;await refreshAll();showDeal(id);toast('Спасибо за отзыв!')}catch(err){toast(gimmiCore.once.lost(err)||'Ошибка отзыва: '+err.message)/* п. 525 */}finally{btn.disabled=false}
+ try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;const same=gimmiCore.same();toast('Спасибо за отзыв!');await refreshAll();if(same())showDeal(id)/* п. 715 */}catch(err){toast(gimmiCore.once.lost(err)||'Ошибка отзыва: '+err.message)/* п. 525 */}finally{btn.disabled=false}
 }
 
 // ===== Гимми 9.0 — подбор по подпискам =====
