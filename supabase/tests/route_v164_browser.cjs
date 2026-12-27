@@ -2,9 +2,12 @@
 //  · каталог с условиями, желание, сделка, чат, профиль → обновить страницу: тот же экран;
 //  · «Продавцам» → «Главная» → обновить: главная; «Назад» и «Вперёд» открывают экраны; закрытое окно записей не копит;
 //  · в ссылке на продавца только он; текст поиска в адрес не попадает; число непрочитанных в названии остаётся впереди;
+//  · аудит 116: пока данные грузились, человек ушёл в «Мои дела» — экран прежний (п. 717); запрет показа в поиске — у чужого
+//    желания, частного продавца и личных экранов, а у главной, каталога и магазина его нет (п. 739); &same=1 открывает форму
+//    «Хочу такое же» (п. 740); кнопка каждой страницы раздела открывает каталог с этим разделом (п. 737);
 //  · вышел — «Назад» не возвращает сделку; другой аккаунт в той же вкладке и гость по адресу сделки её не видят.
 // Запуск: STAND_DB=<база> STAND_PORT=<порт> node supabase/tests/route_v164_browser.cjs
-const pw = require('playwright');
+const pw = require('playwright'), fs = require('node:fs'), path = require('node:path');
 const S = require('./stand.cjs');
 const PORT = Number(process.env.STAND_PORT || process.env.PORT || 9901), ORIGIN = `http://localhost:${PORT}/`, { q } = S;
 let passed = 0, failed = 0;
@@ -137,6 +140,60 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     a = await at();
     check('закрыл продавца — его нет в адресе; число непрочитанных в названии впереди', !/seller/.test(a.url) && a.title === '(1) Мои дела · ГИММИ', a);
 
+    /* п. 739: личный экран и чужое желание — с запретом показа в поиске, магазин и каталог — без него */
+    const robots = (p = page) => p.evaluate(() => ({ no: document.querySelector('meta[name=robots]')?.content || '', main: document.querySelectorAll('link[rel=canonical]').length }));
+    const closed = r => r.no === 'noindex' && r.main === 0, free = r => !r.no && r.main === 1;
+    check('«Мои дела»: запрета показа в поиске нет в адресе раздела', free(await robots()), await robots());
+    await page.evaluate(i => openDealFlow(i), deal);
+    await calm();
+    check('сделка: показ в поиске запрещён, главного адреса нет', closed(await robots()), await robots());
+    await page.evaluate(() => { closeModal(); navigate('catalog'); });
+    await calm();
+    check('каталог: запрета нет, главный адрес на месте', free(await robots()), await robots());
+    for (const [kind, ok, name] of [['individual', closed, 'частный продавец: показ в поиске запрещён'], ['business', free, 'магазин: запрета нет']]) {
+      S.admin(`set session_replication_role=replica; update public.profiles set seller_type = ${q(kind)} where id = ${q(seller.id)}; set session_replication_role=origin`);
+      await page.evaluate(async i => { closeModal(); await refreshAll(); await showSeller(i); }, seller.id);
+      await calm();
+      await S.settle(page, 2000);
+      check(name, ok(await robots()), await robots());
+    }
+    await page.evaluate(() => { closeModal(); navigate('activity'); });
+    await calm();
+
+    /* п. 740: кнопка «Хочу такое же» на странице желания для поиска */
+    await page.goto(ORIGIN + '?wish=' + foreign + '&same=1', { waitUntil: 'load' });
+    check('?wish=…&same=1: открыта форма своего желания', await page.waitForFunction(() => document.querySelector('.overlay.show #modal [data-same-note-v108]')).then(() => true, () => false), await at());
+    check('форма: категория подставлена, чужие слова не перенесены, метки same в адресе нет', await page.waitForFunction(() => !/same=/.test(location.search)).then(() => true, () => false)
+      && await page.evaluate(() => { const f = document.querySelector('#modal form').elements; return f.category.value === 'Велосипеды' && !/Трёхколёсный/.test([...f].map(x => x.value).join(' ')); }), await at());
+    await page.evaluate(() => closeModal());
+    await calm();
+
+    /* п. 717: ответы сервера придержаны, человек нажал «Мои дела» — после загрузки экран прежний */
+    const late = async (address, act) => {
+      const p = await st.ctx.newPage();
+      p.setDefaultTimeout(20000);
+      let release;
+      const gate = new Promise(r => { release = r; });
+      await p.route(/\/rest\/v1\//, async route => { await gate; await route.fallback(); });
+      await p.goto(ORIGIN + address, { waitUntil: 'load' });
+      await p.waitForFunction(() => !!window.gimmiRoute && typeof navigate === 'function');
+      if (act) await act(p);
+      release();
+      await p.waitForFunction(() => !!user && requestsReadyV138 && !refreshFlightV601);
+      await calm(p);
+      await S.settle(p, 3000);
+      const got = { ...await at(p), open: await p.evaluate(() => !!document.querySelector('.overlay.show')) };
+      await p.close();
+      return got;
+    };
+    const toDeals = p => p.locator('.nav[data-page=activity]:visible').first().click();
+    a = await late('?go=catalog', toDeals);
+    check('?go=catalog, пока грузилось — «Мои дела»: каталог не перехватил экран', a.mode === 'activity' && new URLSearchParams(a.url).get('go') === 'activity', a);
+    a = await late('?wish=' + foreign, async p => { if (await p.locator('.overlay.show .close').count()) await p.locator('.overlay.show .close').first().click(); await toDeals(p); });
+    check('?wish=…, пока грузилось — «Мои дела»: окно желания не открылось', a.mode === 'activity' && !/^request/.test(a.key || '') && !a.open, a);
+    a = await late('?go=catalog');
+    check('?go=catalog без нажатий: открыт каталог', a.mode === 'catalog', a);
+
     /* Выход: место забыто */
     await page.evaluate(i => openDealFlow(i), deal);
     await calm();
@@ -153,6 +210,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     check('ошибок на странице нет', !st.pageErrors.length, st.pageErrors);
 
     /* Та же вкладка, другой аккаунт: адрес сделки прежнего аккаунта */
+    await page.goto(ORIGIN + 'offline.html', { waitUntil: 'load' }); // без модуля маршрута: он успевал переписать подставленный путь
     await page.evaluate(v => { sessionStorage.setItem('gimmi_route_v164', JSON.stringify({ u: v.old, f: 0, k: ['page:home'] })); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v.session); }, { old: buyer.id, session: JSON.stringify(S.session(other)) });
     st.who = other;
     await page.goto(ORIGIN + '?go=activity&deal=' + deal, { waitUntil: 'load' });
@@ -173,6 +231,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await g.goto(ORIGIN + '?wish=' + foreign, { waitUntil: 'load' });
     check('гость по ссылке на желание: окно желания', await opened('request:' + foreign, g), await at(g).catch(e => String(e)));
     await calm(g);
+    check('гость, чужое желание: показ в поиске запрещён', closed(await robots(g)), await robots(g));
     a = await at(g);
     check('желание по ссылке: адрес и название', new URLSearchParams(a.url).get('wish') === foreign && a.title === `Самокат детский ${n} — желание · ГИММИ`, a);
     await g.goBack();
@@ -180,6 +239,16 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await calm(g);
     a = await at(g);
     check('«Назад» из желания по ссылке: главная с чистым адресом, сайт не покинут', a.mode === 'home' && a.url === '' && g.url() === ORIGIN, a);
+    check('главная после желания: запрета показа снова нет', free(await robots(g)), await robots(g));
+    /* п. 737: ссылка кнопки на каждой странице раздела — каталог с этим разделом */
+    const dir = path.join(__dirname, '../../category'), wrong = [];
+    for (const name of fs.readdirSync(dir).filter(x => fs.existsSync(path.join(dir, x, 'index.html')))) {
+      const href = (fs.readFileSync(path.join(dir, name, 'index.html'), 'utf8').match(/href="[^"]*(\?go=catalog&amp;cat=[^"]+)"/) || [])[1]?.replace(/&amp;/g, '&');
+      if (!href) { wrong.push(name + ': нет ссылки'); continue; }
+      const got = await g.evaluate(async h => { navigate('home'); await gimmiRoute.start(new URL(h, location.origin).href); return { mode, cat: catalogFilterV2321.category || '' }; }, href);
+      if (got.mode !== 'catalog' || got.cat !== new URLSearchParams(href).get('cat')) wrong.push([name, href, got]);
+    }
+    check('24 страницы разделов: кнопка открывает каталог со своим разделом', !wrong.length, wrong);
     check('ошибок на странице гостя нет', !guest.pageErrors.length, guest.pageErrors);
     await guest.ctx.close();
   } catch (e) { check('сценарий дошёл до конца', false, String(e.stack || e)); }
