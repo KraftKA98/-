@@ -10,14 +10,15 @@ const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid 
   const who = S.addUser('prw' + n), sellers = [1, 2, 3, 4, 5].map(i => S.addUser('prs' + i + 'x' + n));
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 900))); if (!ok) failed++; };
-  const wish = (title, status = 'open') => { const id = uid(); S.admin(`insert into public.requests (id,buyer_id,title,description,category,city,budget,status) values (${q(id)},${q(sellers[0].id)},${q(title)},'Описание желания для проверки списка','Электроника','Екатеринбург',3500,${q(status)})`); return id; };
+  const seed = sql => S.admin('set session_replication_role=replica; ' + sql); // данные для списка: без ограничителя частоты, он ждёт вошедшего человека
+  const wish = (title, status = 'open') => { const id = uid(); seed(`insert into public.requests (id,buyer_id,title,description,category,city,budget,status) values (${q(id)},${q(sellers[0].id)},${q(title)},'Описание желания для проверки списка','Электроника','Екатеринбург',3500,${q(status)})`); return id; };
   const till = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
   try {
     const own = wish('Лампа настольная ' + n);
-    for (const s of sellers.slice(1)) S.admin(`insert into public.offers (id,request_id,seller_id,price,message) values (${q(uid())},${q(own)},${q(s.id)},3000,'Готов продать, есть в наличии')`);
-    S.admin(`insert into public.saved_sellers (user_id,seller_id) select ${q(who.id)}, x from unnest(array[${sellers.map(s => q(s.id)).join(',')}]::uuid[]) x`);
+    for (const s of sellers.slice(1)) seed(`insert into public.offers (id,request_id,seller_id,price,description) values (${q(uid())},${q(own)},${q(s.id)},3000,'Готов продать, есть в наличии')`);
+    seed(`insert into public.saved_sellers (user_id,seller_id) select ${q(who.id)}, x from unnest(array[${sellers.map(s => q(s.id)).join(',')}]::uuid[]) x`);
     const seen = [wish('Чайник для похода ' + n), wish('Палатка на троих ' + n), wish('Уже куплено ' + n, 'closed')];
-    S.admin(`insert into hochu_social_private.history (user_id,request_id) select ${q(who.id)}, x from unnest(array[${seen.map(q).join(',')}]::uuid[]) x`);
+    seed(`insert into hochu_social_private.history (user_id,request_id) select ${q(who.id)}, x from unnest(array[${seen.map(q).join(',')}]::uuid[]) x`);
     const st = await S.openBrowser(browser, { origin, startAs: who, context: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } }), p = await st.open();
     await p.waitForFunction(() => !!user);
     const shot = async name => { if (SHOTS) { await S.settle(p, 3000, 250); await p.screenshot({ path: `${SHOTS}/${name}.png` }); } };
@@ -62,7 +63,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid 
     check('история очищается', await till(p, () => /История пуста/.test(document.getElementById('modal').innerText)) && one(`select count(*) from hochu_social_private.history where user_id=${q(who.id)}`) === '0');
 
     /* ---------- Регулярные покупки ---------- */
-    S.admin(`insert into hochu_social_private.recurring (buyer_id,title,category,city,budget,interval_days,next_at) values (${q(who.id)},'Корм для кота','Животные','Екатеринбург',1500,30,now()+interval '9 days')`);
+    seed(`insert into hochu_social_private.recurring (buyer_id,title,category,city,budget,interval_days,next_at) values (${q(who.id)},'Корм для кота','Животные','Екатеринбург',1500,30,now()+interval '9 days')`);
     await p.evaluate(() => { closeModal(); return openRecurringPurchases(); });
     const G = '#modal .g-line-group ';
     check('регулярная покупка — строкой, действия спрятаны', await till(p, () => !!document.querySelector('#modal .g-line-group')) && /Корм для кота\s+каждые 30 дней · .+\s+1 500 ₽/.test((await p.innerText(G + 'summary')).replace(/ /g, ' ')) && !(await p.isVisible('#modal [data-repeat-new]')), await p.innerText(G + 'summary').catch(() => ''));
@@ -72,7 +73,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), { randomUUID: uid 
     await p.click('#modal [data-repeat-new]');
     check('«Создать желание сейчас» открывает форму с названием', await till(p, () => document.querySelector('#modal form [name=title]')?.value === 'Корм для кота'));
     /* ---------- п. 698: галочки и соседние кнопки — общее правило, на телефоне и на компьютере ---------- */
-    const mine = uid(); S.admin(`insert into public.requests (id,buyer_id,title,description,category,city,budget,status) values (${q(mine)},${q(who.id)},${q('Свой чайник ' + n)},'Описание желания для проверки окна','Электроника','Екатеринбург',3500,'open')`);
+    const mine = uid(); seed(`insert into public.requests (id,buyer_id,title,description,category,city,budget,status) values (${q(mine)},${q(who.id)},${q('Свой чайник ' + n)},'Описание желания для проверки окна','Электроника','Екатеринбург',3500,'open')`);
     await p.evaluate(() => { closeModal(); return refreshAll(); });
     for (const w of [390, 1280]) {
       await p.setViewportSize({ width: w, height: 844 });

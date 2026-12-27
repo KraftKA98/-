@@ -108,7 +108,7 @@ async function voiceFlow(browser, size, theme) {
   // 1. Главная: кнопка микрофона в строке «Хочу»
   check('на главной есть кнопка микрофона рядом с «Хочу»', await page.locator('#wishBarV64 [data-wv-bar]').count() === 1);
   await say(page, PHRASE);
-  await page.click('#wishBarV64 [data-wv-bar]'); await S.settle(page, 900);
+  await page.click('#wishBarV64 [data-wv-bar]'); await page.waitForSelector('.wv-chip-v151', { timeout: 15000 }).catch(() => null); await S.settle(page, 900);
   let c = await chips(page);
   check('мастер: «Я понял так» — название, категория, бюджет, город', c['Что'] === 'iPhone 15 Pro 256 ГБ, чёрный' && c['Категория'] === 'Телефоны и аксессуары' && c['Бюджет'] === 'до 70 000 ₽' && c['Город'] === 'Екатеринбург', c);
   check('при полном наборе данных вопросов нет', await page.locator('.wv-ask-v151').count() === 0);
@@ -187,7 +187,7 @@ async function fallbackFlow(browser, size, theme) {
   // Браузер без Web Speech API
   const noSR = () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, 'SpeechRecognition', { value: undefined, configurable: true }); Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined, configurable: true }); };
   let { st, page } = await open(browser, V, size, theme, noSR);
-  await page.click('#wishBarV64 [data-wv-bar]'); await S.settle(page, 500);
+  await page.click('#wishBarV64 [data-wv-bar]'); await page.waitForSelector('#wishVoiceV151 [data-wv-agree], #wvTextV151', { timeout: 15000 }).catch(() => null);
   const consent = await page.locator('#wishVoiceV151 [data-wv-agree]').count(), txt = await page.locator('#wishVoiceV151').innerText();
   check('без Web Speech — предложение локальной модели с предупреждением о 70 МБ', consent === 1 && /70 МБ/.test(txt));
   check('модель не скачивается без согласия', !st.log.some(x => /stt|onnx|huggingface/.test(x)));
@@ -195,7 +195,7 @@ async function fallbackFlow(browser, size, theme) {
   check('без Web Speech — текстовый ввод с тем же разбором', (await chips(page))['Город'] === 'Екатеринбург');
   await st.ctx.close();
   ({ st, page } = await open(browser, V, size, theme, () => { Object.defineProperty(window, 'SpeechRecognition', { value: undefined }); Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined }); Object.defineProperty(window, 'MediaRecorder', { value: undefined }); }));
-  await page.click('#wishBarV64 [data-wv-bar]'); await S.settle(page, 500);
+  await page.click('#wishBarV64 [data-wv-bar]'); await page.waitForSelector('#wishVoiceV151 [data-wv-agree], #wvTextV151', { timeout: 15000 }).catch(() => null);
   check('без распознавания и записи — сразу «Напиши, что хочешь»', await page.locator('#wvTextV151').count() === 1);
   await st.ctx.close();
 }
