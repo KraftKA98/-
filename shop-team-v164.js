@@ -18,6 +18,7 @@
     .crew-row-v164>div{display:grid;gap:8px;padding:0 14px 12px}
     .crew-row-v164 p{margin:0}
     .crew-link-v164{display:grid;gap:8px}
+    .crew-pass-v164{display:flex;justify-content:space-between;align-items:center;gap:10px}
     .crew-roles-v164{display:grid;gap:4px;margin:0;padding:0;border:0}
     .crew-roles-v164 label{display:flex;align-items:flex-start;gap:8px;min-height:44px;padding:8px 0}`, 'screens');
   const team = (action, data) => gimmiCore.rpc('gimmi_team', { p_action: action, p_data: data });
@@ -40,14 +41,23 @@
       <button type="button" class="btn block" data-action="crew-link" data-shop="${shop}">Получить ссылку-приглашение</button><div data-crew-link hidden></div>
       <details><summary>Позвать по профилю</summary><form data-action-submit="crew-invite" data-shop="${shop}"><label class="fieldset"><span class="fieldlabel">Ссылка на профиль человека в ГИММИ</span><input class="field" name="user" required autocomplete="off"></label><p class="qa-error" role="alert"></p><button class="btn ghost block" type="submit">Пригласить</button></form></details></section>`;
 
+  /* Аудит 116, п. 704: действующие ссылки — на виду, с отзывом. Прежняя база такого действия не знает — раздела просто нет. */
+  let links = [];
+  const listOf = async shop => {
+    links = [];
+    try { links = await team('links', { shop_id: shop }) || []; } catch (e) { if (e?.code !== '42501' && e?.code !== '22023') gimmiCore.report('crew-links', 'shop-team-v164', e); }
+  };
+  const waitingLinks = shop => links.length ? html`<section class="card crew-link-v164" data-crew-links><h3>Действующие ссылки</h3><p class="small muted">Каждая сработает один раз. Отправил не туда — отзови.</p>
+      ${links.map(l => html`<div class="crew-pass-v164"><span><b>${ROLE[l.role]}</b> · до ${day(l.expires_at)}</span><button type="button" class="btn ghost" data-action="crew-revoke" data-shop="${shop}" data-id="${l.id}" aria-label="Отозвать ссылку: ${ROLE[l.role].toLowerCase()}, до ${day(l.expires_at)}">Отозвать</button></div>`)}</section>` : '';
+
   function open(shop) {
-    return growthView('Команда', () => Promise.all([socialRpc('team_get', { shop_id: shop }), gimmiCore.rpc('gimmi_seller_desk')]), ([rows, desk]) => {
+    return growthView('Команда', () => Promise.all([socialRpc('team_get', { shop_id: shop }), gimmiCore.rpc('gimmi_seller_desk'), listOf(shop)]), ([rows, desk]) => {
       const mine = desk.shops.find(s => s.id === shop), owner = mine?.role === OWNER, me = rows.find(m => m.user_id === user.id);
       const now = rows.filter(m => ['active', 'pending'].includes(m.status)), past = rows.filter(m => !now.includes(m));
       return html`<section class="crew-v164"><p class="small muted">${mine ? 'Магазин «' + mine.name + '». ' : ''}${owner ? 'Нажми на человека, чтобы сменить роль или удалить его из команды.' : 'Личная переписка владельца тебе не видна.'}</p>
         ${me ? html`<section class="card"><b>${ROLE[me.role]} · в команде</b><p class="small">${score(me)}</p><button type="button" class="btn gray" data-action="crew-leave" data-shop="${shop}">Выйти из команды</button></section>` : ''}
         ${now.filter(m => m !== me).map(m => row(m, shop, owner))}${now.length ? '' : html`<p class="empty">В команде пока только ты.</p>`}
-        ${owner ? invite(shop) : ''}${owner && past.length ? html`<details><summary>Раньше были в команде или отказались · ${past.length}</summary><div class="crew-v164">${past.map(m => row(m, shop, owner))}</div></details>` : ''}</section>`.toString();
+        ${owner ? html`${invite(shop)}${waitingLinks(shop)}` : ''}${owner && past.length ? html`<details><summary>Раньше были в команде или отказались · ${past.length}</summary><div class="crew-v164">${past.map(m => row(m, shop, owner))}</div></details>` : ''}</section>`.toString();
     });
   }
 
@@ -65,6 +75,10 @@
     host.hidden = false;
     host.innerHTML = html`<p class="small">Отправь эту ссылку сотруднику. Она сработает один раз и действует до ${day(made.expires_at)}. Роль: ${ROLE[made.role].toLowerCase()}.</p><input class="field" readonly aria-label="Ссылка-приглашение" value="${linkOf(made.token)}"><div class="workspace-actions"><button type="button" class="btn" data-action="crew-copy">Скопировать ссылку</button>${navigator.share ? html`<button type="button" class="btn ghost" data-action="crew-share">Поделиться</button>` : ''}</div>`.toString();
     b.textContent = 'Получить ещё одну ссылку';
+    await listOf(b.dataset.shop);
+    if (!box.isConnected) return;
+    box.parentNode.querySelector('[data-crew-links]')?.remove();
+    box.insertAdjacentHTML('afterend', String(waitingLinks(b.dataset.shop)));
   }));
   const shown = b => b.closest('[data-crew-link]').querySelector('input');
   actions.on('crew-copy', async b => {
@@ -73,8 +87,17 @@
   actions.on('crew-share', b => navigator.share({ title: 'Приглашение в команду магазина', url: shown(b).value }).catch(e => { if (e?.name !== 'AbortError') gimmiCore.report('crew-share', 'shop-team-v164', e); }));
   actions.on('crew-role', b => act(b, async () => { await team('invite', { shop_id: b.dataset.shop, user_id: b.dataset.user, role: b.dataset.role }); toast(b.dataset.role === 'viewer' ? 'Роль изменена: теперь наблюдатель' : 'Предложение отправлено — роль сменится после согласия'); await open(b.dataset.shop); }));
   actions.on('crew-remove', async b => {
-    if (await gimmiCore.ask({ title: 'Убрать из команды?', text: b.dataset.name + ': доступ к магазину закроется, назначенные сделки и заявки вернутся к тебе.', input: false, ok: 'Убрать', danger: true })) socialDo(b, 'team_remove', { shop_id: b.dataset.shop, user_id: b.dataset.user }, () => open(b.dataset.shop));
+    if (await gimmiCore.ask({ title: 'Убрать из команды?', text: b.dataset.name + ': доступ к магазину закроется, назначенные сделки и заявки вернутся к тебе.', input: false, ok: 'Убрать', danger: true })) socialDo(b, 'team_remove', { shop_id: b.dataset.shop, user_id: b.dataset.user }, async () => {
+      const shop = b.dataset.shop, actor = user.id;
+      await open(shop);
+      /* Убранного прежние ссылки не вернут. Остальные могли быть обещаны новым людям — решает владелец. */
+      if (links.length && user?.id === actor && await gimmiCore.ask({ title: 'Отозвать и остальные ссылки?', text: `Действующих ссылок в команду: ${links.length}. ${b.dataset.name} по ним уже не войдёт, а другие люди — смогут.`, input: false, ok: 'Отозвать все', cancel: 'Оставить' }) && user?.id === actor) {
+        await team('link_revoke', { shop_id: shop, all: true });
+        toast('Ссылки отозваны'); await open(shop);
+      }
+    });
   });
+  actions.on('crew-revoke', b => act(b, async () => { await team('link_revoke', { shop_id: b.dataset.shop, id: b.dataset.id }); toast('Ссылка отозвана: по ней больше не войти'); await open(b.dataset.shop); }));
   actions.on('crew-leave', async b => {
     if (!await gimmiCore.ask({ title: 'Выйти из команды?', text: 'Доступ к магазину закроется сразу. Твои сделки и заявки вернутся владельцу, он и покупатели получат уведомление. Переписка сохранится у магазина.', input: false, ok: 'Выйти', danger: true })) return;
     act(b, async () => { await team('leave', { shop_id: b.dataset.shop }); toast('Ты больше не в команде'); await openBusinessHub(); });
@@ -82,8 +105,8 @@
   actions.on('crew-invite', (form, event) => workspaceAction({ currentTarget: form, preventDefault: () => event.preventDefault() }, async () => {
     const id = form.elements.user.value.match(/[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}/i)?.[0];
     if (!id) throw Error('Нужна ссылка на профиль: открой профиль человека и нажми «Поделиться»');
-    await team('invite', { shop_id: form.dataset.shop, user_id: id, role: form.closest('.crew-link-v164').querySelector('[name=crew_role]:checked').value });
-    toast('Приглашение отправлено'); await open(form.dataset.shop);
+    const sent = await team('invite', { shop_id: form.dataset.shop, user_id: id, role: form.closest('.crew-link-v164').querySelector('[name=crew_role]:checked').value });
+    toast(sent?.already ? 'Уже приглашён: ждём ответа' : 'Приглашение отправлено'); await open(form.dataset.shop);
   }));
 
   /* ---------- Вход по ссылке: сначала показываем, куда зовут и что откроется, потом человек соглашается ---------- */
