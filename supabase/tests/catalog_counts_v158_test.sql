@@ -43,4 +43,37 @@ begin
   if exists (select 1 from jsonb_array_elements(c->'items') x where x->>'id' = r::text) then raise exception 'FAIL «без предложений» показал желание с предложениями'; end if;
   raise notice 'ok  счётчики ленты: один запрос, правила как у activity, фильтры конкуренции';
 end $$;
+-- Аудит 116, п. 725: открытых желаний больше 20 000 — лента, а не ошибка; считаются 20 000 самых новых.
+reset role;
+do $$
+declare b uuid := (select buyer_id from public.requests where id = (select id from ids_v158 where k = 'r'));
+begin
+  set local session_replication_role = replica;
+  insert into public.requests (buyer_id, title, description, category, city, budget, created_at, expires_at)
+  select b, 'Желание ' || g, 'Для предела счётчиков', 'Спорт', 'Город-предел', 20000, now() - interval '1 day' - g * interval '1 second', now() + interval '20 days' from generate_series(1, 20040) g;
+  set local session_replication_role = origin;
+end $$;
+analyze public.requests;
+set local role anon;
+do $$
+declare f jsonb := jsonb_build_object('city', 'город-предел'); c jsonb; ids uuid[];
+begin
+  c := public.gimi_catalog_v138(f || '{"sort":"priority","map":true}', 0);
+  if (c->>'total')::int <> 20040 or jsonb_array_length(c->'items') <> 40 then raise exception 'FAIL «высокий шанс»: % из %', jsonb_array_length(c->'items'), c->>'total'; end if;
+  if c->'items'->0->>'title' <> 'Желание 1' then raise exception 'FAIL порядок «шанс»: первым %', c->'items'->0->>'title'; end if;
+  if (select sum((x->>'n')::int) from jsonb_array_elements(c->'cells') x) <> 20040 then raise exception 'FAIL карта: %', c->'cells'; end if;
+  c := public.gimi_catalog_v138(f || '{"counts":true,"comp":0}', 0);
+  if (c->>'total')::int <> 20000 then raise exception 'FAIL конкуренция: %', c->>'total'; end if;
+  c := public.gimi_catalog_v138(f || '{"counts":true,"smart":{"zero":true}}', 0);
+  if (c->>'total')::int <> 20000 then raise exception 'FAIL «без предложений»: %', c->>'total'; end if;
+  -- Предел самой функции счётчиков остался
+  ids := array(select r.id from public.requests r where r.city = 'Город-предел' limit 20001);
+  begin
+    perform * from public.gimmi_offer_counts_v158(ids);
+    raise exception 'FAIL предел счётчиков снят';
+  exception when invalid_parameter_value then
+    if sqlerrm <> 'Слишком много желаний за запрос' then raise; end if;
+  end;
+  raise notice 'ok  лента при 20 000+ желаний: шанс, карта, конкуренция, без предложений';
+end $$;
 rollback;

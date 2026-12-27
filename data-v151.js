@@ -107,7 +107,7 @@
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
   const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [],
     /* CL2-FIX-08: учёт визита и UTM-метки не меняют кэшируемые данные — общий кэш не сбрасывается. */
-    gimmi_visit_v156: [], gimmi_utm_attach_v156: [],
+    gimmi_visit_v156: [], gimmi_utm_attach_v156: [], gimmi_analytics_revoke: [],
     /* ГИММИ 158 (AUDIT-025): учёт просмотра желания продавцом и показа магазинов не меняет кэшируемые данные. */
     gimmi_wish_track_v151: ['views'], gimi_shops_for_v148: ['shops'],
     /* Пакетный учёт показов карточек в ленте — тоже только просмотры (раньше сбрасывал весь кэш посреди открытия карточки). */
