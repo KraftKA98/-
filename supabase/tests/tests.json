@@ -353,6 +353,7 @@
     "auction_fair_browser.cjs",
     "crowd_fair_browser.cjs",
     "crowd_turn_browser.cjs",
+    "meet_turn_browser.cjs",
     "photo_late_v164_browser.cjs",
     "check_message_v164_browser.cjs",
     "tips_v164_browser.cjs",

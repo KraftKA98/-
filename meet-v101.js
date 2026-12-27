@@ -107,6 +107,9 @@
     loaded: false,
     seq: 0,
     detail: null,
+    draft: null,
+    html: '',
+    late: false,
     busy: false,
     timer: 0
   };
@@ -130,11 +133,12 @@
 </div>
 <div class="meet-formats-v101" id="meetFormatsV101" role="group" aria-label="Формат встречи"></div>
 <div id="meetListV101" class="meet-list-v101" aria-live="polite"></div>
-<p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. Приём авансов через ГИММИ не подключён. Не переводи деньги за бронь в чате. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
+<p class="meet-foot-v101">«Мне интересно» — бесплатная отметка, не бронь. ГИММИ не принимает деньги за встречи: если скидываетесь, отдай свою часть организатору на месте. Не переводи ничего заранее. Участвовать могут только пользователи 18+. <a href="./rules.html#meet">Правила раздела</a></p>`;
 
   /* 163: та же панель разделов, что в каталоге (catalog-v60); нажатия обрабатывает действие «catalog-section». */
   if (typeof catalogSectionsV163 !== 'undefined') catalogSectionsV163.bar(page.querySelector('#meetKindsV163'), 'meet');
-  const list = page.querySelector('#meetListV101'),
+  const box = document.getElementById('modal'),
+    list = page.querySelector('#meetListV101'),
     citySelect = page.querySelector('#meetCityV101'),
     formatBar = page.querySelector('#meetFormatsV101');
 
@@ -157,7 +161,9 @@
   const signedIn = () => typeof user !== 'undefined' && !!user;
 
   /* ---------- Лента ---------- */
+  const filterKey = () => JSON.stringify([state.format, state.city, state.scope, state.cities]);
   function paintFilters() {
+    state.filters = filterKey();
     formatBar.innerHTML =
       `<button type="button" class="chip" data-meet-format-v101="" aria-pressed="${state.format === ''}">Все</button>` +
       FORMATS.map(
@@ -250,13 +256,32 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
 <ul class="meet-meta-v101"><li>${esc(row.city)}</li><li>${esc(time)}</li><li>${esc(price)}</li></ul>
 ${counter(row)}${myBadge(row)}</article>`;
   }
-  function paintList() {
+  /* Аудит 116, п. 679: список переписываем, только когда он изменился; пока карточка сдвинута или под пальцем — ждём. */
+  let pressed = null;
+  const held = () => !!pressed?.isConnected || !!window.gimmiSwipe?.held(list);
+  function put(html) {
+    if (html === state.html) return;
+    state.html = html;
+    list.innerHTML = html;
+  }
+  const settle = () => state.late && !held() && paintList();
+  list.addEventListener('pointerdown', event => (pressed = event.target.closest('[data-meet-card-v101]')));
+  const release = () => {
+    if (!pressed) return;
+    pressed = null;
+    setTimeout(settle, 400); // после нажатия, которое придёт следом: карточка под ним ещё прежняя
+  };
+  for (const name of ['pointerup', 'pointercancel']) addEventListener(name, release);
+  document.addEventListener('gimmi:swiped', settle);
+  function paintList(quiet = false) {
+    state.late = quiet && held();
+    if (state.late) return;
     if (state.loading && !state.loaded) {
-      list.innerHTML = '<p class="loader">Загружаем желания…</p>';
+      put('<p class="loader">Загружаем желания…</p>');
       return;
     }
     if (state.error) {
-      list.innerHTML = `<div class="empty"><p>${esc(state.error)}</p><button type="button" class="btn ghost" data-meet-reload-v101>Повторить</button></div>`;
+      put(`<div class="empty"><p>${esc(state.error)}</p><button type="button" class="btn ghost" data-meet-reload-v101>Повторить</button></div>`);
       return;
     }
     /* 164.3.115: скрытые встречи не показываем только в «Актуальных»; в «Моих» и «Истории» они остаются */
@@ -264,15 +289,16 @@ ${counter(row)}${myBadge(row)}</article>`;
       hidden = state.scope === 'active' ? hiddenLinkV164('meet') : '';
     if (!rows.length) {
       const filtered = state.city || state.format;
-      list.innerHTML =
+      put(
         state.scope === 'history'
           ? '<div class="empty"><h3>В истории пока пусто</h3><p>Здесь остаются состоявшиеся, отменённые и не собравшиеся встречи.</p></div>'
           : state.scope === 'mine'
             ? '<div class="empty"><h3>Здесь появятся твои встречи</h3><p>Желания, которые ты создаёшь или где отмечаешь интерес.</p><button type="button" class="btn" data-meet-new-v101>Позвать людей</button></div>'
-            : `<div class="empty"><h3>${filtered ? 'По этому фильтру пока пусто' : hidden ? 'Новых встреч пока нет' : 'Пока никто никого не позвал'}</h3><p>${filtered ? 'Попробуй другой город или формат — или позови людей сам.' : hidden ? 'Остальные ты скрыл — их можно вернуть.' : 'Стань первым: опиши, чем хочется заняться, и сколько людей нужно.'}</p><button type="button" class="btn" data-meet-new-v101>Позвать людей</button></div>${hidden}`;
+            : `<div class="empty"><h3>${filtered ? 'По этому фильтру пока пусто' : hidden ? 'Новых встреч пока нет' : 'Пока никто никого не позвал'}</h3><p>${filtered ? 'Попробуй другой город или формат — или позови людей сам.' : hidden ? 'Остальные ты скрыл — их можно вернуть.' : 'Стань первым: опиши, чем хочется заняться, и сколько людей нужно.'}</p><button type="button" class="btn" data-meet-new-v101>Позвать людей</button></div>${hidden}`
+      );
       return;
     }
-    list.innerHTML = rows.map(card).join('') + hidden;
+    put(rows.map(card).join('') + hidden);
   }
   async function load(quiet = false) {
     const seq = ++state.seq;
@@ -304,8 +330,8 @@ ${counter(row)}${myBadge(row)}</article>`;
       state.error = error.message || 'Не удалось загрузить раздел';
     }
     state.loading = false;
-    paintFilters();
-    paintList();
+    if (state.filters !== filterKey()) paintFilters();
+    paintList(quiet);
   }
 
   /* ---------- Карточка желания ---------- */
@@ -326,13 +352,34 @@ ${counter(row)}${myBadge(row)}</article>`;
         });
   };
   const cash = gimmiCore.money;
+  /* Аудит 116, п. 669: пока приём авансов выключен, записаться можно только на встречу с ценой 0 ₽ — о сумме люди
+     договариваются в примечании и отдают её организатору на месте. Цену больше нуля форма в это время не отправляет. */
+  const noPay = d => !d.pay_mode || d.pay_mode === 'off';
+  const priced = d => Number(d.terms?.deposit) > 0;
+  function shareNote(d, t) {
+    const note = String(t?.note || '').trim(),
+      sum = Number(t ? t.price : d.budget);
+    if (!(sum > 0) || /скидыва/i.test(note)) return note;
+    return `Скидываемся по ${cash(sum)} на месте${note ? '. ' + note : ''}`.slice(0, 500);
+  }
+  /* «пт, 9 января», «9 января 2027 г.» из желания → 2027-01-09. Свободный текст («в выходные») дня не называет. */
+  const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  function wishDay(d) {
+    const [, day, month, year] = String(d.time_hint || '').match(/(\d{1,2}) ([а-я]+)(?: (\d{4}))?/i) || [],
+      at = MONTHS.indexOf(String(month).toLowerCase());
+    if (at < 0) return '';
+    const iso = [year || new Date(d.created_at || Date.now()).getFullYear(), String(at + 1).padStart(2, '0'), day.padStart(2, '0')].join('-');
+    return dateText(iso) ? iso : '';
+  }
+  const dayText = iso => dateText(iso).replace(/ г\.$/, '');
+  const dayOf = iso => localInput(new Date(iso)).slice(0, 10);
   const clock = iso => {
     const d = new Date(iso);
     return isNaN(d) ? '' : d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   };
   const split = t => (Number(t.deposit) > 0 ? `${cash(t.deposit)} сейчас, ${cash(t.rest)} на месте` : '');
-  function termsRows(t) {
-    return `<dl><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Цена</dt><dd>${esc(priceText(t.price))}${Number(t.price) ? ' с человека' : ''}</dd></div>${Number(t.deposit) > 0 ? `<div><dt>Аванс 30%</dt><dd>${split(t)}</dd></div>` : ''}<div><dt>Сбор до</dt><dd>${t.deadline_invalid ? 'нужно исправить' : esc(when(t.confirm_deadline))}</dd></div></dl>
+  function termsRows(t, off) {
+    return `<dl><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Цена</dt><dd>${esc(priceText(t.price))}${Number(t.price) ? ' с человека' : ''}</dd></div>${Number(t.deposit) > 0 && !off ? `<div><dt>Аванс 30%</dt><dd>${split(t)}</dd></div>` : ''}<div><dt>Сбор до</dt><dd>${t.deadline_invalid ? 'нужно исправить' : esc(when(t.confirm_deadline))}</dd></div></dl>
 ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
 <p class="small muted">Организует: ${esc(t.by_author ? 'автор желания' : t.organizer_name)}${organizerRecord(t.organizer)}</p>`;
   }
@@ -352,7 +399,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
   }
   /* Новый аудит, п. 423: окно встречи — билет. Каждый факт один раз: день и время крупно, место, ряд кружков и «Ещё 4 человека
      до четверга»; ниже описание и строки; «Интересно» и «Участвую» закреплены внизу. Слова об авансе — только у платной встречи. */
-  const paidMeet = d => Number(d.terms?.deposit) > 0 || !!d.me?.payment;
+  const paidMeet = d => (priced(d) && !noPay(d)) || !!d.me?.payment;
   const back = (d, text) => (paidMeet(d) ? ' ' + text : '');
   const CIRCLES = 24;
   /* «до четверга, 18:00» — в ближайшие шесть дней, дальше — датой. */
@@ -386,15 +433,24 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     const t = d.terms, start = t ? new Date(t.starts_at) : null;
     const day = start && !isNaN(start) ? start.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' }) : '';
     const price = t || d.budget == null ? '' : Number(d.budget) ? 'до ' + cash(d.budget) + ' с человека' : 'бесплатно';
-    const was = d.me?.asked_from;
+    const was = d.me?.asked_from, wished = t ? wishDay(d) : '';
     return `<section class="meet-ticket-v164" aria-label="Когда и где">
 <div class="meet-when-v164">${day ? `<span>${esc(day)}</span><strong>${esc(clock(t.starts_at))}</strong>` : `<strong class="is-text">${esc(d.time_hint || 'Дата обсуждается')}</strong>${d.time_hint ? '<span>предварительно</span>' : ''}`}</div>
 ${was ? `<p class="small muted">Раньше: <s>${esc(when(was))}</s></p>` : ''}
+${wished && start && !isNaN(start) && wished !== dayOf(t.starts_at) ? `<p class="small muted">В желании был другой день: ${esc(dayText(wished))}</p>` : ''}
 <p class="meet-place-v164">${uiIcon('pin')}<span>${t ? esc(t.address) + ', ' : ''}${esc(d.city)}</span></p>
 ${price ? `<p class="small muted">Бюджет: ${esc(price)}</p>` : ''}
 <div class="meet-cut-v164" aria-hidden="true"></div>
 ${seats(d)}
-${t && Number(t.deposit) > 0 ? `<p class="small meet-deposit-v164">Аванс 30%: ${esc(split(t))}. Группа не соберётся — аванс вернётся полностью.</p>` : ''}</section>`;
+${priced(d) && noPay(d) ? `<p class="small muted">Цена: ${esc(priceText(t.price))} с человека</p>` : ''}
+${priced(d) && !noPay(d) ? `<p class="small meet-deposit-v164">Аванс 30%: ${esc(split(t))}. Группа не соберётся — аванс вернётся полностью.</p>` : ''}</section>`;
+  }
+  /* Аудит 116, п. 681: «Приходи…» — только тому, у кого есть место, и самому организатору. */
+  function bookedText(d) {
+    if (d.me?.state === 'confirmed' || d.is_organizer) return 'Площадка подтверждена. Приходи к назначенному времени.' + back(d, 'Остаток оплачивается на месте.');
+    if (d.me?.state === 'stale_paid') return 'Площадка подтверждена.';
+    if (d.open > 0) return new Date(d.terms?.confirm_deadline) > new Date() ? 'Площадка подтверждена, места ещё есть.' : 'Площадка подтверждена, запись закрыта.';
+    return 'Площадка подтверждена, мест нет.';
   }
   function statusNote(d) {
     const note = (text, tone = '') => `<p class="notice${tone ? ' ' + tone : ''}">${text}</p>`;
@@ -404,7 +460,7 @@ ${t && Number(t.deposit) > 0 ? `<p class="small meet-deposit-v164">Аванс 30
       return d.missed
         ? note('По ответам участников встреча не состоялась: организатор не пришёл.', 'meet-alert-v101') + outcomeBlock(d)
         : note(d.outcome?.open && d.outcome.answer == null ? 'Встреча завершена.' : 'Встреча состоялась.') + outcomeBlock(d);
-    if (d.status === 'booked') return note('Площадка подтверждена. Приходи к назначенному времени.' + back(d, 'Остаток оплачивается на месте.'), 'meet-ok-v101');
+    if (d.status === 'booked') return note(bookedText(d), 'meet-ok-v101');
     if (d.status === 'group_ready') return note('Ждём, когда организатор подтвердит площадку.' + back(d, 'Если площадка откажет, авансы вернутся полностью.'), 'meet-ok-v101');
     if (d.status === 'terms_set') return d.terms.deadline_invalid ? note('Срок сбора совпадает с началом встречи — так собрать группу заранее нельзя. Организатор должен исправить условия; до этого занять место нельзя.', 'meet-alert-v101') : '';
     return note('Организатор предложит место, дату и цену, автор выберет вариант — тогда можно будет занять место.');
@@ -504,9 +560,10 @@ ${t && Number(t.deposit) > 0 ? `<p class="small meet-deposit-v164">Аванс 30
     const open = live && !t.deadline_invalid && new Date(t.confirm_deadline) > new Date();
     const paid = pay && pay.status === 'paid', dep = t ? Number(t.deposit) : 0;
     const price = t ? priceText(t.price) : '';
-    const join = text => dep > 0 && d.pay_mode === 'off' ? off('Бронь недоступна') : form(dep > 0 ? 'pay' : 'join', text);
+    const shut = dep > 0 && noPay(d);
+    const join = text => shut ? (d.is_organizer ? `<button type="button" class="btn" data-main-action-v51 data-action="meet-free" data-id="${id}">Сделать запись без аванса</button>` : off('Запись пока закрыта')) : form(dep > 0 ? 'pay' : 'join', text);
     const joinNote = () => {
-      if (dep > 0 && d.pay_mode === 'off') note.push('<p class="small muted">Оплата аванса пока не подключена — занять место нельзя.</p>');
+      if (shut) note.push(`<p class="small muted">${d.is_organizer ? 'Пока у встречи есть цена, записаться нельзя: ГИММИ не принимает деньги за встречи. Поставь цену 0 ₽ — сумма останется в примечании, её отдадут тебе лично на месте.' : 'Организатор ещё не открыл запись. Отметь «Интересно» — напишем, когда можно будет занять место.'}</p>`);
       else if (dep > 0) note.push(`<p class="small muted">${d.pay_mode === 'test' ? 'Тестовый режим: деньги не списываются. ' : ''}Место твоё только после подтверждения оплаты аванса.</p>`);
     };
     const interest = !d.is_author && !me.state && !paid && ['gathering', 'terms_set', 'group_ready'].includes(d.status);
@@ -585,6 +642,7 @@ ${t && Number(t.deposit) > 0 ? `<p class="small meet-deposit-v164">Аванс 30
           .map(
             item => `<article class="meet-offer-v101">
 <p><strong>${esc(when(item.starts_at))}</strong> · ${esc(priceText(item.price))}${Number(item.price) ? ' с человека' : ''}</p><p>${esc(item.address)}</p>${item.note ? `<p class="small muted">${esc(item.note)}</p>` : ''}
+${d.is_author && Number(item.price) && noPay(d) ? '<p class="small muted">Пока стоит цена, записаться нельзя: попроси указать 0 ₽, а сумму написать в примечании.</p>' : ''}
 <p class="small muted">Предлагает: ${esc(item.by_author ? 'автор' : item.by_name)} · сбор до ${esc(when(item.confirm_deadline))}</p>
 <div class="meet-offer-actions-v101">${d.is_author ? `<button type="button" class="btn" data-meet-act-v101="accept" data-id="${d.id}" data-proposal="${item.id}"${d.terms ? ` data-ask="${other}"` : ''}>Выбрать эти условия</button>` : ''}${item.chat_user ? `<button type="button" class="btn ghost" data-meet-chat-v101="${item.chat_user}">Написать</button>` : ''}${item.is_mine ? `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${d.id}" data-proposal="${item.id}" data-ask="Отозвать предложение?">Отозвать</button>` : ''}</div></article>`
           )
@@ -664,7 +722,7 @@ ${place.bar ? `<div class="meet-foot-v164">${place.bar}</div>` : ''}</div>`;
     const index = state.rows.findIndex(row => row.id === d.id);
     if (index >= 0) {
       state.rows[index] = { ...state.rows[index], ...d };
-      if (isOpen()) paintList();
+      if (isOpen()) paintList(true);
     }
   }
   async function open(id) {
@@ -797,6 +855,19 @@ ${place.bar ? `<div class="meet-foot-v164">${place.bar}</div>` : ''}</div>`;
     }
   });
 
+  gimmiCore.actions.on('meet-free', async button => {
+    const d = state.detail, t = d?.terms;
+    if (!t || d.id !== button.dataset.id || state.busy) return;
+    const note = shareNote(d, t);
+    const sure = await gimmiCore.ask({
+      title: 'Открыть запись?',
+      text: `Цена станет 0 ₽, в примечании будет: «${note}». Деньги отдают тебе лично на месте — ГИММИ их не принимает.`,
+      input: false, ok: 'Открыть запись', cancel: 'Отмена'
+    });
+    if (!sure || !button.isConnected) return;
+    if (await act('change_terms', d.id, { starts_at: t.starts_at, confirm_deadline: t.confirm_deadline, address: t.address, price: 0, note }, button)) toast('Запись открыта — люди могут занимать места');
+  });
+
   /* ---------- Аванс: условия перед оплатой и страница оплаты ---------- */
   const rulesDate = version => {
     const d = new Date(version + 'T12:00:00');
@@ -815,7 +886,7 @@ ${place.bar ? `<div class="meet-foot-v164">${place.bar}</div>` : ''}</div>`;
       title: paid ? 'Участие и аванс' : reserve ? 'Резерв без оплаты' : 'Участие во встрече',
       body: `<div class="meet-pay-v101" data-meet-pay-v101="${id}">
 <p class="meet-pay-title-v101">${esc(d.title)}</p>
-<section class="meet-terms-v101" aria-label="Условия встречи"><h3>На что ты соглашаешься</h3>${termsRows(t)}</section>
+<section class="meet-terms-v101" aria-label="Условия встречи"><h3>На что ты соглашаешься</h3>${termsRows(t, noPay(d))}</section>
 ${
   paid
     ? `<div class="meet-sum-v101"><div><span>Сейчас — аванс 30%</span><strong>${cash(t.deposit)}</strong></div><div><span>На месте — остаток</span><strong>${cash(t.rest)}</strong></div><div class="is-total"><span>Всего с человека</span><strong>${cash(t.price)}</strong></div></div>
@@ -829,7 +900,7 @@ ${
 <label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
 <label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
 <p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — твоё заявление: ГИММИ не проверяет документы.</p></fieldset>
-<p class="notice small" data-meet-safety-v164><b>Перед встречей.</b> Встречайся в людном месте, скажи близким, куда идёшь, и не переводи деньги организатору лично. Что-то не так — нажми «Пожаловаться на встречу».</p>
+<p class="notice small" data-meet-safety-v164><b>Перед встречей.</b> Встречайся в людном месте, скажи близким, куда идёшь, и ${noPay(d) ? 'не переводи деньги заранее: если скидываетесь, отдай их организатору на месте' : 'не переводи деньги организатору лично'}. Что-то не так — нажми «Пожаловаться на встречу».</p>
 ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
 <button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
 <button type="button" class="btn ghost block" data-meet-back-v101="${id}">Вернуться</button></div>`
@@ -906,8 +977,8 @@ ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тесто�
       title: 'Позвать людей',
       body: `<form class="meet-form-v101" data-meet-submit-v101="create" novalidate>
 <p class="notice small">Опиши, чем хочется заняться и сколько людей нужно. Точные время и место появятся позже — когда наберутся желающие.</p>
-<div class="fieldset"><span class="fieldlabel" id="meetFormatLabelV101">Формат</span><div class="meet-formats-v101 in-form" role="radiogroup" aria-labelledby="meetFormatLabelV101">${FORMATS.map(([key, label], index) => `<label class="chip meet-radio-v101"><input type="radio" name="format" value="${key}"${index === 0 ? ' checked' : ''}>${icon(key)}${label}</label>`).join('')}</div></div>
-<div class="fieldset"><label class="fieldlabel" for="meetTitleInV101">Что делаем</label><input class="field" id="meetTitleInV101" name="title" required minlength="4" maxlength="120" placeholder="${FORMATS[0][2]}"></div>
+<div class="fieldset"><span class="fieldlabel" id="meetFormatLabelV101">Формат</span><div class="meet-formats-v101 in-form" role="radiogroup" aria-labelledby="meetFormatLabelV101">${FORMATS.map(([key, label]) => `<label class="chip meet-radio-v101"><input type="radio" name="format" value="${key}">${icon(key)}${label}</label>`).join('')}</div></div>
+<div class="fieldset"><label class="fieldlabel" for="meetTitleInV101">Что делаем</label><input class="field" id="meetTitleInV101" name="title" required minlength="4" maxlength="120" placeholder="Например: каток в субботу вечером"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetCityInV101">Город</label><input class="field" id="meetCityInV101" name="city" required minlength="2" maxlength="100" value="${esc(city)}" placeholder="Екатеринбург" autocomplete="address-level2"></div>
 <div class="fieldset"><label class="fieldlabel" for="meetTimeInV101">Дата встречи</label><input class="field" id="meetTimeInV101" name="date" type="date" required min="${today()}" max="${today(365)}"></div>
 <div class="meet-pair-v101"><div class="fieldset"><label class="fieldlabel" for="meetNeedInV101">Сколько людей нужно</label><input class="field" id="meetNeedInV101" name="needed" type="number" inputmode="numeric" min="2" max="200" required placeholder="20"></div>
@@ -917,28 +988,64 @@ ${gimmiCore.pdNote()}
 <button class="btn block" type="submit" data-main-action-v51>Опубликовать</button>
 <p class="small muted meet-hint-v101">Желание увидят все. Контакты участников в карточке не показываются. Участвовать могут только пользователи 18+.</p></form>`
     });
+    /* Аудит 116, п. 677: введённое сохраняет общий модуль черновиков, как у желания и совместной покупки */
+    state.draft = gimmiDrafts.attach($('modal').querySelector('[data-meet-submit-v101="create"]'), 'meet');
+  }
+  /* Срок сбора подставляем сами, пока человек его не менял: за сутки до встречи, а если она скоро — за два часа. */
+  function deadlineFor(start) {
+    for (const hours of [24, 2]) {
+      const at = new Date(start.getTime() - hours * 3600000);
+      if (at.getTime() > Date.now() + 1800000) return localInput(at);
+    }
+    return '';
   }
   function termsForm(kind, d) {
     const t = kind === 'change' ? d.terms : null,
-      now = new Date();
-    const start = t ? new Date(t.starts_at) : new Date(now.getTime() + 3 * 86400000),
-      dead = t ? new Date(t.confirm_deadline) : new Date(now.getTime() + 2 * 86400000),
-      badDead = !!t?.deadline_invalid;
-    if (!t) {
-      start.setMinutes(0, 0, 0);
-      dead.setMinutes(0, 0, 0);
-    }
+      now = new Date(),
+      off = noPay(d),
+      badDead = !!t?.deadline_invalid,
+      wished = wishDay(d),
+      lead = off
+        ? '<b>Записаться можно только на встречу без аванса.</b> Цена будет 0 ₽: ГИММИ не принимает деньги за встречи. Если скидываетесь, напиши сумму в примечании — её отдают организатору лично на месте.'
+        : '',
+      about = kind === 'change'
+        ? paidMeet(d)
+          ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.'
+          : 'Занятые места сохранятся. Перенесёшь время — каждый получит вопрос «Ты идёшь?». Об адресе просто сообщим.' + (off ? '' : ' Если сделать встречу платной, места придётся занимать заново.')
+        : d.is_author
+          ? 'Ты назначаешь условия — они сразу станут условиями встречи, и участники смогут занять место.' + (off ? '' : ' У бесплатной встречи — сразу, у платной — авансом 30% от цены.')
+          : 'Автор увидит твоё предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат ГИММИ.';
+    const starts = t
+      ? `<div class="fieldset"><label class="fieldlabel" for="meetStartInV101">Дата и время встречи</label><input class="field" id="meetStartInV101" name="starts_at" type="datetime-local" required value="${localInput(new Date(t.starts_at))}" min="${localInput(now)}"></div>`
+      : `<div class="meet-pair-v101"><div class="fieldset"><label class="fieldlabel" for="meetDayInV101">День встречи</label><input class="field" id="meetDayInV101" name="day" type="date" required value="${wished >= today() ? wished : ''}" min="${today()}" max="${today(365)}" data-wished="${wished}"></div>
+<div class="fieldset"><label class="fieldlabel" for="meetClockInV101">Время начала</label><input class="field" id="meetClockInV101" name="time" type="time" required></div></div><p class="small muted meet-wished-v164" aria-live="polite">${wishedText(wished, wished)}</p>`;
+    const price = off
+      ? '<input type="hidden" name="price" value="0">'
+      : `<div class="fieldset"><label class="fieldlabel" for="meetPriceInV101">Цена с человека, ₽</label><input class="field" id="meetPriceInV101" name="price" type="number" inputmode="numeric" min="0" max="1000000" required value="${t ? Number(t.price) : d.budget != null ? Number(d.budget) : ''}" placeholder="600"></div>`;
     return `<form class="meet-form-v101" data-meet-submit-v101="${kind}" data-id="${d.id}" novalidate>
-<p class="notice small">${kind === 'change' ? Number(d.terms.deposit) > 0
-            ? 'Если изменить время, адрес или цену, занятые места не перенесутся автоматически: каждый оплативший сам примет новые условия или вернёт аванс полностью.'
-            : 'Занятые места сохранятся. Перенесёшь время — каждый получит вопрос «Ты идёшь?». Об адресе просто сообщим. Если сделать встречу платной, места придётся занимать заново.' : d.is_author ? 'Ты назначаешь условия — они сразу станут условиями встречи, и участники смогут занять место. У бесплатной встречи — сразу, у платной — авансом 30% от цены.' : 'Автор увидит твоё предложение и сможет его выбрать. Контакты в карточке не показываются — связь через чат ГИММИ.'}</p>
-<div class="fieldset"><label class="fieldlabel" for="meetStartInV101">Дата и время встречи</label><input class="field" id="meetStartInV101" name="starts_at" type="datetime-local" required value="${localInput(start)}" min="${localInput(now)}"></div>
+<p class="notice small">${lead || about}</p>${lead ? `<p class="small muted">${about}</p>` : ''}
+${starts}
 <div class="fieldset"><label class="fieldlabel" for="meetAddrInV101">Адрес</label><input class="field" id="meetAddrInV101" name="address" required minlength="4" maxlength="300" value="${esc(t?.address || '')}" placeholder="Улица, дом, название площадки"></div>
-<div class="fieldset"><label class="fieldlabel" for="meetPriceInV101">Цена с человека, ₽</label><input class="field" id="meetPriceInV101" name="price" type="number" inputmode="numeric" min="0" max="1000000" required value="${t ? Number(t.price) : d.budget != null ? Number(d.budget) : ''}" placeholder="600"></div>
-<div class="fieldset"><label class="fieldlabel" for="meetDeadInV101">Срок сбора группы</label><input class="field" id="meetDeadInV101" name="confirm_deadline" type="datetime-local" required value="${badDead ? '' : localInput(dead)}" min="${localInput(now)}"><p class="small muted">Раньше начала встречи: к этому времени группа должна собраться, чтобы успеть подтвердить площадку.${badDead ? ' Сейчас срок совпадает с началом — выбери время.' : ''}</p></div>
-<div class="fieldset"><label class="fieldlabel" for="meetNoteInV101">Примечание <span class="muted">(необязательно)</span></label><textarea class="field" id="meetNoteInV101" name="note" rows="2" maxlength="500" placeholder="Что входит в цену, как пройти">${esc(t?.note || '')}</textarea></div>
+${price}
+<div class="fieldset"><label class="fieldlabel" for="meetDeadInV101">Срок сбора группы</label><input class="field" id="meetDeadInV101" name="confirm_deadline" type="datetime-local" required value="${!t || badDead ? '' : localInput(new Date(t.confirm_deadline))}" min="${localInput(now)}"><p class="small muted">Раньше начала встречи: к этому времени группа должна собраться, чтобы успеть подтвердить площадку.${badDead ? ' Сейчас срок совпадает с началом — выбери время.' : t ? '' : ' Выберешь день и время — подставим сами.'}</p></div>
+<div class="fieldset"><label class="fieldlabel" for="meetNoteInV101">Примечание <span class="muted">(необязательно)</span></label><textarea class="field" id="meetNoteInV101" name="note" rows="2" maxlength="500" placeholder="${off ? 'Скидываемся по 400 ₽ на месте, как пройти' : 'Что входит в цену, как пройти'}">${esc(off ? shareNote(d, t) : t?.note || '')}</textarea></div>
 <button class="btn block" type="submit" data-main-action-v51>${kind === 'change' ? 'Сохранить условия' : d.is_author ? 'Назначить условия' : 'Отправить предложение'}</button></form>`;
   }
+  /* День из желания и выбранный: совпадают — одной строкой, разошлись — оба. */
+  function wishedText(wished, day) {
+    if (!wished) return 'В желании точный день не назван — выбери его.';
+    if (wished < today() && day === wished) return `День из желания (${esc(dayText(wished))}) уже прошёл — выбери новый.`;
+    return day && day !== wished ? `В желании — ${esc(dayText(wished))}, ты выбираешь — ${esc(dayText(day))}.` : `День из желания: ${esc(dayText(wished))}. Выбери время.`;
+  }
+  box?.addEventListener('input', event => {
+    const form = event.target.closest('[data-meet-submit-v101="propose"]');
+    if (!form) return;
+    const { day, time, confirm_deadline: dead } = form.elements;
+    if (event.target === dead) return void (dead.dataset.own = '1');
+    if (event.target !== day && event.target !== time) return;
+    form.querySelector('.meet-wished-v164').textContent = wishedText(day.dataset.wished, day.value);
+    if (!dead.dataset.own && day.value && time.value) dead.value = deadlineFor(new Date(day.value + 'T' + time.value));
+  });
   function openForm(kind, id) {
     const d = state.detail;
     if (!d || d.id !== id) return;
@@ -973,11 +1080,13 @@ ${gimmiCore.pdNote()}
       button = form.querySelector('[type=submit]');
     const value = name => String(f.get(name) || '').trim();
     const fail = (name, text) => {
+      const field = form.elements[name];
       toast(text);
-      form.elements[name]?.focus();
+      (field?.focus ? field : field?.[0])?.focus();
     };
     if (kind === 'create') {
       const needed = Number(value('needed'));
+      if (!value('format')) return fail('format', 'Выбери формат встречи');
       if (value('title').length < 4) return fail('title', 'Напиши, что делаем — хотя бы 4 символа');
       if (value('city').length < 2) return fail('city', 'Укажи город');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value('date')) || value('date') < today() || value('date') > today(365))
@@ -1003,6 +1112,7 @@ ${gimmiCore.pdNote()}
           })
         });
         state.busy = false;
+        if (state.draft) gimmiDrafts.remove('meet', user.id, state.draft.token);
         toast('Желание опубликовано');
         if (!isOpen()) navigate('meet');
         state.scope = 'active';
@@ -1026,9 +1136,11 @@ ${gimmiCore.pdNote()}
       await act('rename', id, { title: value('title') }, button);
       return;
     }
-    const starts = new Date(value('starts_at')),
+    if (kind === 'propose' && !value('day')) return fail('day', 'Выбери день встречи');
+    if (kind === 'propose' && !value('time')) return fail('time', 'Выбери время начала');
+    const starts = new Date(kind === 'propose' ? value('day') + 'T' + value('time') : value('starts_at')),
       dead = new Date(value('confirm_deadline'));
-    if (isNaN(starts) || starts <= new Date()) return fail('starts_at', 'Дата и время встречи должны быть в будущем');
+    if (isNaN(starts) || starts <= new Date()) return fail(kind === 'propose' ? 'time' : 'starts_at', 'Дата и время встречи должны быть в будущем');
     if (value('address').length < 4) return fail('address', 'Укажи адрес');
     if (value('price') === '' || !(Number(value('price')) >= 0))
       return fail('price', 'Укажи цену с человека (0 — бесплатно)');
@@ -1051,7 +1163,7 @@ ${gimmiCore.pdNote()}
     if (kind === 'change')
       toast(
         before?.terms && d.terms.version !== before.terms.version
-          ? paidMeet(before) ? 'Условия изменены — оплатившие решат, остаться или вернуть аванс' : 'Условия изменены — места нужно занять заново'
+          ? paidMeet(before) ? 'Условия изменены — оплатившие решат, остаться или вернуть аванс' : priced(before) && !priced(d) ? 'Запись открыта — люди могут занимать места' : 'Условия изменены — места нужно занять заново'
           : before?.terms && d.terms.starts_at !== before.terms.starts_at ? 'Время изменено — участники получили вопрос, идут ли они' : 'Условия сохранены'
       );
     else toast(d.is_author ? 'Условия назначены — участники получат уведомление' : 'Предложение отправлено автору');
@@ -1153,7 +1265,6 @@ ${gimmiCore.pdNote()}
     state.city = citySelect.value;
     load();
   });
-  const box = document.getElementById('modal');
   box?.addEventListener('click', async event => {
     const nextButton = event.target.closest('[data-meet-next-v101],[data-meet-notice-v101]');
     if (nextButton && !nextButton.disabled)
@@ -1230,7 +1341,7 @@ ${gimmiCore.pdNote()}
   gimmiCore.hooks.on(
     'refresh:done',
     () => {
-      if (isOpen()) load(true);
+      if (isOpen() && !document.hidden) load(true);
     },
     { order: 200, module: 'meet-v101' }
   );

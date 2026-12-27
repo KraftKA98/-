@@ -127,7 +127,11 @@ async function fillTerms(page, { days, deadlineDays, address, price, note }) {
   // Часовой пояс браузера в тесте — Екатеринбург; значение для поля считаем в нём же.
   const local = offset => page.evaluate(ms => { const d = new Date(Date.now() + ms); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }, offset * 86400000);
   void stamp;
-  if (days) await page.fill('.overlay.show [name=starts_at]', await local(days));
+  /* аудит 116, п. 669: при назначении условий день и время — два поля, в правке — одно */
+  if (days) {
+    const at = await local(days), day = page.locator('.overlay.show [name=day]');
+    if (await day.count()) { await day.fill(at.slice(0, 10)); await page.fill('.overlay.show [name=time]', at.slice(11)); } else await page.fill('.overlay.show [name=starts_at]', at);
+  }
   if (deadlineDays) await page.fill('.overlay.show [name=confirm_deadline]', await local(deadlineDays));
   if (address) await page.fill('.overlay.show [name=address]', address);
   if (price !== undefined) await page.fill('.overlay.show [name=price]', String(price));
@@ -171,7 +175,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await tile.click(); await guest.waitForTimeout(1200);
     check('плитка открывает раздел', await guest.evaluate(() => mode === 'meet' && document.getElementById('meet').classList.contains('active')));
     check('пустая лента: нет ни одной карточки', await guest.locator('[data-meet-card-v101]').count() === 0);
-    check('в разделе сказано про Приём авансов через ГИММИ не подключён и 18+', /Приём авансов через ГИММИ не подключён/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
+    check('в разделе сказано, что ГИММИ не принимает деньги за встречи, и 18+', /ГИММИ не принимает деньги за встречи/.test(await pageText(guest)) && /только пользователи 18\+/.test(await pageText(guest)), await pageText(guest));
     await guest.click('#meet [data-meet-new-v101]'); await guest.waitForTimeout(500);
     check('гостю при создании предлагается вход', /Вход в ГИММИ/.test(await modalText(guest)));
     await guest.evaluate(() => closeModal());
@@ -182,6 +186,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     await author.click('#meet [data-meet-new-v101]'); await author.waitForSelector('.overlay.show .meet-form-v101');
     check('в форме создания указано 18+', /18\+/.test(await modalText(author)));
     check('форма создания без вылезающих блоков', (await audit(author)).length === 0, await audit(author));
+    await author.locator('.overlay.show .meet-radio-v101', { hasText: 'Футбол' }).click(); // аудит 116, п. 681: формат заранее не выбран
     await author.fill('.overlay.show [name=title]', 'Футбол в субботу вечером');
     check('дата встречи выбирается в календаре, поля «примерно» нет', await author.getAttribute('.overlay.show [name=date]', 'type') === 'date' && await author.locator('.overlay.show [name=time_hint]').count() === 0);
     await press(author, '.meet-form-v101 [type=submit]');
