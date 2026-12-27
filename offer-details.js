@@ -481,6 +481,36 @@ async function openDetailedOfferComparison(allowSingle = false) {
   updateAuctionControls(request.id);
   for (const o of selected) loadOfferGallery(o.id);
 }
+/* Аудит 116, п. 646: черновик вопроса — из сверки с желанием: сначала то, что просил покупатель и чего нет у продавца,
+   потом срок и доставка. Не больше четырёх пунктов; отправляет по-прежнему сам человек. */
+const offerQuestionsV164 = {
+  Бренд: 'какая марка',
+  Модель: 'какая модель',
+  Состояние: 'новое или б/у',
+  'Год выпуска': 'какой год выпуска',
+  'Пробег, км': 'какой пробег',
+  'Встроенная память': 'сколько встроенной памяти',
+  Поколение: 'какое поколение',
+  'Коробка передач': 'какая коробка передач'
+};
+const offerQuestionV164 = (request, offer) => {
+  const goods = offerGoodsCategory(request.category), term = offerTerms(offer), said = String(offer.description || '').toLowerCase(),
+    size = offerField(request.description, 'Размер'), many = quantityForV55(request) > 1, wish = offerField(request.description, 'Состояние');
+  /* Продавец мог назвать это обычными словами, а не строкой условий. */
+  const told = wanted => wanted.toLowerCase().split(/\s*[,;/]\s*|\s+или\s+/).some(x => x.length > 2 && said.includes(x));
+  const list = offerFit(request, offer).checks.filter(c => c.state === 'unknown' && offerQuestionsV164[c.label] && !told(c.wanted)).map(c => offerQuestionsV164[c.label]);
+  if (size && !/размер|рам[аыуе]|рост/.test(said)) list.push(/рам[аыуе]/i.test(size) ? 'какой размер рамы' : 'какой размер');
+  if (offerField(request.description, 'Цвет') && !/цвет/.test(said)) list.push('какой цвет');
+  if (goods && !wish && !term.condition) list.push(offerQuestionsV164['Состояние']);
+  const last = [];
+  if ((many || !goods) && !gimiPriceUnitV122.parse(offer.price, offer.description, quantityForV55(request)).declared)
+    last.push(goods ? 'цена за штуку или за всё' : 'цена за час или за всю работу');
+  if (!term.handover && term.handover_days == null) last.push(goods ? 'когда сможешь передать' : 'когда сможешь сделать');
+  if (goods && !term.delivery && offerField(request.description, 'Получение') === 'Самовывоз') last.push('можно ли забрать самому');
+  else if (goods && (!term.delivery || offerShippingCost(offer) === null)) last.push('сколько стоит доставка');
+  const ask = [...list.slice(0, 4 - Math.min(last.length, 2)), ...last].slice(0, 4), tail = ask.pop();
+  return tail ? `Привет! Подскажи, пожалуйста${ask.length ? ': ' + ask.join(', ') + ' и ' : ', '}${tail}?` : 'Привет! Расскажи, пожалуйста, подробнее о своём предложении.';
+};
 async function clarifyOffer(id) {
   const offer = offers.find(o => o.id === id),
     request = requests.find(r => r.id === offer?.request_id);
@@ -489,16 +519,7 @@ async function clarifyOffer(id) {
   if ($('chatMessages')?.dataset.offerId !== id) return;
   const input = $('modal').querySelector('.chat-composer [name=body]');
   if (!input || input.value) return;
-  const term = offerTerms(offer),
-    questions = [];
-  if (!term.condition && offerGoodsCategory(request.category)) questions.push('состояние товара');
-  if (offerGoodsCategory(request.category) && (!term.delivery || offerShippingCost(offer) === null))
-    questions.push('способ получения и стоимость доставки');
-  if (!term.handover && term.handover_days == null) questions.push('срок передачи');
-  if (!term.warranty && offerWarrantyCategory(request.category)) questions.push('условия гарантии');
-  input.value =
-    'Здравствуйте! Подскажите, пожалуйста, ' +
-    (questions.length ? questions.join(', ') : 'подробности твоего предложения') +
-    '.';
+  input.value = offerQuestionV164(request, offer);
+  input.dispatchEvent(new Event('input', { bubbles: true })); // поле вырастает под текст
   input.focus();
 }

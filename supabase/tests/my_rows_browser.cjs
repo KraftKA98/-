@@ -68,6 +68,31 @@ const parts = {
     await s.ctx.close();
   },
 
+  async 646(browser, n) {
+    const A = S.addUser('mq_a' + n), B = S.addUser('mq_b' + n), C = S.addUser('mq_c' + n), D = S.addUser('mq_d' + n);
+    const w = wish(A, 'Городской велосипед', { category: 'Велосипеды', description: 'Бренд / марка: Stels, Forward или Merida\nРазмер: рама 19–20″\nСостояние: Не имеет значения\nПолучение: Любой вариант\n\nНужны крылья' });
+    const bare = offer(B, w, 24500, 'Продаю велосипед, состояние хорошее, торг.');
+    const half = offer(C, w, 27000, 'Условия предложения:\nСостояние товара: Б/у\nПолучение товара: Самовывоз\n\nБренд / марка: Merida\nДва сезона');
+    const full = offer(D, w, 30000, 'Условия предложения:\nСостояние товара: Новое\nПолучение товара: Самовывоз\nСрок передачи: завтра\n\nБренд / марка: Stels\nРама 19,5');
+    const { page: p, pageErrors, ctx } = await enter(browser, A), FIELD = '.overlay.show #modal .chat-composer [name=body]';
+    const draft = async id => { await p.evaluate(id => { void clarifyOffer(id); }, id); await until(p, id => document.getElementById('chatMessages')?.dataset.offerId === id && !!document.querySelector('.overlay.show #modal .chat-composer [name=body]')?.value, id);
+      const r = await p.evaluate(s => { const i = document.querySelector(s); return { text: i?.value || '', fits: !!i && i.scrollHeight <= i.offsetHeight + 1 }; }, FIELD); return r; };
+    const next = () => p.evaluate(s => { const i = document.querySelector(s); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); closeModal(); }, FIELD);
+    let r = await draft(bare);
+    check('без условий: марка, размер рамы, срок и доставка — на «ты»', r.text === 'Привет! Подскажи, пожалуйста: какая марка, какой размер рамы, когда сможешь передать и сколько стоит доставка?', r.text);
+    check('на 390 текст виден в поле целиком', r.fits, r);
+    check('ничего не отправлено само', admin(`select count(*) from public.messages where offer_id = ${q(bare)}`) === '0');
+    await shot(p, '646'); await next(); r = await draft(half);
+    check('часть условий: только недостающее', r.text === 'Привет! Подскажи, пожалуйста: какой размер рамы и когда сможешь передать?', r.text);
+    await next(); r = await draft(full);
+    check('всё указано: без лишних вопросов', r.text === 'Привет! Расскажи, пожалуйста, подробнее о своём предложении.', r.text);
+    check('у одной вещи нет вопроса про штуку и час, нигде нет «вы»', !/штук|час|Здравствуйте|те[, ]/.test(r.text), r.text);
+    const words = await p.evaluate(() => [...document.querySelectorAll('#quickQuestionsV41 button')].map(b => b.textContent).join(' '));
+    check('готовые вопросы рядом остались', /Есть ли товар в наличии\?/.test(words), words);
+    check('без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
   async 655(browser, n) {
     const A = S.addUser('ar_a' + n), B = S.addUser('ar_b' + n); noNps(A, B);
     /* Выбрали в одном месяце, закрыли в другом — и у завершённой, и у отменённой. */

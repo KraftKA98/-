@@ -1179,34 +1179,6 @@
     };
   }
 
-  /* ---------- Показ: вопрос продавцу о неуказанной единице ---------- */
-  if (typeof clarifyOffer === 'function') {
-    const base = clarifyOffer;
-    clarifyOffer = async function (id) {
-      const result = await base.apply(this, arguments);
-      try {
-        const offer = (typeof offers !== 'undefined' ? offers : []).find(o => o.id === id),
-          input = document.querySelector('.overlay.show #modal .chat-composer [name=body]');
-        if (
-          offer &&
-          input &&
-          document.getElementById('chatMessages')?.dataset.offerId === id &&
-          !infoOf(offer).declared &&
-          /^Здравствуйте! Подскажите?, пожалуйста, /.test(input.value) &&
-          !/за что указана цена/.test(input.value)
-        ) {
-          const ask = 'за что указана цена — за штуку, комплект, час или всю работу';
-          input.value = input.value.includes('подробности твоего предложения')
-            ? input.value.replace('подробности твоего предложения', ask)
-            : input.value.replace(/\.$/, ', а также ' + ask + '.');
-        }
-      } catch (e) {
-        reportError('caught_error', 'price-unit-v122', 'askPrompt', e);
-      }
-      return result;
-    };
-  }
-
   /* ---------- Показ: подписи возле сумм в списках, переписке и карточках желаний ---------- */
   const note = (host, key, text, kind, where = 'beforeend') => {
     let node =
