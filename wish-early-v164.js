@@ -39,7 +39,7 @@
   function paint(r, over) {
     const overlay = document.getElementById('overlay'), modal = document.getElementById('modal');
     if (!overlay || !modal || late()) return;
-    core.style('wish-early-v164', '.wish-early-v164{display:grid;gap:12px}.wish-early-v164 .g-skel{height:44px}.modal:has([data-wish-early]){min-height:calc(100dvh - 14px)}.modal:has([data-wish-early])::before{height:0}@media (min-width:1024px){.modal:has([data-wish-early]){min-height:min(88dvh,900px)}}' +
+    core.style('wish-early-v164', '.overlay.show[data-still] .modal{animation:none}.wish-early-v164{display:grid;gap:12px}.wish-early-v164 .g-skel{height:44px}.modal:has([data-wish-early]){min-height:calc(100dvh - 14px)}.modal:has([data-wish-early])::before{height:0}@media (min-width:1024px){.modal:has([data-wish-early]){min-height:min(88dvh,900px)}}' +
       '[data-wish-early]~* .request-photo-gallery a{border-radius:var(--g-radius-lg,20px);background:var(--g-soft)}[data-wish-early]~* .next-step-v58 .g-skel{height:44px}', 'screens');
     const paths = (Array.isArray(r.image_paths) ? r.image_paths : []).filter(x => typeof x === 'string').slice(0, 5), H = core.html;
     modal.classList.remove('chat-modal');
@@ -59,6 +59,9 @@
       /* постоянный адрес — тот же, что у настоящего окна (photos-v70.js): второй раз фото не скачивается */
       img.src = base + '/storage/v1/object/public/hochu-request-images/' + paths[0].split('/').map(encodeURIComponent).join('/');
     }
+    /* по ссылке человек ждёт само желание: окно не выезжает, а сразу стоит на месте; закрыли — дальше окна открываются как обычно */
+    overlay.dataset.still = '';
+    core.hooks.on('modal:closed', () => { delete overlay.dataset.still; }, { module: 'wish-early-v164' });
     overlay.classList.add('show');
     state.shown = true;
     state.flat = !over;
@@ -73,8 +76,7 @@
     if (event.key === 'Escape' && state.shown && document.querySelector('#modal [data-wish-early]')) close();
   });
 
-  /* Раскладку чтения скачиваем вместе с желанием; выполнить её можно, когда разобрана разметка окна. */
-  core.preload('wish-reader-v164.js');
+  /* Раскладку чтения feed-early-v157.js уже скачивает; выполнить её можно, когда разобрана разметка окна. */
   const placed = new Promise(resolve => {
     const wait = () => (document.getElementById('modal') || document.readyState !== 'loading' ? resolve() : setTimeout(wait, 50));
     wait();

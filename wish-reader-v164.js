@@ -77,7 +77,7 @@ ${S}*{margin-block:0}
 ${R}>.wish-main-v157{grid-area:main;display:block;min-width:0;position:sticky;top:0}
 .wtop-v164{display:grid;gap:24px;align-items:start}
 .wtop-v164:has(>.request-photo-gallery){grid-template-columns:minmax(200px,300px) minmax(240px,1fr)}
-.wtop-v164>.request-photo-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0;overflow:visible}
+.wtop-v164>.request-photo-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;gap:8px;padding:0;overflow:visible}
 .wtop-v164>.request-photo-gallery a{width:auto;height:auto;aspect-ratio:1}
 .wtop-v164>.request-photo-gallery a:first-of-type{grid-column:1/-1}
 .wtop-v164>.request-photo-gallery img{width:100%;height:100%;object-fit:cover;border-radius:var(--g-radius-md,14px)}
@@ -257,7 +257,7 @@ ${R} .wact-v164>.wcount-v164{text-align:center}
   }
   phone.addEventListener('change', () => {
     if (!box.classList.contains('wish-reader-v158')) return;
-    if (current && q('.wbar-v164,${R} .wact-v164')) paint(current);
+    if (current && q('.wbar-v164,.wact-v164')) paint(current);
     else lay();
   });
   window.gimmiWishReader = { paint, lay };
