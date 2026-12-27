@@ -90,6 +90,22 @@ select pg_temp.ok((select target_type || '|' || reason || '|' || reported_user_i
 select pg_temp.tip('00000000-0000-4000-8000-000000005101','report',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005103')));
 select pg_temp.ok((select count(*) from public.hochu_reports) = 1, 'повторная жалоба второй записи не создаёт');
 select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005101','list','{"request_id":"00000000-0000-4000-8000-000000005111"}') not like '%Дом быта%', 'после жалобы автор желания эту подсказку не видит');
+-- Аудит 116, п. 706: вторая подсказка того же человека при открытой жалобе — скрывается, текст дописан в ту же жалобу.
+insert into gimmi_tips.tips(request_id,author_id,body) values ('00000000-0000-4000-8000-000000005112','00000000-0000-4000-8000-000000005103','Реклама моего магазина на Мира');
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005101','report',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005103' and request_id='00000000-0000-4000-8000-000000005112'))) like 'ok:%"sent": true%"reported": true%', 'вторая жалоба на того же автора подсказок принята');
+select pg_temp.ok((select count(*) = 1 and bool_and(details like '%Дом быта на Мира, 5: чинят при тебе%Дополнение%Реклама моего магазина на Мира') from public.hochu_reports), 'запись у модератора одна, в ней обе подсказки');
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005101','list','{"request_id":"00000000-0000-4000-8000-000000005112"}') not like '%Реклама%', 'вторая подсказка у автора желания скрыта');
+delete from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005103' and request_id='00000000-0000-4000-8000-000000005112';
+-- Предел жалоб за сутки исчерпан: жалоба не уходит, но подсказку автор желания больше не видит.
+set local session_replication_role = replica;
+insert into public.hochu_reports(reporter_id,target_type,target_id,reason,status) select '00000000-0000-4000-8000-000000005101','request',gen_random_uuid(),'other','dismissed' from generate_series(1,10);
+update public.hochu_reports set status='dismissed' where target_type='seller';
+set local session_replication_role = origin;
+insert into gimmi_tips.tips(request_id,author_id,body) values ('00000000-0000-4000-8000-000000005112','00000000-0000-4000-8000-000000005104','Заходи ко мне в магазин на Ленина');
+select pg_temp.ok(pg_temp.tip('00000000-0000-4000-8000-000000005101','report',jsonb_build_object('id',(select id from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005104'))) like 'ok:%"sent": false%"reported": true%' and pg_temp.tip('00000000-0000-4000-8000-000000005101','list','{"request_id":"00000000-0000-4000-8000-000000005112"}') not like '%Заходи%', 'предел жалоб исчерпан: подсказка скрыта всё равно, ответ говорит, что жалоба не ушла');
+select pg_temp.ok((select count(*) from public.hochu_reports where target_id='00000000-0000-4000-8000-000000005104') = 0, 'и лишней жалобы нет');
+delete from gimmi_tips.tips where author_id='00000000-0000-4000-8000-000000005104';
+delete from public.hochu_reports where target_type='request';
 -- Две жалобы за 30 дней — пауза для подсказавшего.
 insert into gimmi_tips.tips(request_id,author_id,body,reported_at) values ('00000000-0000-4000-8000-000000005112','00000000-0000-4000-8000-000000005103','Реклама моего магазина на Ленина',clock_timestamp());
 insert into public.requests(id,buyer_id,title,description,category,city,budget) values ('00000000-0000-4000-8000-000000005113','00000000-0000-4000-8000-000000005101','Третье желание','','Одежда','Пермь',900);
