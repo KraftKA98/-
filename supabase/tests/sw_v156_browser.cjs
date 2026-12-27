@@ -182,7 +182,7 @@ const S = require('./stand.cjs');
         await wait(c => whole(c, manifest.build, manifest.assets));
         put(next); if (!broken) fs.writeFileSync(path.join(next, renamed), fs.readFileSync(path.join(S.ROOT, big)));
         await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-        const active = () => p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !r.installing && !r.waiting));
+        const active = () => p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !r.installing && !r.waiting)).catch(() => false);
         await wait(c => !!c[build]); for (let i = 0; i < 60 && !await active(); i++) await S.settle(p, 400, 100);
         if (broken) await check('выпуск, один файл не докачался: прежняя полная копия на месте, без сети открывается она', async () => {
           const c = await kept();

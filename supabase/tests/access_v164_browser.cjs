@@ -489,9 +489,9 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       /Снять вход с кодом через 72 часа\?/.test(asked) && /За 30 дней в аккаунте: .*(включён вход с кодом|добавлено устройство для кодов)/.test(asked) && /не снимай, спроси владельца площадки/.test(asked), asked);
     await shot(d, '593-owner-ask-1280');
     await d.fill('dialog.g-ask input', 'да'); await d.click('dialog.g-ask button[value=ok]');
-    await d.waitForFunction(() => !document.querySelector('dialog.g-ask'), null, { timeout: 5000 }).catch(() => {});
-    check('без записи о проверке просьба не ставится', one('select count(*) from gimmi_access.mfa_resets') === '0' && /Запиши, как проверил/.test(await toast(d)));
-    await d.click(row + '[data-c156-act="mfa-reset"]'); await d.waitForSelector('dialog.g-ask', { timeout: 10000 }).catch(() => {});
+    /* новый аудит, п. 719: окно остаётся открытым, и дописать можно там же */
+    const short = await d.evaluate(() => { const w = document.querySelector('dialog.g-ask'); return w && [w.querySelector('[role=alert]')?.textContent, w.querySelector('input').value]; });
+    check('без записи о проверке просьба не ставится, окно просит дописать', one('select count(*) from gimmi_access.mfa_resets') === '0' && /Запиши, как проверил/.test(short?.[0]) && short[1] === 'да', short);
     await d.fill('dialog.g-ask input', 'письмо с почты аккаунта, три вопроса'); await d.click('dialog.g-ask button[value=ok]');
     await d.waitForFunction(() => /снимется/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
     const due = JSON.parse(one(`select coalesce((select jsonb_build_object('due_at', due_at, 'note', note, 'by', asked_by) from gimmi_access.mfa_resets where user_id = ${S.q(who.id)} and cancelled_at is null and done_at is null), '{}'::jsonb)`));

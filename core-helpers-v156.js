@@ -316,7 +316,7 @@
     if (field) { field.value = String(o.value ?? ''); field.readOnly = !!o.readonly; field.setAttribute('aria-label', o.title || 'Ответ'); }
     document.body.append(d);
     d.showModal();
-    if (field) { field.focus(); field.select(); }
+    if (field) { field.focus(); if (!o.send) field.select(); }   // свой неотправленный текст не выделяем: клавиша стёрла бы его
     let job = null, sent = null;
     if (o.send || o.min) {
       const note = d.querySelector('.g-ask-note'), buttons = [...d.querySelectorAll('button')], name = buttons[0].textContent;

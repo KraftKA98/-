@@ -55,8 +55,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.click(card + ' [data-action="verify-approve"]'); await say('Сверено с открытым реестром ФНС');
       check('перед одобрением повтора — вопрос, почему это не чужие документы', await wait(p, () => /Реквизиты уже подтверждены у другого/.test(document.querySelector('dialog.g-ask')?.innerText || '')));
       await shot(p, 'v-repeat'); await say('второй');
-      check('короткое пояснение — решения нет', await wait(p, () => /12–500/.test(document.getElementById('toast').textContent)) && one(`select status from public.hochu_business_verifications_v181 where seller_id=${q(second.id)}`) === 'pending');
-      await p.click(card + ' [data-action="verify-approve"]'); await say('Сверено с открытым реестром ФНС'); await wait(p, () => /уже подтверждены/.test(document.querySelector('dialog.g-ask')?.innerText || '')); await say('Второй магазин той же компании');
+      /* новый аудит, п. 719: окно не закрывается, дописываем в нём же */
+      check('короткое пояснение — решения нет, окно просит дописать', await wait(p, () => /12–500/.test(document.querySelector('dialog.g-ask [role=alert]')?.textContent || '') && document.querySelector('dialog.g-ask textarea').value === 'второй') && one(`select status from public.hochu_business_verifications_v181 where seller_id=${q(second.id)}`) === 'pending');
+      await say('Второй магазин той же компании');
       await wait(p, () => /Реквизиты, название и имя/.test(document.querySelector('dialog.g-ask')?.innerText || '')); await p.click('dialog.g-ask button[value="ok"]');
       check('с пояснением заявка одобрена, список обновился', await wait(p, c => /Проверена/.test(document.querySelector(c)?.innerText || ''), card) && one(`select status from public.hochu_business_verifications_v181 where seller_id=${q(second.id)}`) === 'verified');
       await p.click(card + ' [data-action="verify-history"]');
