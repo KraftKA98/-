@@ -222,3 +222,12 @@
 @keyframes g-spin{to{transform:rotate(1turn)}}
 @keyframes g-skel{to{background-position:-220% 0}}
 @keyframes g-slide{to{background-position:var(--slide,-200%) 0}}
+
+/* Настройки cookie: не блокируем навигацию и не закрываем экран. Равные по весу варианты. */
+@layer components{
+.g-cookie-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1148px;margin:12px auto;padding:14px 16px;border:1px solid var(--g-line);border-radius:var(--g-radius-lg,20px);background:var(--g-surface);color:var(--g-ink);box-sizing:border-box}
+.g-cookie-copy{min-width:0}.g-cookie-copy strong{font-size:var(--fs-16,16px)}.g-cookie-copy p{margin:4px 0 0;font-size:var(--fs-13,13px);line-height:1.5;color:var(--g-muted)}.g-cookie-copy a{color:var(--g-green);text-decoration:underline;text-underline-offset:2px}
+.g-cookie-actions{display:flex;align-items:center;gap:8px;flex:none}.g-cookie-actions .btn{min-height:44px;white-space:normal;text-align:center}
+@media(max-width:1179px){.g-cookie-choice{margin-inline:16px}}
+@media(max-width:650px){.g-cookie-choice{display:grid;gap:10px;padding:12px}.g-cookie-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.g-cookie-actions .btn{padding:9px 7px;min-width:0;font-size:var(--fs-13,13px)}}
+}

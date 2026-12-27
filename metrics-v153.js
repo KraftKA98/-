@@ -10,6 +10,7 @@
  /* ГИММИ 164 (аудит, п. 145): у гостей — каждое седьмое открытие, только четыре показателя скорости, без адреса и идентификаторов. */
  const guestSample=Math.random()<0.15;
  const send=(metric,value)=>{
+  if(window.gimmiCookies?.analytics()!==true)return;
   if(guestSample&&typeof user!=='undefined'&&!user&&!sent.has(metric)&&Number.isFinite(value)&&['LCP','INP','CLS','Load'].includes(metric)){
    sent.add(metric);
    db.rpc('gimmi_vitals',{p_metric:metric,p_value:Math.max(0,Math.min(60000,Math.round(value))),p_device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'}).then(r=>{if(r.error)gimmiCore.report('vitals','metrics-v153',r.error)},e=>gimmiCore.report('vitals','metrics-v153',e));
@@ -28,7 +29,7 @@
    const s=await rpc('status');
    if(!host.isConnected||user?.id!==actor)return;
    owner=s.enabled?actor:null;
-   host.innerHTML=`<p>Разрешить сбор показателей скорости и ошибок без адресов страниц, текста и контактов. Согласие добровольное. Версия ${esc(s.version)}${s.at?' · '+esc(new Date(s.at).toLocaleString('ru-RU')):''}.</p><button class="btn ghost block">${s.enabled?'Отозвать согласие':'Разрешить диагностику'}</button>`;
+   host.innerHTML=`<p>Разрешить сбор показателей скорости и ошибок без адресов страниц, текста и контактов. Согласие добровольное. Для отправки показателей также нужна разрешённая аналитика в настройках cookie. Версия ${esc(s.version)}${s.at?' · '+esc(new Date(s.at).toLocaleString('ru-RU')):''}.</p><button class="btn ghost block">${s.enabled?'Отозвать согласие':'Разрешить диагностику'}</button>`;
    const button=host.querySelector('button');
    button.onclick=async()=>{
     if(actor!==user?.id)return;

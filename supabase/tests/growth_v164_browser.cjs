@@ -25,6 +25,8 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     const G = await S.openBrowser(browser, { origin: ORIGIN }), g = await G.open('?utm_source=vk&utm_campaign=zima');
     const calls = [];
     g.on('request', r => { if (/rpc\/gimmi_step/.test(r.url())) calls.push(r.postDataJSON()); });
+    check('до разрешения нет метки источника', await g.evaluate(() => localStorage.getItem('gimmi_first_visit_v156') === null), sums('vk'));
+    await g.locator('[data-cookie-accept]').click();
     check('открытие сайта посчитано: шаг, устройство, источник', await wait(() => sums('vk') === 'open:phone:1'), sums('vk'));
     await g.evaluate(id => showRequest(id), w);
     await until(g, () => viewCurrentV50?.key?.startsWith('request:'));
@@ -39,6 +41,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     console.log('2. Покупатель');
     const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer }), b = await B.open('');
     await until(b, () => !!user && !!profile);
+    await b.locator('[data-cookie-accept]').click();
     await b.evaluate(id => openChat(id), o);
     check('открытая переписка — шаг «чат»', await wait(() => /chat:phone:1/.test(sums('direct'))), sums('direct'));
     await b.evaluate(id => { closeModal(); selectOffer(id); }, o);
@@ -50,6 +53,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     console.log('3. CONTROL → «Рост»');
     const C = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss }), c = await C.open('');
     await until(c, () => !!user && !!profile && isOwner);
+    await c.locator('[data-cookie-accept]').click();
     const all = S.admin('select coalesce(sum(n), 0) from gimmi_growth.steps');
     await c.evaluate(async () => { await lazyScriptV138('control-v156.js'); document.getElementById('content')?.remove?.(); const host = document.createElement('main'); host.id = 'growth164'; document.body.prepend(host); gimmiControlV156.open(host, 'growth'); });
     const T = () => c.evaluate(() => document.getElementById('growth164')?.innerText.replace(/\s+/g, ' ') || '');

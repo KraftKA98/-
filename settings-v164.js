@@ -45,6 +45,7 @@
       gimmiCore.hooks.once('notices:settings', ({ row }) => { const box = row?.closest('details'); if (box && Date.now() < until) box.open = true; });
       void openNotificationsV36();
     }, 'phone-check': () => openPhoneVerification(), unsent: button => cleanUnsentFilesV30(button),
+    cookies: () => { closeModal(); window.gimmiCookies?.open(); },
     check: () => openConnectionCheckV62(), status: () => openLaunchStatusV62(), exit: () => signOut('ask')
   };
   const GO = name => `data-action="set-go" data-go="${name}"`;
@@ -84,6 +85,7 @@
     ['Данные', [
       { id: 'export', label: 'Скачать мои данные', attrs: 'data-export-v144' },
       { id: 'publicity', label: 'Что видно без входа', attrs: 'data-publicity-open-v157' },
+      { id: 'cookie-choice', label: 'Настройки cookie', attrs: GO('cookies'), value: () => window.gimmiCookies?.analytics() ? 'аналитика разрешена' : 'только необходимые' },
       { id: 'unsent', label: 'Очистить неотправленные вложения', attrs: GO('unsent') },
       { id: 'check', label: 'Проверка подключения', attrs: GO('check') },
       { id: 'status', label: 'Состояние сайта', attrs: GO('status'), hide: () => !(isAdmin || isOwner) },

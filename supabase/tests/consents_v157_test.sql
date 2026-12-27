@@ -42,7 +42,7 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   j := public.gimmi_consent_seen(array['privacy', 'publicity']);
   if jsonb_array_length(j -> 'notices') <> 1 or j -> 'notices' -> 0 ->> 'doc' <> 'terms' then raise exception 'FAIL уведомление не записано: %', j; end if;
   perform public.gimmi_consent_seen(array['privacy', 'terms']); perform public.gimmi_consent_seen(array['privacy', 'terms']);
-  if (select count(*) from gimmi_v157_private.consents where user_id = c and kind = 'notified' and revision > (select min(revision) from gimmi_v157_private.doc_revisions)) <> 2
+  if (select count(*) from gimmi_v157_private.consents where user_id = c and kind = 'notified' and doc in ('privacy','terms') and revision = (select r.revision from gimmi_v157_private.doc_revisions r where r.doc = consents.doc)) <> 2
     then raise exception 'FAIL уведомления задвоены'; end if;
   -- Существенное изменение: владелец сдвинул дату — отметка нужна, хотя пользователь уже уведомлён.
   update gimmi_v157_private.doc_revisions set accept_from = revision where doc = 'terms';
