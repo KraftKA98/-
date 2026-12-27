@@ -40,7 +40,7 @@
     const overlay = document.getElementById('overlay'), modal = document.getElementById('modal');
     if (!overlay || !modal || late()) return;
     core.style('wish-early-v164', '.overlay.show[data-still] .modal{animation:none}.wish-early-v164{display:grid;gap:12px}.wish-early-v164 .g-skel{height:44px}.modal:has([data-wish-early]){min-height:calc(100dvh - 14px)}.modal:has([data-wish-early])::before{height:0}@media (min-width:1024px){.modal:has([data-wish-early]){min-height:min(88dvh,900px)}}' +
-      '[data-wish-early]~* .request-photo-gallery a{border-radius:var(--g-radius-lg,20px);background:var(--g-soft)}[data-wish-early]~* .next-step-v58 .g-skel{height:44px}', 'screens');
+      '[data-wish-early]~* .request-photo-gallery a{border-radius:var(--g-radius-lg,20px);background:var(--g-soft)}[data-wish-early]~* .next-step-v58 .g-skel{display:block;height:48px}', 'screens');
     const paths = (Array.isArray(r.image_paths) ? r.image_paths : []).filter(x => typeof x === 'string').slice(0, 5), H = core.html;
     modal.classList.remove('chat-modal');
     modal.classList.add('wish-2col-v157', 'wish-reader-v158');
