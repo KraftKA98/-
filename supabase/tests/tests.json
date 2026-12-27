@@ -48,6 +48,7 @@
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
     "late_modal_v164_test.mjs",
+    "migrations_lock_v164_test.mjs",
     "rollback_target_v164_test.mjs",
     "vendor_audit_v164_test.mjs",
     "deletion_delay_v164_test.cjs",
