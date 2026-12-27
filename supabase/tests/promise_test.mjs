@@ -78,5 +78,23 @@ console.log('Аудит 116, п. 708. Тридцать обещаний за с�
   check('прошли сутки — обещать снова можно', json(say(D, ring[31], 'give', at(3))).ok);
   const FRESH = wish(mkUser('buyer708'), 'Ещё одно'); admin(`update gimmi_market.settings set promise_daily = 1`); held('предел взят из настройки', FRESH, () => say(D, FRESH, 'give', at(3)), 'За сутки можно обещать ответ не больше чем по 1 желаниям. Предложение отправить можно и без обещания'); admin(`update gimmi_market.settings set promise_daily = 30`);
 }
+console.log('Аудит 116, п. 661. «Не нашёл» — итог тихо виден в желании');
+{
+  const E = mkUser('buyer3'), names = ['Никита', 'Елена', 'Олег'], sellers = names.map((n, i) => { const id = mkUser('s661' + i); admin(`update public.profiles set display_name = ${q(n)} where id = ${q(id)}`); return id; });
+  const seen = w => json(say(E, w)).checked, bell = () => admin(`select count(*) || '/' || count(*) filter (where read_at is null) from public.notifications where recipient_id = ${q(E)}`);
+  const w = wish(E, 'Ищу абажур');
+  check('пока никто не проверял — итога нет', seen(w) === null);
+  json(say(sellers[0], w, 'give', at(3))); drain(); json(say(E, w)); // автор открыл желание и увидел «Никита ищет для тебя»
+  const was = bell(); json(say(sellers[0], w, 'none')); drain();
+  check('один и уже знакомый — с именем; в колокольчике ничего не прибавилось, прежнее погасло', seen(w)?.n === 1 && seen(w).name === 'Никита' && was === '1/1' && bell() === '1/0', [seen(w), was, bell()]);
+  json(say(sellers[1], w, 'give', at(3))); json(say(sellers[1], w, 'none')); drain();
+  check('двое — только число, без имён', seen(w).n === 2 && seen(w).name === null && bell() === '1/0', [seen(w), bell()]);
+  const w2 = wish(E, 'Ищу самокат'); json(say(sellers[2], w2, 'give', at(3))); json(say(sellers[2], w2, 'none')); drain();
+  check('имени автор ещё не видел — оно не называется', seen(w2).n === 1 && seen(w2).name === null, seen(w2));
+  offer(sellers[2], w2, 3000); check('продавец всё-таки ответил предложением — итога «нет» больше нет', seen(w2) === null, seen(w2));
+  const w3 = wish(E, 'Ищу лампу'); json(say(sellers[0], w3, 'give', at(3))); move(w3, sellers[0], '-1 minute'); tick();
+  check('срок вышел молча — итога и упрёка нет', seen(w3) === null && json(say(E, w3)).list.length === 0 && result(w3, sellers[0]) === 'missed');
+  check('посторонний итога не видит', json(say(sellers[1], w)).checked === undefined);
+}
 check('личные данные удаляются вместе с аккаунтом', admin('select count(*) from gimmi_core.deletion_gaps()') === '0');
 done();
