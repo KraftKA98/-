@@ -217,9 +217,11 @@
     if (!window.gimmiMessage) gimmiCore.lazy('chat-message-v164.js', () => window.gimmiMessage).catch(e => gimmiCore.report('chat-message', 'chat-head-v157', e));
   }, { module: 'chat-head-v157' });
   /* пп. 638, 639: на компьютере рядом с перепиской — список чатов и сделка */
-  gimmiCore.hooks.on('modal:opened', () => {
+  const desk = () => {
     if (innerWidth > 1023 && !window.gimmiDesk && /^(offer|direct)-chat:/.test(viewCurrentV50?.key)) gimmiCore.lazy('chat-desk-v164.js', () => window.gimmiDesk).then(m => m.sync(), e => gimmiCore.report('chat-desk', 'chat-head-v157', e));
-  }, { module: 'chat-head-v157' });
+  };
+  gimmiCore.hooks.on('modal:opened', desk, { module: 'chat-head-v157' });
+  matchMedia('(min-width:1024px)').addEventListener('change', desk); // аудит 164.3.109, п. 9: окно расширили при открытой переписке
   gimmiCore.hooks.on('chat:seen', ({ id }) => {
     const row = document.querySelector(`.inbox-row-v158.is-unread[data-id="${id}"]`);
     if (row) { row.classList.remove('is-unread'); row.querySelector('.attention-count-v97')?.remove(); }

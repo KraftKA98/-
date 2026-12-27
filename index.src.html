@@ -337,7 +337,9 @@ async function sendOffer(e,id){
   sent=true;if(user?.id!==actor||!form.isConnected)return;closeModal();await refreshAll();navigate('inbox');gimmiCore.hooks.run('offer:sent',{requestId:id,offerId:offer.id,price:offer.price});toast(failures?`Отклик отправлен, но ${failures} фото не загрузились`:'Предложение отправлено!');
  }catch(err){if(user?.id!==actor||!form.isConnected)return;const message=err.code==='23505'?'Предложение по этому желанию уже отправлено':err.message;failSubmitV52(form,message);toast(message)}finally{endSubmitV52(feedback,!sent);btn.disabled=false;endAction('offer:'+id)}
 }
-function renderInbox(){if(!user){$('chatList').innerHTML='<div class="empty">Войди, чтобы увидеть свои переписки.</div>';return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" data-on-click="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):'<div class="empty">Чаты появятся, когда продавец отправит предложение.</div>';gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
+/* Аудит 164.3.109, п. 2: гостевой вид обеих вкладок — один; после входа остаёшься в той же вкладке. */
+const inboxGuestV164=text=>`<div class="empty"><p>${text}</p><button type="button" class="btn" data-on-click="openAuth()">Войти</button></div>`;
+function renderInbox(){if(!user){$('chatList').innerHTML=inboxGuestV164('Войди, чтобы открыть переписку по предложениям.');return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" data-on-click="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):'<div class="empty">Чаты появятся, когда продавец отправит предложение.</div>';gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
 async function loadInbox(){if(user&&!refreshV164.recent())await refreshAll();else renderInbox()}
 
 // v17.3: статус берётся из выбранной сделки, а не из несуществующего поля offers.status.
@@ -377,7 +379,7 @@ function chatDealActions(o,r){
  return actions?`<div class="chat-deal-actions">${actions}</div>`:'';
 }
 async function openChat(id){
- if(!requireAuth())return;
+ if(!user)window.gimmiRoute?.later('offer-chat',id);if(!requireAuth())return;
  const o=offers.find(x=>x.id===id);if(!o)return toast('Диалог недоступен');
  const r=requests.find(x=>x.id===o.request_id);enterViewV50('offer-chat:'+id,()=>openChat(id));
  modal({title:'💬 Переписка',body:`<div class="chat-thread-heading-v36">${callButtonV38('offer',id)}${compactChatRefreshV36('offer',id)}${chatMenuV37('offer',id,`${trustContactMarkup(o.seller_id===user.id?r?.buyer_id:o.seller_id)}${templateButtonMarkup('chat',id)}<button class="btn ghost" data-on-click="openAutoTrade('${o.id}')">Автоторг · скрытый предел</button><button class="btn ghost" data-on-click="openPrivateQuotes()">Закрытые предложения</button>${o.seller_id===user.id?`<button class="btn ghost" data-on-click="openClosedDiscount('${o.id}')">Предложить персональную скидку</button><button class="btn ghost" data-on-click="openBuyerReputation('${r?.buyer_id}')">Репутация покупателя</button>`:''}${window.gimmiOffers?.tools(o,'btn ghost')||''}${o.seller_id===user.id?`<button class="btn ghost" data-on-click="openPrivateFloor('${o.id}')">Личный предел цены</button>`:''}`)}</div>${presenceMarkupV41(o.seller_id===user.id?r?.buyer_id:o.seller_id)}<div class="chat-scroll">${chatOfferSummary(o,r)}${chatDealActions(o,r)}${chatExploreMarkupV37('offer',id)}<div class="chat" id="chatMessages" data-offer-id="${id}">Загрузка сообщений…</div></div>${chatNewMarkupV37('offer',id)}<form class="chat-composer" data-recover="chat-offer-${id}" data-on-submit="sendMessage(event,'${id}')">${linkWarningMarkup()}<textarea rows="1" data-on-input="updateLinkWarning(this)" class="field" name="body" placeholder="Написать…" maxlength="2000" required aria-label="Сообщение"></textarea><button class="btn" aria-label="Отправить сообщение">➤</button></form>`});
@@ -458,11 +460,10 @@ function switchInboxV237(mode){
  $('offerTabV237')?.classList.toggle('active',inboxModeV237==='offers');
  $('directChatListV237').hidden=inboxModeV237!=='direct';
  $('chatList').hidden=inboxModeV237!=='offers';
- if($('dmSearchWrapV238'))$('dmSearchWrapV238').hidden=inboxModeV237!=='direct';
+ if($('dmSearchWrapV238'))$('dmSearchWrapV238').hidden=!user||inboxModeV237!=='direct';
  if(inboxModeV237==='direct')loadDirectInboxV237();else loadInbox();
 }
 async function loadInboxV237(){
- if(!user){renderInbox();$('directChatListV237').innerHTML='<div class="empty">Войди в аккаунт, чтобы читать личные сообщения.</div><button class="btn block" data-on-click="openAuth()">Войти</button>';return}
  switchInboxV237(inboxModeV237);
 }
 async function startDirectSellerV237(other){
@@ -499,7 +500,7 @@ function updateDirectBadgeV238(){
 }
 async function loadDirectInboxV237(silent=false){
  const host=$('directChatListV237');if(!host)return;
- if(!user){host.innerHTML='<div class="empty">Войди, чтобы увидеть личные сообщения.</div>';return}
+ if(!user){host.innerHTML=inboxGuestV164('Войди, чтобы открыть личные сообщения.');return}
  if(dmInboxBusyV237)return void gimmiCore.again('dm');/* п. 527 */
  const stamp=accountStampV29();dmInboxBusyV237=true;
  if(!silent)host.innerHTML='<div class="loader">Загрузка личных чатов…</div>';
@@ -512,7 +513,7 @@ async function loadDirectInboxV237(silent=false){
  finally{if(accountCurrentV29(stamp)){dmInboxBusyV237=false;gimmiCore.again('dm',()=>void loadDirectInboxV237(true))}}
 }
 async function openDirectChatV237(id){
- if(!requireAuth())return;
+ if(!user)window.gimmiRoute?.later('direct-chat',id);if(!requireAuth())return;
  if(!/^[0-9a-f-]{36}$/i.test(String(id)))return toast('Некорректный чат');
  enterViewV50('direct-chat:'+id,()=>openDirectChatV237(id));const viewer=user.id,chatStamp=accountStampV29();let person=directInboxV237.find(c=>c.chat_id===id);if(!person){const {data,error}=await db.rpc('hochu_direct_inbox_v237');if(!accountCurrentV29(chatStamp)||viewCurrentV50?.key!=='direct-chat:'+id)return;if(error){navigationFailedOpenV50('direct-chat:'+id);return toast('Не удалось загрузить собеседника')}directInboxV237=Array.isArray(data)?data:[];person=directInboxV237.find(c=>c.chat_id===id)}if(!person?.other_user_id){navigationFailedOpenV50('direct-chat:'+id);return toast('Чат недоступен')}dmLastChatV237=id;
  modal({title:'💬 Личный чат',body:`<div class="dm-chat-person"><button class="dm-profile-link" data-on-click="openUserPage('${person.other_user_id}','${id}')">👤 ${esc(person.other_name||'Пользователь')} ↗</button>${callButtonV38('direct',id)}${compactChatRefreshV36('direct',id)}${chatMenuV37('direct',id,`${person?.other_user_id?trustContactMarkup(person.other_user_id):''}${templateButtonMarkup('direct',id)}`)}</div>${person.other_since?`<p class="small muted" data-dm-who>${person.other_team?'<span class="g-badge">Команда ГИММИ</span>':'Обычный пользователь, на ГИММИ с '+gimmiCore.day(person.other_since,'full')}</p>`:''}${presenceMarkupV41(person.other_user_id)}<div class="chat-scroll">${chatExploreMarkupV37('direct',id)}<div class="chat" id="directMessagesV237" data-chat-id="${id}">Загрузка…</div></div>${chatNewMarkupV37('direct',id)}<form class="chat-composer" data-recover="chat-dm-${id}" data-on-submit="sendChatWithFileV30(event,'${id}')">${chatFilePickerV30()}${linkWarningMarkup()}<textarea rows="1" data-on-input="updateLinkWarning(this)" class="field" name="body" maxlength="2000" placeholder="Сообщение…" aria-label="Сообщение"></textarea><button class="btn" type="submit">➤</button></form>`});

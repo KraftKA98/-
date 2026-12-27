@@ -69,12 +69,20 @@ function rememberAuctionSummary(state) {
     receivedAt: Date.now()
   });
 }
+/* Аудит 164.3.109, п. 1: торги кончились, а желание ещё открыто. Новых предложений к нему сервер уже не принимает, даже если
+   ставок не было (hochu_auction_private.guard_offer), поэтому карточка, страница желания и форма берут ответ отсюда.
+   null — торгов не было, они идут или желание недоступно. */
+function auctionOverV164(request) {
+  if (request?.status !== 'open' || request.is_hidden || !requestIsCurrent(request)) return null;
+  const summary = auctionFeedSummaries.get(request.id);
+  return auctionFeedPhase(summary) === 'ended' ? summary : null;
+}
 function auctionFeedBadgeMarkup(request) {
   if (request.status !== 'open' || request.is_hidden || !requestIsCurrent(request)) return '';
   const summary = auctionFeedSummaries.get(request.id);
   if (!summary) return '';
   const phase = auctionFeedPhase(summary);
-  return `<div class="feed-auction-badge" data-feed-auction="${esc(request.id)}"><b>${phase === 'active' ? uiIcon('hourglass') + 'Идут торги' : 'Торги завершены'}</b><span>${summary.best_price == null ? 'Ставок пока нет' : 'Лучшая цена: ' + money(summary.best_price)}</span>${phase === 'active' ? `<span class="small" data-feed-auction-clock="${esc(request.id)}">До конца: ${auctionTimeText(auctionRemaining(summary))}</span>` : '<span class="small">Покупатель выбирает продавца</span>'}</div>`;
+  return `<div class="feed-auction-badge" data-feed-auction="${esc(request.id)}"><b>${phase === 'active' ? uiIcon('hourglass') + 'Идут торги' : 'Торги завершены'}</b><span>${summary.best_price == null ? (phase === 'active' ? 'Ставок пока нет' : 'Ставок не было') : 'Лучшая цена: ' + money(summary.best_price)}</span>${phase === 'active' ? `<span class="small" data-feed-auction-clock="${esc(request.id)}">До конца: ${auctionTimeText(auctionRemaining(summary))}</span>` : `<span class="small">${summary.best_price == null ? 'Новые предложения не принимаются' : 'Покупатель выбирает продавца'}</span>`}</div>`;
 }
 function auctionFeedMatches(request, source) {
   const filter = auctionFeedFilters[source];

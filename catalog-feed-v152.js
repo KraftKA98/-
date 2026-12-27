@@ -209,13 +209,14 @@
       return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${main('Открыть желание')}</button>${share ? `<button type="button" class="btn ghost wshare-v164" aria-label="Поделиться желанием" title="Поделиться" data-action="wish-share" data-id="${id}">${ic('share')}</button>` : ''}</div>`;
     const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
     const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
-    const first = !open
+    const over = open && !!auctionOverV164(r); // торги кончились: новые предложения сервер не принимает (аудит 164.3.109, п. 1)
+    const first = !open || (over && !offered)
       ? `<button type="button" class="btn ghost" data-on-click="showRequest('${id}')">${main('Подробнее')}</button>`
       : offered
         ? `<button type="button" class="btn ghost primary-v152" data-on-click="showRequest('${id}')">${main('Моё предложение')}</button>`
         : `<button type="button" class="btn primary-v152" data-on-click="${signedIn() && typeof quickV149 === 'function' ? 'quickV149' : 'openOffer'}('${id}')">${main('Предложить')}</button>`;
     const later =
-      open && !offered && signedIn() && typeof laterV149 === 'function'
+      open && !over && !offered && signedIn() && typeof laterV149 === 'function'
         ? item('clock', 'Напомнить позже', `laterV149('${id}')`)
         : '';
     const same = open

@@ -240,10 +240,27 @@
     const limit = setTimeout(done, 20000);
     document.addEventListener('gimmi:refreshed', done);
   });
+  /* Аудит 164.3.109, п. 2: гость шёл в переписку — по ссылке, ярлыку или кнопке. Держим это до входа в этой же вкладке (в хранилище
+     не пишем); откроется только своё: чужую переписку сервер не отдаст. Вход, открытый для другого дела, намерение отменяет. */
+  const CHATS = ['offer-chat', 'direct-chat'];
+  let aim = null;
+  function later(kind, id) { aim = { kind, id, page: '', at: Date.now() }; }
+  gimmiCore.hooks.on('auth:opened', () => { if (aim && mode !== 'inbox' && Date.now() - aim.at > 1000) aim = null; }, { module: 'route-v164' });
+  gimmiCore.hooks.on('refresh:done', () => {
+    const want = uid() && aim;
+    if (!want) return;
+    aim = null;
+    if (!overlayOpen()) restore(want).catch(error => gimmiCore.report('route-aim', 'route-v164', error));
+  }, { order: 910, module: 'route-v164' });
   async function restore(want) {
     if (!want) return;
     /* входные окна письма (новый пароль, удаление аккаунта) важнее экрана из адреса */
     if (typeof recoveryNoticeV29 !== 'undefined' && recoveryNoticeV29) return;
+    if (!uid() && CHATS.includes(want.kind)) {
+      later(want.kind, want.id);
+      navigate('inbox');
+      return switchInboxV237(want.kind === 'offer-chat' ? 'offers' : 'direct');
+    }
     if (want.own && (!uid() || (owner && owner !== uid()))) return;
     if (want.page && want.page !== mode && (want.page === 'crowd' || $(want.page)?.classList.contains('page'))) {
       if (want.tab) { activityFocusV164 = true; activityMode = want.tab; }
@@ -302,5 +319,5 @@
 
   /* Чистая ссылка для «Поделиться»: только адрес сайта и номер */
   const link = (name, id) => new URL('?' + new URLSearchParams({ [name]: id }), location.origin + location.pathname).href;
-  window.gimmiRoute = { start, link, state: () => ({ idx, stack: [...stack], floor, here: here(), address: address() }) };
+  window.gimmiRoute = { start, link, later, state: () => ({ idx, stack: [...stack], floor, here: here(), address: address() }) };
 })();

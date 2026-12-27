@@ -87,7 +87,7 @@
     if (!box || !isOther(row) || box.querySelector('[data-same-box-v108]')) return;
     const wrap = document.createElement('div');
     wrap.className = 'same-box-v108'; wrap.dataset.sameBoxV108 = id;
-    wrap.innerHTML = `<button type="button" class="btn ghost block" data-same-v108="${safe(id)}">Хочу такое же</button><p class="small muted">Создадим твой отдельный запрос: откроется форма, ты укажешь город и бюджет и опубликуете.</p><p class="small same-count-v108" data-same-count-v108 hidden></p>`;
+    wrap.innerHTML = `<button type="button" class="btn ghost block" data-same-v108="${safe(id)}">Хочу такое же</button><p class="small muted">Откроется форма нового желания — укажи свой город и бюджет.</p><p class="small same-count-v108" data-same-count-v108 hidden></p>`;
     const anchor = box.querySelector('.request-price-v49');
     const body = anchor?.parentElement || box.querySelector('.modal-body') || box;
     const last = [...body.children].reverse().find(node => !node.matches('.support-v61, [data-support-v61]'));

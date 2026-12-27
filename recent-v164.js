@@ -19,15 +19,54 @@
   host.hidden = true;
   host.setAttribute('aria-label', 'Недавно просмотренные желания');
   document.querySelector('#home .social-heading:has(+.social-intro)')?.before(host);
+  /* закрытое, просроченное, скрытое (модератором или самим человеком), своё и от человека из чёрного списка из строки уходит */
+  const fits = r => r.status === 'open' && !r.is_hidden && requestIsCurrent(r) && (!user || r.buyer_id !== user.id) && !workspaceHidden.has(r.id) && !workspaceBlocks.has(r.buyer_id);
   function paint() {
-    /* закрытое, скрытое и своё из строки уходит */
-    const rows = seen.filter(r => { const now = requests.find(x => x.id === r.id) || r; return now.status === 'open' && !now.is_hidden && now.buyer_id !== user?.id; });
+    /* снимок и строка общего списка могут разойтись: показываем то, что новее */
+    const rows = seen.map(r => { const now = requests.find(x => x.id === r.id); return now && (now.revision || 0) >= (r.revision || 0) ? now : r; }).filter(fits);
     host.hidden = !rows.length;
     host.innerHTML = rows.length ? gimmiCore.html`<div class="social-heading"><h2>Недавно просмотренные</h2><button type="button" class="mini-link" data-action="recent-clear">Очистить</button></div><ul>${rows.map(r => gimmiCore.html`<li><button type="button" data-action="recent-open" data-id="${r.id}"><span class="recent-pic-v164" aria-hidden="true">${gimmiCore.html.raw(gimmiWishArtV159(r.category, r.title))}${r.image_paths?.[0] ? gimmiCore.html`<img data-request-photo="${r.image_paths[0]}" alt="" loading="lazy" hidden>` : ''}</span><b>${r.title}</b><span>${r.budget ? 'до ' + money(r.budget) : 'Цена обсуждается'}</span></button></li>`)}</ul>`.toString() : '';
     if (rows.length) queueRequestPhotos();
   }
+  /* Аудит 164.3.109, п. 7: перечитываем именно эти желания по номерам. Сервер отдаёт только доступное, поэтому «нет в ответе» —
+     удалено, скрыто или закрыто; а «нет в очередной порции ленты» ничего не значит. true — ответ получен и список обновлён. */
+  async function read(ids) {
+    const stamp = accountStampV29();
+    const { data, error } = await db.from('requests').select(requestSelectV164()).in('id', ids);
+    if (error) throw error;
+    if (!accountCurrentV29(stamp)) return false;
+    const fresh = new Map(guestRowsV164(data || []).map(r => [r.id, r]));
+    for (const id of ids) {
+      const row = fresh.get(id), mine = seen.findIndex(r => r.id === id), shared = requests.findIndex(r => r.id === id);
+      if (!row) { if (mine >= 0) seen.splice(mine, 1); if (shared >= 0) requests.splice(shared, 1); continue; }
+      if (mine >= 0) seen[mine] = row;
+      if (shared >= 0) mergeRowsV138([row]);
+    }
+    return true;
+  }
+  let flight = null;
+  function renew() {
+    if (!seen.length || mode !== 'home' || !db || flight) return;
+    flight = read(seen.map(r => r.id)).then(ok => { if (ok) paint(); }, e => gimmiCore.report('recent', 'recent-v164', e)).finally(() => { flight = null; }); // нет связи — строка остаётся прежней
+  }
   const clear = () => { seen.length = 0; paint(); };
-  gimmiCore.actions.on('recent-open', el => showRequest(el.dataset.id));
+  gimmiCore.actions.on('recent-open', async el => {
+    const id = el.dataset.id;
+    if (el.getAttribute('aria-busy')) return;
+    el.setAttribute('aria-busy', 'true');
+    try {
+      if (!(await read([id]))) return;
+      const row = seen.find(r => r.id === id);
+      if (row) mergeRowsV138([row]); // желания могло не быть в загруженной части ленты
+      paint();
+      if (!row || !fits(row)) return openMissingWishV138(id); // «Желание недоступно» и похожие, а не старая карточка
+    } catch (e) {
+      gimmiCore.report('recent-open', 'recent-v164', e); // нет связи: карточка откроется из памяти, как и из ленты
+    } finally {
+      el.removeAttribute('aria-busy');
+    }
+    showRequest(id);
+  });
   gimmiCore.actions.on('recent-clear', () => { clear(); toast('Список просмотренных очищен'); });
   const watch = { module: 'recent-v164' };
   gimmiCore.hooks.on('request:shown', ({ id, request }) => {
@@ -38,7 +77,8 @@
     seen.length = Math.min(seen.length, MAX);
     paint();
   }, watch);
-  gimmiCore.hooks.on('navigate:after', () => { if (mode === 'home' && seen.length) paint(); }, watch);
+  const again = () => { if (mode === 'home' && seen.length) { paint(); renew(); } };
+  for (const point of ['navigate:after', 'modal:closed', 'refresh:done', 'user:blocked']) gimmiCore.hooks.on(point, again, watch);
   let who = user?.id || '';
   document.addEventListener('gimmi:account', () => { const next = user?.id || ''; if (who && next !== who) clear(); who = next; });
 })();
