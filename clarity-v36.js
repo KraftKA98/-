@@ -40,7 +40,7 @@ function openProfileSettingsV36() {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
   enterViewV50('settings', () => openProfileSettingsV36());
-  modal({ title: 'Настройки', body: '<section data-workspace-private data-settings-wait-v164><p class="loader"></p><p class="loader"></p><p class="loader"></p></section>' });
+  modal({ title: 'Настройки', body: '<section data-workspace-private data-settings-wait-v164><p class="loader is-tall" role="status">Загружаем настройки…</p></section>' });
   gimmiCore.lazy('settings-v164.js', () => window.gimmiSettings).then(
     list => { if (accountCurrentV29(stamp) && viewCurrentV50?.key === 'settings') list.draw(); },
     e => {
@@ -119,7 +119,7 @@ async function openNotificationsV36() {
   const stamp = accountStampV29();
   modal({
     title: '🔔 Уведомления',
-    body: '<section id="noticePanelV36" data-workspace-private>Загружаем события…</section>'
+    body: '<section id="noticePanelV36" data-workspace-private><p class="loader">Загружаем события…</p></section>'
   });
   gimmiCore.hooks.run('notices:opened'); // блок «Настройки уведомлений» дописывает push-v67.js
   const host = $('noticePanelV36');

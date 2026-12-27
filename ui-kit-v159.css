@@ -170,12 +170,39 @@
      Новый аудит, п. 601: фото, которое ждёт прокрутки (photos-v70.js ставит data-cover-observed-v58), блик не гоняет —
      остаётся спокойный фон обложки; иначе страница пересчитывалась 60 раз в секунду ради того, чего не видно. */
   .g-skel{display:block;min-height:14px;border-radius:var(--g-radius-sm,10px)}
-  :is(.g-skel,.loader:not(:has(*)),.request-cover:has(>img:is([hidden],:not([src])):not([data-cover-observed-v58])),.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){
+  .loader:empty{min-height:132px;border-radius:var(--g-radius-lg,20px)}
+  :is(.g-skel,.loader:empty,.request-cover:has(>img:is([hidden],:not([src])):not([data-cover-observed-v58])),.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){
     background:linear-gradient(100deg,var(--g-mist) 20%,var(--g-milk) 40%,var(--g-mist) 60%) 0 0/220% 100%;animation:g-skel 1.4s linear infinite}
-  html[data-motion-v64=off] :is(.g-skel,.loader,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
+  html[data-motion-v64=off] :is(.g-skel,.loader:empty,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
   @media (prefers-reduced-motion:reduce){
-    html:not([data-motion-v64=on]) :is(.g-skel,.loader,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
+    html:not([data-motion-v64=on]) :is(.g-skel,.loader:empty,.request-cover,.biz-skel-v151,.mskel-v152 span,.dm-skel-v151 i,.dm-skel-card-v151,.trust-skel-v151 i,.ops151-skel){animation:none}
     .btn,.g-btn,.field,.g-input,.g-chip,button.chip,.chip-v76,.chip-v152,.dr-chip-v151,.mini-link,.g-link{transition:none}
+  }
+
+  /* 164.3.111: загрузка — знак ГИММИ. Два уголка сходятся вокруг золотой точки; форма и цвета знака прежние, его не наклоняют
+     и не растягивают (brand.html). .g-load — отдельный знак, .loader с подписью — знак над текстом. Рисуется стилями, без картинки. */
+  .g-load,.loader:not(:empty,:has(*)){--load:44px;--mark-a:var(--g-green);--mark-b:var(--g-sage);position:relative;
+    background:radial-gradient(circle,var(--gold) calc(var(--load)*.108),transparent calc(var(--load)*.118)) center/var(--load) var(--load) no-repeat}
+  .g-load{display:block;width:var(--load);height:var(--load);margin:0 auto 16px}
+  .loader:not(:empty,:has(*)){display:grid;place-content:center;min-height:132px;padding:60px 16px 0;background-position:center calc(50% - 14px);
+    text-align:center;font-size:var(--fs-14);font-weight:600;line-height:1.4;color:var(--g-muted)}
+  /* Лента не загрузилась или грузится долго: сообщение, «Повторить» и «Проверка подключения». Пока грузится — спокойный цвет и знак. */
+  [data-load-failure-v601]{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+  [data-load-failure-v601] p{flex:1 0 100%;margin:0}
+  [data-load-failure-v601]:has(>.g-load){justify-content:center;padding-block:24px;background:var(--g-paper);border-color:var(--g-line);color:var(--g-ink);text-align:center}
+  [data-load-failure-v601]>.g-load{margin:0 auto 4px}
+  .loader.is-tall{min-height:min(60vh,400px)}
+  :is(.g-load,.loader:not(:empty,:has(*)))::before,:is(.g-load,.loader:not(:empty,:has(*)))::after{content:"";position:absolute;
+    left:calc(50% - var(--load)/2);top:calc(50% - var(--load)/2);width:var(--load);height:var(--load);--rise:-9%;--rise-x:-9%;--rise-from:.55;
+    animation:g-rise calc(var(--motion-slow)*2.5) ease-in-out infinite alternate}
+  .loader:not(:empty,:has(*))::before,.loader:not(:empty,:has(*))::after{top:calc(50% - var(--load)/2 - 14px)}
+  :is(.g-load,.loader:not(:empty,:has(*)))::before{background:var(--mark-a);border-top-left-radius:3.4%;clip-path:polygon(0 0,70% 0,70% 20%,20% 20%,20% 100%,0 100%)}
+  :is(.g-load,.loader:not(:empty,:has(*)))::after{background:var(--mark-b);border-bottom-right-radius:3.4%;clip-path:polygon(100% 0,100% 100%,30% 100%,30% 80%,80% 80%,80% 0);
+    --rise:9%;--rise-x:9%}
+  html[data-theme-v78=dark] :is(.g-load,.loader){--mark-a:var(--g-ink);--mark-b:var(--g-green)}
+  html[data-motion-v64=off] :is(.g-load,.loader)::before,html[data-motion-v64=off] :is(.g-load,.loader)::after{animation:none}
+  @media (prefers-reduced-motion:reduce){
+    html:not([data-motion-v64=on]) :is(.g-load,.loader)::before,html:not([data-motion-v64=on]) :is(.g-load,.loader)::after{animation:none}
   }
 }
 /* 164.3.77 (аудит, п. 068): общие анимации. Новую @keyframes не заводим: берём готовую и задаём параметры перед animation.

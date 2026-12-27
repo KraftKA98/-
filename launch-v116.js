@@ -4,6 +4,6 @@
   emptyWishMarkup = function (...args) {
     if (feedLoadErrorV601) return ''; // showLoadFailureV601 owns the single retry panel
     if (requestsReadyV138) return empty.apply(this, args);
-    return '<div class="empty" data-feed-state-v116="loading" role="status"><h3>Загружаем желания…</h3><p>Обычно это занимает пару секунд.</p></div>';
+    return '<div class="empty" data-feed-state-v116="loading" role="status"><span class="g-load" aria-hidden="true"></span><h3>Загружаем желания…</h3><p>Обычно это занимает пару секунд.</p></div>';
   };
 })();

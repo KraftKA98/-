@@ -327,7 +327,7 @@ const connectionBarV57 = (() => {
       !!typedForm?.closest('#modal:not(.chat-modal)') &&
       [...typedForm.elements].some(f => f.matches('textarea,input:not([type=hidden],[type=checkbox],[type=radio],[type=file])') && f.value.trim());
     const text =
-      { off: 'Нет интернета' + (typed ? '. Не закрывай окно — текст останется' : ''), back: 'Снова на связи', failed: 'Не удалось обновить. Показаны последние загруженные данные.' }[state] || '';
+      { off: 'Нет интернета' + (typed ? '. Не закрывай окно — текст останется' : ''), back: 'Снова на связи', failed: requestsReadyV138 ? 'Не удалось обновить. Показаны последние загруженные данные.' : 'Не удалось загрузить данные.' }[state] || '';
     host.hidden = !text;
     host.dataset.state = state;
     // Разметку меняем только вместе с текстом: экранный диктор не повторяет одно и то же.

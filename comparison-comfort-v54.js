@@ -117,7 +117,7 @@ async function openOfferHistoryV54(id, offset = 0) {
   enterViewV50('offer-history:' + id, () => openOfferHistoryV54(id, offset));
   modal({
     title: 'История условий',
-    body: '<section id="offerHistoryV54" data-workspace-private>Загружаем изменения…</section>'
+    body: '<section id="offerHistoryV54" data-workspace-private><p class="loader">Загружаем изменения…</p></section>'
   });
   const host = $('offerHistoryV54');
   try {

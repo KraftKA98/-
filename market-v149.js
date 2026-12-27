@@ -59,7 +59,7 @@ async function watchV149(action='list',data={}){
  if(!requireAuth())return;
  const f=filterStateV54('catalog');
  const host=$('modal');
- modal({title:'Новые совместные покупки',body:'<section id="watch149" role="status">Загружаем…</section>'});
+ modal({title:'Новые совместные покупки',body:'<section id="watch149" role="status"><p class="loader">Загружаем…</p></section>'});
  const panel=host.querySelector('#watch149');
  try{
   const res=await marketV149(action,data);if(!panel.isConnected)return;
@@ -95,7 +95,7 @@ let queue149;
 async function queueV149(cancel){
  if(!requireAuth())return;
  const stamp=accountStampV29();
- modal({title:'Желания для тебя',body:'<div id="queue149">Загружаем…</div>'});
+ modal({title:'Желания для тебя',body:'<div id="queue149"><p class="loader">Загружаем…</p></div>'});
  const host=$('queue149');
  try{
   const res=await marketV149(cancel?'cancel':'list',{id:cancel});if(!host.isConnected)return;

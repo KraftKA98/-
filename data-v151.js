@@ -405,6 +405,8 @@
     }
     return renewing.then(token => (token && 'Bearer ' + token !== used ? token : ''));
   }
+  /* 164.3.111: последний ответ базы был ошибкой сервера (5xx) — тогда о сбое загрузки говорим «на нашей стороне», а не «дело в связи». */
+  let downAt = 0;
   function dataFetch(inner) {
     const send = batching(inner);
     const wrapped = async function (input, init) {
@@ -420,6 +422,7 @@
       const outer = init?.signal || input?.signal;
       const call = async ms => {
         const res = await capped(go, init, outer, ms);
+        downAt = res?.status >= 500 ? Date.now() : 0;
         if (res?.status !== 401) return res;
         /* п. 528: только запрос с ключом входа человека (не с общим ключом сайта) */
         const headers = new Headers(init?.headers || {}), used = headers.get('authorization') || '';
@@ -533,7 +536,7 @@
 
   const gData = {
     version: 151, enabled: true,
-    query, prime, lastWrite: () => lastWriteAt, invalidate, invalidateMany, clear, purgeStorage, classify, withRetry,
+    query, prime, lastWrite: () => lastWriteAt, lastDown: () => downAt, invalidate, invalidateMany, clear, purgeStorage, classify, withRetry,
     onError(fn) { errorListeners.add(fn); return () => errorListeners.delete(fn); },
     stats() { return { ...counters, entries: entries.size, inflight: flights.size, generation: gen }; },
     keys() { return [...entries.keys()].map(k => k.replace(/^u\|[^|]+\|/, 'u|…|')); },

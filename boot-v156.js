@@ -153,7 +153,9 @@
   function unkeep(uid) { try { const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null'); if (saved && saved.uid !== (uid || null)) W.localStorage.removeItem(OFFLINE); } catch { /* нет копии */ } }
   /* ГИММИ 157.5 (CL2-PERF-01): peek() — ответ стартового запроса для ранней отрисовки ленты, ничего не расходует. */
   const peek = () => state ? { uid: state.uid, promise: state.promise } : null;
-  W.homeBootV156 = { feed, claim, drop, forget, later, keep, offline, peek, stats: () => ({ uid: state ? state.uid : undefined, fresh: !!(state && state.fresh), ready: !!(state && state.data), used: state ? [...state.used] : [] }) };
+  /* 164.3.111: «Повторить» при зависшей загрузке — ленту читаем новым запросом, а не ждём стартовый. */
+  const skip = () => { if (state) state.used.add('feed'); };
+  W.homeBootV156 = { feed, skip, claim, drop, forget, later, keep, offline, peek, stats: () => ({ uid: state ? state.uid : undefined, fresh: !!(state && state.fresh), ready: !!(state && state.data), used: state ? [...state.used] : [] }) };
   document.addEventListener('gimmi:refreshed', () => { if (state) state.used.add('feed'); });
   start();
 })();
