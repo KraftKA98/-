@@ -212,8 +212,11 @@ console.log('\n— Новые аккаунты подтверждаются за
 const CAT3 = 'Наушники v151 ' + stamp, H = 'Бренд / марка: Sony\nМодель: WH-1000XM5\nСостояние: Новое';
 const h = [b1, b2, b3].map((b, i) => wish(b, 'Наушники Sony WH-1000XM5', H, { cat: CAT3, budget: 30000 + i * 500 }));
 const star3 = admin(`select id from gimmi_v151_stars.stars where category = ${q(CAT3)}`);
-const hf = st(fresh, 'join', { id: star3, new_wish: { budget: 30000 } });
+const hf = st(fresh, 'join', { id: star3, new_wish: { budget: 30000, quantity: 4 } });
 check('новый аккаунт в ожидании', hf.me?.role === 'pending', hf.me || hf);
+/* аудит 116, п. 656: 30 000 ₽ за штуку × 4 — в желании общий бюджет, без спорной пометки; группа считает за штуку */
+const four = admin(`select budget || '|' || quantity || '|' || (description like '%Бюджет указан%') || '|' || (gimmi_v151_stars.feat(r)).unit_budget from public.requests r where buyer_id = ${q(fresh)} and category = ${q(CAT3)}`);
+check('желание на 4 штуки создано с бюджетом за всё', four === '120000.00|4|false|30000.00', four);
 admin(`update auth.users set created_at = now() - interval '3 days' where id = ${q(fresh)}`);
 admin(`select gimmi_v151_stars.maintain()`);
 const camp3 = admin(`select campaign_id from gimmi_v151_stars.stars where id = ${q(star3)}`);
