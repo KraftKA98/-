@@ -79,6 +79,8 @@
     list.push(['Завтра до 12:00', at(1, 12)]);
     return list;
   }
+  /* Аудит 116, п. 661: «Не нашёл» — тихая строка вместо пропавшего обещания. Имя сервер даёт, только если автор его уже видел. */
+  const none = ({ n, name }, id) => H`<p>${n > 1 ? `Проверили ${['двое', 'трое', 'четверо'][n - 2] || C.plural(n, ['продавец', 'продавца', 'продавцов'])} — варианта нет` : H`<b>${name || 'Продавец'}</b> проверил — такого варианта нет`}</p><div><button type="button" class="btn ghost" data-action="invite-seller-v158" data-id="${id}">Отправить ссылку знакомому продавцу</button></div>`;
   let ends = 0;
   /* Строка живёт до самого раннего срока, потом перечитывается. */
   async function wish(id) {
@@ -90,9 +92,9 @@
     document.querySelector('#modal [data-promise]')?.remove();
     const mine = `data-promise="${C.esc(id)}"`, main = document.querySelector('#modal aside.next-step-v58') || document.querySelector('#modal .request-actions-v49'), untils = (data.list || [data]).map(x => Date.parse(x.until)).filter(Boolean);
     let html = '';
-    if (data.list) html = data.list.length && H`<section class="pact-v164" ${H.raw(mine)} role="status">${data.list.map(x => H`<p><b>${x.name || 'Продавец'}</b> ищет для тебя, ответит ${till(x.until)}</p>`)}</section>`;
+    if (data.list) html = (data.list.length || data.checked) && H`<section class="pact-v164" ${H.raw(mine)} role="status">${data.list.map(x => H`<p><b>${x.name || 'Продавец'}</b> ищет для тебя, ответит ${till(x.until)}</p>`)}${data.checked ? none(data.checked, id) : ''}</section>`;
     else if (data.until) html = H`<section class="pact-v164" ${H.raw(mine)}><p><b>Ты обещаешь ответить ${till(data.until)}.</b> Покупатель это видит, за 15 минут напомним.</p><div><button type="button" class="btn ghost" data-action="promise-none" data-id="${id}">Не нашёл</button></div></section>`;
-    else if (data.can) html = H`<details class="pact-v164" ${H.raw(mine)}><summary>Нужно проверить? Ответь позже</summary><p class="small muted">Покупатель увидит, что ты ищешь и когда ответишь.</p>${chips('promise-give', `data-id="${C.esc(id)}"`, times())}</details>`;
+    else if (data.can && !auctionOverV164(r)) html = H`<details class="pact-v164" ${H.raw(mine)}><summary>Нужно проверить? Ответь позже</summary><p class="small muted">Покупатель увидит, что ты ищешь и когда ответишь.</p>${chips('promise-give', `data-id="${C.esc(id)}"`, times())}</details>`;
     if (html) data.list || !main ? place.insertAdjacentHTML('beforebegin', String(html)) : main.insertAdjacentHTML('afterend', String(html));
     if (untils.length) ends = setTimeout(() => same() && wish(id), Math.min(...untils) - Date.now() + 1500);
   }

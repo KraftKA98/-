@@ -10,7 +10,7 @@
    gimmiCore.pages(make, { size, max }) — ГИММИ 158 (AUDIT-079): все строки запроса PostgREST частями по size (1000),
                                  без молчаливой обрезки на max_rows; make() каждый раз строит запрос с устойчивым порядком.
                                  Возвращает { data, error } как обычный запрос.
-   gimmiCore.ask({ title, text, value, input, multiline, readonly, ok, cancel, danger }) — ГИММИ 158 (AUDIT-133): окно вместо
+   gimmiCore.ask({ title, text, value, input, multiline, readonly, ok, cancel, danger, keep }) — ГИММИ 158 (AUDIT-133): окно вместо
                                  системных окон ввода и подтверждения. Promise: введённый текст или null (отмена); с input:false —
                                  true/false. cancel:null — без кнопки отмены (окно «Скопируй ссылку»). В вопросе без поля курсор
                                  стоит на «Отмена»: случайный Enter ничего не подтверждает. danger — кнопка согласия красная.
@@ -301,10 +301,12 @@
     const d = document.createElement('dialog'), asText = o.input !== false, id = 'gAsk' + (++askCount);
     d.className = 'g-ask';
     d.setAttribute('aria-labelledby', id);
+    /* keep — главная кнопка «оставить как есть» (cancel), действие (ok) — вторая и тихая. */
+    const yes = '<button class="btn' + (o.keep ? ' ghost' : o.danger ? ' warn' : '') + '" value="ok">' + esc(o.ok || 'Готово') + '</button>',
+      no = o.cancel === null ? '' : '<button class="btn' + (o.keep ? '' : ' ghost') + '" value="cancel" formnovalidate' + (asText ? '' : ' autofocus') + '>' + esc(o.cancel || 'Отмена') + '</button>';
     d.innerHTML = '<form method="dialog"><h3 id="' + id + '">' + esc(o.title || '') + '</h3>' + (o.text ? '<p class="small muted">' + esc(o.text) + '</p>' : '') +
       (asText ? (o.multiline ? '<textarea class="field" rows="4" maxlength="500"></textarea>' : '<input class="field">') : '') +
-      '<div class="g-ask-actions"><button class="btn' + (o.danger ? ' warn' : '') + '" value="ok">' + esc(o.ok || 'Готово') + '</button>' +
-      (o.cancel === null ? '' : '<button class="btn ghost" value="cancel" formnovalidate' + (asText ? '' : ' autofocus') + '>' + esc(o.cancel || 'Отмена') + '</button>') + '</div></form>';
+      '<div class="g-ask-actions">' + (o.keep ? no + yes : yes + no) + '</div></form>';
     const field = d.querySelector('input,textarea');
     if (field) { field.value = String(o.value ?? ''); field.readOnly = !!o.readonly; field.setAttribute('aria-label', o.title || 'Ответ'); }
     document.body.append(d);
