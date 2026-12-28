@@ -53,9 +53,10 @@
       tab.classList.add('active');
     })();
     const last = { order: 950, module: 'feed-early-v157' };
-    /* вошедшему каталог рисуется дважды: до и после его данных — показываем второй, без пустого кадра между ними */
+    /* вошедшему каталог рисуется дважды: до и после его данных — показываем второй, без пустого кадра между ними.
+       Ответа всё нет — показываем настоящий экран: там знак ГИММИ, а потом «Загружаем дольше обычного» и «Повторить». */
     let fresh = !boot?.peek?.()?.uid, wait = 0;
-    const real = () => fresh && document.querySelector('#catalogRequests>:is([data-wish-id],.empty)');
+    const real = () => document.querySelector('#catalogRequests>:is([data-feed-state-v116],[data-load-failure-v601])') || (fresh && document.querySelector('#catalogRequests>:is([data-wish-id],.empty)'));
     const ready = () => { clearTimeout(wait); if (real()) wait = setTimeout(() => real() && done(), document.readyState === 'complete' ? 400 : 1500); };
     core.hooks.on('catalog:after', ready, last);
     core.hooks.on('refresh:done', () => { fresh = true; ready(); }, last);

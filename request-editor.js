@@ -270,6 +270,7 @@ async function submitRequestEditor(event) {
   let uploaded = [],
     late = [],
     createdNow = false,
+    known = false,
     feedback = null;
   try {
     record.description = requestDescription(values, record.category);
@@ -285,16 +286,19 @@ async function submitRequestEditor(event) {
     if (typeof beginSubmitV52 === 'function') feedback = beginSubmitV52(form, 'Сохраняем…');
     for (const [control] of controlStates) control.disabled = true;
     if (!state.editing) {
-      const { error } = await db
+      const { data: born, error } = await db
         .from('requests')
         .insert({
           ...record,
           image_paths: [],
           ...(typeof wishAltInsertV117 === 'function' ? wishAltInsertV117(form) : {})
-        });
+        })
+        .select('is_hidden') // ушло ли желание на проверку — тем же ответом, без отдельного чтения
+        .maybeSingle();
       // Гимми 121: повтор после потери ответа — желание с этим номером уже создано этим же аккаунтом, второго не будет.
       if (error && !(error.code === '23505' && (await requestCreatedBeforeV121(record.id, actor)))) throw error;
       createdNow = true;
+      known = !!born;
       gimmiDrafts.remove('wish', actor, record.id);
       state.editing = true;
       state.original = {
@@ -305,7 +309,7 @@ async function submitRequestEditor(event) {
         image_paths: [],
         revision: 0,
         status: 'open',
-        is_hidden: false,
+        is_hidden: born?.is_hidden === true,
         created_at: new Date().toISOString()
       };
     }
@@ -382,7 +386,7 @@ async function submitRequestEditor(event) {
     showRequest(saved.id);
     if (createdNow) {
       published153(saved);
-      gimmiCore.hooks.run('request:published', { id: saved.id, request: saved });
+      gimmiCore.hooks.run('request:published', { id: saved.id, request: saved, held: known ? saved.is_hidden === true : null });
     }
     const message =
       (createdNow ? 'Желание опубликовано' : 'Изменения сохранены') +

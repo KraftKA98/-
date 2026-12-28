@@ -28,7 +28,7 @@ const session = async (browser, who, { width = 390, height = 844, scheme = 'ligh
 const group = async (page, g) => { await page.evaluate(id => openCrowdV43(id), g); return until(page, id => viewCurrentV50?.key === 'crowd:' + id && !!document.querySelector('.overlay.show .crowd-detail-v52') && !/Проверяем состояние/.test(document.querySelector('#crowdDealPanelV213')?.textContent || ''), g); };
 const go = (page, name) => page.evaluate(n => { closeModal(); navigate(n); }, name);
 const row = (page, kind) => page.evaluate(k => document.querySelector(`#attentionV53 .task-v164[data-kind="${k}"]`)?.innerText.replace(/\s+/g, ' ') || '', kind);
-const hasRow = (page, kind) => until(page, k => !!document.querySelector(`#attentionV53 .task-v164[data-kind="${k}"]`), kind);
+const hasRow = (page, kind) => until(page, k => { document.querySelector('#attentionV53 [data-action="tasks-unfold"][aria-expanded="false"]')?.click(); /* аудит 116, п. 689: дела свёрнуты в строку */ return !!document.querySelector(`#attentionV53 .task-v164[data-kind="${k}"]`); }, kind);
 const noRow = (page, kind) => until(page, k => gimmiTasks.rows().every(x => x.kind !== k) && !document.querySelector(`#attentionV53 .task-v164[data-kind="${k}"]`), kind);
 const clean = (name, st) => check(name + ': ошибок на странице нет', !st.errors.length && !st.pageErrors.length, [...st.errors, ...st.pageErrors]);
 

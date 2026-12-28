@@ -68,6 +68,7 @@ async function run(engine) {
       }),
       part('поздно', async () => {
         const { st, p, net } = await open('hang', WIDE, buyer, {}, true);
+        await until(p, () => !!document.querySelector('#catalogRequests .g-load')?.offsetParent, null, 4000); // сначала — каркас каталога (аудит 116, п. 733)
         const s = await state(p);
         check('вошедший, компьютер, тёмная тема: знак светлый и движется', s.mark && s.move === 'g-rise' && s.left !== 'rgb(47, 74, 58)', s);
         await shot(p, 'компьютер-тёмная');

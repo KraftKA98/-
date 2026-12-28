@@ -89,7 +89,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     await until(p, () => !!user && !!profile);
     check('источник сохранён вместе с записью о разрешении', await wait(() => own() === 'vk/novyj 2026-12-27 да'), own());
     await p.evaluate(() => window.gimmiCookies.open());
-    await p.locator('[data-cookie-necessary]').click();
+    await p.locator('dialog[open] [data-cookie-necessary]').click();
     check('«Только необходимые»: источник удалён на сервере, стоит дата отзыва', await wait(() => own() === '- 2026-12-27 отозвано'), own());
     check('отметка «удалить» снята после ответа сервера', await until(p, () => localStorage.getItem('gimmi_analytics_off') === 'null'));
     const errors = [G, B, C, N].flatMap(x => x.pageErrors);

@@ -32,7 +32,8 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await page.waitForFunction(() => { const s = document.querySelector('.overlay.show .buyer-identity-v50 small'); return s && !/Загружаем/.test(s.textContent); }, null, { timeout: 8000 }).catch(() => {});
     check('карточка чужого желания открылась', await page.evaluate(() => document.querySelector('.overlay.show') !== null));
     check('FIX-09: открытие карточки без ошибок 4xx у стенда', st.errors.length === before, st.errors.slice(before));
-    check('FIX-09: блок покупателя показан (без публичного профиля — «Покупатель»)', await page.evaluate(() => /Покупатель/.test(document.querySelector('.overlay.show .buyer-identity-v50')?.textContent || '')));
+    /* Аудит 116, п. 644: у покупателя без продаж тоже есть имя — раньше стояло «Покупатель». */
+    check('FIX-09: блок покупателя показан — с именем', await page.evaluate(() => /Тест nbuyer\d+.*Пока нет отзывов о покупателе/.test(document.querySelector('.overlay.show .buyer-identity-v50')?.textContent || '')), await page.evaluate(() => document.querySelector('.overlay.show .buyer-identity-v50')?.textContent));
     check('стенд: нет ошибок страницы', !st.pageErrors.length, st.pageErrors);
   } finally { await browser.close(); }
   console.log(`\nnarrow_v157_browser.cjs: пройдено ${passed}, ошибок ${failed}`);

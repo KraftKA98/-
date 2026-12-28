@@ -70,7 +70,7 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     console.log('4. «Купить снова» (п. 652)');
     const FORM = '#modal form[data-on-submit*="createRequest"]', LINE = FORM + ' [data-rebuy-line]';
     const calls = () => Number(S.admin(`select count(*) from public.notifications where recipient_id=${q(seller.id)} and title='Покупатель снова зовёт тебя'`));
-    const rebuy = async () => { await b.evaluate(() => { closeModal(); openDemandV151(); }); const at = b.locator(`.dm-card-v151[data-dm-deal="${again}"] [data-dm-rebuy]`); await at.waitFor(); await at.click(); await b.waitForSelector(LINE); };
+    const rebuy = async () => { await b.evaluate(() => { closeModal(); openDemandV151(); }); await b.locator(`.dm-card-v151[data-dm-deal="${again}"]:not([open])>summary`).click({ timeout: 40000 }).catch(() => { /* ignore: строка уже раскрыта */ }); const at = b.locator(`.dm-card-v151[data-dm-deal="${again}"] [data-dm-rebuy]`); await at.waitFor(); await at.click(); await b.waitForSelector(LINE); };
     const toPreview = async () => {
       for (let i = 0; i < 4 && !(await b.$('#wishPublishConfirmV42')); i++) { await b.evaluate(sel => document.querySelector(sel).requestSubmit(), FORM); await until(b, () => !!document.querySelector('#wishPublishConfirmV42') || /Шаг 2 из 3/.test(document.querySelector('#modal')?.innerText || ''), null, 4000); }
       return b.waitForSelector('#wishPublishConfirmV42');
@@ -124,7 +124,7 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await shot(f, 'resent-390');
     const m = await start(mod);
     await m.evaluate(() => navigate('admin'));
-    await m.locator('[data-safety-admin-tab-v151]').first().click();
+    await S.adminTab(m, 'safety');
     check('модератор видит прошлое решение, было и стало', await until(m, () => [...document.querySelectorAll('#adminSafetyV151 [data-sa-item-v151]')].some(x => /Прошлое решение[\s\S]*Животное как подарок/.test(x.innerText) && /Котёнок к празднику/.test(x.querySelector('[data-sa-was]')?.textContent || '') && /Ищу котёнка в семью/.test(x.querySelector('[data-sa-now]')?.textContent || ''))), await text(m, '#adminSafetyV151'));
     await m.evaluate(() => document.querySelector('[data-sa-fixed]')?.closest('article').scrollIntoView({ block: 'start' })); await shot(m, 'admin-390');
     await m.locator('#adminSafetyV151 [data-sa-item-v151]', { hasText: 'Ищу котёнка в семью' }).locator('[data-sa-decide-v151="approve"]').click();

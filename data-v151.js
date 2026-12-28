@@ -62,6 +62,7 @@
     gimmi_offer_threads_v158: { ttl: 5000, tags: ['messages', 'offers'] },
     gimmi_public_profile_v157: { ttl: 30000, tags: ['seller_reviews', 'deals'] },
     gimmi_buyer_badges_v156: { ttl: 30000, tags: ['deals', 'seller_reviews'] },
+    gimmi_buyer_card: { ttl: 30000, tags: ['deals', 'seller_reviews'] }, // аудит 116, п. 644: без записи здесь чтение сбрасывало весь личный кэш
     gimi_budget_hint_v143: { ttl: 30000, tags: ['offers', 'requests'] },
     gimi_mfa_status_v144: { ttl: 0, tags: ['mfa'] },
     gimmi_demand_overview_v151: { ttl: 0, tags: ['demand'] },

@@ -29,7 +29,8 @@ const SHOTS = process.argv[2] || '';
     check('старый аккаунт: просим принять, скрыть строку нельзя', /прими новую редакцию/.test(await p.textContent(BAR)) && await p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
     await p.click(BAR + ' [data-consent-open-v157]');
     const form = p.locator('#modal [data-consent-form-v157]');
-    check('две отметки и дата вступления в силу', await form.locator('input[type=checkbox]').count() === 2 && /20 декабря 2026 г\.,? .*28 декабря 2026 г\. Что/.test(await form.textContent()), await form.textContent());
+    // дату «действует с …» окно называет, пока она впереди: с 28 декабря 2026 г. редакция уже действует
+    check('две отметки и дата вступления в силу', await form.locator('input[type=checkbox]').count() === 2 && (new Date().toISOString() < '2026-12-28' ? /20 декабря 2026 г\.,? .*28 декабря 2026 г\. Что/ : /20 декабря 2026 г\. Что/).test(await form.textContent()), await form.textContent());
     await shot(p, 'accept');
     await form.locator('[name=terms]').check(); await form.locator('[name=consent]').check(); await form.locator('[type=submit]').click();
     await p.waitForSelector(BAR, { state: 'detached' });

@@ -80,7 +80,8 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     /* Аудит 116, п. 660: пока человек думал, цену снизили — отказ не прячется, форма показывает новую лучшую и подставляет допустимую. */
     const W2 = wish(buyer, 'Монитор для работы 27', 60000); S.rpc(buyer, 'hochu_auction_start_v244', { p_request_id: W2, p_hours: 24, p_min_step: 500 }); bid(s1, W2, 55000);
     const lower = (who, w, price, was) => { calm(); return S.rpc(who, 'hochu_auction_lower_v244', { p_offer_id: admin(`select id from public.offers where request_id = ${q(w)} and seller_id = ${q(who.id)}`), p_price: price, p_expected_price: was }); };
-    calm(); await sp.evaluate(() => refreshAll()); await sp.evaluate(id => openOffer(id), W2); await until(sp, () => document.querySelector('.overlay.show form')?.dataset.fairGuard === '1');
+    calm(); // обновление, начатое предыдущей отправкой, могло уйти до создания W2 — просим ещё, пока желание не придёт
+    await until(sp, async id => { if (!requests.some(r => r.id === id)) await refreshAll(); return requests.some(r => r.id === id); }, W2); await sp.evaluate(id => openOffer(id), W2); await until(sp, () => document.querySelector('.overlay.show form')?.dataset.fairGuard === '1');
     await sp.fill('.overlay.show form [name=price]', '54500'); await sp.fill('.overlay.show form [name=description]', 'Новый монитор, гарантия год'); bid(s2, W2, 54000);
     await sp.click('.overlay.show form button[type=submit]');
     const late = await until(sp, () => document.querySelector('.overlay.show form [name=price]')?.value === '53500') && await sp.evaluate(() => ({ now: document.querySelector('.overlay.show [data-auction-form]').innerText, say: document.querySelector('.overlay.show [data-submit-feedback-v52]').innerText }));

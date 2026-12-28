@@ -869,7 +869,7 @@ const adminModV158 = {
       adminInboxV158 = data || [];
       const box = $('adminInboxV158');
       if (box) box.innerHTML = String(adminModV158.inbox(adminInboxV158));
-      adminModV158.head(); // вкладки других модулей к этому времени на месте
+      adminModV158.head();
     } catch (e) {
       gimmiCore.report('admin-inbox', 'admin-tools-v138', e);
     }
@@ -940,6 +940,9 @@ const adminModV158 = {
     return gimmiCore.html`<div class="admin-report-filter-v158" role="group" aria-label="Какие жалобы показать">${opts.map(([id, label]) => gimmiCore.html`<button type="button" class="btn ${adminReportKindV158 === id ? '' : 'ghost'}" data-action="admin-report-kind-v158" data-kind="${id}" aria-pressed="${adminReportKindV158 === id}">${label}</button>`)}</div>`;
   }
 };
+/* Вкладки «Безопасность», «Магазины», «Проверка фото», «Фоновые задачи» дописывают их модули, когда загрузятся, — список на телефоне
+   дополняется следом: вкладок там не видно, без этого раздел был бы недоступен. */
+gimmiCore.dom.on(() => { if (document.querySelector('#admin .admin-pick-v165')) adminModV158.head(); });
 gimmiCore.actions.on('admin-pick', el => {
   adminModV158.first = false;
   adminSwitchSection(el.value);

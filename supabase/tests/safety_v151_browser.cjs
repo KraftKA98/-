@@ -165,7 +165,7 @@ async function round(browser, cfg, n, mod) {
     const m = await open(browser, mod, cfg);
     await m.page.evaluate(() => navigate('admin'));
     check('вкладка «Безопасность» в панели модерации', await until(m.page, () => !!document.querySelector('[data-safety-admin-tab-v151]'), null, 20000));
-    await m.page.locator('[data-safety-admin-tab-v151]').first().click();
+    await S.adminTab(m.page, 'safety');
     check('разделы: публикации, обжалования, отправители, чаты, история, правила, точность', await until(m.page, () => document.querySelectorAll('#adminSafetyV151 [data-sa-view-v151]').length === 7, null, 10000));
     await m.page.locator('#adminSafetyV151 [data-sa-view-v151="appeals"]').click();
     const item = `#adminSafetyV151 [data-sa-item-v151]`;
