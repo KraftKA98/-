@@ -109,7 +109,7 @@ begin
        select price_band,comp,count(*) n from filtered group by price_band,comp
     ) g) end,
     'summary',case when for_seller then (select jsonb_build_object('cities',count(distinct city),
-       'budget',sum(budget),'categories',(select jsonb_object_agg(category,n) from (
+       'budget',sum(budget),'usual',percentile_disc(0.5) within group (order by budget),'categories',(select jsonb_object_agg(category,n) from (
         select category,count(*) n from filtered where category is not null group by category
        ) g)) from filtered) end
   ) into result;
