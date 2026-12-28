@@ -90,6 +90,9 @@ const draftKey = u => `hochu_draft_v52_${u.id}_meet`;
     check('выбран другой день — видны оба', await until(a.page, ([x, y]) => document.querySelector('.meet-wished-v164').textContent === `В желании — ${x}, ты выбираешь — ${y}.`, [words(DAY), words(iso(10))].map(x => x.replace(/ г\.$/, ''))), await text(a.page, '.meet-wished-v164'));
     await a.page.fill('#meetDayInV101', DAY); await a.page.fill('#meetClockInV101', '18:30');
     check('срок сбора подставился сам — за сутки', await a.page.inputValue('#meetDeadInV101') === iso(8) + 'T18:30', await a.page.inputValue('#meetDeadInV101'));
+    // аудит 164.3.117, п. 765: автор занимает место той же формой
+    check('«Я тоже иду» отмечено сразу', await a.page.isChecked(PROPOSE + ' [name=join]'));
+    for (const name of ['adult', 'rules']) await a.page.check(`${PROPOSE} [name=${name}]`);
     calm(); await a.page.click(PROPOSE + ' [type=submit]');
     check('условия назначены: цена 0, время то же', await until(a.page, () => /18:30/.test(document.querySelector('.overlay.show .meet-ticket-v164')?.innerText || '')) && admin(`select price_per_person::integer || '|' || note from gimi_meet_private.proposals where meet_id = ${q(M1)}`).replace(/\s/g, ' ') === '0|Скидываемся по 400 ₽ на месте', await text(a.page, M));
     check('слова «аванс» на экране встречи нет', !/аванс/i.test(await text(a.page, M)) && /Скидываемся по 400\s₽ на месте/.test(await text(a.page, M)), await text(a.page, M));
