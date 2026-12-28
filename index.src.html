@@ -658,11 +658,12 @@ async function goToMatchedRequest(requestId,notificationId){return openMatchedNo
 function openReport(type,id){
  if(!requireAuth())return;
  modal({title:'⚑ Пожаловаться',body:`<p class="muted">Жалоба будет отправлена модератору. Ложные жалобы запрещены.</p><form data-on-submit="submitReport(event,'${type}','${id}')"><div class="fieldset"><label class="fieldlabel">Причина</label><select name="reason" class="field"><option value="spam">Спам</option><option value="fraud">Подозрение на мошенничество</option><option value="prepay">Просит деньги или предоплату</option><option value="prohibited">Запрещённый товар или услуга</option><option value="abuse">Оскорбления или угрозы</option><option value="underage">Пользователю нет 18 лет</option><option value="other">Другое</option></select></div><div class="fieldset"><label class="fieldlabel">Описание (необязательно)</label><textarea class="field" name="details" maxlength="1000" placeholder="Что произошло?"></textarea></div>${gimmiCore.pdNote()}<button class="btn warn block">Отправить жалобу</button></form>`});
+ lazyScriptV138('reports-v158.js').then(()=>gimmiReportsV158.mine(type,id,document.querySelector('#modal form'))).catch(e=>gimmiCore.report('report-mine','reports-v158',e));
 }
 async function submitReport(e,type,id){
  e.preventDefault();if(!user||!startAction('report:'+type+':'+id))return;const f=new FormData(e.target),btn=e.target.querySelector('button');btn.disabled=true;
  try{const {error}=await db.from('hochu_reports').insert({reporter_id:user.id,target_type:type,target_id:id,reason:String(f.get('reason')),details:String(f.get('details')||'').trim()});if(error)throw error;closeModal();toast('Жалоба отправлена модератору');}
- catch(err){toast(err.code==='23505'?'Жалоба на этот объект уже отправлена':err.message)}finally{btn.disabled=false;endAction('report:'+type+':'+id)}
+ catch(err){toast(err.code==='23505'?'Прежняя жалоба ещё ждёт проверки':err.message)}finally{btn.disabled=false;endAction('report:'+type+':'+id)}
 }
 const reasons={spam:'Спам',fraud:'Мошенничество',prohibited:'Запрещённый контент',abuse:'Оскорбления',other:'Другое',prepay:'Просит предоплату',offsite:'Уводит с площадки',underage:'Нет 18 лет'};
 function loadAdminPanel(){return panelV138('admin')}

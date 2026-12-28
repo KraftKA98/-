@@ -62,7 +62,7 @@ refused('вступить второй раз', clerk, 'link_accept', { token: s
 admin(`update hochu_social_private.gimmi_team_links set expires_at=now()-interval '1 minute' where shop_id=${q(shop)}`);
 refused('просроченная ссылка', stranger, 'link_accept', { token: same.token }, DEAD);
 calm(); for (let i = 0; i < 20; i++) team(owner, 'link', { shop_id: shop, role: 'viewer' });
-refused('двадцать первая действующая ссылка', owner, 'link', { shop_id: shop, role: 'viewer' }, 'У магазина уже 20 действующих ссылок. Используй их или подожди неделю');
+refused('двадцать первая действующая ссылка', owner, 'link', { shop_id: shop, role: 'viewer' }, 'У магазина уже 20 действующих ссылок. Отзови лишние или подожди неделю');
 admin(`delete from hochu_social_private.gimmi_team_links where shop_id=${q(shop)}`);
 { const spare = team(owner, 'link', { shop_id: shop, role: 'viewer' }).data, crowd = Array.from({ length: 19 }, (_, i) => mkUser('crowd' + i));
   admin(`insert into hochu_social_private.team (shop_id,user_id,role,status) values ${crowd.map(u => `(${q(shop)},${q(u)},'viewer','active')`).join(',')}`);
@@ -144,5 +144,57 @@ check('сотрудник не видит начало ключа и число 
 calm(); run(buyer, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(buyer)},'Детский велосипед','Нужен новый','Велосипеды','Пермь',9000)`);
 const wishes = run(null, `select public.gimi_catalog_v138(${J({ seller: true, limit: 5 })})`);
 check('гость-продавец видит открытые желания', wishes.ok && (JSON.parse(wishes.out).rows || JSON.parse(wishes.out).items || []).length > 0, wishes);
+console.log('Аудит 116, п. 704. Ссылки-приглашения: список, отзыв и удалённый сотрудник');
+{
+  calm(); const lead = mkUser('lead'), gone = mkUser('gone'), fresh = mkUser('fresh'), S = (plan(lead), makeShop(lead, 'Лавка ссылок'));
+  const at = () => admin(`select coalesce(string_agg(user_id||role||status, ';' order by user_id),'') || '#' || (select count(*) from hochu_social_private.gimmi_team_links where shop_id=${q(S)}) from hochu_social_private.team where shop_id=${q(S)}`);
+  const no = (name, who, action, data, text) => { const before = at(), r = team(who, action, data); check(`отказ: ${name} — «${text}», в базе ничего не изменилось`, !r.ok && r.err === text && at() === before, r); };
+  const role = who => admin(`select status||' '||role from hochu_social_private.team where shop_id=${q(S)} and user_id=${q(who)}`);
+  const one = team(lead, 'link', { shop_id: S, role: 'manager' }).data, two = team(lead, 'link', { shop_id: S, role: 'manager' }).data;
+  const list = team(lead, 'links', { shop_id: S }).data;
+  check('владелец видит обе ссылки: роль и срок, самого кода в ответе нет', list.length === 2 && list.every(x => x.role === 'manager' && x.expires_at) && !JSON.stringify(list).includes(one.token) && !JSON.stringify(list).includes(two.token), list);
+  check('вступил по первой', team(gone, 'link_accept', { token: one.token }).ok && role(gone) === 'active manager' && team(lead, 'links', { shop_id: S }).data.length === 1);
+  no('список смотрит сотрудник', gone, 'links', { shop_id: S }, 'Ссылками управляет владелец магазина');
+  no('отзывает сотрудник', gone, 'link_revoke', { shop_id: S, all: true }, 'Ссылками управляет владелец магазина');
+  check('владелец удалил сотрудника (прежнее действие сайта)', social(lead, 'team_remove', { shop_id: S, user_id: gone }).ok && role(gone) === 'removed manager');
+  no('удалённый по второй, старой ссылке', gone, 'link_accept', { token: two.token }, DEAD);
+  no('…и её карточку он не видит', gone, 'link_view', { token: two.token }, DEAD);
+  check('другому человеку та же ссылка служит', team(fresh, 'link_accept', { token: two.token }).ok && role(fresh) === 'active manager');
+  const three = team(lead, 'link', { shop_id: S, role: 'viewer' }).data;
+  check('ссылка, созданная после удаления, удалённого принимает', team(gone, 'link_accept', { token: three.token }).ok && role(gone) === 'active viewer');
+  const a = team(lead, 'link', { shop_id: S, role: 'viewer' }).data, b = team(lead, 'link', { shop_id: S, role: 'manager' }).data, c = team(lead, 'link', { shop_id: S, role: 'viewer' }).data;
+  const rest = team(lead, 'link_revoke', { shop_id: S, id: team(lead, 'links', { shop_id: S }).data.find(x => x.role === 'manager').id });
+  check('отозвана одна, две остались', rest.ok && rest.data.length === 2 && rest.data.every(x => x.role === 'viewer'), rest);
+  no('отозванная ссылка', stranger, 'link_accept', { token: b.token }, DEAD);
+  check('неотозванная работает', team(stranger, 'link_accept', { token: a.token }).ok);
+  check('«отозвать все»: ссылок нет', team(lead, 'link_revoke', { shop_id: S, all: true }).data.length === 0);
+  no('последняя тоже не действует', buyer, 'link_accept', { token: c.token }, DEAD);
+  const other = team(owner, 'link', { shop_id: shop, role: 'viewer' }).data;
+  team(lead, 'link_revoke', { shop_id: S, id: admin(`select token_hash from hochu_social_private.gimmi_team_links where shop_id=${q(shop)} limit 1`) });
+  check('чужую ссылку своим магазином не отозвать', team(mkUser('peek'), 'link_view', { token: other.token }).ok);
+  admin(`delete from hochu_social_private.gimmi_team_links where shop_id=${q(shop)}`);
+}
+
+console.log('Аудит 116, п. 709. Чёрный список и одно уведомление на приглашение');
+{
+  calm(); const lead = mkUser('lead2'), man = mkUser('man'), S = (plan(lead), makeShop(lead, 'Лавка приглашений'));
+  const bell = () => (admin('select gimmi_outbox.drain()'), notes(man, 'Приглашение в команду')), text = () => admin(`select string_agg(body, '|') from public.notifications where recipient_id=${q(man)} and title='Приглашение в команду'`);
+  const call = role => team(lead, 'invite', { shop_id: S, user_id: man, role }), at = () => admin(`select coalesce(string_agg(t::text, ';'),'') from hochu_social_private.team t where shop_id=${q(S)}`);
+  const block = (a, b) => admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(a)}, ${q(b)})`), free = () => admin(`delete from hochu_workspace_private.blocks where ${q(man)} in (owner_id, other_id)`);
+  const NO = 'Пригласить этого человека нельзя';
+  for (const [who, a, b] of [['человек заблокировал владельца', man, lead], ['владелец заблокировал человека', lead, man]]) {
+    block(a, b); let bad = null; for (let i = 0; i < 5; i++) { const r = call('manager'); if (r.ok || r.err !== NO) bad = r; }
+    check(`отказ: ${who} — «${NO}», записей и уведомлений нет`, !bad && at() === '' && bell() === 0, bad); free();
+  }
+  const five = Array.from({ length: 5 }, () => call('manager'));
+  check('без блокировки: первое — приглашение, остальные четыре — «уже», уведомление одно', five[0].data?.status === 'pending' && !five[0].data.already && five.slice(1).every(r => r.data?.already === true) && bell() === 1, [five, bell()]);
+  check('та же просьба с другой ролью: приглашение исправлено, второго уведомления нет', call('viewer').ok && /viewer,pending/.test(at()) && bell() === 1 && /роль — наблюдатель/.test(text()), [at(), text()]);
+  social(lead, 'team_remove', { shop_id: S, user_id: man });
+  check('отменил и позвал снова: уведомление по-прежнему одно', call('viewer').ok && !call('viewer').data?.never && bell() === 1, text());
+  check('принял', team(man, 'accept', { shop_id: S, accept: true }).ok);
+  block(man, lead);
+  check('роль того, кто уже в команде, чёрный список не держит', call('manager').ok && call('manager').data?.already === true && /viewer,active/.test(at()) && team(man, 'accept', { shop_id: S, accept: true }).ok && call('viewer').ok && /viewer,active/.test(at()), at());
+}
+
 console.log(`Команда и витрина: ${passed} пройдено, ${failed} не пройдено`);
 process.exit(failed ? 1 : 0);

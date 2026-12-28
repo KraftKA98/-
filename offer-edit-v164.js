@@ -75,17 +75,33 @@
     if (!r || !form.reportValidity() || !startAction('offer-edit:' + o.id)) return;
     const busy = beginSubmitV52(form, 'Сохраняем…');
     try {
-      const plan = planOf(form, o, r), field = form.elements.valid_until;
-      const res = await C.rpc('gimmi_offer_edit', {
+      const plan = planOf(form, o, r), field = form.elements.valid_until, price = plan.priceKop / 100, kept = tradeOfferMetaV55.get(o.id)?.hold;
+      /* Аудит 116, п. 710: «Придержу» — это прежняя цена. Дороже — с подтверждением; снизить можно как раньше. */
+      const sure = text => C.ask({ title: 'Поднять цену?', text: text + ' Покупатель узнает об этом вместе с новой ценой и сможет попросить снова.', input: false, ok: 'Поднять цену' });
+      let drop = false;
+      if (price > o.price && kept?.answer && Date.parse(kept.until) > Date.now()) {
+        drop = await sure(`Ты обещал держать предложение до ${C.until(kept.until).replace(/ · .*|сегодня, /g, '')} — обещание снимется.`);
+        if (!drop || !same()) return;
+      }
+      const send = () => C.rpc('gimmi_offer_edit', {
         p_offer: o.id,
         p_data: {
-          price: plan.priceKop / 100,
+          price,
           description: textOf(form, o, r, plan),
           valid_until: field.value && field.value === field.dataset.was ? form.dataset.until : offerExpiryValueV55(form),
           expected_price: o.price,
-          expected_description: o.description
+          expected_description: o.description,
+          drop_hold: drop,
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone
         }
       }, { retry: 0, module: 'offer-edit-v164' });
+      let res;
+      try { res = await send(); } catch (e) {
+        if (e?.hint !== 'hold_confirm') throw e; // обещание дали с другого экрана — спрашиваем словами сервера
+        drop = await sure(String(e.message).replace(/ Подтверди.*$/, '') + '.');
+        if (!drop || !same()) return;
+        res = await send();
+      }
       if (!same()) return;
       const chat = fromChat.get(form);
       closeModal();

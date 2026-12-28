@@ -108,5 +108,54 @@ console.log('4. Жалоба из переписки и удаление');
   check('прежний отказ на месте: на себя пожаловаться нельзя, снимка нет', refused(self, /^Нельзя жаловаться на себя$/) && admin(`select count(*) from gimmi_moderation.report_material m join public.hochu_reports h on h.id = m.report_id where h.reporter_id = ${q(A)} and h.target_id = ${q(W)}`) === '0', self);
 }
 
+console.log('Аудит 116, п. 706. О новом случае можно пожаловаться снова; открытую жалобу — дополнить');
+{
+  const more = (who, rep, text, reason = null) => { calm(); return run(who, `select public.gimmi_report_more(${q(rep)}, ${q(text)}, ${reason ? q(reason) : 'null'})`); };
+  const act = (action, rep, reason = '') => run(M, `select public.hochu_admin_action_v10(${q(action)}, ${q(rep)}, ${q(reason)})`);
+  const all = () => admin(`select coalesce(string_agg(id || status || reason || details || coalesce(evidence, ''), ',' order by id), '') from public.hochu_reports`);
+  const first = id(report(C, 'seller', B, 'spam', 'Долго отвечает'));
+  const snap = all();
+  const twice = report(C, 'seller', B, 'prepay', 'Просит предоплату');
+  check('отказ: вторая жалоба при открытой первой не создаётся (23505), ничего не изменилось', !twice.ok && /hochu_reports_one_open/.test(twice.err || '') && all() === snap, twice);
+  const foreign = more(D, first, 'Я тоже'), short = more(C, first, ' а '), long = more(C, first, 'я'.repeat(1001)), odd = more(C, first, 'Ещё случай', 'nope');
+  check('отказ: дополнить чужую — «Жалоба не найдена»', refused(foreign, /^Жалоба не найдена$/), foreign);
+  check('отказ: слишком коротко и слишком длинно — «Напиши, что случилось: от 3 до 1000 знаков»', refused(short, /^Напиши, что случилось: от 3 до 1000 знаков$/) && refused(long, /^Напиши, что случилось: от 3 до 1000 знаков$/), [short, long]);
+  check('отказ: неизвестная причина', refused(odd, /^Неизвестная причина$/) && all() === snap, odd);
+  const guest = run(null, `select public.gimmi_report_more(${q(first)}, 'Ещё случай')`);
+  check('отказ: гость функцию не вызывает', !guest.ok && /permission denied/.test(guest.err || ''), guest);
+  const added = more(C, first, 'Сегодня просил предоплату на карту', 'prepay'), again = more(C, first, 'Сегодня просил предоплату на карту', 'prepay');
+  const text = admin(`select reason || '|' || details from public.hochu_reports where id = ${q(first)}`);
+  check('жалоба дополнена: прежние слова на месте, причина новая, прежняя названа; повтор после обрыва текст не удваивает',
+    added.ok && again.ok && /^prepay\|Долго отвечает\n\nДополнение \d\d\.\d\d, \d\d:\d\d по Москве \(причина была: Спам\):\nСегодня просил предоплату на карту$/.test(text), [added, again, text]);
+  const tooLong = report(C, 'seller', A, 'other', 'я'.repeat(1001));
+  check('отказ: первая жалоба длиннее 1000 знаков', refused(tooLong, /^Описание жалобы — до 1000 знаков$/) && admin(`select count(*) from public.hochu_reports where reporter_id = ${q(C)} and target_id = ${q(A)}`) === '0', tooLong);
+  for (const l of 'абв') more(C, first, l.repeat(990));
+  const full = all(), over = more(C, first, 'г'.repeat(990));
+  check('отказ: жалоба уже длинная', refused(over, /^Больше дополнить нельзя: жалоба уже длинная\. Модератор её увидит$/) && all() === full, over);
+  // Модератор закрыл жалобу — новая принимается, прежняя видна рядом.
+  act('dismiss_report', first);
+  const closed = all(), late = more(C, first, 'Опять просит деньги');
+  check('отказ: рассмотренную не дополнить — «Эту жалобу уже рассмотрели. Отправь новую»', refused(late, /^Эту жалобу уже рассмотрели\. Отправь новую$/) && all() === closed, late);
+  const second = report(C, 'seller', B, 'prepay', 'Сегодня просил предоплату на карту');
+  check('после решения новая жалоба на того же человека принимается', second.ok && admin(`select count(*) from public.hochu_reports where reporter_id = ${q(C)} and target_id = ${q(B)}`) === '2', second);
+  const d = json(review(M, id(second)));
+  check('модератору рядом — прежняя жалоба и решение; кто жаловался, не раскрыто', d?.report?.prev?.length === 1 && d.report.prev[0].status === 'dismissed' && /^Долго отвечает/.test(d.report.prev[0].details) && d.report.prev[0].reviewed_at && !JSON.stringify(d).includes(C), d?.report?.prev);
+  const both = all(), back = act('reopen_report', first, 'Пересматриваю решение по новым данным');
+  check('отказ: вернуть прежнюю при открытой новой нельзя', refused(back, /^Этот человек уже подал новую жалобу на то же самое\. Рассмотри её: прежняя показана рядом$/) && all() === both, back);
+  act('dismiss_report', id(second));
+  check('новая закрыта — прежнюю вернуть можно', act('reopen_report', first, 'Пересматриваю решение по новым данным').ok && admin(`select status from public.hochu_reports where id = ${q(first)}`) === 'new');
+  // Жалоба на переписку: к дополнению сервер берёт свежие слова собеседника.
+  const W = wish(A, 'Ищу торшер', 'Высокий'); calm();
+  const O = id(run(B, `insert into public.offers (request_id,seller_id,price,description) values (${q(W)},${q(B)},5000,'Есть в наличии') returning id`));
+  force(`insert into public.messages (offer_id, sender_id, body, created_at) values (${q(O)}, ${q(B)}, 'Старые слова', now() - interval '1 hour')`);
+  const chat = id(report(A, 'offer', O, 'abuse'));
+  force(`insert into public.messages (offer_id, sender_id, body) values (${q(O)}, ${q(B)}, 'Переведи на карту 4276')`);
+  more(A, chat, 'Теперь просит перевести');
+  check('жалоба на переписку: после дополнения в тексте для модератора и новые слова, и прежние', /^Старые слова\n— Переведи на карту 4276\n\nРаньше:\nСтарые слова$/.test(admin(`select evidence from public.hochu_reports where id = ${q(chat)}`)), admin(`select evidence from public.hochu_reports where id = ${q(chat)}`));
+  calm(); run(A, 'select 1');
+  let ok = 0, last; for (let i = 0; i < 11; i++) { last = run(A, `select public.gimmi_report_more(${q(chat)}, 'Случай ${i}')`); if (last.ok) ok++; }
+  check('отказ: одиннадцатое дополнение за час', ok === 10 && refused(last, /^Слишком часто дополняешь жалобы\. Повтори /), [ok, last]);
+}
+
 console.log(`\nreport_review: пройдено ${passed}, не пройдено ${failed}`);
 if (fails.length) { console.log('Не прошли: ' + fails.join(' | ')); process.exitCode = 1; }

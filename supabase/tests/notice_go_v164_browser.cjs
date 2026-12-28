@@ -6,7 +6,7 @@
 // 5) Время — «вчера, 11:28», точное — в подсказке; заголовок группы называет товар.
 // Только локальный стенд. Снимки: node supabase/tests/notice_go_v164_browser.cjs [папка]
 const S = require('./stand.cjs'), pw = require('playwright'), path = require('path');
-const SHOTS = process.argv[2] || '';
+const SHOTS = process.argv[2] || process.env.SHOTS || '';
 (async () => {
   const port = Number(process.env.STAND_PORT || 12410), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
   const n = Date.now() % 100000, q = S.q, buyer = S.addUser('ng1b' + n), owner = S.addUser('ng1o' + n), worker = S.addUser('ng1w' + n);
@@ -70,18 +70,29 @@ const SHOTS = process.argv[2] || '';
     await p.waitForFunction(() => /Жалоба отправлена/.test(document.getElementById('modal')?.innerText || ''), null, { timeout: 10000 }).catch(() => null); await settle(p); await shot(p, 'report-phone');
     let text = await modalText(p);
     check('«Посмотреть жалобу»: состояние и день отправки по-русски', /Жалоба отправлена вчера, \d{2}:\d{2} — ждёт проверки модератором/.test(text) && !/new|pending/.test(text), text.slice(0, 300));
-    /* повторная жалоба: вместо отказа — состояние прежней */
-    const again = await p.evaluate(async id => {
+    /* Аудит 116, п. 706: открытая жалоба уже есть — форма предлагает дополнить её, напечатанное не теряется */
+    await p.evaluate(async id => {
       await gimmiCore.lazy('reports-v158.js', () => window.gimmiReportsV158);
       gimmiReportsV158.open('offer', id, null);
-      const form = document.querySelector('[data-report-v158]'); if (!form) return 'нет формы';
-      form.querySelector('input[name=reason]').checked = true; form.requestSubmit();
-      const status = form.querySelector('[data-report-status]');
-      for (let i = 0; i < 60 && !/Жалоба отправлена|Не удалось|уже отправлена$/.test(status.textContent); i++) await new Promise(r => setTimeout(r, 100));
-      for (let i = 0; i < 40 && !/вчера/.test(status.textContent); i++) await new Promise(r => setTimeout(r, 100));
-      return status.textContent;
+      document.querySelector('[data-report-v158] [name=details]').value = 'Сегодня просит предоплату';
     }, offer);
-    check('повторная жалоба: вместо отказа — когда отправлена и что с ней', /Жалоба отправлена вчера, \d{2}:\d{2} — ждёт проверки модератором/.test(again), again);
+    const moreForm = p.locator('#modal [data-report-more]');
+    await moreForm.waitFor({ timeout: 10000 }).catch(() => null); await shot(p, 'report-more-phone');
+    check('повторная жалоба: «Твоя жалоба от … ждёт проверки», текст на месте', /Твоя жалоба от \d+ [а-я]+ ждёт проверки/.test(await moreForm.innerText().catch(() => '')) && await moreForm.locator('[name=details]').inputValue() === 'Сегодня просит предоплату', await moreForm.innerText().catch(() => ''));
+    await moreForm.locator('[name=reason]').selectOption('prepay');
+    await moreForm.locator('[type=submit]').click();
+    await p.waitForFunction(() => /Жалоба дополнена/.test(document.querySelector('[data-report-more]')?.innerText || ''), null, { timeout: 10000 }).catch(() => null);
+    check('дополнение записано в ту же жалобу, второй нет', one(`select count(*)||'|'||bool_and(reason='prepay' and details like '%Дополнение%Сегодня просит предоплату') from public.hochu_reports where reporter_id=${q(buyer.id)} and target_id=${q(offer)}`) === '1|true', '');
+    /* жалоба из карточки: прежняя рассмотрена — обычная форма, новая записывается; потом — снова «Дополнить» */
+    S.admin(`set session_replication_role=replica; insert into public.hochu_reports(reporter_id,target_type,target_id,reason,details,status,reviewed_at,created_at) values (${q(buyer.id)},'seller',${q(owner.id)},'spam','Долго отвечают','dismissed',now()-interval '39 days',now()-interval '40 days'); set session_replication_role=origin`);
+    const mine = () => p.waitForFunction(() => document.querySelector('#modal [data-report-more]'), null, { timeout: 4000 }).then(() => true, () => false);
+    await p.evaluate(id => openReport('seller', id), owner.id);
+    check('прежняя жалоба рассмотрена: открывается обычная форма', !(await mine()) && await p.locator('#modal form select[name=reason] option[value=underage]').count() === 1, '');
+    await p.fill('#modal form [name=details]', 'Просит предоплату на карту'); await p.locator('#modal form .btn.warn').click();
+    await p.waitForFunction(() => !document.querySelector('#modal form [name=details]'), null, { timeout: 10000 }).catch(() => null);
+    check('новая жалоба на того же продавца записана рядом с прежней', one(`select string_agg(status,',' order by created_at) from public.hochu_reports where reporter_id=${q(buyer.id)} and target_id=${q(owner.id)}`) === 'dismissed,new', '');
+    await p.evaluate(id => openReport('seller', id), owner.id);
+    check('…а повторное нажатие предлагает дополнить', await mine(), ''); await shot(p, 'report-more-card');
     /* запрос контактов: ответ из уведомления */
     await p.evaluate(() => closeModal()); await bell(p);
     await p.locator(`#notificationsList [data-action="notice-answer"][data-id="${nContact}"]`).nth(1).click();

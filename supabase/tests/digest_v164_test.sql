@@ -62,6 +62,7 @@ begin
   if (j->>'weekly')::boolean is not false or (j->>'quiet')::boolean is not true then raise exception 'FAIL отключение: %', j; end if;
   j := public.gimmi_push_prefs(p_tz => null, p_quiet => null);
   if (j->>'weekly')::boolean is not false then raise exception 'FAIL настройка сброшена прежним вызовом: %', j; end if;
+  perform set_config('request.jwt.claims', '', true); -- раздел теста выдуманный: человеку его не принял бы сторож подписок (п. 702)
   update public.seller_subscriptions set category = cat where seller_id = empty;
   perform gimmi_digest.run();
   if exists (select 1 from gimmi_digest.sent where user_id = empty) then raise exception 'FAIL сводка после отключения'; end if;

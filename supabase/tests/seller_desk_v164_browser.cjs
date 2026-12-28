@@ -308,6 +308,32 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
       check('592: владелец видит, когда можно позвать снова', /Позвать снова можно с \d\d\.\d\d\.\d{4}/.test(await modalText(page)), await modalText(page));
       check('592: ошибок страницы нет', !st.pageErrors.length && !guest.pageErrors.length, [st.pageErrors, guest.pageErrors]); await guest.close?.(); await st.close?.();
     }
+    /* ── Аудит 116, пп. 704 и 709: действующие ссылки, отзыв, вопрос при удалении; повторное приглашение ── */
+    if (part('704')) {
+      const n = Date.now() % 1e6, boss = S.addUser('lead' + n), clerk = S.addUser('gone' + n), pal = S.addUser('pal' + n); plan(boss);
+      const shop = shopOf(boss, 'Велосити', 'Пермь'), left = () => one(`select count(*) from hochu_social_private.gimmi_team_links where shop_id=${q(shop)}`);
+      const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss, context: phone }), page = await st.open('');
+      await ready(page); await page.evaluate(id => openShopTeam(id), shop);
+      await until(page, () => !!document.querySelector('[data-action=crew-link]'));
+      check('704: ссылок нет — лишнего раздела нет', await page.locator('[data-crew-links]').count() === 0);
+      for (let i = 1; i <= 3; i++) { if (i === 3) await page.check('[name=crew_role][value=viewer]'); await page.click('[data-action=crew-link]'); await until(page, k => document.querySelectorAll('[data-action=crew-revoke]').length === k, i); }
+      const box = await page.evaluate(() => { const b = document.querySelector('[data-crew-links]'); return { text: b?.innerText || '', rows: b?.querySelectorAll('[data-action=crew-revoke]').length, tall: [...b.querySelectorAll('button')].every(x => { const h = x.getBoundingClientRect().height; return h >= 40 && h < 60; }), wide: document.documentElement.scrollWidth <= innerWidth }; });
+      check('704: действующие ссылки — роль, срок и «Отозвать»', /Действующие ссылки/.test(box.text) && /Менеджер · до \d\d\.\d\d\.\d{4}/.test(box.text) && /Наблюдатель · до/.test(box.text) && box.rows === 3 && box.tall && box.wide, box);
+      await page.locator('[data-crew-links]').scrollIntoViewIfNeeded(); await shot(page, '704-links');
+      await page.click('[data-action=crew-revoke]');
+      check('704: одну отозвали — две остались', await until(page, () => document.querySelectorAll('[data-action=crew-revoke]').length === 2) && left() === '2', left());
+      const invite = async () => { await page.evaluate(() => { document.querySelector('[data-action-submit=crew-invite]').closest('details').open = true; }); await page.fill('[data-action-submit=crew-invite] [name=user]', 'https://x.example/?user=' + pal.id); await page.click('[data-action-submit=crew-invite] button[type=submit]'); };
+      await invite(); await until(page, () => /ждёт ответа/.test(document.querySelector('.crew-row-v164 summary')?.textContent || '')); await invite();
+      check('709: такое же приглашение — «Уже приглашён»', await until(page, () => /Уже приглашён/.test(document.body.innerText)));
+      admin(`insert into hochu_social_private.team (shop_id,user_id,role,status) values (${q(shop)},${q(clerk.id)},'manager','active')`);
+      await page.evaluate(id => openShopTeam(id), shop);
+      const remove = `[data-action=crew-remove][data-user="${clerk.id}"]`;
+      await page.locator('.crew-row-v164', { has: page.locator(remove) }).locator('summary').click(); await page.click(remove); await page.click('dialog.g-ask button[value=ok]');
+      check('704: после удаления — вопрос про остальные ссылки', await until(page, () => /Отозвать и остальные ссылки\?/.test(document.querySelector('dialog.g-ask[open]')?.innerText || '')) && one(`select status from hochu_social_private.team where user_id=${q(clerk.id)}`) === 'removed' && left() === '2', left()); await shot(page, '704-ask');
+      await page.click('dialog.g-ask[open] button[value=ok]');
+      check('704: согласился — действующих ссылок нет', await until(page, () => !!document.querySelector('[data-action=crew-link]') && !document.querySelector('[data-crew-links]')) && left() === '0', left());
+      check('704: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.close?.();
+    }
     /* ── 506: состояния по-русски, цена в одну строку, «Очередь» строками, своё предложение в числе ── */
     if (part('506')) {
       const n = Date.now() % 1e6, boss = S.addUser('store' + n), author = S.addUser('buyr' + n); plan(boss); admin(`update public.profiles set seller_type='business' where id=${q(boss.id)}`);

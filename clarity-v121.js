@@ -325,7 +325,7 @@
     if (existing && own) own.remove();
     /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */
     const nextButton = modalNode.querySelector('button.wish-next-v51');
-    if (nextButton && mine) { const hide = s.key === 'wish_wait_offers'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
+    if (nextButton && mine) { const hide = s.key === 'wish_wait_offers' || s.key === 'wish_auction_over'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
     foldLifetime(modalNode, r, s, mine);
     /* В строке «категория · город» оставалось прежнее общее слово о состоянии («Активна», «Продавец выбран») — статус теперь один, выше. */
     const meta = block.nextElementSibling, tail = meta && meta.matches('p.muted.small') ? meta.lastChild : null;

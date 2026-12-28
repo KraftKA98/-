@@ -79,4 +79,26 @@ held('ответ после выбора', O5, () => hold(B, O5, 'yes'), 'Жел
 const T = wish(A, 'Ищу холодильник'); calm(); run(A, `select public.hochu_auction_start_v244(${q(T)}::uuid, 24, 500)`); const bid = offer(C, T, 50000);
 held('идут торги', bid, () => hold(A, bid, 'ask', at(3)), 'Пока идут торги, придержать предложение нельзя');
 check('после удаления аккаунта ничего не остаётся', admin('select count(*) from gimmi_core.deletion_gaps()') === '0');
+console.log('Аудит 116, п. 710. «Придержу» и цена: дороже — с подтверждением, обещание снимается');
+{
+  const E = mkUser('buyer710'), F = mkUser('seller710'), W = wish(E, 'Ищу тостер'), P = offer(F, W, 3000);
+  const text = () => admin(`select description from public.offers where id = ${q(P)}`), price = () => Number(admin(`select price from public.offers where id = ${q(P)}`));
+  const edit = (to, more = {}, words = text()) => { calm(); return run(F, `select public.gimmi_offer_edit(${q(P)}, ${q(JSON.stringify({ price: to, description: words, valid_until: '', expected_price: price(), expected_description: text(), tz: 'Asia/Yekaterinburg', ...more }))}::jsonb)`); };
+  const state = () => admin(`select o::text || coalesce((select h::text from gimmi_market.holds h where h.offer_id = o.id), '-') || (select count(*) from gimmi_market.offer_edits e where e.offer_id = o.id) || (select count(*) from gimmi_ops_v151.jobs where payload ->> 'offer' = ${q(P)}) from public.offers o where o.id = ${q(P)}`);
+  const bell = () => admin(`select coalesce(string_agg(body, '|' order by created_at), '') from public.notifications where recipient_id = ${q(E)} and title = 'Продавец изменил предложение'`);
+  json(hold(E, P, 'ask', at(20))); json(hold(F, P, 'yes')); drain();
+  const before = state(), no = edit(6000, { drop_hold: false });
+  check('отказ: дороже без подтверждения — с датой обещания, в базе ничего не изменилось', !no.ok && /^Ты обещал держать предложение до \d+ [а-я]+, \d\d:\d\d.* — обещание снимется\. Подтверди новую цену$/.test(no.err) && state() === before, no);
+  check('дешевле — без вопросов, обещание на месте', edit(2900, { drop_hold: false }).ok && meta(E, P).answer === true && price() === 2900);
+  check('правка текста без повышения — тоже', edit(2900, { drop_hold: false }, 'Есть, привезу завтра').ok && meta(E, P).answer === true); drain();
+  const said = bell(), up = edit(5800, { drop_hold: true }); drain();
+  const last = bell().slice(said.length);
+  check('подтвердил: цена выросла, обещание снято', up.ok && price() === 5800 && meta(E, P) === null, [up, meta(E, P)]);
+  check('покупателю — одно уведомление: новая цена и снятое обещание', /^\|Цена была 2900\.00 ₽, стала 5800 ₽ по желанию «Ищу тостер»\. Обещание придержать снято: нужно время — попроси снова\.$|^\|Цена была [^|]+Обещание придержать снято: нужно время — попроси снова\.$/.test(last), last);
+  check('просить придержать можно заново, «Придержу» — тоже', json(hold(E, P, 'ask', at(10))).ok && json(hold(F, P, 'yes')).hold.answer === true);
+  check('прежний сайт (без drop_hold): цена меняется, обещание снимается', edit(6000).ok && price() === 6000 && meta(E, P) === null);
+  json(hold(E, P, 'ask', at(10)));
+  check('просьба без ответа повышению не мешает и остаётся', edit(6100, { drop_hold: false }).ok && meta(E, P)?.answer === null, meta(E, P));
+}
+
 done();
