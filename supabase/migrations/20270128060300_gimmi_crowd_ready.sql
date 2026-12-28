@@ -6,6 +6,7 @@
 --      покупке гаснет при ответе и при закрытии. Поле crowd = true говорит сайту, что сервер такие дела знает.
 -- Совместимость: незнакомые виды дел и поля выложенный сайт пропускает. Настройка автозапуска у созданных цен не меняется.
 
+set local lock_timeout = '2s';
 alter table gimmi_crowd.notice_links add column if not exists bid_id uuid references public.hochu_crowd_bids_v200(id) on delete cascade;
 create index if not exists notice_links_bid_idx on gimmi_crowd.notice_links (bid_id) where bid_id is not null;
 alter table gimmi_crowd.notice_links drop constraint if exists notice_links_stage_check;

@@ -4,6 +4,7 @@
 -- это не запрещает; 2) такое же приглашение уже ждёт ответа — ответ already, уведомления нет; 3) пока приглашение не прочитано,
 -- другая роль или повтор после отмены правят прежнее уведомление, а не добавляют новое.
 
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION public.gimmi_team(p_action text, p_data jsonb DEFAULT '{}'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql

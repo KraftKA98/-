@@ -2,6 +2,7 @@
 -- Спрашивают номером ЖЕЛАНИЯ, а не человека: перебор номеров людей имён не отдаёт. Отвечает только вошедшему и только о желании,
 -- которое ему и так видно: открытое и не скрытое, своё, со своим предложением или модератору. Заблокированные друг для друга,
 -- удаляющие аккаунт и остановленные модератором — без ответа (null), как и на странице человека.
+set local lock_timeout = '2s';
 create or replace function public.gimmi_buyer_card(p_request uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $function$
 declare v_me uuid := (select auth.uid()); v_buyer uuid; v_out jsonb;

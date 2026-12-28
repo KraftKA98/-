@@ -4,6 +4,7 @@
 -- 2) за «Не нашёл» паузы нет, как и раньше; 3) по «Не нашёл» непрочитанное «Продавец ищет для тебя» меняется на
 -- «Продавец проверил: не нашёл» и гаснет; второго уведомления и звонка нет.
 
+set local lock_timeout = '2s';
 create table if not exists gimmi_market.settings (
   id boolean primary key default true check (id),
   promise_daily integer not null default 30 check (promise_daily between 1 and 1000)

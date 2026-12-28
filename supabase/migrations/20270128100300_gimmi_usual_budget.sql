@@ -1,6 +1,7 @@
 -- Аудит 643–741, п. 664: сводка для продавцов — обычный (срединный) бюджет рядом с прежней суммой.
 -- Одно желание на 999 999 999 ₽ сумму делает бессмыслицей, а середину почти не двигает. Гостю не открывается ничего нового:
 -- бюджеты открытых желаний и так видны в каталоге. Прежнее поле budget остаётся — его читает уже выложенный сайт.
+set local lock_timeout = '2s';
 create or replace function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
 returns void language plpgsql as $function$
 declare v_def text := replace(pg_get_functiondef(p_fn), E'\r', ''); v_n integer;

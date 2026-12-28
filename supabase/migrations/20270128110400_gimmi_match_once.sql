@@ -1,8 +1,8 @@
 -- Аудит 116, п. 726. Подбор желаний продавцу: включённые подписки раскрываются в «раздел и его подразделы» один раз,
 -- а не функцией разделов на каждое открытое желание сайта. Список тот же: подписка на раздел включает подразделы.
 -- Права и правила видимости прежние (функция работает от имени вызвавшего).
-set lock_timeout = '5s';
 
+set local lock_timeout = '2s';
 create or replace function public.hochu_matching_requests_v9()
 returns setof public.requests language sql stable set search_path = '' as $function$
   with mine as materialized (

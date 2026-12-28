@@ -10,6 +10,7 @@
 
 -- Общий ограничитель: по одной записи на строку. Доводы: имя счётчика, сколько раз в час, текст.
 -- Считается только действие самого человека: у задач базы auth.uid() пуст.
+set local lock_timeout = '2s';
 create or replace function gimmi_core.limit_rows()
 returns trigger language plpgsql security definer set search_path = '' as $function$
 begin
@@ -294,10 +295,13 @@ begin
   return hochu_crowd_media_private.row_json(v_campaign,true);
  elsif p_action='list' then
   return coalesce((select jsonb_agg(hochu_crowd_media_private.row_json(c,true) order by c.created_at desc,c.id desc) from(select * from public.hochu_crowd_campaigns_v200 x where hochu_crowd_media_private.visible(x) order by created_at desc,id desc limit 50)c),'[]'::jsonb);
- elsif p_action in('feed','my') then
-  if p_action='my' and a is null then raise exception 'Войди в аккаунт' using errcode='42501';end if;
-  lim:=case when p_action='feed' then 100 else 30 end;
-  with found as(select x.* from public.hochu_crowd_campaigns_v200 x where hochu_crowd_media_private.visible(x) and case when p_action='feed' then x.status='open' and x.ends_at>clock_timestamp() and not exists(select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id=x.id and d.status='completed') else x.creator_id=a and ((x.status='open' and x.ends_at>clock_timestamp())<>arch) end order by created_at desc,id desc offset off limit lim+1)
-  select jsonb_build_object('items',coalesce((select jsonb_agg(hochu_crowd_media_private.row_json(c,p_action='my') order by c.created_at desc,c.id desc) from(select * from found order by created_at desc,id desc limit lim)c),'[]'::jsonb),'more',(select count(*)>lim from found)) into result;return result;
+ elsif p_action='my' then
+  if a is null then raise exception 'Войди в аккаунт' using errcode='42501';end if;
+  return gimmi_crowd.my(a,arch,off);
+ elsif p_action='feed' then
+  lim:=100;
+  with found as(select x.* from public.hochu_crowd_campaigns_v200 x where hochu_crowd_media_private.visible(x) and x.status='open' and x.ends_at>clock_timestamp() and not exists(select 1 from public.hochu_crowd_deals_v210 d where d.campaign_id=x.id and d.status='completed') order by created_at desc,id desc offset off limit lim+1)
+  select jsonb_build_object('items',coalesce((select jsonb_agg(hochu_crowd_media_private.row_json(c,false) order by c.created_at desc,c.id desc) from(select * from found order by created_at desc,id desc limit lim)c),'[]'::jsonb),'more',(select count(*)>lim from found)) into result;return result;
  end if;raise exception 'Неизвестное действие';
-end$function$;
+end
+$function$;

@@ -4,6 +4,7 @@
 --   • Модератор видит текст, который отклонил, текст сейчас, прошлую причину и какая это попытка.
 --   • Предел — 5 повторных отправок за сутки на человека.
 -- Действия модератора (gimmi_moderation.apply, decide) не меняются. Уже выложенный сайт новых полей не читает.
+set local lock_timeout = '2s';
 alter table gimmi_v151_safety.queue
   add column if not exists rejected_text jsonb,             -- что модератор отклонил: поля текста, бюджет и фото до исправления
   add column if not exists resubmitted_at timestamptz,      -- когда автор прислал исправленное; новее decided_at — ждёт решения

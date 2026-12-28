@@ -4,6 +4,7 @@
 -- Совместимость: набор прежних полей и страницы по 30 не изменились; выложенный сайт просто покажет больше своих групп.
 
 -- Человек ещё не ответил на идущее подтверждение: срок не вышел, он в составе покупки, решения нет.
+set local lock_timeout = '2s';
 create or replace function gimmi_crowd.needs_reply(p_campaign uuid, p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $function$
   select exists (select 1 from public.hochu_crowd_deals_v210 d

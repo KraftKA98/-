@@ -1,5 +1,6 @@
 -- ГИММИ 164 (аудит 116, п. 655): раздел покупателя везде называется «Мои покупки» — и в уведомлениях о документе и о гарантии.
 -- Меняется только это название в тексте; отправленные раньше уведомления остаются как были.
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION public.gimmi_demand_doc_add_v151(p_deal_id uuid, p_path text, p_kind text DEFAULT 'receipt'::text, p_title text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql

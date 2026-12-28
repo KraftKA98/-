@@ -5,6 +5,7 @@
 -- Стало: для покупателя — то же условие, что в остальных местах: gimmi_market.offer_open(предложение).
 -- Продавцу его предложение отдаётся как раньше. Одобрено — отметка «Предложение обновлено» появляется как обычно.
 
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION public.gimi_offer_updates_v124(p_action text, p_data jsonb DEFAULT '{}'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql

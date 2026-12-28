@@ -3,6 +3,7 @@
 -- «Продавец ищет для тебя». Стало: кнопки нет (can = false), прямой вызов — понятный отказ; уже данное обещание исчезает
 -- вместе с торгами и не считается продавцу пропуском. Пока торги идут — обещать можно.
 
+set local lock_timeout = '2s';
 create or replace function gimmi_market.bids_over(p_request uuid)
 returns boolean language sql stable security definer set search_path = '' as $function$
   select exists (select 1 from hochu_auction_private.auctions x where x.request_id = p_request and x.ends_at <= clock_timestamp())

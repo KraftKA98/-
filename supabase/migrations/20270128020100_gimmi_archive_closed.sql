@@ -2,6 +2,7 @@
 -- Действие archive функции hochu_growth_private.deal_api дополнительно отдаёт closed_at: дату завершения, у отменённой —
 -- дату отмены (событие «cancelled», а если его нет — последняя смена этапа). По ней сервер сортирует и делит на страницы,
 -- поэтому месяц в списке не повторяется. Остальное тело — без изменений. Уже выложенный сайт лишнее поле не читает.
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION hochu_growth_private.deal_api(p_action text, p jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql

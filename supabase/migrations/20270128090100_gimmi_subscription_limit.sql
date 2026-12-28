@@ -5,6 +5,7 @@
 -- раздел — только из списка сайта (gimi_v148_private.cats). Город по-прежнему любой: на сайте его вводят свободно.
 -- Уже записанная подписка включается, выключается и меняется, даже если их больше предела. Лишние строки не удаляем.
 
+set local lock_timeout = '2s';
 create or replace function gimmi_market.subscription_guard()
 returns trigger language plpgsql security definer set search_path = '' as $function$
 begin

@@ -41,7 +41,7 @@ async function loadUserRatingV47(id, host) {
   const sold = p?.seller_id === id && p,
     unchecked = Number(sold.unchecked_review_count) || 0,
     link = (text, seller) =>
-      `<button class="profile-reviews-link-v46" ${seller && id === user.id ? 'data-action="my-seller-page"' : `data-on-click="${seller ? 'showSeller' : 'openBuyerReputation'}('${id}')"`} aria-label="${esc(text)} — открыть отзывы ${seller ? 'о продавце' : 'о покупателе'}">${uiIcon('star')}${esc(text)} <span aria-hidden="true">→</span></button>`;
+      `<button class="profile-reviews-link-v46" ${seller && id === user.id ? 'data-action="my-seller-page"' : seller ? `data-on-click="showSeller('${id}')"` : `data-on-click="openBuyerReputation('${id}')"`} aria-label="${esc(text)} — открыть отзывы ${seller ? 'о продавце' : 'о покупателе'}">${uiIcon('star')}${esc(text)} <span aria-hidden="true">→</span></button>`;
   const rows = [];
   if (sold.review_count || unchecked)
     rows.push(

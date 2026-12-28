@@ -2,8 +2,8 @@
 -- у всех подходящих желаний, а gimmi_offer_counts_v158 принимает не больше 20 000 — дальше была ошибка вместо ленты.
 -- Теперь считаются 20 000 самых новых; у более старых число предложений неизвестно: в порядке «шанс» они ниже, в отбор
 -- «без предложений» и по конкуренции не входят. Предел самой функции счётчиков не ослаблен. В теле меняется одна строка.
-set lock_timeout = '5s';
 
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION public.gimi_catalog_v138(p_filter jsonb DEFAULT '{}'::jsonb, p_offset integer DEFAULT 0)
  RETURNS jsonb
  LANGUAGE plpgsql

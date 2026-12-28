@@ -1,6 +1,7 @@
 -- Аудит 643–741, п. 652: продавца прошлой сделки зовём только к желанию из того же раздела.
 -- Раньше приглашение могло уйти к любому следующему желанию покупателя: продавцу велосипедов — просьба о подсвечниках.
 -- Правка — одно место в теле с актуального стенда. Уже выложенный сайт ответ {ok:false} понимает: тост просто не показывает.
+set local lock_timeout = '2s';
 create or replace function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
 returns void language plpgsql as $function$
 declare v_def text := replace(pg_get_functiondef(p_fn), E'\r', ''); v_n integer;

@@ -7,6 +7,7 @@
 -- Совместимость: выложенный сайт новых полей не читает и новую функцию не вызывает. Группы, закончившиеся раньше, не рассылаются.
 
 -- Окончания сбора: строка — срок группы, по которому итог уже разослан (или решено не слать). Личных данных нет.
+set local lock_timeout = '2s';
 create table if not exists gimmi_crowd.ends (
   campaign_id uuid not null references public.hochu_crowd_campaigns_v200(id) on delete cascade,
   ends_at timestamptz not null,

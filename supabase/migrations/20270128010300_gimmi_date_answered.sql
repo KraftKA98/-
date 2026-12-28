@@ -3,6 +3,7 @@
 -- делом даже у завершённой сделки. То же — с «Продавец предложил изменить условия сделки».
 -- Стало: согласие, отказ, отзыв и встречное предложение даты гасят прежние уведомления о дате по этой сделке; ответ на новые условия и их
 -- отзыв — уведомление о них. Новое предложение приходит новым непрочитанным уведомлением. Права и ответы функций прежние.
+set local lock_timeout = '2s';
 create or replace function gimmi_market.notice_done(p_users uuid[], p_offer uuid, p_title text)
 returns void language sql security definer set search_path = '' as $function$
   update public.notifications set read_at = clock_timestamp()

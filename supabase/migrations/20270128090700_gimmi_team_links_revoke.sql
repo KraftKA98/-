@@ -3,6 +3,7 @@
 -- Стало: 1) владелец видит действующие ссылки и отзывает их (links, link_revoke); 2) при удалении запоминается время —
 -- ссылка, созданная раньше, этого человека не принимает; созданная позже — принимает; 3) остальным прежние ссылки работают.
 
+set local lock_timeout = '2s';
 create or replace function hochu_social_private.gimmi_team_removed()
 returns trigger language plpgsql security definer set search_path = '' as $function$
 begin

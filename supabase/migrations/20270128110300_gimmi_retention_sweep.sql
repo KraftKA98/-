@@ -4,8 +4,8 @@
 -- Служебные журналы без срока получили его здесь же: лимиты отправки и гостевые просмотры — 2 дня (сверяются с последней
 -- минутой, часом или сутками), отметки «об этом желании уже сообщали» — 30 дней после закрытия желания.
 -- Политика не меняется: «данные аккаунта — до удаления аккаунта или достижения цели обработки»; срок записан в docs/data-registry.md.
-set lock_timeout = '5s';
 
+set local lock_timeout = '2s';
 insert into gimmi_ops_v151.retention_rules (key, label, keep, enabled, deletes) values
   ('notifications_unread', 'Непрочитанные уведомления, кроме сделок, споров, модерации и сообщений', interval '180 days', true, true)
 on conflict (key) do nothing;

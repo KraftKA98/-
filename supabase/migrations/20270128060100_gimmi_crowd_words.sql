@@ -5,6 +5,7 @@
 -- для телефона (topic) узнают новый заголовок. Сумма — общей функцией gimmi_market.rub.
 -- Прежние уведомления не переписываются: у них вид записан в строке, а кнопку «Открыть группу» сайт показывает и по старому заголовку.
 
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION public.hochu_crowd_price_change_v203(p_campaign_id uuid, p_previous_price numeric)
  RETURNS void
  LANGUAGE plpgsql
@@ -430,15 +431,16 @@ begin
         v_qty := coalesce(nullif(p_data->'new_wish'->>'quantity', '')::integer, 1);
       exception when others then raise exception 'Проверь бюджет и количество' using errcode = '22023'; end;
       v_city := coalesce(nullif(btrim(p_data->'new_wish'->>'city'), ''), s.city);
-      if v_budget is null or v_budget < 1 or v_budget > 1000000000 or v_qty not between 1 and 100 or char_length(v_city) not between 2 and 100 then
+      if v_budget is null or v_budget < 1 or v_budget > 1000000000 or v_qty not between 1 and 100 or v_budget * v_qty > 1000000000 or char_length(v_city) not between 2 and 100 then
         raise exception 'Проверь бюджет (от 1 ₽) и количество (1–100)' using errcode = '22023';
       end if;
       if not public.hochu_can_post_v10('request') then raise exception 'Слишком много желаний за сутки. Попробуй завтра.' using errcode = 'P0001'; end if;
       v_desc := concat_ws(E'\n', 'Бренд / марка: ' || (s.profile).brand, 'Модель: ' || (s.profile).model,
                   case s.condition when 'new' then 'Состояние: Новое' when 'used' then 'Состояние: Б/у' end,
-                  'Бюджет указан за штуку') || E'\n\nЖелание создано при вступлении в группу «Вместе дешевле» на ГИММИ.';
+                  case when v_qty = 1 then 'Бюджет указан за штуку' end) || E'\n\nЖелание создано при вступлении в группу «Вместе дешевле» на ГИММИ.';
       r.id := gen_random_uuid(); r.buyer_id := a; r.title := s.title; r.description := v_desc; r.category := s.category;
-      r.city := v_city; r.budget := v_budget; r.quantity := v_qty; r.created_at := now();
+      r.city := v_city; r.budget := v_budget * v_qty; r.quantity := v_qty; -- в желании всегда бюджет за всё количество
+      r.created_at := now();
       f := gimmi_v151_stars.feat(r);
       if not gimmi_v151_stars.fits(s.profile, f, s.budget_lo, s.budget_hi) then
         raise exception 'Такое желание не подойдёт группе: участники рассчитывают примерно на % – % ₽ за штуку в месте «%»',
@@ -612,7 +614,8 @@ begin
     return gimmi_v151_stars.detail(s.id, a);
   end if;
   raise exception 'Неизвестное действие' using errcode = '22023';
-end $function$;
+end
+$function$;
 
 CREATE OR REPLACE FUNCTION gimmi_v151_stars.deal_opened()
  RETURNS trigger

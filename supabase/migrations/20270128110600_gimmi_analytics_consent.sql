@@ -4,8 +4,8 @@
 --     {"saved": false} без ошибки, источник просто не сохраняется;
 --   • gimmi_analytics_revoke() — вошедший сам нажал «Только необходимые»; «Отозвать согласие» делает то же на сервере.
 -- Тексты документов не меняются: Политика (разд. 2 и 9) уже называет выбор добровольным.
-set lock_timeout = '5s';
 
+set local lock_timeout = '2s';
 alter table gimmi_v157_private.consents drop constraint consents_doc_check,
   add constraint consents_doc_check check (doc in ('terms', 'rules', 'consent', 'privacy', 'publicity', 'analytics')) not valid;
 alter table gimmi_v157_private.consents drop constraint consents_source_check,

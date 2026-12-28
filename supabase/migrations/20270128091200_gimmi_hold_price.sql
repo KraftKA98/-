@@ -3,6 +3,7 @@
 -- Стало: пока обещание действует, повышение цены просит подтверждения (drop_hold), снимает обещание и говорит об этом в том же
 -- уведомлении о новой цене; покупатель может попросить придержать заново. Снижение цены и правка текста — как раньше.
 
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION public.gimmi_offer_edit(p_offer uuid, p_data jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql

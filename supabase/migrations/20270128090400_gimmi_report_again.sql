@@ -9,6 +9,7 @@
 -- Дневной предел жалоб (10 за сутки) уже есть и остаётся общим.
 -- Совместимость: выложенный сайт на вторую жалобу при открытой первой получает прежний отказ 23505.
 
+set local lock_timeout = '2s';
 create unique index if not exists hochu_reports_one_open on public.hochu_reports (reporter_id, target_type, target_id) where status = 'new';
 create index if not exists hochu_reports_mine on public.hochu_reports (reporter_id, target_type, target_id, created_at desc);
 alter table public.hochu_reports drop constraint if exists hochu_reports_reporter_id_target_type_target_id_key;

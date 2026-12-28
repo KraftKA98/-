@@ -1,7 +1,7 @@
 -- Аудит 116, п. 730. Политика, разделы 2 и 6: журнал ошибок в браузере и статистика скорости хранятся семь дней.
 -- Журнал чистился через 30 дней, замеры скорости (gimmi_pure.metrics) — никогда. Чистка идёт каждый час (gimi-launch-clean-v62).
-set lock_timeout = '5s';
 
+set local lock_timeout = '2s';
 create or replace function gimi_launch_private.clean()
 returns void language sql security definer set search_path = '' as $function$
  delete from gimi_launch_private.diagnostics where minute_at<clock_timestamp()-interval '7 days';

@@ -4,6 +4,7 @@
 -- Уведомлений и звонков нет. Срок вышел молча — обещание исчезает, как и раньше. Строка держится неделю.
 -- Выложенный сайт поле checked не читает.
 
+set local lock_timeout = '2s';
 alter table gimmi_market.promises add column if not exists seen_at timestamptz; -- автор желания видел обещание с именем
 create or replace function gimmi_market.promise_checked(p_request uuid, p_buyer uuid)
 returns jsonb language sql stable security definer set search_path = '' as $function$

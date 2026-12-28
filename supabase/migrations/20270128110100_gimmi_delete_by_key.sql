@@ -2,9 +2,9 @@
 -- Раньше на каждую связь таблиц и при самом удалении база собирала ключ (jsonb) из КАЖДОЙ строки таблицы:
 -- на 30 тыс. желаний шаг удаления занимал 8–10 с и обрывался пределом сервера API (8 с).
 -- Набор найденных и удаляемых записей прежний — сверено со старой функцией на всех людях стенда.
-set lock_timeout = '5s';
 
 -- Условие «строка p_alias — та, чей ключ лежит в p_from» для таблицы с любым первичным ключом: r.id=x.id and ….
+set local lock_timeout = '2s';
 create or replace function hochu_deletion_private.gimmi_same_key(p_rel oid, p_alias text, p_from text)
 returns text language sql stable set search_path = '' as $$
   select string_agg(format('%I.%I=%I.%I', p_alias, a.attname, p_from, a.attname), ' and ' order by k.n)

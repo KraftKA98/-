@@ -7,6 +7,7 @@
 --  2) исправить можно: удалил и написал заново — до двух раз и без второго уведомления;
 --  3) «Помогло» — одно уведомление; 4) явно запрещённый текст отклоняется.
 
+set local lock_timeout = '2s';
 create table if not exists gimmi_tips.sent (
   request_id uuid not null references public.requests(id) on delete cascade,
   author_id uuid not null references auth.users(id) on delete cascade,

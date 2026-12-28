@@ -8,6 +8,7 @@
 --  3) один раз: отметки на уже опубликованное. Ничего не удаляется и не скрывается, людям ничего не приходит.
 
 -- Совпадения с правилами о товарах для отметки модератору. Контакты и «без пользы» — не про запрещённое, их здесь нет.
+set local lock_timeout = '2s';
 create or replace function gimmi_v151_safety.goods(p_text text)
 returns table(code text, severity text, fragment text) language sql stable set search_path = '' as $function$
   select s.code, case when s.severity = 'block' then 'high' else 'medium' end, s.fragment

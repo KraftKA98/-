@@ -1,5 +1,6 @@
 -- ГИММИ: аудит 116, п. 660 — отказ в торгах называет цену по-человечески: «не выше 54 500 ₽» вместо «54500.00 ₽».
 -- Правило прежнее, код ошибки прежний (22023); меняется только запись числа (gimmi_market.rub).
+set local lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION hochu_auction_private.guard_offer()
  RETURNS trigger
  LANGUAGE plpgsql
