@@ -175,7 +175,7 @@ async function clean(tag, st, page) {
       /* «Совместные покупки» — прежний список групп внутри «Совместной покупки» */
       await page.locator('#catalogJointV163 [data-joint="buy"]').click();
       await S.settle(page, 500);
-      check('«Совместная покупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Поиск групп и городов' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
+      check('«Совместная покупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Что ищешь?' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
       await page.locator('#catalogKindsV60 [data-section="wishes"]').click();
       await S.settle(page, 1500, 100);
       check('возврат к желаниям: лента и переключатель вида', await page.evaluate(() => catalogKindV60 === 'wishes' && !document.getElementById('catalogViewV163').hidden && document.getElementById('catalogJointV163').hidden));
@@ -214,7 +214,7 @@ async function clean(tag, st, page) {
       check('порядок «Сначала высокий шанс» совпадает с оценками сервера', JSON.stringify(order.filter(id => ids.includes(id))) === JSON.stringify(want), [order, want]);
       check('заголовок ленты: без процентов, число желаний — в строке фильтров (без повтора)', /3 желания/.test(await text(page, '#catalogFilterSummary')) && !/\d+ желани/.test(await text(page, '#catalogFeedHeadV152')) && /Без предложений среди загруженных/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
       const cols = await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).gridTemplateColumns.split(' ').length);
-      check('на компьютере — несколько колонок карточек', cols >= 2, cols);
+      check('на компьютере списком — одно желание в строке (аудит 116, п. 696)', cols === 1, cols);
       await shot(page, '4-seller-feed-1280');
       await look(page, 'grid');
       const g3 = await tilesOf(page);

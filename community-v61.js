@@ -54,10 +54,12 @@ showCrowdV200 = function (id) {
     const status = document.createElement('p');
     status.className = 'participation-v61';
     status.textContent = c.creator ? 'Ты организатор' : c.joined ? 'Ты участвуешь' : 'Вместе — совместные покупки';
-    host.prepend(status);
+    const foot = host.querySelector('.cv-foot'); /* аудит 116, п. 676: закреплённая кнопка остаётся последней */
+    if (!foot) host.prepend(status);
     supportButtonV61('crowd', id, host);
     if (user && !c.creator)
       host.lastElementChild.insertAdjacentHTML('beforebegin', `<button type="button" class="mini-link" data-action="card-hide" data-kind="crowd" data-id="${esc(id)}" data-title="${esc(c.title)}">${hideButtonV164(id)}</button>`);
+    if (foot) host.append(foot);
   }
   return result;
 };

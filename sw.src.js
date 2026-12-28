@@ -8,7 +8,9 @@
      прежнюю плашку «Вышло обновление» (update-v152.js, проверка по version.json). Если хоть одного файла оболочки
      в кэше нет — как раньше, сначала сеть;
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
-     другие страницы — offline.html. */
+     другие страницы — offline.html;
+   • новый аудит, п. 720: прежняя копия стирается, только когда новая собрана целиком. Обрыв посреди обновления — без сети
+     открывается прежняя версия, а не «Пока нет интернета». */
 const VERSION = 'gimi-pwa-dev';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
@@ -91,8 +93,15 @@ self.addEventListener('install', event => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('hochu-pwa-') || key.startsWith('gimi-pwa-')) && key !== VERSION).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(cleanOld().then(() => self.clients.claim()));
 });
+/* Стереть кэши прежних версий — если своя копия полная и оболочка в ней именно этой сборки. Сборка другая — значит уже вышла
+   следующая версия и этот скрипт прежний: её кэш в эту минуту собирается, трогать его нельзя. */
+async function cleanOld() {
+  const cache = await caches.open(VERSION), own = await cache.match(shellKey()), html = own ? await own.text() : '';
+  if ('gimi-pwa-' + buildOf(html) !== VERSION || !await complete(cache, html)) return;
+  await Promise.all((await caches.keys()).filter(key => /^(?:hochu|gimi)-pwa-/.test(key) && key !== VERSION).map(key => caches.delete(key)));
+}
 
 /* Свежая оболочка из сети: сохраняется вместе со своими файлами; о новой сборке сообщаем открытым вкладкам. */
 async function refreshShell(request, servedHtml) {
@@ -105,6 +114,7 @@ async function refreshShell(request, servedHtml) {
     await fill(cache, [...bundlesIn(html), ...(await knowsAccount() ? accountIn(html) : [])]);
     if (!await complete(cache, html)) return;
     await put(cache, shellKey(), copy);
+    await cleanOld();
     const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);
     await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || ''), ...lazyIn(html), ...lazyIn(servedHtml)], build);
     if (servedHtml !== null && build && before && build !== before) {
@@ -126,7 +136,7 @@ async function shell(event) {
     return cached;
   }
   try { return await refreshShell(event.request, null); }
-  catch { return cached || (await caches.match(at('./offline.html'))) || Response.error(); }
+  catch { return cached || (await caches.match(shellKey())) || (await caches.match(at('./offline.html'))) || Response.error(); }
 }
 
 /* 164.3.77 (аудит, п. 063): «Поделиться → ГИММИ» в установленном приложении на Android. Фото и подпись никуда не отправляются:
@@ -161,7 +171,7 @@ self.addEventListener('fetch', event => {
      с номером сборки — берём из кэша, сеть только при первом обращении. */
   if (IMMUTABLE.test(url.pathname) || (LAZY.test(url.pathname) && /^\?v=[0-9a-f]{16}$/.test(url.search))) {
     event.respondWith(caches.open(VERSION).then(async cache => {
-      const hit = await cache.match(request);
+      const hit = await cache.match(request) || (IMMUTABLE.test(url.pathname) && await caches.match(request));
       if (hit) return hit;
       const response = await fetch(request);
       /* ГИММИ 158 (AUDIT-081): раздел по требованию от другой сборки (старая вкладка после выпуска) не кладём в кэш:

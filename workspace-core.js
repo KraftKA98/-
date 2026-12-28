@@ -40,31 +40,98 @@ async function workspaceAction(event, work) {
     });
   }
 }
-function syncWorkspaceIdentity() {
-  const actor = user?.id || null;
-  if (actor === workspaceViewer) return;
-  workspaceViewer = actor;
-  workspaceHidden = new Set();
-  workspaceHiddenCards = new Map();
-  workspaceBlocks = new Set();
-  for (const host of document.querySelectorAll('[data-workspace-private]'))
-    host.innerHTML = '<p class="muted">Аккаунт изменился. Открой раздел заново.</p>';
-  if (actor) loadWorkspaceIdentity(actor);
-}
-async function loadWorkspaceIdentity(actor) {
-  try {
-    const [hidden, blocked, cards] = await Promise.all([workspaceRpc('hidden_list'), workspaceRpc('block_list'), db.rpc('gimmi_hidden')]);
-    if (user?.id !== actor) return;
-    workspaceHidden = new Set((hidden || []).map(r => r.request_id));
-    workspaceBlocks = new Set((blocked || []).map(r => r.user_id));
-    workspaceHiddenCards = new Map((Array.isArray(cards.data) ? cards.data : []).map(c => [c.id, c]));
+/* Новый аудит, п. 714: «скрытое» и чёрный список читаются после входа и повторяются сами, пока не придут: вместе с обновлением
+   данных и при возврате во вкладку. До ответа действует последняя известная копия с этого устройства (только номера, стирается при
+   выходе). Ответ дополняем тем, что человек скрыл или вернул, пока он шёл, а не заменяем им всё. */
+const workspaceLists = (() => {
+  const KEY = 'gimmi_hidden_v164';
+  let ready = true, busy = null;
+  const missing = error => ['PGRST202', '42883', '3F000'].includes(error?.code); // раздела нет в базе — повторять незачем
+  const read = actor => {
+    try {
+      const x = JSON.parse(localStorage.getItem(KEY));
+      return x?.u === actor ? x : {};
+    } catch {
+      return {}; /* ignore: копии нет или хранилище недоступно */
+    }
+  };
+  const keep = () => {
+    try {
+      if (user && user.id === workspaceViewer)
+        localStorage.setItem(KEY, JSON.stringify({ u: user.id, h: [...workspaceHidden], b: [...workspaceBlocks], c: [...workspaceHiddenCards.values()].map(c => ({ id: c.id, kind: c.kind })) }));
+    } catch {
+      /* ignore: хранилище недоступно — работаем без копии */
+    }
+  };
+  async function load() {
+    if (busy) return;
+    const run = (busy = {}); // у каждого входа свой проход: опоздавший ответ прежнего ничего не меняет
+    let failed = false;
+    const one = async (now, ask, parse, put) => {
+      const before = new Map(now());
+      try {
+        const next = new Map((await ask()).map(parse)), live = new Map(now());
+        if (busy !== run) return;
+        for (const [id, v] of live) if (!before.has(id)) next.set(id, v);
+        for (const id of before.keys()) if (!live.has(id)) next.delete(id);
+        put(next);
+      } catch (error) {
+        if (missing(error)) return;
+        failed = true;
+        gimmiCore.report('hidden_load', 'workspace-core', error);
+      }
+    };
+    const pairs = ids => () => [...ids()].map(id => [id, 1]);
+    await Promise.all([
+      one(pairs(() => workspaceHidden), async () => (await workspaceRpc('hidden_list')) || [], r => [r.request_id, 1], m => (workspaceHidden = new Set(m.keys()))),
+      one(pairs(() => workspaceBlocks), async () => (await workspaceRpc('block_list')) || [], r => [r.user_id, 1], m => (workspaceBlocks = new Set(m.keys()))),
+      one(() => workspaceHiddenCards, async () => {
+        const { data, error } = await db.rpc('gimmi_hidden');
+        if (error) throw error;
+        return Array.isArray(data) ? data : [];
+      }, c => [c.id, c], m => (workspaceHiddenCards = m))
+    ]);
+    if (busy !== run) return;
+    busy = null;
+    ready = !failed;
+    keep();
     document.dispatchEvent(new Event('gimmi:hidden')); // список встреч (meet-v101.js) перерисует себя сам
     renderHomeFeed();
     renderCatalog();
     renderMatches();
-  } catch (error) {
-    /* Existing features remain available until v25 server installation. */
   }
+  const again = () => {
+    if (!ready && user && !document.hidden) void load();
+  };
+  gimmiCore.hooks.on('refresh:done', again, { module: 'workspace-core' });
+  document.addEventListener('visibilitychange', again);
+  addEventListener('pagehide', keep);
+  return {
+    /* Сменился аккаунт: прежние списки убираем; вышел — стираем и копию. */
+    start(actor, left) {
+      const last = actor ? read(actor) : {};
+      workspaceHidden = new Set(last.h);
+      workspaceBlocks = new Set(last.b);
+      workspaceHiddenCards = new Map((last.c || []).map(c => [c.id, c]));
+      busy = null;
+      ready = !actor;
+      if (actor) void load();
+      else if (left)
+        try {
+          localStorage.removeItem(KEY);
+        } catch {
+          /* ignore: хранилище недоступно — копии и не было */
+        }
+    }
+  };
+})();
+function syncWorkspaceIdentity() {
+  const actor = user?.id || null, left = workspaceViewer;
+  if (actor === left) return;
+  workspaceViewer = actor;
+  for (const host of document.querySelectorAll('[data-workspace-private]'))
+    host.innerHTML = '<p class="muted">Аккаунт изменился. Открой раздел заново.</p>';
+  workspaceLists.start(actor, left);
 }
 function workspaceRequestVisible(r) {
   return !workspaceHidden.has(r.id) && !workspaceBlocks.has(r.buyer_id);

@@ -75,6 +75,7 @@
   };
   const sellerOff = o => !!window.gimiStatesV121?.row(o.id)?.seller_off;
   const unavailable = o => (typeof offerUnavailableV55 === 'function' ? offerUnavailableV55(o) : '');
+  const declined = o => !!tradeOfferMetaV55.get(o.id)?.feedback; // новый аудит, п. 653: отклонил сам — это не «Недоступно» и не «новое»
   const clock = iso => {
     const d = new Date(iso);
     if (!Number.isFinite(d.getTime())) return '';
@@ -159,9 +160,10 @@
   }
   const artOf = r => h.raw(window.gimmiWishArtV159?.(r.category, r.title) || '');
 
+  const BACK = o => h`<button type="button" class="g-btn g-btn--ghost g-room-back" data-action="room-back" data-offer="${o.id}" aria-label="Вернуть предложение на рассмотрение">Вернуть</button>`;
   const TAGS = { sum: 'Лучший итог', time: 'Раньше всех', exact: 'Точное совпадение' };
   function tagsOf(o, mk, prio, winners) {
-    if (unavailable(o)) return ['Недоступно'];
+    if (unavailable(o)) return [declined(o) ? 'Ты отклонил' : 'Недоступно'];
     return [
       window.gimiOfferUpdatesV124?.mark(o.id) && 'Обновлено',
       room.kept === o.id && 'Запомнено',
@@ -188,7 +190,7 @@
           <b class="g-room-item">${itemOf(o, r).title}</b>
           <span class="g-room-price"><b>${C.money(o.price)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
           <span class="g-room-who"><span class="g-room-terms">${termsLine(o, r)}</span><span class="g-room-seller">${sellerLine(o, i)}</span>${reputeLine(o)}
-          ${last ? h`<span class="g-room-last">${last}</span>` : ''}${tags.length ? h`<span class="g-room-tags">${tags.map(t => h`<span class="g-room-tag">${t}</span>`)}</span>` : ''}</span></button>`.toString()
+          ${last ? h`<span class="g-room-last">${last}</span>` : ''}${tags.length ? h`<span class="g-room-tags">${tags.map(t => h`<span class="g-room-tag">${t}</span>`)}</span>` : ''}</span></button>${declined(o) ? BACK(o) : ''}`.toString()
       ];
     });
   }
@@ -227,10 +229,16 @@
     return h`<label class="g-room-order"><span>Порядок</span><select class="field" data-action-change="room-order"><optgroup label="Сортировка">${options('[aria-label]', prio ? '' : sort)}</optgroup><optgroup label="Сначала лучшие">${options('[data-key]', prio)}</optgroup></select></label>`.toString();
   }
 
+  /* п. 653: считаем то, из чего можно выбрать; отклонённые — отдельным числом. */
+  function barCount(all) {
+    const off = all.filter(declined).length;
+    if (off === all.length) return 'Ты отклонил все предложения';
+    return C.plural(all.length - off, 'предложение', 'предложения', 'предложений') + (off ? ' · отклонено ' + off : '') + ' · открой продавца, чтобы поговорить и выбрать';
+  }
   function barMarkup(r, all) {
     const seg = (v, label, dis) =>
       h`<button type="button" class="g-room-seg-b" data-action="room-view" data-view="${v}" aria-pressed="${room.view === v}" ${dis ? h.raw('disabled') : ''}>${label}</button>`;
-    return h`<div class="g-room-seg" role="group" aria-label="Вид предложений">${seg('feed', 'Лента')}${seg('cmp', 'Сравнить', all.length < 2)}</div><p class="g-room-hint">${C.plural(all.length, 'предложение', 'предложения', 'предложений')} · открой продавца, чтобы поговорить и выбрать</p>`.toString();
+    return h`<div class="g-room-seg" role="group" aria-label="Вид предложений">${seg('feed', 'Лента')}${seg('cmp', 'Сравнить', all.length < 2)}</div><p class="g-room-hint">${barCount(all)}</p>`.toString();
   }
 
   function cmpMarkup(r, all) {
@@ -458,7 +466,7 @@
     // Новые считаем один раз на открытие желания; строки потом перерисовываются (догрузились сообщения) —
     // подсветку возвращаем, а анимацию продолжаем с того же места (отрицательная задержка), а не запускаем заново.
     if (room.freshFor !== r.id) Object.assign(room, { freshFor: r.id, fresh: arrivals(r, all), freshAt: performance.now(), freshPlayed: false });
-    const fresh = room.fresh;
+    const fresh = room.fresh.filter(id => !tradeOfferMetaV55.get(id)?.feedback);
     if (!fresh.length || !room.rows) return;
     const spent = performance.now() - room.freshAt;
     for (const id of fresh.slice(0, 3)) {
@@ -637,7 +645,7 @@
       long = item.prose.length > 150 || item.prose.split('\n').length > 3;
     return h`${mediaMarkup(o, r)}<div class="g-room-in">${h.raw(window.gimiOfferUpdatesV124?.host(o.id) || '')}
       <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
-      <div class="offer-status-v55">${h.raw(window.gimmiOffers?.changed(o, true) || '')}</div>${off ? h`<p class="g-room-off">${off}</p>` : ''}${factsMarkup(o, r)}
+      <div class="offer-status-v55">${h.raw(window.gimmiOffers?.changed(o, true) || '')}</div>${off ? h`<div class="g-room-off">${declined(o) ? h`Ты отклонил это предложение.${BACK(o)}` : off}</div>` : ''}${factsMarkup(o, r)}
       <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>${reputeLine(o, '. В рейтинг ГИММИ не входит.')}
       ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}${h.raw(window.gimmiOffers?.hold(o) || '')}</div>`.toString();
   }
@@ -654,7 +662,7 @@
 
   function footMarkup(r, o) {
     const off = sellerOff(o),
-      pick = r.status === 'open' && !r.is_hidden && !off; // п. 588: продавец пока недоступен — «Выбрать» не показываем
+      pick = r.status === 'open' && !r.is_hidden && !off && !declined(o); // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
       ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
@@ -1137,6 +1145,7 @@
     sync();
   });
   C.actions.on('room-seller', el => showSeller(el.dataset.seller));
+  C.actions.on('room-back', el => restoreOfferV55(el.dataset.offer, el));
   C.actions.on('room-ask', el => clarifyOffer(el.dataset.offer));
   C.actions.on('room-write', () => {
     const text = room?.pane.querySelector('textarea');
@@ -1254,6 +1263,10 @@
   @media(hover:hover){.g-room-row:hover{ border-color: var(--g-sage); }}
   .g-room-row[aria-expanded="true"] { border-color: var(--g-green); background: var(--g-soft); }
   .g-room-row.is-off > * { opacity: .6; }
+  .g-room-rows > li { position: relative; }
+  .g-room-back { min-height: 44px; }
+  .g-room-row + .g-room-back { position: absolute; right: 8px; bottom: 6px; }
+  .g-room-row:has(+ .g-room-back) .g-room-tags { min-height: 32px; align-items: center; }
   .g-room-pic { width: 72px; height: 72px; grid-row: 1 / span 2; display: grid; place-items: center; overflow: hidden; border-radius: var(--g-radius-sm,10px); background: var(--g-moss); color: var(--g-sage); }
   .g-room-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .g-room-pic svg { width: 32px; height: 32px; }

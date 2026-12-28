@@ -54,6 +54,7 @@
     hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] },
     /* CL2-FIX-08: читающие функции (STABLE в базе), добавленные после v151. */
     gimmi_flags_v156: { ttl: 300000, tags: ['flags'] },
+    gimmi_hidden: { ttl: 0, tags: ['hidden'] }, // п. 714: скрытые группы и встречи
     gimmi_account_state: { ttl: 0, tags: ['roles'] }, // новый аудит, п. 420: состояние своего аккаунта
     /* ГИММИ 158 (AUDIT-025): проверка согласий только читает (STABLE) — без кэша, но и без сброса чужого кэша. */
     gimmi_consent_status_v157: { ttl: 0, tags: ['consent'] },
@@ -107,7 +108,7 @@
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
   const QUIET_RPC = { hochu_request_clock_v248: [], hochu_calls_v38: ['calls'], gimi_wish_view_v143: ['views'], gimi_launch_v62: [], gimmi_home_bootstrap_v156: [],
     /* CL2-FIX-08: учёт визита и UTM-метки не меняют кэшируемые данные — общий кэш не сбрасывается. */
-    gimmi_visit_v156: [], gimmi_utm_attach_v156: [],
+    gimmi_visit_v156: [], gimmi_utm_attach_v156: [], gimmi_analytics_revoke: [],
     /* ГИММИ 158 (AUDIT-025): учёт просмотра желания продавцом и показа магазинов не меняет кэшируемые данные. */
     gimmi_wish_track_v151: ['views'], gimi_shops_for_v148: ['shops'],
     /* Пакетный учёт показов карточек в ленте — тоже только просмотры (раньше сбрасывал весь кэш посреди открытия карточки). */
@@ -417,7 +418,8 @@
       const isRpc = !!m[1], name = m[2];
       const plain = isRpc && method === 'POST' && url.endsWith('/rpc/' + name), base = plain ? url.slice(0, -name.length) : '';
       const go = init2 => (plain ? send(input, init2, name, base) : inner(input, init2));
-      const read = method === 'GET' || method === 'HEAD' || (isRpc && Object.prototype.hasOwnProperty.call(READ_RPC, name));
+      const read = method === 'GET' || method === 'HEAD' || (isRpc && (Object.prototype.hasOwnProperty.call(READ_RPC, name)
+        || (Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && readAction(name, parseBody(init)?.p_action)))); // п. 718: чтение с p_action повторяется, как остальные чтения
       if (isRpc && name === 'gimmi_pure_v153') return inner(input,init);
       const outer = init?.signal || input?.signal;
       const call = async ms => {

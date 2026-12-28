@@ -102,7 +102,8 @@ async function loadSavedSellerIds(force = false) {
   state.readPromise = pending;
   return pending;
 }
-async function setSavedSeller(id, desired, expectedOwner = null) {
+/* quiet — без всплывающей строки: список избранных сам предлагает «Вернуть» (п. 691). Возвращает true, если записано. */
+async function setSavedSeller(id, desired, expectedOwner = null, quiet = false) {
   if (!requireAuth()) return;
   syncSavedSellerIdentity();
   const state = savedSellerState,
@@ -125,8 +126,9 @@ async function setSavedSeller(id, desired, expectedOwner = null) {
     state.known = true;
     state.idsAt = Date.now();
     if (!desired) state.rows = state.rows.filter(row => row.seller_id !== id);
-    toast(desired ? 'Продавец сохранён' : 'Продавец удалён из избранных');
+    if (!quiet) toast(desired ? 'Продавец сохранён' : 'Продавец удалён из избранных');
     if (mode === 'saved-sellers') loadSavedSellers();
+    return true;
   } catch (error) {
     if (savedSellerState === state && user?.id === owner)
       toast(error.message || 'Не удалось изменить избранных продавцов');
@@ -141,13 +143,6 @@ async function setSavedSeller(id, desired, expectedOwner = null) {
 function openSavedSellers() {
   if (!requireAuth()) return;
   navigate('saved-sellers');
-}
-function savedSellerRating(row) {
-  const count = Number(row.review_count),
-    average = Number(row.average_rating);
-  return count > 0 && Number.isFinite(average) && average >= 1 && average <= 5
-    ? `⭐ ${average.toFixed(1)} / 5 · ${gimmiCore.plural(count, 'оценка', 'оценки', 'оценок')}`
-    : '☆ Пока без оценок';
 }
 function filteredSavedSellers(rows, query, sort) {
   const tokens = directoryNormalize(query).split(' ').filter(Boolean),
@@ -177,12 +172,6 @@ function filteredSavedSellers(rows, query, sort) {
     return new Date(b.saved_at) - new Date(a.saved_at) || a.seller_id.localeCompare(b.seller_id);
   });
 }
-function savedSellerCard(row) {
-  const available = row.available === true,
-    avatar =
-      avatarMark(available && row.avatar_path, '');
-  return `<article class="card saved-seller-card" data-saved-seller-card="${row.seller_id}"><div class="row">${avatar}<div><h3>${esc(available ? row.display_name || 'Продавец' : 'Продавец недоступен')}</h3>${available ? `<p class="small muted"><i class="ic-pin-v65" aria-hidden="true"></i>${esc(row.city || 'Город не указан')}</p>` : ''}</div></div>${available ? `<p>${esc(savedSellerRating(row))}</p><p class="small muted">Завершено сделок: ${Number(row.completed_deals) || 0}${row.business_verified ? ' · ИП / компания проверены' : ''}</p>` : '<p class="small muted">Публичный профиль сейчас недоступен. Запись можно удалить из списка.</p>'}<div class="row saved-seller-actions">${available ? `<button class="btn ghost" data-on-click="showSeller('${row.seller_id}')">Профиль и отзывы</button><button class="btn ghost" data-on-click="contactSellerV236('${row.seller_id}')">Написать</button>` : ''}${savedSellerButtonMarkup(row.seller_id)}</div></article>`;
-}
 function filterSavedSellerList() {
   savedSellerState.query = $('savedSellerSearch')?.value || '';
   savedSellerState.sort = $('savedSellerSort')?.value || 'saved';
@@ -205,6 +194,8 @@ function renderSavedSellers() {
     more.innerHTML = '';
     return;
   }
+  const line = window.gimmiRows?.seller;
+  if (!line) gimmiCore.lazy('rows-v164.js', () => window.gimmiRows).then(renderSavedSellers, e => gimmiCore.report('rows', 'saved-sellers', e));
   if ($('savedSellerSearch') && $('savedSellerSearch').value !== savedSellerState.query)
     $('savedSellerSearch').value = savedSellerState.query;
   if ($('savedSellerSort')) $('savedSellerSort').value = savedSellerState.sort;
@@ -214,9 +205,9 @@ function renderSavedSellers() {
     : savedSellerState.error
       ? 'Не удалось обновить список: ' + savedSellerState.error
       : `Сохранено ${savedSellerState.rows.length} из 200 · найдено ${rows.length}`;
-  host.innerHTML = rows.length
-    ? rows.slice(0, savedSellerState.visible).map(savedSellerCard).join('')
-    : savedSellerState.loading
+  host.innerHTML = rows.length && line
+    ? rows.slice(0, savedSellerState.visible).map(line).join('')
+    : savedSellerState.loading || rows.length
       ? '<div class="loader">Загружаем продавцов…</div>'
       : savedSellerState.error
         ? '<button class="btn ghost" data-on-click="loadSavedSellers()">Повторить</button>'

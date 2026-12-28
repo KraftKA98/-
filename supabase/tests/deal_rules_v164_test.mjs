@@ -40,7 +40,7 @@ console.log('2–3. Торги: шаг ставки и конец торгов (
   const first = offer(B, W, 50000);
   check('(посев) торги запущены, первая ставка принята', started.ok && first.ok, [started, first]);
   const small = offer(S2, W, 49999);
-  check('правило 2: ставка меньше шага отклоняется — «Цена должна быть не выше 49500»', refused(small, /^Цена должна быть не выше 49500(\.00)? ₽$/) && admin(`select count(*) from public.offers where request_id = ${q(W)}`) === '1', small);
+  check('правило 2: ставка меньше шага отклоняется — «Цена должна быть не выше 49 500 ₽» (аудит 116, п. 660)', refused(small, /^Цена должна быть не выше 49\s500 ₽$/) && admin(`select count(*) from public.offers where request_id = ${q(W)}`) === '1', small);
   const step = offer(S2, W, 49500);
   check('ставка ровно на шаг ниже принимается', step.ok && admin(`select min(price) from public.offers where request_id = ${q(W)}`) === '49500.00', step);
   force(`update hochu_auction_private.auctions set starts_at = clock_timestamp() - interval '1 day', ends_at = clock_timestamp() - interval '2 minutes' where request_id = ${q(W)}`);

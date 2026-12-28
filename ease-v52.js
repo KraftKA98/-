@@ -27,7 +27,7 @@ function failSubmitV52(form, message) {
     form.append(el);
   }
   el.textContent =
-    String(message || 'Не удалось отправить') + '. Введённые данные сохранены в форме. Повтори отправку.';
+    String(message || 'Не удалось отправить').replace(/\.$/, '') + '. Введённые данные сохранены в форме. Повтори отправку.';
 }
 function endSubmitV52(feedback, retry) {
   if (!feedback) return;

@@ -69,7 +69,7 @@ function offerSpecificationMarkup(category) {
     : requestFieldDefinitions(category).some(f => f[0] === 'model')
       ? ['model']
       : [];
-  if (requestFieldDefinitions(category).some(f => f[0] === 'size')) keys.push('size');
+  keys.push('size', 'width', 'height');
   return requestFieldDefinitions(category)
     .filter(f => keys.includes(f[0]))
     .map(field =>
@@ -77,7 +77,8 @@ function offerSpecificationMarkup(category) {
         [
           field[0],
           field[0] === 'year' ? 'Год выпуска' : field[0] === 'mileage' ? 'Пробег, км' : field[1],
-          ...field.slice(2)
+          field[2],
+          field[2] === 'cm' || field[3]
         ],
         category
       )
@@ -132,6 +133,10 @@ function offerDescription(formData, category) {
     if (value.length > 120) throw Error('Модель — до 120 символов');
     body = 'Модель: ' + value + '\n' + body;
   }
+  const sizes = requestFieldDefinitions(category)
+    .filter(([key, , type]) => type === 'cm' && formData.get('detail_' + key))
+    .map(([key, label]) => label + ': ' + requestSize(formData.get('detail_' + key)));
+  if (sizes.length) body = sizes.join('\n') + '\n' + body;
   body = body.replace(/^Год выпуска от:/m, 'Год выпуска:').replace(/^Пробег до, км:/m, 'Пробег, км:');
   const lines = Object.entries(terms).map(([key, value]) => offerTermLabels[key] + ': ' + value);
   const text = [lines.length ? 'Условия предложения:\n' + lines.join('\n') : '', body].filter(Boolean).join('\n\n');
@@ -252,6 +257,11 @@ function offerFit(request, offer) {
     if (wanted === 'Не имеет значения') continue;
     add(offerLabel, wanted, actual(offerLabel) || actual(label), compare);
   }
+  for (const label of ['Ширина', 'Высота']) {
+    const size = req(label).match(/^(не больше|ровно) (\d+) см$/), own = actual(label);
+    if (size)
+      add(label, size[0], /^\d+ см$/.test(own) ? own : '', (a, b) => (size[1] === 'ровно' ? parseInt(b) === +size[2] : parseInt(b) <= +size[2]));
+  }
   return {
     checks,
     mismatch: checks.some(c => c.state === 'mismatch'),
@@ -268,6 +278,14 @@ function offerFitMarkup(request, offer) {
   const icon = { match: '✓', mismatch: '✕', unknown: '?' };
   return `<details class="offer-fit ${fit.mismatch ? 'has-difference' : fit.unknown ? 'has-unknown' : 'has-match'}"><summary>${title}</summary><ul>${fit.checks.map(c => `<li>${icon[c.state]} ${esc(c.label)}: ${c.state === 'unknown' ? 'не указано' : esc(c.actual)}${c.state === 'mismatch' ? ' · нужно ' + esc(c.wanted) : ''}</li>`).join('')}</ul><p class="small muted">Сравнение по заполненным полям. Свободный текст и достоверность условий проверяет покупатель.</p></details>`;
 }
+/* Аудит 116, п. 700: рамка по размеру — у покупателя по кнопке, у продавца сразу, если в желании есть размеры. */
+const sizeFrameV164 = () => gimmiCore.lazy('size-frame-v164.js', () => window.gimmiSizeFrame);
+gimmiCore.actions.on('size-frame', el => void sizeFrameV164().then(m => m.wish(el)).catch(() => toast('Рамка не загрузилась. Впиши размеры числами')));
+gimmiCore.hooks.on('offer:opened', ({ id }) => {
+  const form = $('modal').querySelector('form'), r = requests.find(x => x.id === id);
+  if (form?.elements.detail_width && /^(Ширина|Высота): /m.test(r?.description))
+    void sizeFrameV164().then(m => m.offer(form, r)).catch(e => gimmiCore.report('size-frame', 'offer-details', e));
+}, { order: 150, module: 'offer-details' });
 const offerReputations = new Map(),
   offerReputationPending = new Map(),
   offerSortByRequest = new Map();
@@ -377,7 +395,10 @@ function detailedOfferCard(offer) {
     count = offerImages.filter(i => i.offer_id === offer.id).length;
   const t = offerTerms(offer),
     rep = offerReputation(offer);
-  if (typeof compactOfferCardV34 === 'function') return compactOfferCardV34(offer, request, deal, mine);
+  if (typeof compactOfferCardV34 === 'function') {
+    const card = compactOfferCardV34(offer, request, deal, mine);
+    return offer.seller_id === user?.id && window.gimmiOfferRows ? gimmiOfferRows.own(card, offer) : card; // свой вид — п. 666
+  }
   return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Заявка')}</div><button class="mini-link" data-on-click="showSeller('${offer.seller_id}')">${esc(rep?.name || 'Профиль продавца')} →</button><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${savedSellerButtonMarkup(offer.seller_id)}${deal?.offer_id === offer.id ? '<span class="chip green">✓ Выбранное предложение</span>' : ''}${typeof offerBadgesV33 === 'function' ? offerBadgesV33(offer) : ''}<h3>${money(offer.price)}</h3><dl class="offer-term-list">${offerGoodsCategory(request?.category) ? `<dt>Состояние</dt><dd>${esc(t.condition || 'Нужно уточнить')}</dd><dt>Получение</dt><dd>${esc(offerDeliveryText(offer))}</dd>` : ''}<dt>Итого</dt><dd>${esc(offerTotalText(offer, request?.category))}</dd><dt>Срок</dt><dd>${esc(typeof offerDaysTextV33 === 'function' ? offerDaysTextV33(offer) : t.handover || 'Нужно уточнить')}</dd>${offerWarrantyCategory(request?.category) ? `<dt>Гарантия</dt><dd>${esc(offerWarrantyText(offer))}</dd>` : ''}</dl>${request ? offerFitMarkup(request, offer) : ''}<details><summary>Описание продавца</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(offer.description || 'Без описания')}</p></details>${count ? `<div class="photo-grid" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div class="row" style="flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-on-click="clarifyOffer('${offer.id}')">Уточнить условия</button><button class="btn ghost" data-on-click="openChat('${offer.id}')">Переписка</button>${mine && request.status === 'open' && !request.is_hidden && !deal ? `<button class="btn" data-auction-select="${offer.request_id}" data-on-click="selectOffer('${offer.id}')">Выбрать продавца</button>` : ''}${deal?.offer_id === offer.id ? `<button class="btn ghost" data-on-click="showDeal('${deal.id}')">Сделка</button>` : ''}</div></article>`;
 }
 function drawDetailedRequestOffers(id, target) {
@@ -481,6 +502,36 @@ async function openDetailedOfferComparison(allowSingle = false) {
   updateAuctionControls(request.id);
   for (const o of selected) loadOfferGallery(o.id);
 }
+/* Аудит 116, п. 646: черновик вопроса — из сверки с желанием: сначала то, что просил покупатель и чего нет у продавца,
+   потом срок и доставка. Не больше четырёх пунктов; отправляет по-прежнему сам человек. */
+const offerQuestionsV164 = {
+  Бренд: 'какая марка',
+  Модель: 'какая модель',
+  Состояние: 'новое или б/у',
+  'Год выпуска': 'какой год выпуска',
+  'Пробег, км': 'какой пробег',
+  'Встроенная память': 'сколько встроенной памяти',
+  Поколение: 'какое поколение',
+  'Коробка передач': 'какая коробка передач'
+};
+const offerQuestionV164 = (request, offer) => {
+  const goods = offerGoodsCategory(request.category), term = offerTerms(offer), said = String(offer.description || '').toLowerCase(),
+    size = offerField(request.description, 'Размер'), many = quantityForV55(request) > 1, wish = offerField(request.description, 'Состояние');
+  /* Продавец мог назвать это обычными словами, а не строкой условий. */
+  const told = wanted => wanted.toLowerCase().split(/\s*[,;/]\s*|\s+или\s+/).some(x => x.length > 2 && said.includes(x));
+  const list = offerFit(request, offer).checks.filter(c => c.state === 'unknown' && offerQuestionsV164[c.label] && !told(c.wanted)).map(c => offerQuestionsV164[c.label]);
+  if (size && !/размер|рам[аыуе]|рост/.test(said)) list.push(/рам[аыуе]/i.test(size) ? 'какой размер рамы' : 'какой размер');
+  if (offerField(request.description, 'Цвет') && !/цвет/.test(said)) list.push('какой цвет');
+  if (goods && !wish && !term.condition) list.push(offerQuestionsV164['Состояние']);
+  const last = [];
+  if ((many || !goods) && !gimiPriceUnitV122.parse(offer.price, offer.description, quantityForV55(request)).declared)
+    last.push(goods ? 'цена за штуку или за всё' : 'цена за час или за всю работу');
+  if (!term.handover && term.handover_days == null) last.push(goods ? 'когда сможешь передать' : 'когда сможешь сделать');
+  if (goods && !term.delivery && offerField(request.description, 'Получение') === 'Самовывоз') last.push('можно ли забрать самому');
+  else if (goods && (!term.delivery || offerShippingCost(offer) === null)) last.push('сколько стоит доставка');
+  const ask = [...list.slice(0, 4 - Math.min(last.length, 2)), ...last].slice(0, 4), tail = ask.pop();
+  return tail ? `Привет! Подскажи, пожалуйста${ask.length ? ': ' + ask.join(', ') + ' и ' : ', '}${tail}?` : 'Привет! Расскажи, пожалуйста, подробнее о своём предложении.';
+};
 async function clarifyOffer(id) {
   const offer = offers.find(o => o.id === id),
     request = requests.find(r => r.id === offer?.request_id);
@@ -489,16 +540,7 @@ async function clarifyOffer(id) {
   if ($('chatMessages')?.dataset.offerId !== id) return;
   const input = $('modal').querySelector('.chat-composer [name=body]');
   if (!input || input.value) return;
-  const term = offerTerms(offer),
-    questions = [];
-  if (!term.condition && offerGoodsCategory(request.category)) questions.push('состояние товара');
-  if (offerGoodsCategory(request.category) && (!term.delivery || offerShippingCost(offer) === null))
-    questions.push('способ получения и стоимость доставки');
-  if (!term.handover && term.handover_days == null) questions.push('срок передачи');
-  if (!term.warranty && offerWarrantyCategory(request.category)) questions.push('условия гарантии');
-  input.value =
-    'Здравствуйте! Подскажите, пожалуйста, ' +
-    (questions.length ? questions.join(', ') : 'подробности твоего предложения') +
-    '.';
+  input.value = offerQuestionV164(request, offer);
+  input.dispatchEvent(new Event('input', { bubbles: true })); // поле вырастает под текст
   input.focus();
 }

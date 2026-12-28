@@ -147,7 +147,8 @@ async function recordSellerViewV33(r) {
   }
 }
 function wishToolsMarkupV33(r) {
-  return `<section class="wish-tools-v33" id="wishToolsV33" data-request-id="${r.id}" data-workspace-private><p class="small">Загружаем просмотры и настройки…</p></section>${typeof requestTradeToolsV55 === 'function' ? requestTradeToolsV55(r) : ''}`;
+  // Новый аудит, п. 673: у скрытого желания нет просмотров — ни счётчика, ни «Повторить загрузку», ни «Активности».
+  return `${r.is_hidden ? '' : `<section class="wish-tools-v33" id="wishToolsV33" data-request-id="${r.id}" data-workspace-private><p class="small">Загружаем просмотры и настройки…</p></section>`}${typeof requestTradeToolsV55 === 'function' ? requestTradeToolsV55(r) : ''}`;
 }
 async function loadWishToolsV33(id) {
   const host = $('wishToolsV33');

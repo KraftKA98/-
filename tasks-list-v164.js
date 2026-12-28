@@ -6,10 +6,10 @@
      подтверждение; нажатие на строку открывает прежний экран. Необратимое одним нажатием из списка не выполняется;
    • п. 476 — «Продавец просит 41 000 ₽ вместо 38 000 ₽ — согласиться?» и «Покупатель открыл спор — ответь»;
    • п. 503 — задача сотрудника магазина: что сделать, какой товар, какой магазин;
-   • п. 406 — раздел открыт из профиля или по ссылке: дела свёрнуты в строку «24 дела ждут тебя». */
+   • пп. 406, 689 — над списком дела свёрнуты в одну строку «Нужно сделать · 24»; раскрываются нажатием, из уведомлений — сразу. */
 (() => {
   'use strict';
-  const SHOWN = 2, WAIT = 5000, { esc, plural } = gimmiCore;
+  const SHOWN = 2, WAIT = 5000, { esc } = gimmiCore;
   let view = null, unfolded = false, pending = null;
 
   gimmiCore.style('tasks-list-v164', `
@@ -25,8 +25,10 @@
 .task-text-v164>.muted{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .task-act-v164{flex:none;display:flex;align-items:center;gap:var(--g-space-1);max-width:46%}
 .task-act-v164 .btn{min-height:44px;padding:var(--g-space-2) var(--g-space-3);font-size:var(--fs-14);white-space:normal}
-.task-fold-v164{display:flex;align-items:center;justify-content:space-between;gap:var(--g-space-3);width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
-.attention-v53:has(>.task-fold-v164){padding-block:var(--g-space-1)}`, 'screens');
+.task-fold-v164{display:flex;align-items:center;gap:var(--g-space-3);width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.task-fold-v164::after{content:"";flex:none;width:9px;height:9px;margin:0 var(--g-space-1) 4px auto;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.task-fold-v164[aria-expanded=true]::after{margin-bottom:-4px;transform:rotate(225deg)}
+.attention-v53:has(>.task-fold-v164[aria-expanded=false]){padding-block:0}`, 'screens');
 
   /* ---------- Что написать в строке ---------- */
   const day = at => {
@@ -53,7 +55,10 @@
     staff: x => [STAFF[x.info?.step] || 'Задача по сделке магазина', 'Открыть'],
     /* пп. 479, 480: встречу перенесли; место из резерва ждёт до срока */
     moved: x => ['Встречу перенесли на ' + day(x.at) + ' — ты идёшь?', 'Иду'],
-    seat: x => ['Место за тобой до ' + day(x.info?.until), 'Занять']
+    seat: x => ['Место за тобой до ' + day(x.info?.until), 'Занять'],
+    /* аудит 116, пп. 671, 674: совместная покупка ждёт ответа участника или нажатия продавца */
+    crowd: x => [`Берёшь за ${money(x.info?.price)}? Ответь до ${day(x.at)}`, 'Подтверждаю'],
+    crowdopen: x => [`Набралось ${x.info?.have} из ${x.info?.min} — открой подтверждение`, 'Открыть']
   };
   const wishOf = x => {
     const n = x.notice, offer = x.source === 'msg' ? x.id : n?.offer_id;
@@ -103,23 +108,20 @@
       host.setAttribute('data-workspace-private', '');
       host.setAttribute('aria-label', 'Нужно сделать');
       /* CL2-UX-08: один блок сверху, над вкладками «Моих дел». */
-      (activity.querySelector('.activity-tabs-v34') || $('activityToolsV34')).before(host);
+      (activity.querySelector('.v156-nps') || activity.querySelector('.activity-tabs-v34') || $('activityToolsV34')).before(host);
     }
     /* новый аудит, п. 420: ограниченному аккаунту сервер отказывает в части чтений — это не сбой, «Повторить» не поможет */
     const partial = st.ready && (!st.actions || !st.calls || !st.notices) && !window.gimmiLimited?.on;
     host.hidden = !user || !st.ready || (!rows.length && !partial);
     if (host.hidden) { host.replaceChildren(); return; }
-    if (!activityFocusV164) unfolded = false;
-    /* п. 406: пришли за разделом — дела одной строкой, число заметное; раскрываются нажатием */
-    if (activityFocusV164 && !unfolded && rows.length && !partial) {
-      host.innerHTML = `<button type="button" class="task-fold-v164" data-action="tasks-unfold" aria-expanded="false"><span>${plural(rows.length, 'дело ждёт', 'дела ждут', 'дел ждут')} тебя</span><span class="attention-count-v97">${text}</span></button>`;
-      return;
-    }
+    if (st.show) unfolded = true; // «Нужно сделать» из уведомлений
+    st.show = false;
+    const title = `<button type="button" class="task-fold-v164" data-action="tasks-unfold" aria-expanded="${unfolded}">Нужно сделать <span class="attention-count-v97">${text}</span></button>`;
+    if (!unfolded && !partial) { host.innerHTML = title; return; }
     /* п. 628: сверху два самых срочных дела, остальные — «Ещё N»: вкладки видны сразу. Третье одно не прячем. */
     const extra = rows.length > SHOWN + 1 || st.more ? rows.length - SHOWN : 0, list = st.open || !extra ? rows : rows.slice(0, SHOWN);
-    const head = `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text}</span>` : 'Не всё загрузилось'}</b>${
-      partial ? '<button type="button" class="mini-link" data-action="tasks-retry">Повторить</button>' : ''}</div>${
-      partial ? '<p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>' : ''}`;
+    const head = !partial ? title : `<div class="row between"><b>${rows.length ? `Нужно сделать <span class="attention-count-v97">${text}</span>` : 'Не всё загрузилось'}</b><button type="button" class="mini-link" data-action="tasks-retry">Повторить</button></div>
+      <p class="small" role="alert">Часть событий не загрузилась. Нажми «Повторить».</p>`;
     const fold = extra > 0 || st.more
       ? `<button type="button" class="mini-link" data-action="tasks-more" aria-expanded="${st.open}">${st.open ? 'Свернуть' : `Показать ещё ${extra}${st.more ? '+' : ''}`}</button>`
       : '';
@@ -144,6 +146,7 @@
     }
     if (x.kind === 'chat') return void openDirectChatV237(x.id);
     if (['moved', 'seat'].includes(x.kind)) return void gimiMeetV101.open(x.id);
+    if (x.info?.campaign) return void openCrowdV43(x.info.campaign);
     if (['date', 'due'].includes(x.kind)) return void openDealScheduleV32(x.id);
     if (x.kind === 'terms') return void gimiSummaryV122.review(x.id);
     if (x.kind === 'case') return void openDealProtection(x.id);
@@ -197,6 +200,14 @@
         if (error) throw error;
         await loadNotifications();
       });
+    if (x.kind === 'crowd')
+      return quick(x, 'Участие подтверждено', async () => {
+        const { error } = await db.rpc('hochu_crowd_respond_deal_v211', { p_deal_id: x.id, p_decision: 'confirmed' });
+        if (error) throw error;
+        await loadNotifications();
+      });
+    if (x.kind === 'crowdopen')
+      return void gimmiCore.lazy('crowd-deal-v164.js', () => window.gimmiCrowdDeal).then(m => m.start({ id: x.id, campaign: x.info.campaign, price: x.info.price }));
     /* получение необратимо: спрашиваем подтверждение (то же, что в сделке), из списка одним нажатием не выполняем */
     if (x.kind === 'receive' && x.info?.rev != null)
       return void Promise.resolve(updateDealFlow(x.id, 'received', x.info.rev, document.createElement('button'))).then(reload);
@@ -209,7 +220,7 @@
     el.disabled = true;
     attentionCallsRpcV53('seen', { id: x.call.id }).then(reload).catch(e => { el.disabled = false; toast(gimmiCore.humanError(e)); });
   });
-  gimmiCore.actions.on('tasks-unfold', () => { unfolded = true; paint(); $('attentionV53')?.querySelector('button')?.focus(); });
+  gimmiCore.actions.on('tasks-unfold', () => { unfolded = !unfolded; paint(); $('attentionV53')?.querySelector('button')?.focus(); });
   gimmiCore.actions.on('tasks-retry', () => { attentionCacheV138 = null; void view.load(true); });
   gimmiCore.actions.on('calls-open', () => void openAttentionCallsV53());
   gimmiCore.actions.on('tasks-more', async el => {

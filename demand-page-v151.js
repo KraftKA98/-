@@ -1,4 +1,4 @@
-/* ГИММИ 151 (CL-018): раздел «Мой спрос» (загружается лениво из demand-v151.js).
+/* ГИММИ 151 (CL-018): раздел «Мои покупки» (загружается лениво из demand-v151.js).
    Сводка (потрачено, подтверждённая экономия, активные гарантии), расходы по месяцам и категориям, лента покупок-карточек
    с документами, гарантией и действиями, исполненные желания. Данные — только функции public.gimmi_demand_*_v151.
    Документы лежат в приватной корзине gimmi-docs-v151; скачивание — по подписанной ссылке на 2 минуты. */
@@ -61,7 +61,7 @@
     }
     const stamp = (state.stamp = stampNow());
     try {
-      const data = await rpc('gimmi_demand_overview_v151');
+      const [data] = await Promise.all([rpc('gimmi_demand_overview_v151'), gimmiCore.lazy('rows-v164.js', () => window.gimmiRows)]);
       if (!stillMine(stamp) || !root.isConnected) return;
       state.data = data;
       paint();
@@ -134,10 +134,11 @@
     }
     const byMonth = Object.fromEntries(months.map(m => [m.month, m]));
     const max = Math.max(1, ...months.map(m => Number(m.total)));
-    const label = k => new Date(k + '-15T12:00:00').toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '');
+    const label = k => new Date(k + '-15T12:00:00').toLocaleDateString('ru-RU', { month: 'short' }).slice(0, 3);
     const full = k => gimmiCore.month(k + '-15T12:00:00');
     const catMax = Math.max(1, ...cats.map(c => Number(c.total)));
-    return `<section class="dm-spend-v151" aria-labelledby="dmSpendTitleV151"><h2 id="dmSpendTitleV151">Расходы</h2><p class="small muted">Только завершённые сделки, по цене сделки, без доставки.</p>
+    /* Аудит 116, п. 691: на телефоне график свёрнут в строку — до самих покупок один экран; на широком экране раскрыт. */
+    return `<details class="dm-spend-v151"${innerWidth > 640 ? ' open' : ''}><summary role="heading" aria-level="2">Расходы по месяцам</summary><p class="small muted">Только завершённые сделки, по цене сделки, без доставки.</p>
       <div class="dm-chart-v151" role="img" aria-label="Расходы по месяцам за последний год">${list
         .map(k => {
           const m = byMonth[k],
@@ -161,7 +162,7 @@
         .reverse()
         .map(m => `<tr><td>${esc(full(m.month))}</td><td>${m.count}</td><td>${rub(m.total)}</td></tr>`)
         .join('')}</tbody></table></details>
-    </section>`;
+    </details>`;
   }
 
   /* ---------- Карточка покупки ---------- */
@@ -210,7 +211,7 @@
       .join('');
     const hint =
       role === 'seller'
-        ? 'Приложи чек, гарантийный талон или накладную — покупатель увидит их в своём разделе «Мой спрос».'
+        ? 'Приложи чек, гарантийный талон или накладную — покупатель увидит их в своём разделе «Мои покупки».'
         : 'PDF, JPG, PNG или HEIC до 10 МБ. Видят только участники сделки.';
     return `<div class="dm-docs-v151"><h4>Чеки и документы${docs?.length ? ` <span>${docs.length}</span>` : ''}</h4>${items ? `<ul>${items}</ul>` : '<p class="dm-none-v151 small">Документов пока нет.</p>'}
       ${
@@ -220,26 +221,33 @@
           : ''
       }</div>`;
   }
+  /* Аудит 116, п. 691: покупка — строкой того же вида, что личные списки; гарантия, чеки и действия — по нажатию.
+     Гарантия, которая кончается за 30 дней, видна в самой строке. */
+  const brief = at => { const d = new Date(at); return at ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).replace(/\.| г/g, '') : ''; };
+  const more = new Set(); // какие покупки раскрыты: после загрузки чека раздел рисуется заново
+  function row(key, { title, category, facts, note, sum, side, body }) {
+    const g = window.gimmiRows;
+    return `<details class="dm-card-v151 g-line-group"${key}><summary class="g-line g-line-open">${g.pic(category, title)}<span class="g-line-text"><b role="heading" aria-level="3">${esc(title)}</b><small>${esc(g.dot(facts))}</small>${note ? `<small class="is-you">${esc(note)}</small>` : ''}</span><span class="g-line-sum">${sum ? `<b>${sum}</b>` : ''}<small>${esc(side)}</small></span></summary><div class="dm-more-v165">${body}</div></details>`;
+  }
   function cardMarkup(p) {
-    const [st, cls] = STATUS[p.status] || [p.status, ''];
-    const when = p.completed_at || p.selected_at;
-    return `<article class="dm-card-v151" data-dm-deal="${p.deal_id}">
-      <div class="dm-cardhead-v151"><div><h3>${esc(p.title)}</h3><p class="dm-meta-v151">${esc(p.seller_name)} · ${esc(day(when))}${p.city ? ' · ' + esc(p.city) : ''}</p></div><span class="dm-status-v151 ${cls}">${esc(st)}</span></div>
-      <div class="dm-price-v151"><b>${p.offer_price != null ? rub(p.offer_price) : '—'}</b>${Number(p.quantity) > 1 ? `<span>${p.quantity} шт.</span>` : ''}${savingsMarkup(p)}<span class="dm-cat-v151">${esc(p.category)}</span></div>
+    const left = p.status !== 'cancelled' && p.warranty?.ends_on ? Number(p.warranty.days_left) : -1;
+    return row(` data-dm-deal="${p.deal_id}"${more.has(p.deal_id) ? ' open' : ''}`, {
+      title: p.title, category: p.category, facts: [p.seller_name, brief(p.completed_at || p.selected_at)],
+      note: left >= 0 && left <= 30 ? `Гарантия: ${left ? 'осталось ' + gimmiCore.plural(left, 'день', 'дня', 'дней') : 'последний день'}` : '',
+      sum: p.offer_price != null ? rub(p.offer_price) : '—', side: (STATUS[p.status] || [p.status])[0],
+      body: `<div class="dm-price-v151">${Number(p.quantity) > 1 ? `<span>${p.quantity} шт.</span>` : ''}${savingsMarkup(p)}<span>${esc(day(p.completed_at || p.selected_at))} · ${esc(p.category)}${p.city ? ' · ' + esc(p.city) : ''}</span></div>
       ${savingsNote(p)}
       ${p.status === 'cancelled' ? '' : warrantyMarkup(p)}
       <div data-dm-wedit="${p.deal_id}" hidden></div>
       ${docsMarkup(p.documents, { canUpload: p.status !== 'cancelled', role: 'buyer', dealId: p.deal_id })}
-      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>
-    </article>`;
+      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>` });
   }
-  function fulfilledMarkup(f) {
-    return `<article class="dm-card-v151 dm-ful-v151"><div class="dm-cardhead-v151"><div><h3>${esc(f.title)}</h3><p class="dm-meta-v151">${esc(HOW[f.how] || 'Исполнено')} · ${esc(day(f.closed_at))}${f.city ? ' · ' + esc(f.city) : ''}</p></div><span class="dm-status-v151 done">Исполнено</span></div>
-      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat-req="${f.request_id}">↻ Повторить желание</button></footer></article>`;
-  }
+  const fulfilledMarkup = f => row('', { title: f.title, category: f.category, facts: [HOW[f.how] || 'Исполнено', brief(f.closed_at), f.city], sum: '', side: 'Исполнено',
+    body: `<footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat-req="${f.request_id}">↻ Повторить желание</button></footer>` });
 
   /* ---------- Действия ---------- */
   function bind(root) {
+    for (const d of root.querySelectorAll('[data-dm-deal]')) d.addEventListener('toggle', () => (d.open ? more.add(d.dataset.dmDeal) : more.delete(d.dataset.dmDeal)));
     root.querySelectorAll('[data-dm-tab]').forEach(b =>
       b.addEventListener('click', () => {
         state.tab = b.dataset.dmTab;
@@ -264,8 +272,7 @@
       b.addEventListener('click', () => {
         const p = state.data.purchases.find(x => x.deal_id === b.dataset.dmRebuy);
         if (!p) return;
-        rebuy = { deal: p.deal_id, seller: p.seller_name, at: Date.now() };
-        repeatWish(p);
+        repeatWish(p, { deal: p.deal_id, seller: p.seller_name });
       })
     );
     root
@@ -485,17 +492,64 @@
     });
     form.elements.ends.focus();
   }
-  /* CL2-UX-12: «Купить снова у продавца» — после публикации повторного желания зовём продавца прошлой сделки первым. */
-  let rebuy = null;
+  /* CL2-UX-12: «Купить снова у продавца» — после публикации повторного желания зовём продавца прошлой сделки первым.
+     Новый аудит, п. 652: приглашение принадлежит форме, которую открыла кнопка, и её черновику (поле rebuy), а не времени:
+     закрыл форму и опубликовал другое желание — никого не зовём. До публикации его видно строкой, крестик её убирает. */
+  let rebuy = null; // { state — состояние этой формы, deal, seller, group }
+  const groupOf = category => (typeof categoryGroup === 'function' && categoryGroup(category)?.[1]) || '';
+  function inviteLine(form) {
+    const row = document.createElement('p'),
+      other = rebuy.group && groupOf(form.elements.category?.value) !== rebuy.group;
+    row.className = 'dm-invite-v164';
+    row.dataset.rebuyLine = '';
+    row.innerHTML = other
+      ? '<span>Раздел другой — прошлого продавца не зовём</span>'
+      : `<span>Позовём первым: <b>${esc(rebuy.seller)}</b></span><button type="button" aria-label="Не звать: ${esc(rebuy.seller)}">×</button>`;
+    row.querySelector('button')?.addEventListener('click', () => {
+      invite(form, '');
+      if (wishPreviewV42?.form === form) wishPreviewV42.fingerprint = previewFingerprintV42(form, wishPreviewV42.state);
+      form.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return row;
+  }
+  function invite(form, value) {
+    form.querySelectorAll('[data-rebuy-line], [name=rebuy]').forEach(node => node.remove());
+    rebuy = null;
+    let data = null;
+    try {
+      data = JSON.parse(value || 'null');
+    } catch (e) {
+      gimmiCore.report('rebuy-field', 'demand-page-v151', e); // испорченный черновик — просто никого не зовём
+    }
+    if (!data?.deal || !data.seller || !form.isConnected) return;
+    rebuy = { ...data, state: requestEditorState };
+    const field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = 'rebuy';
+    field.value = value;
+    form.prepend(field, inviteLine(form));
+    form.dispatchEvent(new Event('input', { bubbles: true })); // черновик запоминает приглашение
+    if (form.dataset.rebuyBound) return;
+    form.dataset.rebuyBound = '1';
+    /* Последний экран перед публикацией: строка — над кнопкой «Подтвердить и опубликовать». */
+    form.addEventListener('submit', () =>
+      setTimeout(() => {
+        // проверку формы запускает обработчик документа — он сработает после этого
+        const at = rebuy && form.elements.rebuy && form.querySelector('.preview-actions-v42');
+        if (at && !at.parentNode.querySelector('[data-rebuy-line]')) at.before(inviteLine(form));
+      })
+    );
+  }
   gimmiCore.hooks.on(
     'request:published',
     async ({ id }) => {
       const r = rebuy;
+      if (r?.state?.id !== id) return;
       rebuy = null;
-      if (!r || Date.now() - r.at > 30 * 60 * 1000) return;
       try {
         const res = await rpc('gimmi_rebuy_v157', { p_deal: r.deal, p_request: id });
         if (res?.ok) toast(`${r.seller} получит уведомление первым`);
+        else if (res?.reason === 'other') toast('Раздел другой — прошлого продавца не позвали');
       } catch (e) {
         gimmiCore.report('rebuy', 'demand-page-v151', e);
         toast('Желание опубликовано, но продавца позвать не удалось');
@@ -508,21 +562,23 @@
     const d = (typeof deals !== 'undefined' ? deals : []).find(x => x.id === el.dataset.deal);
     if (!d) return;
     try {
-      const { data, error } = await db
-        .from('requests')
-        .select('title,category,city,budget,description,quantity')
-        .eq('id', d.request_id)
-        .maybeSingle();
+      const [{ data, error }, seller] = await Promise.all([
+        db
+          .from('requests')
+          .select('title,category,city,budget,description,quantity')
+          .eq('id', d.request_id)
+          .maybeSingle(),
+        withSeller ? publicUserV149(d.seller_id).catch(e => void gimmiCore.report('rebuy-name', 'demand-page-v151', e)) : null
+      ]);
       if (error) throw error;
       if (!data) return toast('Прошлое желание не найдено');
-      if (withSeller) rebuy = { deal: d.id, seller: 'Продавец', at: Date.now() };
-      repeatWish({ ...data, request_description: data.description });
+      repeatWish({ ...data, request_description: data.description }, withSeller && { deal: d.id, seller: seller?.name || 'продавец прошлой сделки' });
     } catch (e) {
       gimmiCore.report('deal-repeat', 'demand-page-v151', e);
       toast('Не удалось открыть повтор желания');
     }
   }
-  function repeatWish(p) {
+  function repeatWish(p, call) {
     if (!p) return;
     let prefill = {
       title: p.title,
@@ -552,7 +608,10 @@
     delete prefill.revision;
     delete prefill.status;
     if (prefill.details) delete prefill.details.deadline; // прошлый срок уже неактуален
+    const before = requestEditorState;
     openRequest(prefill);
+    const form = requestEditorState !== before && document.querySelector('#modal form');
+    if (call && form) invite(form, JSON.stringify({ ...call, group: groupOf(p.category) }));
     toast('Желание заполнено по прошлой покупке — проверь цену и срок');
   }
 
@@ -686,7 +745,7 @@
             .replace('<h4>', '<h3>')
             .replace('</h4>', '</h3>') +
           (d.role === 'buyer'
-            ? '<button type="button" class="dm-link-v151" data-dm-goto>Все покупки и гарантии — в «Мой спрос»</button>'
+            ? '<button type="button" class="dm-link-v151" data-dm-goto>Все чеки и гарантии — в «Моих покупках»</button>'
             : '');
         box.querySelector('[data-dm-goto]')?.addEventListener('click', () => window.openDemandV151());
         bindDocs(box, load);
@@ -697,5 +756,5 @@
     await load();
   }
 
-  window.demandPageV151 = { render, dealDocs, repeatFromDeal, _state: state };
+  window.demandPageV151 = { render, dealDocs, repeatFromDeal, invite, _state: state };
 })();

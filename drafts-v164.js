@@ -2,8 +2,8 @@
    draft-v121, secure-drafts).
    • У каждого черновика один ключ: текст — localStorage, фото и файлы — IndexedDB под тем же ключом. Ключи и формат прежние,
      поэтому черновики, сохранённые до этого выпуска, открываются без переноса:
-       hochu_draft_v52_<аккаунт>_<wish|crowd>            — черновик аккаунта, который заполняется сейчас;
-       gimi_draft_archive_v59_<аккаунт>_<wish|crowd>_<id> — остальные черновики аккаунта («Мои дела» → «Черновики»);
+       hochu_draft_v52_<аккаунт>_<wish|crowd|meet>          — черновик аккаунта, который заполняется сейчас;
+       gimi_draft_archive_v59_<аккаунт>_<wish|crowd|meet>_<id> — остальные черновики аккаунта («Мои дела» → «Черновики»);
        gimi_guest_wish_v121                               — желание, начатое до входа (3 дня).
    • Новый черновик не стирает прежний: прежний переходит в список «Черновики».
    • Желание, начатое до входа, после входа открывается той же заполненной формой. Публикует человек сам.
@@ -13,7 +13,7 @@
   'use strict';
   const store = gimmiCore.drafts,
     safe = gimmiCore.esc,
-    KINDS = ['wish', 'crowd'],
+    KINDS = ['wish', 'crowd', 'meet'],
     UUID = /^[0-9a-f-]{36}$/i,
     GUEST = 'gimi_guest_wish_v121',
     PREV = GUEST + '_prev', // новый аудит, п. 403: прежний черновик гостя, пока в форме новый текст
@@ -209,7 +209,8 @@
   /* ---------- Форма ---------- */
   const bindings = new Map();
   let quiet = false; // человек уже выбрал черновик — вопросы о других не показываем
-  const stateOf = kind => (kind === 'wish' ? requestEditorState : crowdDraftV43);
+  let meetState = null; // форма «Позвать людей» своего состояния не держит: здесь только номер черновика
+  const stateOf = kind => (kind === 'wish' ? requestEditorState : kind === 'meet' ? meetState : crowdDraftV43);
   const idOf = b => b.state.id || b.state.token;
   const alive = b =>
     !b.done && bindings.get(b.kind) === b && accountId() === b.actor && b.form.isConnected && stateOf(b.kind) === b.state;
@@ -331,7 +332,7 @@
     }
     const { form, state, kind } = b,
       fields = draft.fields;
-    gimmiCore.hooks.run('draft:restore', { kind, form, state });
+    gimmiCore.hooks.run('draft:restore', { kind, form, state, fields });
     b.paused = true; // поля меняются по одному: сохраняем, когда у формы уже номер этого черновика
     const picker = form.querySelector('.category-picker');
     if (picker && isKnownCategory(fields.category)) {
@@ -348,6 +349,10 @@
       } else if (el.type === 'checkbox') el.checked = [true, 'true', 'on'].includes(value);
       else el.value = String(value ?? '');
     }
+    /* Аудит 116, п. 677: день из черновика мог пройти — просим выбрать новый, а не публикуем вчерашний. */
+    const date = kind === 'meet' && form.elements.date,
+      past = !!date && !!date.value && date.value < date.min;
+    if (past) date.value = '';
     if (fields.alt_v117) form.querySelector('[name=alt_v117]')?.dispatchEvent(new Event('change', { bubbles: true }));
     if (docs.length && form.corpFilesV145) {
       form.corpFilesV145.add = docs;
@@ -370,22 +375,25 @@
     } else {
       for (const p of state.photos) URL.revokeObjectURL(p.url);
       state.photos = photos.map(p => ({ ...p, id: crypto.randomUUID(), path: null }));
-      renderCrowdDraftV43();
+      if (kind === 'crowd') renderCrowdDraftV43();
     }
     if (draft.step) showWizardStepV59(form, draft.step > 1 ? 2 : 1); // третий шаг — проверка, её собирают заново
     form.dispatchEvent(new Event('input', { bubbles: true }));
     const count = Number(draft.photo_count ?? draft.photos) || 0;
-    return { photos: files.length, lost: Math.max(0, count - files.length) };
+    return { photos: files.length, lost: Math.max(0, count - files.length), past };
   }
-  const restoredText = ({ photos, lost }, lead = 'Черновик восстановлен') =>
+  const restoredText = ({ photos, lost, past }, lead = 'Черновик восстановлен') =>
     lead +
     (photos ? ' вместе с фото' : '') +
     (lost ? '. Фото восстановить не удалось — выбери их заново' : '') +
+    (past ? '. День встречи уже прошёл — выбери новый' : '') +
     '. Проверь поля перед публикацией.';
   async function openWith(kind, draft, key) {
+    if (kind === 'meet') await lazyScriptV138('meet-v101.js');
     quiet = true;
     try {
       if (kind === 'wish') openRequest();
+      else if (kind === 'meet') window.gimiMeetV101.openCreate();
       else newCrowdV200();
     } finally {
       quiet = false;
@@ -400,6 +408,7 @@
   /* Форма нового желания или группы открыта. Поля, которые добавляют другие модули, появляются в том же вызове —
      поэтому исходный вид формы запоминаем сразу после него. */
   function attach(form, kind, prefill = {}) {
+    if (kind === 'meet') meetState = { token: crypto.randomUUID(), photos: [] };
     const state = stateOf(kind),
       actor = accountId();
     if (!form || !state || state.editing || (!actor && kind !== 'wish')) return;
@@ -409,7 +418,9 @@
     const status = document.createElement('p');
     status.className = 'small muted';
     status.setAttribute('role', 'status');
-    status.textContent = actor
+    status.textContent = kind === 'meet'
+      ? 'Текст сохраняется на этом устройстве, когда хранилище доступно.'
+      : actor
       ? 'Текст и фото черновика сохраняются на этом устройстве, когда хранилище доступно.'
       : 'Заполни без регистрации — войти понадобится только перед публикацией.';
     box.append(status);
@@ -439,6 +450,7 @@
       else if (!silent) ownForm(b);
     });
     paintBar();
+    return state;
   }
   /* Вопрос о найденном черновике: всегда наверху формы, на любом шаге. */
   function ask(form, text, onResume, onDiscard, row) {
@@ -819,7 +831,7 @@
   let serial = 0;
   function card(d) {
     const inAccount = !d.fields,
-      label = inAccount ? 'Покупка · в аккаунте' : d.kind === 'crowd' ? 'Совместная покупка' : 'Покупка',
+      label = inAccount ? 'Покупка · в аккаунте' : { crowd: 'Совместная покупка', meet: 'Встреча' }[d.kind] || 'Покупка',
       data = `data-kind="${safe(d.kind || '')}" data-id="${safe(d.id || '')}"`,
       stamp = gimmiCore.ago(d.updated_at || d.updated, { clock: true });
     return `<article class="card draft-card-v59"><span class="chip">Черновик · ${label}</span><h3>${safe((d.fields || d.data)?.title || 'Без названия')}</h3><p class="small muted">${safe(stamp)}</p><div class="row"><button type="button" class="btn" data-main-action-v51 data-action="draft-continue" ${data}>Продолжить</button><button type="button" class="btn ghost" data-action="draft-delete" ${data}>${inAccount ? 'Удалить из аккаунта' : 'Удалить с устройства'}</button></div></article>`;

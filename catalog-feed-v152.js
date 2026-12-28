@@ -261,7 +261,7 @@
       `<div class="wish-top wtop-v152"><span class="pill-v152">${h(r.category || 'Другое')}</span>${p.mine || status ? gimmiCard.statusChip(p.s, p.mine ? 'Моё' : status) : ''}${p.mine && status ? gimmiCard.statusChip(null, status) : ''}${p.holdChip}</div>` +
       `<div class="whead-v152"><div class="wtxt-v152"><h3><button type="button" class="wtitle-v152" data-on-click="showRequest('${id}')">${h(r.title)}</button></h3>${p.corp}${p.keep}` +
       `<p class="wloc-v152"><span class="where-v152"><svg class="pin-v152" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${h(r.city || 'Город не указан')}</span><span class="ago-v152"><svg class="clock-v152" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${h(ago(r.created_at))}</span></p>` +
-      `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span><b>до ${h(typeof money === 'function' ? money(r.budget) : rub(r.budget))}</b>${p.unit}</div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" data-on-click="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div>${p.group}</div>` +
+      `<div class="wish-meta wfacts-v152"><div class="wish-budget"><span class="lbl-v152">${many ? 'Общий бюджет' : 'Бюджет'}</span>${gimmiCard.budget(r, 'b')}${p.unit}</div><div class="price-tools153">${heart(r)}${signedIn() ? `<button type="button" aria-label="Поделиться" data-on-click="shareWish('${id}')">${ic('share')}</button>` : ''}</div>${term ? `<div><span class="lbl-v152">${term[0]}</span><b>${h(term[1])}</b></div>` : ''}<span data-wsame-v152="${id}">${sameFact(r)}</span></div>${p.group}</div>` +
       `<div class="wphoto-v152">${gimmiCard.cover(r)}</div></div>` +
       (tags ? `<div class="wtags-v152">${tags}</div>` : '') +
       (html => `<div data-wdyn-v152="${id}" data-sig="${gimmiCard.hash(html)}">${html}</div>`)(dyn(r)) +
@@ -464,7 +464,7 @@
   function paintStars() {
     if (view() !== 'stars') return;
     const S2 = S.stars,
-      intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p></div>`;
+      intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p>${signedIn() && window.starsV151 ? '<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div>' : ''}</div>`;
     if (!signedIn()) {
       pane.innerHTML =
         intro +
@@ -485,7 +485,7 @@
       body = `<p class="small muted">Только числа: участники, объём и округлённые бюджеты — без имён и ссылок на желания.${S2.city ? ' Город из фильтров: ' + h(S2.city) + '.' : ''}</p><div class="scards-v152">${S2.list.map(starCard).join('')}</div>`;
     pane.innerHTML =
       intro +
-      `<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div><div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
+      `<div aria-live="polite" aria-busy="${S2.busy}">${body}</div>`;
   }
 
   /* ---------- Каталог: прежняя отрисовка + вкладки ---------- */
@@ -621,9 +621,15 @@
     gimmiCard.paint('row');
   }, 1500);
   /* ---------- 159.4 · AUDIT-104: фильтры — левой колонкой на широком экране ----------
-     Та же панель «Фильтры желаний»: от 1180 px она переносится из окна в колонку слева от ленты и всегда открыта;
+     Та же панель «Фильтры желаний»: от 1024 px (аудит 116, п. 695) она переносится из окна в колонку слева от ленты и всегда открыта;
      уже экран — возвращается в окно. Состояние фильтров общее (catalogFilterV2321), черновик колонки — его копия. */
-  const wideV159 = matchMedia('(min-width:1180px)');
+  const wideV159 = matchMedia('(min-width:1024px)');
+  /* Аудит 116, пп. 695, 696: вид каталога на компьютере — отдельным файлом, телефон его не скачивает. */
+  const wideLook = () => {
+    if (wideV159.matches) gimmiCore.lazy('catalog-wide-v164.js').catch(e => gimmiCore.report('catalog_wide', 'catalog-feed-v152', e));
+  };
+  wideLook();
+  wideV159.addEventListener('change', wideLook);
   let sideV159 = null;
   const byIdV159 = id => document.getElementById(id);
   function primeSideV159() {
@@ -645,7 +651,7 @@
     );
     if (!overlay || !cat || !sheet) return;
     /* innerWidth — на случай, когда браузер сообщает о смене ширины позже (WebKit): колонка только на широком экране сейчас */
-    if (wideV159.matches && innerWidth >= 1180) {
+    if (wideV159.matches && innerWidth >= 1024) {
       if (!sideV159) {
         sideV159 = document.createElement('aside');
         sideV159.id = 'catalogSideV159';
@@ -763,21 +769,22 @@
       to = toRu ? KEYS_RU : KEYS_EN;
     return [...low].map(c => (from.includes(c) ? to[from.indexOf(c)] : c)).join('');
   };
-  /* «букет до 4000», «от 2 тыс до 5к» → слова отдельно, суммы отдельно */
-  const PRICE = /(?:^|\s)(до|не дороже|дешевле|от)\s*(\d(?:[\d \u00a0]*\d)?)(к(?![а-яё])|\s*тыс\.?|\s*млн)?\s*(?:₽|руб(?:лей|ля|\.)?|р\.?(?![а-яё]))?(?=\s|$)/i;
-  const priceOut = text => {
-    const out = { text };
-    for (let m, i = 0; i < 2 && (m = out.text.match(PRICE)); i++) {
-      const sum = Math.round(parseFloat(m[2].replace(/[\s\u00a0]/g, '')) * (/млн/i.test(m[3] || '') ? 1e6 : m[3] ? 1e3 : 1));
-      if (!(sum >= 1 && sum <= 1e9)) break;
-      out[/^от$/i.test(m[1]) ? 'min' : 'max'] = String(sum);
-      out.text = out.text.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+  /* «букет до 4 тысяч», «от 50 до 70 тыс» → слова отдельно, суммы отдельно. Разбор — тот же, что у формы и голоса
+     (voice-parse-v151.js, аудит 116, п. 670); файл приходит, только когда совпадений нет, а в запросе есть число или слово цены. */
+  async function priceOut(text) {
+    if (!/\d|(^|\s)(от|до|за|дешевле|(не )?дороже)\s/i.test(text)) return null;
+    try {
+      await gimmiCore.lazy('voice-parse-v151.js');
+      const cut = window.parsePriceV164(text);
+      return cut?.text.length > 1 ? cut : null;
+    } catch (e) {
+      gimmiCore.report('search_price', 'catalog-feed-v152', e);
+      return null;
     }
-    return out.text !== text && out.text.length > 1 ? out : null;
-  };
+  }
   const fixWords = text => (text ? searchWordsV149(text).split(' ').filter(Boolean) : []);
   async function fixPlan(raw) {
-    const cut = priceOut(raw),
+    const cut = await priceOut(raw),
       text = cut ? cut.text : raw,
       alt = flipKeys(text);
     let known = null;
@@ -825,7 +832,10 @@
     if (!input || !next) return fixDrop(true) && renderCatalog();
     if (FX.back) Object.assign(catalogFilterV2321, FX.back);
     FX.back = next.cut ? { min: catalogFilterV2321.min, max: catalogFilterV2321.max } : null;
-    if (next.cut) Object.assign(catalogFilterV2321, next.cut.min ? { min: next.cut.min } : {}, next.cut.max ? { max: next.cut.max } : {});
+    if (next.cut) {
+      if (next.cut.min) catalogFilterV2321.min = String(next.cut.min);
+      if (next.cut.max) catalogFilterV2321.max = String(next.cut.max);
+    }
     input.dataset.fixV164 = next.q;
     renderCatalog();
   }

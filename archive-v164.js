@@ -37,10 +37,12 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
   function rows(items, role) {
     let last = '';
     return items.map(d => {
-      const head = month(d.selected_at), who = d.peer || (role === 'seller' ? 'Покупатель' : 'Продавец');
+      /* п. 655: месяц и число — по одной дате: закрытия, а у действующей — выбора. Пока сервер даты закрытия не присылает
+         (closed_at), он и сортирует по дате выбора — её и показываем. */
+      const at = d.closed_at || d.selected_at, head = month(at), who = d.peer || (role === 'seller' ? 'Покупатель' : 'Продавец');
       const line = `<button type="button" class="deal-row-v164" data-action="archive-open" data-id="${esc(d.id)}">${pic(d.photo, gimmiWishArtV159(d.category, d.title))}<span class="deal-text-v164"><b>${
         esc(d.title)}</b><span class="small muted">${esc(who)}, ${STATE[d.status] || 'в работе'}</span></span><span class="deal-sum-v164"><b>${money(d.price)}</b><span class="small muted">${
-        esc(date(d.completed_at || d.selected_at))}</span></span></button>`;
+        esc(date(at))}</span></span></button>`;
       if (head === last) return line;
       last = head;
       return `<h3 class="deal-month-v164">${esc(head)}</h3>` + line;
@@ -65,7 +67,7 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
   function open(role = 'buyer', offset = 0) {
     growthArchive = { ...growthArchive, role, offset };
     /* условия поиска берутся в момент загрузки: «Назад» из сделки возвращает архив с тем же поиском и фильтром */
-    return growthView(role === 'buyer' ? 'Архив покупок' : 'Архив продаж', () => growthRpc('archive', (growthArchive = { ...growthArchive, role })), data => {
+    return growthView(role === 'buyer' ? 'Мои покупки' : 'Мои продажи', () => growthRpc('archive', (growthArchive = { ...growthArchive, role })), data => {
       const f = growthArchive;
       return `<div class="archive-v164"><input class="field" type="search" id="archiveSearchV164" maxlength="100" value="${esc(f.search)}" placeholder="Вещь, ${role === 'buyer' ? 'продавец' : 'покупатель'} или город" aria-label="Поиск по архиву" data-action-input="archive-search">` +
         `<div class="archive-filter-v164" role="group" aria-label="Какие сделки показать">${STATUS.map(([value, label]) => `<button type="button" class="chip" data-action="archive-status" data-status="${value}" aria-pressed="${value === f.status}">${label}</button>`).join('')}</div>` +

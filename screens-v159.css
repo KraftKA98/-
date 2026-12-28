@@ -80,10 +80,10 @@
   }
 
   /* ---------- Каталог на широком экране: фильтры — левой колонкой 280 px (AUDIT-104) ---------- */
-  @media (min-width:1180px){
-    .cside-on-v159 #catalog{position:relative;padding-left:328px}
-    .cside-on-v159 #catalog[data-tab-v152="stars"]{padding-left:24px}
-    .cside-v159{position:absolute;top:28px;bottom:28px;left:24px;width:280px}
+  @media (min-width:1024px){
+    /* Аудит 116, п. 695: у всех разделов каталога слева панель, содержимое — с одного и того же места */
+    :is(#catalog,#meet,#earlyCatalog){--side-v164:280px;position:relative;padding-left:calc(var(--side-v164) + 48px)}
+    .cside-v159{position:absolute;top:28px;bottom:28px;left:24px;width:var(--side-v164)}
     .cside-v159>.mobile-filter-sheet{position:sticky;top:calc(var(--header-h-v77,58px) + 16px);width:100%;max-width:none;max-height:calc(100dvh - var(--header-h-v77,58px) - 32px);padding:16px;border-radius:var(--g-radius-lg,20px);border:1px solid var(--line);background:var(--g-paper);box-shadow:none;animation:none}
     .cside-v159 .mobile-filter-content>*{animation:none}
     .cside-v159 .mobile-filter-header h2{margin:0 0 10px;font-size:18px}
@@ -96,9 +96,8 @@
     .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
   }
   /* 1180–1439 px: у вошедшего слева ещё рабочее меню — колонка фильтра уже, чтобы лента оставалась в две колонки */
-  @media (min-width:1180px) and (max-width:1439px){
-    .cside-on-v159 #catalog{padding-left:272px}
-    .cside-v159{width:232px}
+  @media (min-width:1024px) and (max-width:1439px){
+    :is(#catalog,#meet,#earlyCatalog){--side-v164:232px;padding-left:272px}
     .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
   }
 
@@ -149,6 +148,8 @@
    Срок, счёт и НДС заказа компании — в строке каталога и внутри желания, на плитке их нет. */
 @layer components{
   .wmark-v164{display:none}
+  /* «до» перед бюджетом плитки — мелко и спокойно, сумма прежняя */
+  .wish-budget strong>span{font-size:14px;font-weight:600;letter-spacing:0;color:var(--g-muted)}
 }
 @layer screens{
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .g-wish>.wmark-v164{display:block;position:absolute;top:18px;left:18px;max-width:calc(100% - 36px);padding:3px 9px;border-radius:var(--g-radius-pill);border:1px solid var(--g-line);background:var(--g-paper);color:var(--g-ink);font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -157,6 +158,7 @@
   @media (max-width:359px){
     :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .g-wish>.wmark-v164{top:14px;left:5px;max-width:calc(100% - 10px);padding:3px 5px;letter-spacing:-.01em}
     :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>.calm-v164{font-size:13px}
+    :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>strong:not(.calm-v164){font-size:16px}
   }
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.card>h3{min-height:2.5em}
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.crowd-card-v44>h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}

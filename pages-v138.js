@@ -224,7 +224,7 @@ async function showGoneWish(id,valid){
 <span><b>${r.title}</b><small>${r.city||'Город не указан'} · до ${money(r.budget)}</small></span></button>`;
   const list=similar.length?html`<h3>Похожие желания</h3><div class="similar-v164">${similar.map(row)}</div>`:'';
   modal({title:text[0],body:html`<p>${text[1]}</p>${list}
-<button class="${all}" type="button" data-action="missing-catalog-v164">Смотреть все желания</button>
+<button class="${all}" type="button" data-main-action-v51 data-action="missing-catalog-v164">Смотреть все желания</button>
 <button class="btn ghost block" type="button" data-action="missing-want-v164">Создать своё желание</button>`.toString()});
 }
 function filterPayloadV138(source,f){

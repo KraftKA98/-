@@ -6,6 +6,7 @@
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
 import { sitePolicy } from './scripts/csp-v164.mjs';
+import { collect, problems, stamp } from './scripts/handler-calls-v164.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -137,6 +138,9 @@ for (const file of ['design.html', 'brand.html']) {
   if (!styles || !next.includes(styles)) throw Error(file + ': некуда подставить стили сайта');
   writeFileSync(file, next);
 }
+/* Новый аудит, п. 740: на странице «не найдено» ссылки работают и без скриптов — путь сайта берётся из SITE. */
+const lost = readFileSync('404.html', 'utf8'), found = lost.replace(/(id="(home|cats)" href=")[^"]*/g, (_, head, id) => head + new URL(id === 'cats' ? 'category/' : '', SITE).pathname);
+if (found !== lost) writeFileSync('404.html', found);
 /* Файлы для поисковых систем: адрес берётся из SITE. */
 writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 /* Гимми 140: полную карту сайта (со страницами желаний и категорий) пишет build-seo.mjs; здесь — только запасная, если файла нет. */
@@ -185,7 +189,9 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   // Стоит до первого скрипта: boot-v156.js берёт отсюда адрес кода кабинета.
   const firstScript = html.indexOf('<script src="./bundle-');
   if (firstScript < 0 || firstScript > html.indexOf('</head>')) throw Error('Нет собранного скрипта в head для списка разделов');
-  html = html.slice(0, firstScript) + `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n.slice(-13, -3)).join(' ')}">` + html.slice(firstScript);
+  const calls = collect('.'), wrong = problems('.', calls); // п. 713: функции, которые можно звать из разметки
+  if (wrong.length) throw Error('Список функций для разметки неполон:\n' + wrong.join('\n'));
+  html = html.slice(0, firstScript) + `<meta name="gimmi-lazy" content="${map.map(([f, n]) => f + '=' + n.slice(-13, -3)).join(' ')}"><meta name="gimmi-calls" content="${calls.names.map(stamp).join('')}">` + html.slice(firstScript);
 }
 // Content changes in separately loaded scripts must also change the update prompt and lazy URLs.
 const digest = createHash('sha256').update(html);

@@ -295,13 +295,17 @@ end $$;
 select pg_temp.mk_user(7, interval '1 hour') \g /dev/null
 select pg_temp.as_user(7) \g /dev/null
 do $$ begin
-  assert (public.gimmi_utm_attach_v156('yandex', 'cpc', 'zima', null, now() - interval '2 hours') ->> 'saved')::boolean, 'новый пользователь привязан';
-  assert not (public.gimmi_utm_attach_v156('vk', null, null, null, now() - interval '2 hours') ->> 'saved')::boolean, 'только первое касание';
+  -- Аудит 116, п. 729: прежний вызов (страница в кэше) — без ошибки, но источник без отметки о разрешении не хранится.
+  assert public.gimmi_utm_attach_v156('yandex', 'cpc', 'zima', null, now() - interval '2 hours') ->> 'saved' = 'false', 'без редакции выбора источник не сохранён';
+  assert public.gimmi_utm_attach_v156('yandex', 'cpc', 'zima', null, now() - interval '2 hours', '2026-12-26', now()) ->> 'saved' = 'false', 'редакция без отдельного выбора не подходит';
+  assert public.gimmi_utm_attach_v156('yandex', 'cpc', 'zima', null, now() - interval '2 hours', '2026-12-27', now() - interval '181 days') ->> 'saved' = 'false', 'выбор старше 180 дней не действует';
+  assert (public.gimmi_utm_attach_v156('yandex', 'cpc', 'zima', null, now() - interval '2 hours', '2026-12-27', now() - interval '3 hours') ->> 'saved')::boolean, 'новый пользователь привязан';
+  assert not (public.gimmi_utm_attach_v156('vk', null, null, null, now() - interval '2 hours', '2026-12-27', now() - interval '3 hours') ->> 'saved')::boolean, 'только первое касание';
   raise notice 'ok: AUD-080 новый пользователь привязан к источнику один раз';
 end $$;
 select pg_temp.as_user(1) \g /dev/null
 do $$ begin
-  assert not (public.gimmi_utm_attach_v156('yandex', null, null, null, now() - interval '1 hour') ->> 'saved')::boolean, 'давний аккаунт не относится к источнику';
+  assert not (public.gimmi_utm_attach_v156('yandex', null, null, null, now() - interval '1 hour', '2026-12-27', now() - interval '2 hours') ->> 'saved')::boolean, 'давний аккаунт не относится к источнику';
   raise notice 'ok: AUD-080 давний пользователь не приписывается к источнику';
 end $$;
 

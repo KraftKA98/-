@@ -60,6 +60,8 @@ function publicationTipsV53(values) {
     tips = [];
   if (has('model') && !String(values.model || '').trim())
     tips.push({ field: 'detail_model', text: 'Укажи модель, если ищешь конкретную. Можно оставить свободный выбор.' });
+  if (has('width') && !values.size)
+    tips.push({ field: 'detail_width', text: 'Укажи ширину и высоту — продавец сразу проверит, войдёт ли вещь.' });
   if (has('condition') && !values.condition)
     tips.push({ field: 'detail_condition', text: 'Уточни состояние: новое, б/у или любой вариант.' });
   if (has('delivery') && !values.delivery)
@@ -78,6 +80,7 @@ function publicationChecklistV53(form, state) {
       category: f.get('category'),
       model: f.get('detail_model'),
       condition: f.get('detail_condition'),
+      size: f.get('detail_width') || f.get('detail_height'),
       delivery: f.get('detail_delivery'),
       description: f.get('description'),
       photos: state.files.length + state.keep.length

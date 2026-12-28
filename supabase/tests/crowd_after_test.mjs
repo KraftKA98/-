@@ -82,7 +82,7 @@ answer(C, d1, true);
 
 console.log('4. п. 472: «Написать всем» — каждому в личный чат');
 {
-  const tell = (uid, g, body) => { calm(); return run(uid, `select public.gimmi_crowd_tell_buyers(${q(g)}::uuid, ${q(body)})`); };
+  const tell = (uid, g, body, key) => { calm(); return run(uid, `select public.gimmi_crowd_tell_buyers(p_campaign_id => ${q(g)}::uuid, p_body => ${q(body)}${key ? `, p_client_key => ${q(key)}::uuid` : ''})`); };
   const msgs = () => admin(`select count(*) from public.hochu_direct_messages_v237 where sender_id = ${q(S)}`);
   const stranger = tell(B, G, 'Всем привет, пишу не продавец');
   check('отказ: не продавец — «Написать всем может продавец состоявшейся покупки»', refused(stranger, 'Написать всем может продавец состоявшейся покупки') && msgs() === '0', stranger);
@@ -92,6 +92,15 @@ console.log('4. п. 472: «Написать всем» — каждому в л�
   check('продавец написал всем: два личных чата, по сообщению в каждом', ok.ok && JSON.parse(ok.out).sent === 2 && msgs() === '2'
     && admin(`select count(distinct m.chat_id) from public.hochu_direct_messages_v237 m join public.hochu_direct_chats_v237 c on c.id = m.chat_id where m.sender_id = ${q(S)} and (c.user_low in (${q(B)}, ${q(C)}) or c.user_high in (${q(B)}, ${q(C)}))`) === '2', [ok, msgs()]);
   check('участник может открыть личный чат с продавцом', run(B, `select public.hochu_direct_chat_open_v237(${q(S)}::uuid)`).ok);
+  // п. 719: номер отправки. Повтор после потерянного ответа отдаёт прежний итог и никому не пишет; остальное — по-прежнему.
+  {
+    const key = '71900000-0000-4000-8000-000000000001', casts = () => admin(`select count(*) from gimmi_crowd.broadcasts`), text = 'Самовывоз со склада с 10 до 20';
+    const first = tell(S, G, text, key), after = [msgs(), casts()], repeat = tell(S, G, text, key);
+    check('повтор с тем же номером: тот же итог, новых сообщений и рассылок нет', first.ok && after[0] === '4' && repeat.ok && repeat.out === first.out && msgs() === '4' && casts() === after[1], [first, repeat, msgs(), casts()]);
+    const alien = tell(B, G, text, key);
+    check('отказ: чужой человек с тем же номером чужого итога не получает', refused(alien, 'Написать всем может продавец состоявшейся покупки') && msgs() === '4', alien);
+    admin(`delete from public.hochu_direct_messages_v237 where sender_id = ${q(S)} and body = ${q(text)}; delete from gimmi_crowd.broadcasts where id = (select max(id) from gimmi_crowd.broadcasts)`);
+  }
   // чёрный список: покупатель заблокировал продавца
   admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(C)}, ${q(S)})`);
   const again = tell(S, G, 'Напоминаю про получение');
@@ -141,7 +150,7 @@ console.log('6. п. 471: «Новая доступная цена» помнит
   const G4 = group(A, 'Термосы стальные');
   [A, B].forEach(u => join(u, G4));
   const b = bid(S, G4, 2, 2000);
-  check('у «Новой доступной цены» есть своя группа', b.ok && notes(B, G4, true).length === 1 && notes(B, G4, true)[0].startsWith('price=👥 ТОЛПОЙ · Новая доступная цена'), notes(B, G4, true));
+  check('у «Новой доступной цены» есть своя группа', b.ok && notes(B, G4, true).length === 1 && notes(B, G4, true)[0].startsWith('price=Совместная покупка: новая цена'), notes(B, G4, true));
   const anon = run(null, `select public.gimmi_crowd_notice_target(gen_random_uuid())`);
   const anon2 = run(null, `select public.gimmi_crowd_tell_buyers(gen_random_uuid(), 'привет')`);
   check('гостю новые функции недоступны', !anon.ok && !anon2.ok && /permission denied/.test(anon.err + anon2.err), [anon, anon2]);

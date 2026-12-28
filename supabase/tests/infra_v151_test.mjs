@@ -104,6 +104,15 @@ function makePage({ elements = {} } = {}) {
   check('fetch: читающая функция из белого списка повторяется', res.status === 200 && fetches === 2, fetches);
   fetches = 0; statuses.push(500); res = await f('https://x.supabase.co/rest/v1/rpc/gimi_select_offer_v58', { method: 'POST', body: '{}' });
   check('fetch: изменяющая функция не повторяется', res.status === 500 && fetches === 1, fetches);
+  // Новый аудит, п. 718: чтение, у которого вид действия передан внутри запроса, — тоже чтение; запись той же функции — нет.
+  for (const [name, action] of [['hochu_workspace_v25', 'templates_get'], ['hochu_workspace_v25', 'block_list'], ['gimmi_safety_v151', 'mine'], ['hochu_social_v27', 'drafts'], ['gimmi_tariffs', 'page']]) {
+    fetches = 0; statuses.length = 0; statuses.push(503, 200); res = await f('https://x.supabase.co/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify({ p_action: action, p_data: {} }) });
+    check(`fetch: чтение с действием ${name}/${action} при 503 повторяется`, res.status === 200 && fetches === 2, fetches);
+  }
+  for (const body of ['{"p_action":"templates_save"}', '{"p_action":"constructor"}', '{}', 'не JSON']) {
+    fetches = 0; statuses.length = 0; statuses.push(503); res = await f('https://x.supabase.co/rest/v1/rpc/hochu_workspace_v25', { method: 'POST', body });
+    check('fetch: запись той же функции не повторяется: ' + body, res.status === 503 && fetches === 1, fetches);
+  }
   // Новый аудит, п. 487: взаимная блокировка — действие отменено целиком, один повтор без участия человека.
   dead = true; fetches = 0; statuses.push(500); res = await f('https://x.supabase.co/rest/v1/rpc/hochu_workspace_v25', { method: 'POST', body: '{"p_action":"deal_step"}' });
   check('fetch: действие, отменённое взаимной блокировкой, повторяется один раз и проходит', res.status === 200 && fetches === 2, fetches);

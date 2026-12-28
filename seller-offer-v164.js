@@ -20,7 +20,7 @@
     if (meta(o)?.used >= 5) return '<span class="small muted">Пять правок сделаны. О другом договорись в переписке.</span>';
     return String(H`<button type="button" class="${cls}" data-action="offer-edit" data-offer="${o.id}">Изменить предложение</button>`);
   }
-  C.actions.on('offer-edit', el => C.lazy('offer-edit-v164.js', () => window.gimmiOfferEdit).then(m => m.open(el.dataset.offer, !!el.closest('.chat-modal'))).catch(e => toast(C.humanError(e))));
+  C.actions.on('offer-edit', el => C.lazy('offer-edit-v164.js', () => window.gimmiOfferEdit).then(m => m.open(el.dataset.offer, !!el.closest('.chat-modal'), el.dataset.field)).catch(e => toast(C.humanError(e))));
   const pact = () => C.lazy('offer-pact-v164.js', () => window.gimmiPact);
   const safe = (work, code) => work.catch(e => C.report(code, 'seller-offer-v164', e));
   /* Просьба придержать: пока файла нет — пусто, после загрузки блоки статуса перерисовываются. Нужна автору желания и продавцу, которого просят. */
@@ -31,6 +31,7 @@
   };
   C.hooks.on('request:shown', ({ id, request }) => {
     if (user && request?.status === 'open') safe(pact().then(m => { renderTradeOffersV55(); return m.wish(id); }), 'offer-pact');
+    if (user && offers.some(o => o.request_id === id && o.seller_id === user.id)) safe(C.lazy('offer-rows-v164.js', () => window.gimmiOfferRows).then(m => m.ownAll()), 'offer-own'); // п. 666
   }, { order: 190, module: 'seller-offer-v164' });
   C.hooks.on('offer:sent', x => safe(C.lazy('offer-sent-v157.js', () => window.gimmiOfferSent).then(m => m.paint(x)), 'offer-sent'));
   window.gimmiOffers = { changed, tools, hold, pact };

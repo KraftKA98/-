@@ -128,7 +128,6 @@
     const id = now?.id;
     if (id) void workspaceBusy(el, async () => { await say(id, false); if (now?.id === id) pane.close(); });
   });
-  addEventListener('popstate', () => { if (pane?.open) pane.close(); });
   document.addEventListener('gimmi:account', () => { spare.clear(); if (pane?.open) pane.close(); });
 
   window.gimmiTag = Object.freeze({ mount, half });

@@ -133,7 +133,7 @@ function saveContextV57() {
         positions,
         limit: homeFeedLimitV29,
         auction: auctionFeedFilters,
-        activity: { tab: activityMode, archive: activityArchiveV34, role: activityRoleV34, offset: activityPageV34 }
+        activity: { tab: activityPickedV164 || !['requests', 'offers'].includes(activityMode) ? activityMode : '', archive: activityArchiveV34, role: activityRoleV34, offset: activityPageV34 }
       })
     );
   } catch {
@@ -153,7 +153,10 @@ function restoreContextV57() {
   if (!s) return;
   const h = s.home || {},
     c = s.catalog || {};
-  if (['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(s.activity?.tab)) activityMode = s.activity.tab;
+  if (['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(s.activity?.tab)) {
+    activityMode = s.activity.tab;
+    activityPickedV164 = true;
+  }
   if (typeof s.activity?.archive === 'boolean') activityArchiveV34 = s.activity.archive;
   if (['buyer', 'seller'].includes(s.activity?.role)) activityRoleV34 = s.activity.role;
   if (Number.isInteger(s.activity?.offset) && s.activity.offset >= 0 && s.activity.offset < 10000)
@@ -201,7 +204,8 @@ setAccountV29 = function (next) {
   }
   return result;
 };
-function offerUndoV57(message, work) {
+/* back — другое действие вместо «Вернуть»: п. 715, «Открыть», когда человек уже ушёл на другой экран */
+function offerUndoV57(message, work, back) {
   clearUndoV57();
   const host = document.createElement('aside');
   host.className = 'undo-v57';
@@ -211,7 +215,7 @@ function offerUndoV57(message, work) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn ghost';
-  button.textContent = 'Вернуть'; // новый аудит, п. 426: так называется обратное действие и у «Скрыть», и у избранного
+  button.textContent = back || 'Вернуть'; // новый аудит, п. 426: так называется обратное действие и у «Скрыть», и у избранного
   host.append(label, button);
   document.body.append(host);
   const item = (undoV57 = {
@@ -228,7 +232,7 @@ function offerUndoV57(message, work) {
       await work();
       if (accountCurrentV29(item.stamp) && undoV57 === item) {
         clearUndoV57();
-        toast('Действие отменено');
+        if (!back) toast('Действие отменено');
       }
     } catch (e) {
       if (accountCurrentV29(item.stamp)) {

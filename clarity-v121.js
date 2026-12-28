@@ -33,7 +33,7 @@
     const stage = d.status === 'cancelled' ? 'cancelled' : d.status === 'completed' ? 'completed' : d.stage;
     switch (stage) {
       case 'cancelled': return make('deal_cancelled', 'Сделка отменена', 'none', 'Причина и подробности сохранены в истории сделки.', open, 'stop');
-      case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? 'Можно оставить отзыв продавцу.' : 'История сделки сохранена.', open, 'done');
+      case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? (ctx.reviewed ? 'Спасибо за отзыв.' : 'Можно оставить отзыв продавцу.') : 'История сделки сохранена.', open, 'done');
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
         if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
@@ -77,14 +77,14 @@
 
   /* ---------- Состояния с сервера ---------- */
   const TTL_BASE = 25000, ttl = () => (window.pollIntervalV151 ? pollIntervalV151(TTL_BASE, 120000) : TTL_BASE); /* ГИММИ 151: при live события приходят сами */
-  const st = { actor: null, at: 0, ok: false, deals: new Map(), offers: new Map(), loading: null, serial: 0, paused: [], sig: '' };
+  const st = { actor: null, at: 0, ok: false, deals: new Map(), offers: new Map(), miss: '', tries: 0, loading: null, serial: 0, paused: [], sig: '' };
   const safe = (fn, fallback) => { try { const v = fn(); return v === undefined ? fallback : v; } catch { return fallback; } };
   const me = () => safe(() => (user ? user.id : null), null);
   const list = name => safe(() => (name === 'requests' ? requests : name === 'offers' ? offers : name === 'deals' ? deals : name === 'crowd' ? crowdV200 : notifications) || [], []);
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.paused = []; st.asked = []; st.sig = ''; st.serial++; st.loading = null; }
+  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.miss = ''; st.tries = 0; st.paused = []; st.asked = []; st.sig = ''; st.serial++; st.loading = null; }
   function load(force) {
     const actor = me();
     if (st.actor !== actor) reset(actor);
@@ -107,6 +107,7 @@
         st.asked = (data && data.asked) || []; // новый аудит, п. 461: свои желания с вопросом продавца без ответа
         const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id), ...st.asked.map(q => q.id)].join();
         if (sig !== st.sig) { st.sig = sig; document.dispatchEvent(new Event('gimmi:states')); }
+        judge();
         root.gimmiCore.hooks.run('states:loaded', {}); // новый аудит, п. 433: капсула сделки сверяется с новым состоянием
       } catch { /* Статусы остаются в прежнем общем виде; следующая попытка — чуть позже. */ }
       finally {
@@ -114,6 +115,15 @@
       }
     })();
     return st.loading;
+  }
+  /* Новый аудит, п. 653: предложение, которое покупатель отклонил, не «ждёт решения» и в счёт на кнопке не идёт. Отметки об
+     отказе приходят с условиями предложений (hochu_trade_v55 «meta»): для своих желаний спрашиваем те, которых ещё нет. */
+  const declined = o => !!safe(() => tradeOfferMetaV55.get(o.id).feedback, false);
+  function judge() {
+    const lost = () => list('offers').filter(o => (st.offers.get(o.id) || {}).role === 'buyer' && !tradeOfferMetaV55.has(o.id)), rows = lost(), key = rows.map(o => o.id).join();
+    if (key !== st.miss) { st.miss = key; st.tries = 0; }
+    if (!key || st.tries++ > 4) return;
+    void hydrateTradeOffersV55(rows).then(() => (lost().length ? setTimeout(judge, 1500) : document.dispatchEvent(new Event('gimmi:states')))); // занято другим чтением — чуть позже
   }
   const stale = (delay = 0) => { st.at = Math.min(st.at, Date.now() - ttl() + delay); };
 
@@ -125,7 +135,7 @@
   function dealContext(local, request) {
     const goods = request ? safe(() => offerGoodsCategory(request.category), null) : null;
     const unknown = !!local && local.offer_description != null && goods === true && safe(() => offerShippingCost({ description: local.offer_description, price: local.offer_price }) === null, false);
-    return { deliveryUnknown: unknown, service: goods === false };
+    return { deliveryUnknown: unknown, service: goods === false, reviewed: !!local && safe(() => reviews.some(x => x.deal_id === local.id), false) };
   }
   function dealStateFor(local, request) {
     const uid = me(), participant = !!uid && (local.buyer_id === uid || local.seller_id === uid), row = st.deals.get(local.id);
@@ -145,6 +155,7 @@
     const over = extra('offer', o, st.offers.get(o.id)); if (over) return over;
     if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, request.is_hidden ? 'stop' : 'done');
     const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };
+    if (declined(o) && !(seller && root.gimmiTasks && gimmiTasks.chats(o.id))) return seller ? make('offer_declined', 'Покупатель отклонил', 'none', 'Другие условия можно предложить в переписке.', chat, 'stop') : make('offer_declined', 'Ты отклонил', 'none', 'Передумаешь — верни предложение на рассмотрение.', null, 'stop');
     if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обнови условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточни у продавца, в силе ли условия.', chat);
     const row = st.offers.get(o.id);
     if (!row) return st.ok ? make('offer_unclear', 'Условия требуют уточнения', 'none', 'Открой переписку, чтобы уточнить условия.', chat, 'unclear') : null;
@@ -172,14 +183,16 @@
        У закрытого желания смотрим на отметку сервера expired_at: закрытое самим автором истёкшим не считается. */
     if (r.status === 'open' ? expired(r) : r.expired_at) return mine ? { ...make('wish_expired', 'Срок желания вышел', 'you', 'Всё ещё ищешь?', { kind: 'renew', id: r.id, label: 'Да, ищу' }), more: { kind: 'bought', id: r.id, label: 'Уже купил' } } : make('wish_expired', 'Срок желания вышел', 'buyer', '', null, 'done');
     if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '');
-    const own = list('offers').filter(o => o.request_id === r.id);
+    const own = list('offers').filter(o => o.request_id === r.id), live = own.filter(o => !declined(o));
     /* Аудит 164.3.109, п. 1: торги кончились — новых предложений не будет (сервер их не примет), и статус это говорит. */
     const ended = safe(() => auctionOverV164(r), null);
     if (mine) {
       if (!own.length && ended && ended.best_price == null) return make('wish_auction_over', 'Торги завершены', 'you', 'Ставок не было. Новые предложения к этому желанию уже не придут: торги запускают один раз.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
       if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
-      const asked = own.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
-      return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + own.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + own.length });
+      if (!live.length && ended) return make('wish_auction_over', 'Торги завершены', 'you', 'Все предложения отклонены, а новые уже не придут: торги запускают один раз. Передумаешь — верни одно из них.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
+      if (!live.length) return make('wish_wait_offers', 'Ждём новых предложений', 'sellers', 'Прежние предложения отклонены. Новые появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
+      const asked = live.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
+      return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + live.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + live.length });
     }
     const my = uid ? own.find(o => o.seller_id === uid) : null;
     if (my) return offerState(my, r);
@@ -188,13 +201,17 @@
   }
   function crowdState(c) {
     const active = c.status === 'open' && new Date(c.ends_at) > new Date() && !c.done, member = !!(c.joined || c.creator);
-    const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1);
-    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : 'Группа закрыта для новых участников', 'none', member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.', member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
-    const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null;
-    const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null;
-    if (!bids.length) return make('crowd_wait_bids', 'Ждём предложений продавцов', 'sellers', 'Участников: ' + members + ' из ' + target + '. Продавцы предложат цену за штуку при нужном числе покупателей.', join);
-    if (pricing && pricing.best != null) return make('crowd_price', 'Порог цены достигнут', 'sellers', 'Набралось участников для цены продавца. Присоединение не оформляет покупку — подтверждение идёт отдельно.', join, 'wait');
-    return make('crowd_gather', 'Группа набирается', 'members', 'Участников: ' + members + ' из ' + target + '.' + (next && Number(next.missing) > 0 ? ' До цены продавца не хватает: ' + Number(next.missing) + '.' : ''), join);
+    const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1), got = members + ' из ' + target;
+    const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null, best = 'best_price' in c ? c.best_price : pricing?.best;
+    /* Аудит 116, пп. 671, 674, 675: чей ход и чем кончилось — словами. */
+    if (c.confirming) return make('crowd_confirm', c.needs_reply ? 'Подтверди покупку' : 'Идёт подтверждение', c.needs_reply ? 'you' : 'members', 'Участники отвечают, берут ли товар. Итог придёт уведомлением.');
+    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : c.status !== 'open' ? 'Группа закрыта' : (best == null ? 'Не набралось: ' : 'Срок вышел, собралось ') + got, 'none', c.done ? (member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.') : 'Никто никому не должен.' + (c.can_extend ? ' Можно продлить сбор на неделю или собрать заново.' : member && !c.creator ? ' Организатор может продлить сбор.' : ''), member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
+    const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null, uid = me();
+    const mine = uid && bids.find(b => b.seller_id === uid && !b.low && Number(b.min_buyers) <= members);
+    if (mine) return make('crowd_open', 'Набралось ' + members + ' из ' + mine.min_buyers + ' — открой подтверждение', 'you', 'Участники ждут: после твоего нажатия каждый ответит, берёт ли товар.');
+    if (!bids.length) return make('crowd_wait_bids', 'Ждём предложений продавцов', 'sellers', 'Участников: ' + got + '. Продавцы предложат цену за штуку при нужном числе покупателей.', join);
+    if (best != null) return make('crowd_price', member ? 'Ждём продавца: он откроет подтверждение' : 'Порог цены достигнут', 'sellers', 'Людей для цены продавца хватает. Присоединение не оформляет покупку: дальше каждый ответит, берёт ли товар.', join, 'wait');
+    return make('crowd_gather', 'Группа набирается', 'members', 'Участников: ' + got + '.' + (next && Number(next.missing) > 0 ? ' До цены продавца не хватает: ' + Number(next.missing) + '.' : ''), join);
   }
 
   /* ---------- Действия рядом со статусом и «следующий шаг» у причины ---------- */
@@ -298,15 +315,18 @@
     const r = requestOf(key.slice(8)); if (!r) return;
     const s = wishState(r); if (!s) return;
     const mine = r.buyer_id === me(), a = s.action;
+    /* Аудит 116, п. 734: о торгах сервер ещё не ответил — не обещаем, что предложения принимаются. */
+    if (!mine && s.key === 'wish_open' && !cachedAuction(r.id) && !auctionFeedSeen.has(r.id)) Object.assign(s, { label: 'Проверяем торги…', whoText: '', hint: '' });
     fillBlock(block, s, s.more); // more — добавка расширения к рамке (п. 461: вопрос продавца и поле ответа)
     frameSteps(block, s);
     const slot = block.querySelector('.state-action-v121');
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
-    if (a && a.kind === 'offers') { existing = modalNode.querySelector('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') existing = modalNode.querySelector('button[data-on-click^="openOffer("]');
-    else if (a && a.kind === 'write') existing = modalNode.querySelector('button[data-on-click^="openBuyerChatV50("]');
-    else if (a && a.kind === 'deal') existing = modalNode.querySelector('button[data-on-click^="showDeal("]');
+    const find = sel => modalNode.querySelector(sel + '[data-adopted-v121]') || modalNode.querySelector(sel); // сначала прежняя: на компьютере блок торгов стоит раньше панели действий (п. 688)
+    if (a && a.kind === 'offers') { existing = find('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
+    else if (a && a.kind === 'offer') existing = find('button[data-on-click^="openOffer("]');
+    else if (a && a.kind === 'write') existing = find('button[data-on-click^="openBuyerChatV50("]');
+    else if (a && a.kind === 'deal') existing = find('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
     const own = slot.querySelector('[data-state-action-v121]');
     /* Гимми 141: «Поделиться желанием» — не срочное действие, поэтому кнопка стоит в самом низу карточки, а не над ценой. */
@@ -321,7 +341,7 @@
     if (existing && own) own.remove();
     /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */
     const nextButton = modalNode.querySelector('button.wish-next-v51');
-    if (nextButton && mine) { const hide = s.key === 'wish_wait_offers'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
+    if (nextButton && mine) { const hide = s.key === 'wish_wait_offers' || s.key === 'wish_auction_over'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
     foldLifetime(modalNode, r, s, mine);
     /* В строке «категория · город» оставалось прежнее общее слово о состоянии («Активна», «Продавец выбран») — статус теперь один, выше. */
     const meta = block.nextElementSibling, tail = meta && meta.matches('p.muted.small') ? meta.lastChild : null;
@@ -386,20 +406,14 @@
   }
 
   /* ---------- 4. «Мои дела» → сделки ---------- */
+  /* Состояние сделки для строки «Моих дел» (offer-rows-v164.js): этап или null, если сервер его не прислал. */
+  function ofDeal(id) {
+    const row = st.actor === me() && st.deals.get(id); if (!row) return null;
+    const ctx = dealContext(list('deals').find(d => d.id === id), requestOf(row.request_id)); ctx.period = period(row.expected_from, row.expected_to);
+    return dealState(row, ctx);
+  }
   function paintDealsList() {
     const host = document.getElementById('activityContent'); if (!host || safe(() => activityMode !== 'deals', true)) return;
-    for (const button of host.querySelectorAll('article.card > button[data-on-click^="openArchivedDeal("]')) {
-      const id = (button.getAttribute('data-on-click').match(UUID) || [])[0], card = button.parentElement, chip = card.querySelector(':scope > .chip'); if (!id || !chip) continue;
-      const row = st.deals.get(id), local = list('deals').find(d => d.id === id);
-      let s = null;
-      if (row) { const request = requestOf(row.request_id), ctx = dealContext(local, request); ctx.period = period(row.expected_from, row.expected_to); s = dealState(row, ctx); }
-      else if (st.ok && chip.textContent.trim() === 'В работе') s = make('deal_unclear', 'Условия требуют уточнения', 'none', '', null, 'unclear');
-      if (!s) continue;
-      setChip(chip, s);
-      let who = card.querySelector(':scope > .state-who-v121');
-      if (s.whoText) { if (!who) { who = document.createElement('span'); who.className = 'state-who-v121'; chip.after(who); } if (who.textContent !== s.whoText) { who.textContent = s.whoText; who.dataset.whoV121 = s.who; } }
-      else if (who) who.remove();
-    }
     /* Раздел пуст, потому что продавец ещё не выбран: причина и следующий шаг. */
     const empty = host.querySelector(':scope > p.empty');
     if (empty && !host.querySelector('.why-v121') && safe(() => !activityArchiveV34 && activityRoleV34 === 'buyer', false)) {
@@ -462,7 +476,7 @@
       if (line.dataset.signV121 !== s.key + s.label) { line.dataset.signV121 = s.key + s.label; line.innerHTML = chipHtml(s); }
     }
     const modalNode = overlay(), key = viewKey(); if (!modalNode || !key.startsWith('crowd:')) return;
-    const detail = modalNode.querySelector('section.crowd-detail-v52'), c = list('crowd').find(x => x.id === key.slice(6)); if (!detail || !c) return;
+    const detail = modalNode.querySelector('section.crowd-detail-v52'), c = list('crowd').find(x => x.id === key.slice(6)); if (!detail || !c || detail.matches('.crowd-visit-v164')) return;
     const s = crowdState(c), member = !!(c.joined || c.creator);
     let block = detail.querySelector(':scope > .crowd-block-v121');
     if (!block) { block = document.createElement('div'); block.className = 'crowd-block-v121'; detail.prepend(block); }
@@ -558,6 +572,7 @@
     gimmiCore.dom.on(schedule, { attributes: ['disabled', 'hidden', 'class'] });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stale(); schedule(); } });
     setInterval(() => { if (document.visibilityState === 'visible' && me()) { if (st.actor !== me()) reset(me()); schedule(); } }, 15000);
+    document.addEventListener('gimmi:states', schedule);
     schedule();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else setTimeout(start, 0);
@@ -566,6 +581,9 @@
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
-  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
+  /* Аудит 116, п. 735: состояние желания — вместе с окном, а не кадром позже: иначе блок сначала пустой и меняет высоту. */
+  root.gimmiCore.hooks.on('request:shown', () => safe(paintWishDetail, null), { order: 10, module: 'clarity-v121' });
+
+  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
     asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

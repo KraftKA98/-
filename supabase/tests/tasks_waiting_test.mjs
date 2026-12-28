@@ -76,13 +76,17 @@ console.log('2. п. 476: просьба об условиях и спор');
   force(`update public.notifications set read_at = now() where recipient_id = ${q(A)}`);
   check('прочитал уведомление — дело осталось (исчезает от ответа)', kinds(A, D.deal).join() === 'terms');
   const no = api(A, 'gimi_deal_terms_v122', 'decline', { deal_id: D.deal, change_id: t?.info.change, revision: 1 });
+  const asks = () => admin(`select count(*) from public.notifications where recipient_id = ${q(A)} and title = 'Продавец предложил изменить условия сделки' and read_at is null`);
   check('ответил — дело исчезло, вернулось «Подтвердить условия»', !no.error && kinds(A, D.deal).join() === 'agree', [no, kinds(A, D.deal)]);
 
   /* сделку отменили — просьба снимается, а не удаляется */
+  const w = api(B, 'gimi_deal_terms_v122', 'propose', { deal_id: D.deal, revision: 1, key: uuid(), terms: { unit: 'piece', unit_price: '41500', count: '1' } }), one = asks();
+  const no2 = api(A, 'gimi_deal_terms_v122', 'decline', { deal_id: D.deal, change_id: w.change_id, revision: 1 });
+  check('аудит 116, п. 650: ответил в сделке — уведомление о новых условиях погашено', !w.error && one === '1' && !no2.error && asks() === '0', [w, one, no2, asks()]);
   const p2 = api(B, 'gimi_deal_terms_v122', 'propose', { deal_id: D.deal, revision: 1, key: uuid(), terms: { unit: 'piece', unit_price: '42000', count: '1' } });
   const cancel = step(A, D.deal, 'cancel', { reason: 'Не договорились о цене' });
   const st = () => admin(`select string_agg(status, ',' order by created_at) from gimi_v122_private.term_changes where deal_id = ${q(D.deal)}`);
-  check('отмена сделки снимает неотвеченную просьбу: запись сохранена со статусом «снята»', !p2.error && !cancel.error && st() === 'declined,lapsed', [p2, cancel, st()]);
+  check('отмена сделки снимает неотвеченную просьбу: запись сохранена со статусом «снята»', !p2.error && !cancel.error && st() === 'declined,declined,lapsed', [p2, cancel, st()]);
   const g = api(A, 'gimi_deal_terms_v122', 'get', { deal_id: D.deal });
   check('в сделке: ждущей просьбы нет, в истории — «снято: сделка отменена»', g.pending === null && g.history?.[0]?.status === 'снято: сделка отменена', g);
   check('дела по отменённой сделке нет', !kinds(A, D.deal).length && !kinds(B, D.deal).length);

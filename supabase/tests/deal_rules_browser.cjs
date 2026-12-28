@@ -148,12 +148,28 @@ async function looks(browser, who, name, show) {
         check('в «Моих делах» — строка спора одна, получение не зовёт', await see(p, /спор/i, '#attentionV53') && await p.evaluate(() => [...document.querySelectorAll('#attentionV53 article')].filter(x => /Ищу усилитель/.test(x.innerText)).length === 1), await text(p, '#attentionV53'));
       }
       await shot(page, '452-tasks-390');
+      /* Аудит 116, п. 659: окно спора не пишет «завершить нельзя» тому, кто завершить может. */
+      const z = deal(A, B, 'Ищу колонку', 'shipped');
+      calm(); S.rpc(A, 'hochu_growth_v26', { p_action: 'case_open', p_data: { deal_id: z.d, reason: 'Колонка хрипит на громкости' } });
+      await page.evaluate(() => refreshAll()); await openDeal(page, z.d); await page.click('.overlay.show [data-action="deal-case"]');
+      check('659: покупателю в окне спора — «Заверши сделку — спор закроется вместе с ней» и кнопка', await see(page, /Вопрос решён\? Заверши сделку — спор закроется вместе с ней\. Отменить сделку можно после закрытия спора\..*Вопрос решён, завершить.*Мы договорились/) && !/завершить или отменить сделку нельзя/.test(await text(page)), await text(page));
+      await shot(page, '659-buyer-390');
+      await openDeal(sel.page, z.d); await sel.page.click('.overlay.show [data-action="deal-case"]');
+      check('659: продавцу — прежний текст, кнопки завершения нет', await see(sel.page, /Пока спор открыт, завершить или отменить сделку нельзя\..*Мы договорились/) && !(await sel.page.$('.overlay.show [data-action="case-settle"]')), await text(sel.page));
+      await page.click('.overlay.show [data-action="case-settle"]'); await D.slide(page);
+      check('659: из окна спора — прежнее окно завершения: сделка завершена, спор закрыт', await rated(page) && stageOf(z.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(z.d)}`) === 'resolved', stageOf(z.d));
+      await D.later(page);
+      check('659: под окном — завершённая сделка, а не старый спор', await until(page, () => document.querySelector('.overlay.show #dealFlowPanel')?.dataset.flowStage === 'completed'), await text(page));
+      force(`update public.requests set created_at = now() - interval '2 days' where id = ${q(z.w)}`); // дальше по файлу у этого покупателя ещё желания: в сутки — не больше десяти
       await openDeal(page, x.d); await page.click('.overlay.show .deal-next-v36 [data-step="settle"]'); await D.slide(page);
       check('«Вопрос решён, завершить» закрывает спор и сделку', await rated(page) && stageOf(x.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(x.d)}`) === 'resolved', [stageOf(x.d), await text(page)]);
       const y = deal(A, B, 'Ищу проигрыватель', 'shipped');
       calm(); S.rpc(B, 'hochu_growth_v26', { p_action: 'case_open', p_data: { deal_id: y.d, reason: 'Покупатель не отвечает и не платит' } });
       await D.later(page); await page.evaluate(() => refreshAll()); await openDeal(page, y.d);
       check('спор продавца: покупателю — спор и обычное «Получил»', await see(page, /Спор открыт.*Спор открыл продавец.*Нужен твой ответ.*Получил — завершить сделку/, '.overlay.show .deal-next-v36'), await text(page));
+      await page.click('.overlay.show [data-action="deal-case"]');
+      check('659: спор открыл продавец — текст покупателю прежний', await see(page, /Спор открыл продавец\. Завершить сделку и поставить оценку ты можешь как обычно; отменить — после закрытия спора\..*Мы договорились/) && !(await page.$('.overlay.show [data-action="case-settle"]')), await text(page));
+      await openDeal(page, y.d);
       await page.click('.overlay.show .deal-next-v36 [data-step="received"]'); await D.slide(page);
       check('завершает как обычно, спор остаётся у модератора', await until(page, () => true) && await rated(page) && stageOf(y.d) === 'completed:completed' && admin(`select status from hochu_growth_private.cases where deal_id = ${q(y.d)}`) === 'open', stageOf(y.d));
       check('452: ошибок на страницах нет', !clean(st, sel).length, clean(st, sel));
@@ -275,7 +291,7 @@ async function looks(browser, who, name, show) {
       await until(bp, () => !!document.querySelector('#noticePanelV36 details')); await bp.evaluate(() => document.querySelectorAll('#noticePanelV36 details').forEach(d => { d.open = true; }));
       check('покупателю: уведомление с причиной и что делать', await see(bp, /Продавец удалил аккаунт.*Ищу мольберт.*на 4 680 ₽ закрыта\. Если ты уже заплатил — напиши в поддержку\. Желание снова открыто/), await text(bp));
       await bp.click('.overlay.show [data-action="departed-archive"]');
-      check('в архиве: что, сумма, дата и поддержка', await see(bp, /Архив покупок.*Ищу мольберт.*4 680 ₽.*Закрыта \d\d\.\d\d\.\d{4}.*Вторая сторона удалила аккаунт.*Написать в поддержку/) && /Спор передан в поддержку: обращение №\d+/.test(await text(bp)), await text(bp));
+      check('в архиве: что, сумма, дата и поддержка', await see(bp, /Мои покупки.*Ищу мольберт.*4 680 ₽.*Закрыта \d\d\.\d\d\.\d{4}.*Вторая сторона удалила аккаунт.*Написать в поддержку/) && /Спор передан в поддержку: обращение №\d+/.test(await text(bp)), await text(bp));
       if (SHOTS) await looks(browser, A, '458-archive', async p => { await p.evaluate(() => openDealArchive('buyer', 0)); return see(p, /Вторая сторона удалила/); });
       await bp.evaluate(() => [...document.querySelectorAll('#modal [data-action="departed-help"]')].find(b => /обращения/.test(b.textContent)).click());
       check('обращение по спору — в поддержке', await see(bp, /Спор по сделке: вторая сторона удалила аккаунт/), await text(bp));

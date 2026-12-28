@@ -81,15 +81,16 @@ decorateActionIcons = function (root = document) {
     )
       first.remove();
     let icon = b.querySelector(':scope > .action-icon');
+    /* Новый аудит, п. 736: «без значка» решаем до вставки. Вставить и тут же убрать — это изменение страницы, оно снова звало этот проход, и страница зависала. */
+    if (b.dataset.icon === 'none') {
+      icon?.remove();
+      continue;
+    }
     if (!icon) {
       icon = document.createElement('span');
       icon.className = 'action-icon';
       icon.setAttribute('aria-hidden', 'true');
       b.prepend(icon);
-    }
-    if (b.dataset.icon === 'none') {
-      icon.remove();
-      continue;
     }
     const name = b.dataset.icon && linePathsV56[b.dataset.icon] ? b.dataset.icon : actionNameV56(text);
     if (icon.dataset.lineV56 !== name) {

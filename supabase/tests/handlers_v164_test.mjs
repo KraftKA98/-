@@ -6,9 +6,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { collect, problems, handlers, stamp } from '../../scripts/handler-calls-v164.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname, read = f => readFileSync(ROOT + f, 'utf8');
-const w = { addEventListener() {}, document: { addEventListener() {} }, calls: [] };
+const heard = {}, TESTED = ['rec', 'box.open', 'later', 'keep', 'show'];
+const w = { addEventListener: (type, fn) => { heard[type] = fn; }, document: { addEventListener() {}, querySelector: () => ({ content: TESTED.map(stamp).join('') }) }, calls: [] };
 w.window = w;
 w.show = (...a) => { w.calls.push(a); return a[0]; };
 w.box = { open: x => { w.calls.push(['box', x]); } };
@@ -40,17 +42,6 @@ for (const bad of ["a='1'", 'rec(1', "rec('x')rec('y') +", 'x=>', "rec(`x`)", "t
 const files = [...readdirSync(ROOT).filter(f => f.endsWith('.js') && !f.startsWith('bundle-')), 'index.src.html'];
 const texts = Object.fromEntries(files.map(f => [f, read(f)])), all = Object.values(texts).join('\n');
 const IN = '\u0001', OUT = '\u0002';
-function* handlers(src) {
-  for (const m of src.matchAll(/data-on-(click|submit|change|input|toggle|error)=(\\?["'])/g)) {
-    const end = m[2].slice(-1), escaped = m[2].length === 2; let code = '';
-    for (let i = m.index + m[0].length; i < src.length; i++) {
-      if (src.startsWith('${', i)) { let d = 1, j = i + 2; for (; d && j < src.length; j++) d += src[j] === '{' ? 1 : src[j] === '}' ? -1 : 0; code += IN + src.slice(i + 2, j - 1) + OUT; i = j - 1; continue; }
-      if (src[i] === end || (escaped && src[i] === '\\' && src[i + 1] === end)) break;
-      code += src[i];
-    }
-    yield { code, line: src.slice(0, m.index).split('\n').length };
-  }
-}
 const bad = [], names = new Set(); let count = 0;
 for (const f of files) for (const h of handlers(texts[f])) {
   if (f === 'handlers-v164.js') continue;
@@ -65,6 +56,22 @@ for (const f of files) for (const h of handlers(texts[f])) {
   for (const m of sample.replace(/'[^']*'/g, "''").matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.[\w$]+)?\(/g)) if (!['if', 'this', 'f', 'event', 'Number', 'show'].includes(m[1])) names.add(m[1]);
 }
 for (const n of names) { const r = n.replace(/\$/g, '\\$'); if (!new RegExp(`(?:^|\\n)\\s*(?:async\\s+)?function\\s+${r}\\s*\\(|(?:window|W|root)\\.${r}\\s*=|(?:^|\\n)\\s*const ${r}\\s*=\\s*id`).test(all)) bad.push('функции нет в сайте: ' + n); }
+/* Новый аудит, п. 713: список разрешённых функций. Полный (каждое имя из разметки в нём), без лишнего; строки событий без нажатия известны. */
+const list = collect(ROOT);
+assert.deepEqual(problems(ROOT, list), []);
+for (const n of names) assert.ok(n === 'rec' || list.names.some(x => x === n || x.startsWith(n + '.')), 'в списке для разметки нет ' + n);
+assert.ok(list.names.length > 300 && list.names.length < 420, 'имён в списке: ' + list.names.length);
+assert.ok(!list.names.some(n => /^gimmiCore|^db\b|Rpc/.test(n)), 'в списке — прямой вызов сервера');
+assert.equal(read('index.html').match(/name="gimmi-calls" content="([^"]+)"/)[1], list.names.map(stamp).join(''), 'страница собрана со старым списком');
+assert.throws(() => run("gimmiCore.rpc('x')"), e => e.name === 'ReferenceError');
+w.other = vm.runInContext('(function other(){calls.push("чужое")})', ctx); w.calls.length = 0;
+assert.throws(() => run('other()'), e => e.name === 'ReferenceError' && /нет в списке/.test(e.message)); assert.equal(w.calls.length, 0);
+assert.ok(problems(ROOT, { auto: ["toast('x')"], loose: [{ file: 'новый.js', line: 1, code: '${x}' }] }).length === 2);
+{ // событие без нажатия: своя строка выполняется, чужая — нет
+  const img = code => { const x = vm.runInContext('new HTMLElement()', ctx), on = {}; Object.assign(x, { hasAttribute: () => true, getAttribute: () => code, addEventListener: (t, fn) => { on[t] = fn; }, remove() { w.calls.push('убрана'); } }); heard.error({ type: 'error', composedPath: () => [x] }); w.calls.length = 0; on.error({ type: 'error', currentTarget: x }); return plain(w.calls); };
+  assert.deepEqual(img('this.remove()'), ['убрана']);
+  assert.throws(() => img("rec('без нажатия')"), e => /без нажатия/.test(e.message)); assert.equal(w.calls.length, 0);
+}
 /* У каждой кнопки data-action есть обработчик: actions.on('имя', …), короткое имя on/act внутри модуля или список имён рядом с циклом. */
 const taken = new Set();
 for (const m of all.matchAll(/\b(?:actions\.on|on|act)\(\s*'([\w-]+)'/g)) taken.add(m[1]);

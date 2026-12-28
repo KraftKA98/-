@@ -33,8 +33,8 @@ const closeAll = page => page.evaluate(() => { if (document.querySelector('.over
 const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await S.settle(page, 2200, 500); };
 const tab = async (page, mode, extra = '') => { await closeAll(page); await page.evaluate(([mode, extra]) => { navigate('activity'); activityMode = mode; if (extra) (0, eval)(extra); renderActivity(); }, [mode, extra]); await S.settle(page, 1800, 500); };
 /* Подписи статуса на всех поверхностях для одной сделки/желания. */
-const cardChip = (page, wish) => txt(page, `#activityContent article.wish-card[data-wish-id="${wish}"] .wish-top .chip`);
-const dealsChip = (page, deal) => page.evaluate(id => { const b = document.querySelector(`#activityContent button[data-on-click="openArchivedDeal('${id}')"]`), c = b && b.parentElement; return c ? (c.querySelector('.chip')?.textContent || '') + '|' + (c.querySelector('.state-who-v121')?.textContent || '') : ''; }, deal);
+const cardChip = (page, wish) => txt(page, `#activityContent [data-action="wish-row"][data-id="${wish}"] small`);
+const dealsChip = (page, deal) => page.evaluate(id => { const c = document.querySelector(`#activityContent [data-action="deal-row"][data-id="${id}"]`); let h = c; while (h && h.tagName !== 'H3') h = h.previousElementSibling; return c ? c.querySelector('small').textContent + '|' + (h?.textContent.replace(/ · \d+$/, '') || '') : ''; }, deal);
 const blockOf = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); return b ? { chip: b.querySelector('.state-chip-v121')?.textContent || '', who: b.querySelector('.state-who-v121')?.textContent || '', hint: b.querySelector('.state-hint-v121')?.textContent || '', action: [...b.querySelectorAll('.state-action-v121 > *')].filter(x => !x.hidden).map(x => x.innerText.trim()).join(' + '), aria: b.querySelector('.state-chip-v121')?.getAttribute('aria-label') || '' } : null; }, sel);
 const surfaces = async (page, d, role) => {
   const out = {};
@@ -57,8 +57,8 @@ async function wishes(browser) {
   const b = await open(browser, buyer), p = b.page;
   await tab(p, 'requests');
   check('«Мои дела»: желание без предложений — «Ждём предложений»', await cardChip(p, wA) === 'Ждём предложений', await cardChip(p, wA));
-  check('«Мои дела»: желание с предложениями — «Выбери предложение», кнопка называет действие', await cardChip(p, wB) === 'Выбери предложение' && await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`) === 'Смотреть предложения · 2', [await cardChip(p, wB), await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`)]);
-  check('подпись статуса доступна экранному чтецу вместе с тем, чей шаг', (await p.getAttribute(`#activityContent article.wish-card[data-wish-id="${wB}"] .wish-top .chip`, 'aria-label')) === 'Статус: Выбери предложение. Твой шаг');
+  check('«Мои дела»: желание с предложениями — «Выбери предложение», справа число предложений', await cardChip(p, wB) === 'Выбери предложение' && await txt(p, `#activityContent [data-id="${wB}"] .offer-sum-v164 > small`) === '2 предложения', [await cardChip(p, wB), await txt(p, `#activityContent article.wish-card[data-wish-id="${wB}"] .wish-footer > button.btn.block`)]);
+  check('желание, где шаг твой, стоит в группе «Твой шаг», ожидающее — в «Ждём продавцов»', await p.evaluate(([a, b]) => { const under = id => { let h = document.querySelector(`#activityContent [data-id="${id}"]`); while (h && h.tagName !== 'H3') h = h.previousElementSibling; return h?.textContent || ''; }; return /^Твой шаг · \d+$/.test(under(b)) && /^Ждём продавцов · \d+$/.test(under(a)); }, [wA, wB]));
   check('«Мои дела» с длинным названием без горизонтальной прокрутки', await noScroll(p));
   await shot(p, '1-activity');
   // желание без предложений
@@ -175,7 +175,7 @@ async function dealsFlow(browser) {
   const top = await p.evaluate(() => { const panel = document.getElementById('dealFlowPanel'), k = [...panel.children]; const btn = panel.querySelector('.deal-next-v36 [data-action="deal-step"]'); return { first: k[0]?.className || '', second: k[1]?.className || '', button: btn ? btn.innerText.trim() : '', onScreen: !!btn && btn.getBoundingClientRect().bottom <= window.innerHeight, stage: panel.querySelector('.deal-next-v36 .g-deal-stage')?.textContent.trim() || '', state: !!panel.querySelector('.deal-next-v36 > .deal-state-v121:first-child') }; });
   /* Новый аудит, п. 460: сверху вещь, под ней одна карточка «сейчас» — состояние сделки стоит в ней первым, главное действие — на первом экране. */
   check('сделка: вещь, под ней карточка «сейчас» с состоянием и главным действием — на первом экране', /g-deal-thing/.test(top.first) && /deal-next-v36/.test(top.second) && top.state && /Подтвердить/.test(top.button) && top.onScreen, top);
-  check('этап назван под полоской этапов, рядом — следующий', top.stage === 'Продавец выбран · дальше — условия', top);
+  check('этап назван под полоской этапов, рядом — следующий', top.stage === 'Этап 1 из 6: Продавец выбран · дальше — условия', top);
   check('сделка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-deal-selected');
   // покупатель подтверждает кнопкой
   await press(p, '#dealFlowPanel .deal-next-v36 [data-step="agree"]', 2600);
@@ -280,7 +280,7 @@ async function reasons(browser) {
   why = await lp.evaluate(() => { const w = document.querySelector('#activityContent .why-v121'); return w ? { text: w.querySelector('.why-text-v121').textContent, next: w.querySelector('.why-next-v121')?.textContent || '' } : null; });
   check('сделок нет и предложений ещё нет: «ждём предложений» и переход к своим желаниям', why && /ждём предложений/.test(why.text) && why.next === 'Мои желания', why);
   await press(lp, '#activityContent .why-next-v121', 1500);
-  check('«Мои желания» открывает вкладку желаний', await lp.evaluate(id => !!document.querySelector(`#activityContent article.wish-card[data-wish-id="${id}"]`), w2));
+  check('«Мои желания» открывает вкладку желаний', await lp.evaluate(id => !!document.querySelector(`#activityContent [data-action="wish-row"][data-id="${id}"]`), w2));
   await lp.evaluate(() => openBuyerSubscriptionV58()); await S.settle(lp, 2500, 500);
   const sub = await lp.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.querySelector('[data-action="tariffs-buyer"]'); return { title: m.querySelector('.modalhead h2')?.innerText || '', order: !!b && !b.disabled, dead: [...m.querySelectorAll('button:disabled')].filter(x => !x.nextElementSibling?.classList.contains('disabled-note-v54')).length }; });
   check('тарифы: одна страница, заявка на подписку доступна, недоступных кнопок без причины нет', /Тарифы/.test(sub.title) && sub.order && sub.dead === 0, sub);
@@ -302,20 +302,21 @@ async function crowd(browser) {
   check('список групп: без предложений — «Ждём предложений продавцов»; с предложением — «Группа набирается»', await chip(g1) === 'Ждём предложений продавцов' && await chip(g3) === 'Группа набирается', [await chip(g1), await chip(g3)]);
   check('список групп без горизонтальной прокрутки', await noScroll(p));
   await p.evaluate(id => openCrowdV43(id), g3); await S.settle(p, 2800, 500);
-  let info = await p.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'), k = [...d.children], i = sel => k.findIndex(x => x.matches(sel)); const join = d.querySelector(':scope > button[data-on-click^="changeCrowdV200("]'); return { first: k[0].className, chip: d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent, who: d.querySelector('.crowd-block-v121 .state-who-v121')?.textContent, prices: i('.crowd-prices-v44'), join: i('button[data-on-click^="changeCrowdV200("]'), specs: i('section.request-details-v51'), joinText: join?.innerText.trim(), joinOnScreen: !!join && join.getBoundingClientRect().bottom <= window.innerHeight + 220 }; });
-  check('группа: статус вверху («Группа набирается», шаг участников)', /crowd-block-v121/.test(info.first) && info.chip === 'Группа набирается' && info.who === 'Шаг участников', info);
-  check('группа: цена — до главного действия, характеристики — после него', info.prices >= 0 && info.prices < info.join && info.join < info.specs && /Присоединиться/.test(info.joinText), info);
+  /* аудит 116, п. 676: кто ещё не вступил, видит рамку с ценой и набором, три шага и закреплённую кнопку */
+  let info = await p.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-visit-v164'), k = [...d.children], i = sel => k.findIndex(x => x.matches(sel)), join = d.querySelector('.cv-foot button[data-on-click^="changeCrowdV200("]'); return { first: k[0].className, frame: d.querySelector('.cv-frame').innerText.replace(/\s+/g, ' '), steps: d.querySelectorAll('.cv-steps li').length, specs: i('section.request-details-v51'), top: i('.cv-top'), last: k.at(-1).className, joinText: join?.innerText.trim(), joinOnScreen: !!join && join.getBoundingClientRect().bottom <= window.innerHeight }; });
+  check('группа: сверху рамка — цена, сколько не хватает, набор и срок; шагов три', info.first === 'cv-top' && /Ещё \d+ человека? — и цена 58\s000 ₽/.test(info.frame) && /1 из \d+ участников до/.test(info.frame) && info.steps === 3, info);
+  check('группа: характеристики — ниже цены, «Присоединиться» закреплена внизу и видна сразу', info.specs > info.top && info.last === 'cv-foot' && info.joinText === 'Присоединиться' && info.joinOnScreen, info);
   check('группа с длинным названием без горизонтальной прокрутки', await noScroll(p)); await shot(p, '4-crowd');
   await closeAll(p); await p.evaluate(id => openCrowdV43(id), g2); await S.settle(p, 2800, 500);
   info = await p.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'), w = d.querySelector('.crowd-block-v121 .blocked-v121'); const btn = w?.querySelector('button[disabled]'); return { chip: d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent, button: btn?.innerText.trim(), note: w?.querySelector('.why-text-v121')?.textContent, next: w?.querySelector('.why-next-v121')?.textContent, described: btn ? !!document.getElementById(btn.getAttribute('aria-describedby')) : false, realJoin: !!d.querySelector(':scope > button[data-on-click^="changeCrowdV200("]') }; });
-  check('закрытая группа: недоступное «Присоединиться» с причиной «Группа закрыта для новых участников» и шагом «Смотреть другие группы»', info.chip === 'Группа закрыта для новых участников' && info.button === 'Присоединиться' && /закрыта для новых участников/.test(info.note) && info.next === 'Смотреть другие группы' && info.described && !info.realJoin, info);
+  check('закрытая группа: недоступное «Присоединиться» с причиной «Группа закрыта для новых участников» и шагом «Смотреть другие группы»', /^Не набралось: 1 из \d+$/.test(info.chip) && info.button === 'Присоединиться' && /закрыта для новых участников/.test(info.note) && info.next === 'Смотреть другие группы' && info.described && !info.realJoin, info);
   check('причина совпадает с настоящей проверкой: сервер тоже не даёт присоединиться', (() => { try { S.rpc(stranger, 'hochu_crowd_membership_v200', { p_campaign_id: g2, p_join: true }); return false; } catch { return true; } })());
   await press(p, M + ' .crowd-block-v121 .why-next-v121', 1500);
   check('«Смотреть другие группы» закрывает карточку и показывает список групп', await p.evaluate(() => !document.querySelector('.overlay.show') && !!document.querySelector('article.crowd-card-v44')));
   check('посторонний: ошибок страницы нет', pageErrs(x.st).length === 0, pageErrs(x.st)); await x.st.ctx.close();
   const o = await open(browser, owner), op = o.page;
   await op.evaluate(() => navigate('crowd')); await S.settle(op, 2000, 500); await op.evaluate(id => openCrowdV43(id), g2); await S.settle(op, 2800, 500);
-  check('организатор закрытой группы: статус есть, недоступной кнопки присоединения нет', await op.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'); return d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent === 'Группа закрыта для новых участников' && !d.querySelector('.blocked-v121'); }));
+  check('организатор закрытой группы: статус есть, недоступной кнопки присоединения нет', await op.evaluate(() => { const d = document.querySelector('.overlay.show .modal section.crowd-detail-v52'); return /^Не набралось: 1 из \d+$/.test(d.querySelector('.crowd-block-v121 .state-chip-v121')?.textContent) && !d.querySelector('.blocked-v121'); }));
   check('организатор: ошибок страницы нет', pageErrs(o.st).length === 0, pageErrs(o.st)); await o.st.ctx.close();
 }
 

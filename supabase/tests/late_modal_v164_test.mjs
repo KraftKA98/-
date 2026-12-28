@@ -82,6 +82,22 @@ check('окон после ответа сервера без проверки �
 check('через общую проверку gimmiCore.same() идёт не меньше 19 мест', viaShared.length >= 19, viaShared.length);
 check('исключение одно: окно входа по ссылке из письма', found.filter(o => !shared(o) && !own(o) && MUST(o)).length <= 1, null);
 check(`своих проверок в старых местах не больше ${OWN_MAX}`, viaOwn.length <= OWN_MAX, viaOwn.map(place).join('; '));
+/* Новый аудит, п. 715: то же правило для переходов. После «await refreshAll()» (от секунды до десяти) открывать карточку,
+   сделку, чат или раздел можно только через same(): за это время человек мог начать другое дело. */
+const jumps = sources.flatMap(([file, text]) => [...text.matchAll(/await (?:refreshAll\(\)|fresh);(.{0,700})/gs)].flatMap(m => {
+  const next = m[1].split(/\n(?: ?\}|async function |function )/)[0], jump = next.search(/(?<![\w.'"])(?:showRequest|showDeal|openChat|openDealFlow|navigate|open)\(/);
+  return jump >= 0 && !/\b(?:same|here)\(\)/.test(next.slice(0, jump)) && !/dataset\.deal === id|finally/.test(next.slice(0, jump)) ? [`${file}: ${next.slice(jump, jump + 40).split('\n')[0]}`] : [];
+}));
+check('после обновления данных переход только через same()', jumps.length === 0, jumps.join('; '));
+check('публикация и отправка предложения обновления не ждут', sources.filter(([f]) => ['request-editor.js', 'form-photos-v164.js'].includes(f)).every(([, t]) => /void refreshAll\(\)/.test(t) && !/await refreshAll\(\)/.test(t)), null);
+/* Новый аудит, п. 719: окно с полем ввода не закрывается раньше ответа сервера — send (отправляет само окно) или min (короткий текст
+   не стирается, дальше ещё шаг). Исключение: «Как тебя называть?» (name-ask-v164.js) — там свой повтор с тем же текстом. */
+const asks = sources.filter(([f]) => !['name-ask-v164.js', 'core-helpers-v156.js'].includes(f)).flatMap(([file, text]) => [...text.matchAll(/gimmiCore\.ask\(\{/g)].map(m => {
+  let depth = 0, i = m.index + m[0].length - 1;
+  const from = i; do { depth += text[i] === '{' ? 1 : text[i] === '}' ? -1 : 0; i++; } while (depth && i < text.length);
+  return { file, line: text.slice(0, m.index).split('\n').length, body: text.slice(from, i) };
+})).filter(x => !/input: ?false|readonly: ?true/.test(x.body));
+check('окно с полем ввода ждёт ответа сервера', asks.length >= 6 && asks.every(x => /\bsend\b|\bmin:/.test(x.body)), asks.filter(x => !/\bsend\b|\bmin:/.test(x.body)).map(x => x.file + ':' + x.line).join('; ') || asks.length);
 const core = readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8');
 check('общая проверка сверяет аккаунт, экран и открытое окно', /const same = title =>/.test(core) && /accountCurrentV29\(stamp\) && was === place\(\)/.test(core) && /viewCurrentV50\?\.key/.test(core) && /\.modalhead h2/.test(core), null);
 console.log(`  окон после ответа сервера: ${found.length}; через общую проверку: ${viaShared.length}; своя проверка: ${viaOwn.length}`);

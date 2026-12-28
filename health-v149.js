@@ -3,6 +3,9 @@ const sampleTotals149=new Map();
 function sampleV149(task,ms,error=false){
  try{
   if(!db||!configured||!navigator.onLine||!Number.isFinite(ms))return;
+  // Новый аудит, п. 741: время — только с разрешения на аналитику, как в metrics-v153.js. Сбой считаем и без него, но без времени.
+  const allowed=()=>window.gimmiCookies?.analytics()===true;
+  if(!error&&!allowed())return;
   // ГИММИ 156 (AUD-013): одна выборка на вид задачи за загрузку страницы (было до трёх на вид и исход): на главной —
   // один вызов gimi_account_v149 вместо двух-трёх. Сводка по часам на сервере считает так же.
   const key=task,n=sampleTotals149.get(key)||0;
@@ -11,7 +14,7 @@ function sampleV149(task,ms,error=false){
   const device=/Android/.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':matchMedia('(pointer:fine)').matches?'desktop':'other';
   // ГИММИ 158 (AUDIT-120): у гостя замер уходит не на первом экране, а через 12 с в простое — меньше запросов при старте.
   const wait=typeof user!=='undefined'&&user?1500:12000;
-  setTimeout(()=>{const go=()=>{void marketV149('sample',{task,device,ms:Math.max(0,Math.round(ms/10)*10),error}).catch(()=>{})};typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:5000}):go()},wait);
+  setTimeout(()=>{const go=()=>{const timed=allowed();if(timed||error)void marketV149('sample',{task,device,ms:timed?Math.max(0,Math.round(ms/10)*10):0,error}).catch(()=>{})};typeof requestIdleCallback==='function'?requestIdleCallback(go,{timeout:5000}):go()},wait);
  }catch { /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */ }
 }
 function timeMessagesV149(base,action){

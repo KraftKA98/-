@@ -24,7 +24,8 @@ function setCatalogKindV60(kind) {
    и уведомления) открывает её; внутри — «Набирают · Завершённые · Мои» и колокольчик, «Как это работает» — в «⋯». */
 let crowdStateV164 = 'open',
   crowdListAtV164 = 0,
-  crowdListErrorV164 = '';
+  crowdListErrorV164 = '',
+  crowdMineV164 = null;
 const crowdTabV164 = () => mode === 'catalog' && catalogKindV60 === 'crowd' && catalogJointV163 === 'buy';
 gimmiCore.hooks.on(
   'navigate:before',
@@ -47,6 +48,7 @@ gimmiCore.actions.on('crowd-state', el => {
   if (el.dataset.state === 'mine' && !requireAuth()) return;
   crowdStateV164 = el.dataset.state;
   renderCatalog();
+  if (crowdStateV164 === 'mine') void loadCrowdV200(true);
 });
 gimmiCore.actions.on('crowd-watch', () => watchV149());
 gimmiCore.actions.on('crowd-all-mine', () => {
@@ -63,11 +65,9 @@ gimmiCore.actions.on('crowd-how', el =>
 const crowdGatherV164 = c => c.status === 'open' && Date.parse(c.ends_at) > Date.now();
 function crowdRowsV164() {
   if (crowdStateV164 === 'open') return catalogGroupsV60.filter(c => crowdGatherV164(c) && !workspaceHiddenCards.has(c.id));
-  return crowdV200.filter(
-    crowdStateV164 === 'closed'
-      ? c => !crowdGatherV164(c)
-      : c => c.creator || c.joined || (user && c.bids?.some(b => b.seller_id === user.id))
-  );
+  if (crowdStateV164 === 'closed') return crowdV200.filter(c => !crowdGatherV164(c));
+  /* аудит 116, п. 668: тот же ответ сервера, что в «Мои дела → Группы»; пока его нет — из общего списка */
+  return crowdMineV164 || crowdV200.filter(c => c.creator || c.joined || (user && c.bids?.some(b => b.seller_id === user.id)));
 }
 /* ГИММИ 163: одна панель разделов «Желания · Совместная покупка · Идём вместе» — общая для каталога и страницы «Идём вместе».
    «Совместная покупка» — прежний вид «crowd»; внутри неё фильтр «Совместные покупки / Вместе дешевле» (catalogJointV163). */
@@ -257,7 +257,7 @@ function prepareCatalogKindsV60() {
     titleText = catalogKindV60 === 'crowd' ? 'Фильтры групп' : 'Фильтры желаний';
   if (title && title.textContent !== titleText) title.textContent = titleText;
   const search = $('search');
-  search.placeholder = catalogKindV60 === 'crowd' ? 'Поиск групп и городов' : 'Поиск по названию и городу';
+  search.placeholder = innerWidth < 700 ? 'Что ищешь?' : catalogKindV60 === 'crowd' ? 'Поиск групп и городов' : 'Поиск по названию и городу';
   search.setAttribute('aria-label', catalogKindV60 === 'crowd' ? 'Поиск групповых покупок' : 'Поиск желаний');
   if (status) {
     status.closest('label').dataset.wishOnlyV60 = 'true';

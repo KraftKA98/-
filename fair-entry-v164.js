@@ -11,6 +11,5 @@
   gimmiCore.hooks.on('auction:form', c => { fair().then(m => m.guard(c)).catch(fail); }, { module: 'fair-entry-v164' });
   const crowd = () => gimmiCore.lazy('crowd-deal-v164.js', () => window.gimmiCrowdDeal);
   gimmiCore.hooks.on('crowd:deal', c => { crowd().then(m => m.deal(c)).catch(fail); }, { module: 'fair-entry-v164' });
-  gimmiCore.hooks.on('crowd:form', c => { crowd().then(m => m.form(c)).catch(fail); }, { module: 'fair-entry-v164' });
   gimmiCore.actions.on('crowd-notice', el => crowd().then(m => m.notice(el)).catch(fail));
 })();

@@ -121,7 +121,7 @@ console.log('4. Продавец отзывает первую ставку и �
   check('отказ: после конца торгов ставку не отозвать — «Торги уже не идут…»', refused(gone, /^Торги уже не идут: ставку не отозвать$/) && marks(W) === 'withdrawn:1.00:', gone);
   force(`update hochu_auction_private.auctions set ends_at = clock_timestamp() + interval '5 hours' where request_id = ${q(W)}`);
   const up = lower(E, E1, 66000, 1);
-  check('отозванную ставку нельзя поставить выше лучшей минус шаг', refused(up, /^Цена должна быть не выше 64000(\.00)? ₽$/) && price(E1) === '1.00', up);
+  check('отозванную ставку нельзя поставить выше лучшей минус шаг', refused(up, /^Цена должна быть не выше 64\s000 ₽$/) && price(E1) === '1.00', up);
   const re = lower(E, E1, 64000, 1), s2 = re.ok ? JSON.parse(re.out) : re;
   check('продавец ставит цену заново — 64 000 (выше ошибочной): ставка снова участвует и лучшая', re.ok && price(E1) === '64000.00' && s2.own_state === null && s2.is_leader === true && Number(s2.best_price) === 64000, [re, s2]);
   check('в истории — отзыв и новая ставка', marks(W) === 'withdrawn:1.00: | rebid:64000.00:', marks(W));

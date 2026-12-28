@@ -131,19 +131,19 @@ check('три активных участника + один в ожидании
 check('выход через прежнюю функцию «Толпой» снимает и участие в созвездии', (() => { run(b3, `select public.hochu_crowd_membership_v200(${q(camp)}, false)`); const ok = count('gimmi_v151_stars.members', `star_id = ${q(star)} and buyer_id = ${q(b3)}`) === 0; calm(); st(b3, 'join', { id: star }); return ok; })());
 
 console.log('\n— Групповое предложение со ступенями');
-const before = notes(b1, '👥 ТОЛПОЙ · Новая доступная цена');
+const before = notes(b1, 'Совместная покупка: новая цена');
 check('цена ступени выше предыдущей — отказ', !!st(s1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 3, price: 80000 }, { min: 5, price: 85000 }] }).error);
 check('ступень дороже цены при одном покупателе — отказ', !!st(s1, 'offer', { id: star, base_price: 70000, tiers: [{ min: 3, price: 80000 }] }).error);
 check('порог 1 — отказ (ступени от 2 участников)', !!st(s1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 1, price: 80000 }] }).error);
 check('участник не может сделать предложение', /желание/.test(st(b1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 3, price: 80000 }] }).error || ''));
 // Новый аудит, п. 591: участник b3 занёс продавца в чёрный список — уведомлений о его групповом предложении не получает.
 admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(b3)}, ${q(s1)})`);
-const before3 = notes(b3, '👥 ТОЛПОЙ · Новая доступная цена');
+const before3 = notes(b3, 'Совместная покупка: новая цена');
 const of = st(s1, 'offer', { id: star, base_price: 90000, tiers: [{ min: 3, price: 80000 }, { min: 5, price: 76000 }], max_buyers: 10, stock: 10, days: 7, details: 'Официальная гарантия' });
-check('п. 591: участнику, заблокировавшему продавца, уведомления о его групповом предложении не приходят', !of.error && notes(b3, '✨ Вместе дешевле · Групповое предложение') === 0 && notes(b3, '👥 ТОЛПОЙ · Новая доступная цена') === before3, [notes(b3, '✨ Вместе дешевле · Групповое предложение'), notes(b3, '👥%')]);
+check('п. 591: участнику, заблокировавшему продавца, уведомления о его групповом предложении не приходят', !of.error && notes(b3, '✨ Вместе дешевле · Групповое предложение') === 0 && notes(b3, 'Совместная покупка: новая цена') === before3, [notes(b3, '✨ Вместе дешевле · Групповое предложение'), notes(b3, '👥%')]);
 admin(`delete from hochu_workspace_private.blocks where owner_id = ${q(b3)}`);
 check('предложение создано: две ступени = две заявки «Толпой»', !of.error && count('public.hochu_crowd_bids_v200', `campaign_id = ${q(camp)} and seller_id = ${q(s1)}`) === 2, of);
-check('сработало прежнее уведомление «Новая доступная цена» (один раз)', notes(b1, '👥 ТОЛПОЙ · Новая доступная цена') === before + 1, notes(b1, '👥%'));
+check('сработало прежнее уведомление «Новая доступная цена» (один раз)', notes(b1, 'Совместная покупка: новая цена') === before + 1, notes(b1, '👥%'));
 check('уведомление о групповом предложении — участникам и кандидатам', notes(b2, '✨ Вместе дешевле · Групповое предложение') === 1 && notes(fresh, '✨ Вместе дешевле · Групповое предложение') === 1);
 const bd = st(b1, 'detail', { id: star });
 const o1 = bd.offers?.[0] || {};
@@ -212,8 +212,11 @@ console.log('\n— Новые аккаунты подтверждаются за
 const CAT3 = 'Наушники v151 ' + stamp, H = 'Бренд / марка: Sony\nМодель: WH-1000XM5\nСостояние: Новое';
 const h = [b1, b2, b3].map((b, i) => wish(b, 'Наушники Sony WH-1000XM5', H, { cat: CAT3, budget: 30000 + i * 500 }));
 const star3 = admin(`select id from gimmi_v151_stars.stars where category = ${q(CAT3)}`);
-const hf = st(fresh, 'join', { id: star3, new_wish: { budget: 30000 } });
+const hf = st(fresh, 'join', { id: star3, new_wish: { budget: 30000, quantity: 4 } });
 check('новый аккаунт в ожидании', hf.me?.role === 'pending', hf.me || hf);
+/* аудит 116, п. 656: 30 000 ₽ за штуку × 4 — в желании общий бюджет, без спорной пометки; группа считает за штуку */
+const four = admin(`select budget || '|' || quantity || '|' || (description like '%Бюджет указан%') || '|' || (gimmi_v151_stars.feat(r)).unit_budget from public.requests r where buyer_id = ${q(fresh)} and category = ${q(CAT3)}`);
+check('желание на 4 штуки создано с бюджетом за всё', four === '120000.00|4|false|30000.00', four);
 admin(`update auth.users set created_at = now() - interval '3 days' where id = ${q(fresh)}`);
 admin(`select gimmi_v151_stars.maintain()`);
 const camp3 = admin(`select campaign_id from gimmi_v151_stars.stars where id = ${q(star3)}`);

@@ -6,6 +6,7 @@
 // 5) Новый аудит, п. 413: кнопки продавца под карточкой подборки — не ниже 44 px, значок часов виден.
 // 6) Новый аудит, п. 601: у фото, которое ждёт прокрутки, блик не бежит; после прокрутки загружены все фото.
 // 7) Новый аудит, п. 543: цена на карточке (главная и «Мои дела») — та, что в базе; значки разметки в названии — обычный текст.
+// 8) Аудит 116, п. 683: на плитке «до 4 000 ₽» — бюджет, а не цена товара; без бюджета — «Бюджет не указан».
 // Только локальный стенд.
 const S = require('./stand.cjs'), pw = require('playwright');
 (async () => {
@@ -31,7 +32,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
   });
   const changes = p => p.evaluate(() => window.cardChanges);
   /* Новый аудит, п. 543: что стоит на карточках этого покупателя — цена и название как текст. Сверяем с базой. */
-  const real = Object.fromEntries(S.admin(`select id || '=' || budget::numeric::bigint || '=' || title from public.requests where buyer_id=${q(buyer.id)}`).split('\n').map(x => { const [id, sum, ...t] = x.split('='); return [id, { price: Number(sum).toLocaleString('ru-RU') + ' ₽', title: t.join('=') }]; }));
+  const real = Object.fromEntries(S.admin(`select id || '=' || budget::numeric::bigint || '=' || title from public.requests where buyer_id=${q(buyer.id)}`).split('\n').map(x => { const [id, sum, ...t] = x.split('='); return [id, { price: 'до ' + Number(sum).toLocaleString('ru-RU') + ' ₽', title: t.join('=') }]; }));
   const cards = (p, box) => p.evaluate(sel => [...document.querySelectorAll(sel + ' .wish-card[data-wish-id]')].map(c => ({ id: c.dataset.wishId, price: c.querySelector('.wish-budget strong')?.textContent.replace(/\s/g, ' '), title: c.querySelector('h3').textContent, tags: c.querySelector('h3').children.length })), box);
   const exact = list => list.filter(c => real[c.id]).map(c => ({ ...c, want: real[c.id].price.replace(/\s/g, ' '), name: real[c.id].title }));
   try {
@@ -39,7 +40,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: person }), p = await st.open();
       await p.waitForSelector('#homeRequests .wish-card[data-wish-id]', { timeout: 20000 }); await S.settle(p, 12000, 1200);
       await watch(p); await p.evaluate(() => renderHomeFeed()); await S.settle(p, 8000, 900);
-      const home = await changes(p), whole = await p.evaluate(() => [...document.querySelectorAll('#homeRequests .wish-card')].every(c => c.querySelector('.state-chip-v121') && !c.querySelector('.ring-v76,.first-v77') && c.querySelector('.wish-footer .action-icon svg') && c.querySelector('.empty-cover-v56 svg')));
+      const home = await changes(p), whole = await p.evaluate(() => [...document.querySelectorAll('#homeRequests .wish-card')].every(c => c.querySelector('.state-chip-v121') && !c.querySelector('.ring-v76,.first-v77') && c.querySelector('.wish-footer .action-icon svg') && c.querySelector('.empty-cover-v56[role=img][aria-label] svg')));
       check(who + ', главная: карточка собрана целиком и после показа не меняется', whole && !home.length, { whole, home: home.slice(0, 12), n: home.length });
       const front = exact(await cards(p, '#homeRequests'));
       check(who + ', главная: цена на карточке — та, что указал покупатель (п. 543)', front.length > 0 && front.every(c => c.price === c.want), front);
@@ -49,7 +50,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const rows = await changes(p);
       check(who + ', каталог: строка собрана целиком и после показа не меняется', !rows.length, { n: rows.length, rows: rows.slice(0, 12) });
       if (person === buyer) {
-        await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForSelector('#activityContent .g-wish--full'); await S.settle(p, 8000, 900);
+        await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await p.waitForSelector('#activityContent .offer-rows-v164'); await p.evaluate(() => { document.getElementById('activityContent').innerHTML = requests.filter(r => r.buyer_id === user.id).map(requestCard).join(''); gimmiCard.paint(); }); /* «Мои дела» — строками (аудит 116, п. 689); полная карточка — запасной вид, если строки не загрузились */ await p.waitForSelector('#activityContent .g-wish--full'); await S.settle(p, 8000, 900);
         const full = await p.evaluate(() => [...document.querySelectorAll('#activityContent .g-wish--full')].map(c => [c.querySelector('h3').textContent.slice(0, 10), c.querySelector('.state-chip-v121')?.dataset.stateV121, c.querySelector('.wish-footer > .btn.block').textContent.trim(), c.dataset.whoV160]));
         const own = exact(await cards(p, '#activityContent'));
         check('«Мои дела»: цена на каждой карточке — та, что в базе (п. 543)', own.length === 4 && own.every(c => c.price === c.want) && new Set(own.map(c => c.price)).size === 4, own);
@@ -82,6 +83,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       renderHomeFeed(); await new Promise(r => setTimeout(r, 300));
       return { calls, cards: document.querySelectorAll('#homeRequests .wish-card h3').length, price: document.querySelector('#homeRequests .wish-budget strong')?.textContent };
     });
+    const none = await p.evaluate(() => { const r = { ...requests[0], budget: null }, text = html => { const t = document.createElement('div'); t.innerHTML = html; return t.querySelector('.wish-budget').textContent; }; return [gimmiCard.html(r, 'tile'), gimmiCard.html(r, 'row'), gimmiCard.early(r, null)].map(text); });
+    check('без бюджета плитка, строка и ранняя карточка пишут одно: «Бюджет не указан»', none.every(x => /Бюджет не указан$/.test(x)), none);
     check('сбой одного источника не оставляет без ленты', broken.calls > 0 && broken.cards >= 4 && /\d/.test(broken.price || ''), broken);
     await st.ctx.close();
 
@@ -90,7 +93,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const crypto = require('crypto'), calm = () => { try { S.admin('truncate gimi_launch_private.rate_windows; delete from public.hochu_rate_events_v15'); } catch { /* ignore: таблиц счётчиков на стенде может не быть */ } };
       S.admin(`update auth.users set created_at = now() - interval '30 days' where id = ${q(buyer.id)}`);
       const corp = S.admin(`set session_replication_role=replica; insert into public.requests (buyer_id,title,description,category,city,budget,quantity,expires_at,status)
-        values (${q(buyer.id)},'Карточка заказ компании ${n} с очень длинным названием на три строки текста','Описание','Подарки и сувениры','Екатеринбург',75000,50,now()+interval '10 days','open') returning id`).split('\n')[0];
+        values (${q(buyer.id)},'Карточка заказ компании ${n} с очень длинным названием на три строки текста','Описание','Подарки и сувениры','Екатеринбург',12500000,50,now()+interval '10 days','open') returning id`).split('\n')[0];
       S.admin(`set session_replication_role=replica; insert into gimi_v145_private.corp_requests (request_id,buyer_id,quantity,budget_mode,need_by,need_invoice,vat,need_upd,company_name,inn,contact_name)
         values (${q(corp)},${q(buyer.id)},50,'total',current_date+20,true,'with',true,'ООО Проверка','7707083893','Иван'); set session_replication_role=origin`);
       calm();
@@ -105,6 +108,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
           const m = box(mark), hit = m && others.some(x => { const o = box(x); return o.x < m.r - 1 && o.r > m.x + 1 && o.y < m.b - 1 && o.b > m.y + 1; });
           return { title: h3?.textContent.slice(0, 26), own: (h3?.textContent || '').includes(tag), h: c.offsetHeight, mark: shown(mark) ? mark.textContent : '', inside: !m || (m.x >= box(c).x && m.r <= box(c).r + 0.5 && m.y >= box(cover).y - 1 && m.b <= box(cover).b), cut: !!mark && mark.scrollWidth > mark.clientWidth + 1, hit: !!hit,
             order: [cover, h3, price, city].map(x => Math.round(box(x)?.y)), price: price?.textContent.trim().replace(/\s+/g, ' '), priceRows: price?.offsetHeight || 0,
+            /* аудит 116, п. 683: «до» перед бюджетом, сумма целиком в плитке */
+            sumOut: c.matches('.wish-card') && box(price?.querySelector('strong'))?.r > box(c).r - 8,
             hidden: [...c.querySelectorAll('.corp-card-v145,.ring-v76,.first-v77')].filter(shown).length, crowd: c.classList.contains('crowd-card-v44'),
             /* вся плитка совместной покупки по-прежнему нажимается: её накрывает кнопка с ценой */
             press: !c.classList.contains('crowd-card-v44') || document.elementFromPoint((box(cover).x + box(cover).r) / 2, (box(cover).y + box(cover).b) / 2)?.closest('.wish-budget,.card') === price || box(cover).y < 0 || box(cover).b > innerHeight };
@@ -126,6 +131,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
         check(`плитки, ${width} px: фото → название → цена → город`, sorted(tiles), tiles.filter(x => !sorted([x])).map(x => [x.title, x.order]));
         check(`плитки, ${width} px: строка цены одна; срок, счёт и НДС заказа компании и старые метки не показаны`, tiles.every(x => x.priceRows <= 24 && !x.hidden), tiles.filter(x => x.priceRows > 24 || x.hidden));
         check(`плитки, ${width} px: без цены — «Цена обсуждается»`, mine.some(x => x.crowd && /^Цена обсуждается/.test(x.price)) && !tiles.some(x => /Не указана/.test(x.price)) && tiles.every(x => x.press), mine.filter(x => x.crowd));
+        check(`плитки, ${width} px: у желания «до 1 000 ₽», у группы «до» нет, миллионы не обрезаны (п. 683)`, mine.filter(x => !x.crowd).every(x => /^(Общий бюджет|Бюджет покупателя)?до \d/.test(x.price)) && mine.some(x => /до 12 500 000 ₽/.test(x.price)) && !tiles.some(x => x.sumOut || (x.crowd && /до \d/.test(x.price))), mine.map(x => [x.price, x.sumOut]));
         if (width === 320) {
           /* сотня предложений: на самой узкой плитке метка читается целиком */
           const many = await p2.evaluate(async () => {
@@ -228,7 +234,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
         const st4 = await S.openBrowser(browser, { origin, startAs: owner, context: { reducedMotion: 'no-preference' } }), p4 = await st4.open();
         await p4.waitForSelector('#homeRequests .card', { timeout: 20000 });
         await p4.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); });
-        await p4.waitForSelector('#activityContent .g-wish--full .request-cover'); await S.settle(p4, 10000, 1200);
+        await p4.waitForSelector('#activityContent .offer-rows-v164'); await p4.evaluate(() => { document.getElementById('activityContent').innerHTML = requests.filter(r => r.buyer_id === user.id).map(requestCard).join(''); gimmiCard.paint(); });
+        await p4.evaluate(() => queueRequestPhotos()); await p4.waitForSelector('#activityContent .g-wish--full .request-cover'); await S.settle(p4, 10000, 1200);
         const still = await p4.evaluate(() => {
           const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
           const moving = document.getAnimations().filter(a => a.playState === 'running' && a.effect?.target && a.effect.getComputedTiming().iterations === Infinity);

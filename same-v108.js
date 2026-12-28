@@ -181,5 +181,5 @@
     was = now;
   }, 0));
 
-  window.gimiSameV108 = { neutralTitle, refresh: () => { cache.clear(); return fillCounts(); } };
+  window.gimiSameV108 = { start, neutralTitle, refresh: () => { cache.clear(); return fillCounts(); } };
 })();

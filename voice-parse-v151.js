@@ -67,6 +67,7 @@
   };
   const TENS = {
     двадцать: 20,
+    двадцати: 20,
     тридцать: 30,
     сорок: 40,
     пятьдесят: 50,
@@ -137,7 +138,7 @@
       return nums.join(' ') + (/ $/.test(m) ? ' ' : '');
     });
     // «тысячу рублей», «миллион» без числа впереди — это 1 тысяча / 1 миллион
-    t = t.replace(rx('(?<![0-9] ?)^^(тысяч[ауи]|миллион)~', 'g'), '1 $1');
+    t = t.replace(rx('(?<![0-9] ?)^^(тысяч[ауи]|миллиона?)~', 'g'), '1 $1');
     return squash(t);
   }
 
@@ -153,9 +154,9 @@
     '|сот(?:ок|ки)|кв|м2|м²|л\\.с|лошад|сил~|r~|-?го~|-?ого~))'
   ).replace(/~/g, W);
   const PREFIX =
-    '(?:до|за|не дороже|не больше|не более|максимум|(?<!про |pro )макс|бюджет(?: на| до| в| около)?|в пределах|около|примерно|на сумму|ценой(?: до)?|цена(?: до)?|стоимостью(?: до)?|в районе|где-?то|не выше)';
+    '(?:до|за|не дороже|дешевле|не больше|не более|максимум|(?<!про |pro )макс|бюджет(?: на| до| в| около)?|в пределах|около|примерно|на сумму|ценой(?: до)?|цена(?: до)?|стоимостью(?: до)?|в районе|где-?то|не выше)';
   const SOFT =
-    /^(до|не дороже|не больше|не более|максимум|макс|бюджет.*|в пределах|не выше|цена.*|ценой.*|стоимостью.*)$/;
+    /^(до|не дороже|дешевле|не больше|не более|максимум|макс|бюджет.*|в пределах|не выше|цена.*|ценой.*|стоимостью.*)$/;
   const RE_RANGE = rx('^^(?:от|с) ' + AMOUNT + ' (?:и )?(?:до|по) ' + AMOUNT + NOT_MONEY);
   const RE_MLN_K = rx(
     '^^(?:' +
@@ -169,6 +170,7 @@
       ')?~'
   );
   const RE_PREFIX = rx('^^(' + PREFIX + ') ' + AMOUNT + NOT_MONEY);
+  const RE_FROM = rx('^^(?:от|дороже) ' + AMOUNT + NOT_MONEY); // «от 50 тысяч» без «до» — нижняя граница, а не бюджет
   const RE_BARE = rx('^^' + AMOUNT + NOT_MONEY, 'g');
   function toMoney(num, mult) {
     let v = Number(String(num).replace(',', '.'));
@@ -176,6 +178,12 @@
     if (mult) v *= /^(млн|миллион|лям)/.test(mult) ? 1e6 : 1e3;
     v = Math.round(v);
     return v >= 1 && v <= 1e9 ? v : null;
+  }
+  /* «от 50 до 70 тысяч» — множитель верхней суммы относится и к нижней, если с ним она не больше верхней:
+     «от 500 до 2 тысяч» — это 500 рублей, «от 800 до 2 млн» — 800 тысяч (аудит 116, п. 670). */
+  function lowBound(num, own, high, hi) {
+    if (own || Number(num) >= 1000) return toMoney(num, own);
+    return [high, high && 'тысяч', ''].map(x => toMoney(num, x)).find(v => v && v <= hi) || null;
   }
   const cut = (s, m) => squash(s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length));
   // Возвращает {budget, budgetMin, rest}. loose — ответ на вопрос «Какой бюджет?»: «семьдесят» = 70 тысяч, «5000» = 5000 ₽.
@@ -187,10 +195,9 @@
     }
     m = RE_RANGE.exec(s);
     if (m) {
-      const hiMult = m[5] || m[2] || '',
-        loMult = m[2] || m[5] || '';
+      const hiMult = m[5] || (Number(m[4]) < 1000 && m[2]) || '';
       let hi = toMoney(m[4], hiMult),
-        lo = toMoney(m[1], loMult);
+        lo = lowBound(m[1], m[2] || '', m[3] ? '' : hiMult, hi);
       if (hi && !hiMult && !m[6] && !m[3] && hi < 1000) {
         hi *= 1000;
         lo = lo && lo < 1000 ? lo * 1000 : lo;
@@ -202,7 +209,13 @@
       let v = toMoney(m[2], m[3] || '');
       // «до 70» без «тысяч» после «до/бюджет» — почти всегда тысячи; «за 5» без единиц — не бюджет.
       if (v && !m[3] && !m[4] && v < 1000) v = SOFT.test(m[1]) && v >= 1 ? v * 1000 : loose ? v * 1000 : null;
-      if (v && v >= 100) return { budget: v, budgetMin: null, rest: cut(s, m) };
+      if (v && (v >= 100 || m[4])) return { budget: v, budgetMin: null, rest: cut(s, m) };
+    }
+    m = !loose && RE_FROM.exec(s);
+    if (m) {
+      let v = toMoney(m[1], m[2] || '');
+      if (v && !m[2] && !m[3] && v < 1000) v *= 1000;
+      if (v && v >= 100) return { budget: null, budgetMin: v, rest: cut(s, m) };
     }
     for (const b of s.matchAll(RE_BARE)) {
       if (!b[2] && !b[3] && !loose) continue;
@@ -1072,18 +1085,26 @@
       if (/ (?:128|256|512)$/.test(rest) && !/^ ?(?:руб|₽|р(?![а-яa-z])|тыс)/.test(tail) && !/(?:^| )(?:до|за|от|около|примерно|дороже|дешевле|максимум|бюджет[а-я]*|цен[а-я]*) $/.test(head)) return m;
       return pre + a + rest.replace(/ /g, '');
     });
-  function parseWishSpeechV151(text, opts) {
-    const now = (opts && opts.now) || new Date();
-    const original = String(text || '').trim();
-    let s = glue(clean(original));
-    s = wordsToDigits(s);
-    s = s
+  /* Фраза → вид, в котором ищется сумма: числа цифрами, «к» и «т.р.» — «тысяч». */
+  const amounts = original =>
+    wordsToDigits(glue(clean(original)))
       .replace(
         rx('(\\d{2,}|[5-9]) ?к~(?! ?(?:квартир|комнат|кв~|телевизор|монитор|видео|экран|разрешени))', 'g'),
         '$1 тысяч'
       )
       .replace(rx('(\\d) ?т\\.? ?р\\.?(?![а-я])', 'g'), '$1 тысяч рублей')
       .replace(/(\d),(\d)/g, '$1.$2');
+  /* Цена из строки поиска каталога (аудит 116, п. 670): тот же разбор, что у формы и голоса. Слова, кроме цены, остаются как набраны. */
+  function parsePriceV164(text) {
+    const b = extractBudget(amounts(text), false);
+    if (!b.budget && !b.budgetMin) return null;
+    const typed = new Map(String(text).trim().split(/\s+/).map(w => [clean(w), w]));
+    return { min: b.budgetMin, max: b.budget, text: b.rest.split(' ').map(w => typed.get(w) || w).join(' ') };
+  }
+  function parseWishSpeechV151(text, opts) {
+    const now = (opts && opts.now) || new Date();
+    const original = String(text || '').trim();
+    let s = amounts(original);
     s = s.replace(rx('^^(?:из|из рук в руки|с рук)~(?= )', ''), m => m); // без изменений: «с рук» разберёт состояние
     const b = extractBudget(s, false);
     // «пятьдесят тысяч на диван»: сумма стояла первой — «на» относится к ней, а не к названию
@@ -1169,7 +1190,7 @@
     const r = extractCity(clean(text), !opts || opts.loose !== false);
     return r.city || '';
   }
-  const api = { parseWishSpeechV151, parseBudgetV151, parseCityV151, guessWishCategoryV151: guessCategory };
+  const api = { parseWishSpeechV151, parsePriceV164, parseBudgetV151, parseCityV151, guessWishCategoryV151: guessCategory };
   Object.assign(root, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

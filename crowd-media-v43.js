@@ -18,6 +18,7 @@ function resetCrowdV43() {
   crowdHomeTimeV43 = 0;
   crowdHomeBusyV43 = false;
   crowdV200 = [];
+  crowdMineV164 = null;
 }
 function clearCrowdDraftV43() {
   const d = crowdDraftV43;
@@ -144,8 +145,7 @@ async function submitCrowdV43(event) {
     if (madeV164 && !result.submitted_data_changed) void inviteCrowdV44(madeV164);
   } catch (e) {
     if (crowdDraftV43 === d && accountCurrentV29(d.stamp)) {
-      if (typeof failSubmitV52 === 'function') failSubmitV52(form, e.message || e);
-      toast('Не удалось создать: ' + (e.message || e));
+      failSubmitV52(form, 'Не удалось создать: ' + (e.message || e)); // причина — один раз, в форме (аудит 116, п. 678)
     }
   } finally {
     if (typeof endSubmitV52 === 'function') endSubmitV52(feedback, !d.published);
@@ -192,7 +192,7 @@ function crowdCardV43(c) {
     pricing = crowdPricingV201(c),
     best = c.best_price != null ? Number(c.best_price) : pricing.best,
     next = Object.prototype.hasOwnProperty.call(c, 'next_discount') ? c.next_discount : pricing.next,
-    role = c.creator ? 'Твоя группа' : c.joined ? 'Ты в группе' : active ? 'Совместная покупка' : 'Группа',
+    role = c.creator ? 'Ты собираешь' : c.joined ? 'Ты участвуешь' : active ? 'Совместная покупка' : 'Группа',
     offer = [
       best != null ? H`Продавец: <b>${money(best)}/шт.</b>` : '',
       active && next ? H`ещё ${Number(next.missing)} ${crowdPeopleWordV201(Number(next.missing))} до <b>${money(next.unit_price)}/шт.</b>` : ''

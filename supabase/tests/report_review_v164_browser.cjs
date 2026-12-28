@@ -34,6 +34,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
   report(who, 'seller', seller.id, 'fraud', 'Продавец просит перевод на карту');
   report(author, 'offer', oid, 'prepay', 'Требует предоплату');
   report(seller, 'review', rev, 'abuse', 'Оскорбительный отзыв');
+  // Аудит 116, п. 706: прежняя, уже отклонённая жалоба того же человека на то же желание.
+  S.admin(`set session_replication_role=replica; insert into public.hochu_reports (reporter_id,target_type,target_id,reason,details,status,created_at,reviewed_at) values (${q(who.id)},'request',${q(wishes[0].id)},'spam','Прошлый раз: реклама','dismissed',now()-interval '20 days',now()-interval '19 days'); set session_replication_role=origin`);
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(extra))); if (!ok) failed++; };
   const shot = async (p, name) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${name}.png` }); };
@@ -68,6 +70,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('жалоба 1 из 9: причина и срок ожидания, слова жалобщика', c.head === 'Жалоба 1 из 9' && /Запрещённый|запрещ/i.test(c.why) && /ждёт \d/.test(c.why) && c.said === 'Слова жалобщика 1', [c.head, c.why, c.said]);
     check('сам материал: название и текст желания; автор по имени', c.title === w1.title && c.material.includes('Текст желания: ' + w1.title) && c.author === 'Тест rra' + n, [c.title, c.author]);
     check('внизу два решения — «Нарушения нет» и «Скрыть желание» — видны без прокрутки', JSON.stringify(c.buttons) === JSON.stringify(['Нарушения нет', 'Скрыть желание']) && c.seen, c.buttons);
+    const prev = p.locator('#modal [data-rr-prev]'); const folded = await prev.innerText(); await prev.locator('summary').click(); const opened = await prev.innerText(); await shot(p, 'review-390-prev'); await prev.locator('summary').click();
+    check('706: рядом с новой — прежняя жалоба этого человека и решение по ней', /Жаловался на это раньше · 1/.test(folded) && /Спам\. Отклонена/.test(opened) && /Прошлый раз: реклама/.test(opened), opened);
     check('кодов на экране нет, прошлых мер у автора нет', !CODE.test(c.text) && /Мер к автору раньше не было/.test(c.text) && c.wide <= 1, c.text.slice(0, 200));
     await shot(p, 'review-390-first');
 

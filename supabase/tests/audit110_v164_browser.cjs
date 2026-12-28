@@ -219,7 +219,7 @@ async function run(engine) {
       const typed = await p.evaluate(() => { const d = document.querySelector('.is-deal'), f = document.createElement('input'); f.className = 'field'; f.id = 'probe110'; d.querySelector('#dealFlowPanel').append(f); f.value = 'пишу'; f.focus(); return document.activeElement === f; });
       step(seller, 'shipped'); await p.evaluate(() => gimiStatesV121.refresh());
       check('пока заполняют поле панели — оно цело, есть «Показать новое»', typed && await until(p, () => document.getElementById('probe110')?.value === 'пишу' && /Сделка изменилась/.test(document.querySelector('.is-deal')?.innerText)), await panel());
-      await p.locator('.is-deal [data-action=desk-deal-new]').click(); check('«Показать новое» обновляет панель', await until(p, () => document.getElementById('dealFlowPanel')?.dataset.flowStage === 'shipped'), await panel());
+      await p.locator('.is-deal [data-action=deal-new]').click(); check('«Показать новое» обновляет панель', await until(p, () => document.getElementById('dealFlowPanel')?.dataset.flowStage === 'shipped'), await panel());
       await p.locator('.is-deal [data-deal-row=history] [data-action=deal-open]').click(); await S.settle(p, 500);
       check('«Обновить» внутри панели не закрывает переписку', await p.evaluate(s => !!document.querySelector(s) && !!document.querySelector('.is-deal'), field), await p.evaluate(() => viewCurrentV50?.key));
       /* обратно: фокус был в списке слева */

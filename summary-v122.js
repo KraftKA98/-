@@ -375,7 +375,7 @@
       <details class="summary-all-v164"><summary>Все условия</summary>${built.html}${status}${next}</details>
       ${load}`
       : `${head}
-      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились с момента, когда ты открываешь его.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
+      ${ctx?.was ? `<div class="summary-changed-v122" role="alert" data-summary-changed-v122><b>${ctx.renewed ? 'Условия изменились, пока сводка была открыта.' : 'Условия предложения изменились после того, как ты его открыл.'}</b> Ничего не подтверждено. Проверь, что стало, и подтверди заново.${changed || '<p class="small">Изменились срок действия цены или наличие — проверь строки ниже.</p>'}</div>` : ''}
       ${blockers.map(b => blockerMarkup(b, o, r, ctx)).join('')}
       ${built.html}
       ${ask}
@@ -507,16 +507,13 @@
       if (result.ok) {
         sel = null;
         gimmiCore.hooks.run('seller:chosen', { offerId: id });
-        if (ctx.chat) {
-          await refreshAll();
-          await openChat(id);
-          say('Продавец выбран!');
-        } else {
-          closeModal();
-          await refreshAll();
-          if (r) showRequest(r.id);
-          say('Продавец выбран! Договорись об условиях в чате.');
-        }
+        /* п. 715: сообщение сразу; карточка со сделкой — после обновления и только если человек никуда не ушёл */
+        if (!ctx.chat) closeModal();
+        say('Продавец выбран!' + (ctx.chat ? '' : ' Договорись об условиях в чате.'));
+        const same = gimmiCore.same(), show = () => (ctx.chat ? openChat(id) : r && showRequest(r.id));
+        await refreshAll();
+        if (same()) await show();
+        else if (current(ctx.stamp)) offerUndoV57('Сделка ждёт тебя', show, 'Открыть');
         return;
       }
       takeState(ctx, result, true); // условия изменились: ничего не выбрано, нужна новая проверка

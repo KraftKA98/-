@@ -122,8 +122,7 @@ async function hideDiscoveryRequest(id, button) {
     if (button.closest('#discoveryResultsV25')) button.parentElement.remove();
     renderHomeFeed();
     renderCatalog();
-    renderMatches();
-    toast('Желание скрыто. Вернуть его можно в подборках.');
+    renderMatches(); // о скрытии говорит одна плашка с «Вернуть» — gimi-v57.js (аудит 116, п. 681)
   });
 }
 /* 164.3.115: «Скрыть» для групп и встреч. Отметка личная: карточки нет только в общей ленте этого человека, в «Моих» она остаётся. */

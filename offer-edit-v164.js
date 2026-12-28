@@ -1,21 +1,23 @@
 /* ГИММИ 164 (новый аудит, п. 455): окно «Изменить предложение» — по требованию (seller-offer-v164.js).
-   Те же поля, что в форме предложения: цена, описание, срок и условия. Единица цены, фото, наличие и отметка «альтернатива»
+   Те же поля, что в форме предложения: цена, описание, срок и условия. Единица цены (если уже указана), фото, наличие и отметка «альтернатива»
    здесь не меняются: наличие — кнопкой «Изменить наличие». Строки условий, которых в форме нет, остаются как были. */
 (() => {
   'use strict';
   const C = gimmiCore, H = C.html;
   const LABELS = { piece: 'Цена за штуку, ₽', kit: 'Цена за комплект, ₽', hour: 'Ставка за час, ₽', job: 'Цена за всю работу, ₽' };
+  const UNITS = { goods: ['piece', 'job'], work: ['job', 'hour', 'piece'] }; // комплекту нужен состав — его указывают в новом предложении
   const fromChat = new WeakMap();
   const body = text => String(text || '').startsWith('Условия предложения:\n') ? text.split('\n\n').slice(1).join('\n\n') : String(text || '');
   const infoOf = (o, r) => gimiPriceUnitV122.parse(o.price, o.description, quantityForV55(r));
 
-  async function open(id, chat) {
+  /* field — поле, которое надо дополнить: кнопка «Добавить» в своём предложении (аудит 116, п. 666). */
+  async function open(id, chat, field) {
     const same = gimmiCore.same();
     if (!tradeOfferMetaV55.has(id)) await hydrateTradeOffersV55(offers.filter(x => x.id === id)); // срок и число правок
     if (!same()) return;
     const o = offers.find(x => x.id === id), r = o && requests.find(x => x.id === o.request_id);
     if (!r) return toast('Предложение недоступно');
-    enterViewV50('offer-edit:' + id, () => open(id, chat));
+    enterViewV50('offer-edit:' + id, () => open(id, chat, field));
     const i = infoOf(o, r), used = tradeOfferMetaV55.get(id)?.edit?.used || 0, until = o.valid_until || tradeOfferMetaV55.get(id)?.valid_until;
     const fixed = i.count > 1 ? ` × ${i.count} шт.` : i.hours ? ` × ${i.hours} ч` : '';
     modal({
@@ -23,6 +25,7 @@
       body: String(H`<p class="muted">${r.title} · бюджет ${C.money(r.budget)}</p>
         <form data-action-submit="offer-edit-save" data-offer="${id}">
         <div class="fieldset"><label class="fieldlabel" for="offerEditPrice">${LABELS[i.unit] || 'Твоя цена, ₽'}</label><input class="field" id="offerEditPrice" type="number" name="price" min="0.01" max="1000000000" step="0.01" required><span class="small muted" data-offer-edit-total role="status"></span></div>
+        ${i.declared || i.lot || quantityForV55(r) > 1 ? '' : H`<div class="fieldset"><label class="fieldlabel" for="offerEditUnit">За что цена</label><select class="field" id="offerEditUnit" name="edit_unit"><option value="">Не указано</option>${UNITS[offerGoodsCategory(r.category) ? 'goods' : 'work'].map(x => H`<option value="${x}">${gimiPriceUnitV122.UNITS[x]}</option>`)}</select></div>`}
         <div class="fieldset"><label class="fieldlabel" for="offerEditText">Что предлагаешь?</label><textarea class="field" id="offerEditText" name="description" minlength="4" maxlength="2000" required>${body(o.description)}</textarea></div>
         <details class="terms-fold-v87"><summary>Срок и условия</summary>${H.raw(offerTermsMarkup(r.category))}${H.raw(offerExpiryFormV55())}</details>
         <p class="small muted">Покупатель увидит «было → стало» и уведомление. Правка ${used + 1} из 5; после выбора условия меняются только с его согласия.</p>
@@ -48,14 +51,20 @@
     };
     form.addEventListener('input', total);
     total();
+    if (field && f[field]) {
+      const fold = f[field].closest('details');
+      if (fold) fold.open = true;
+      f[field].focus();
+      f[field].scrollIntoView({ block: 'center' });
+    }
   }
   function planOf(form, o, r) {
     const i = infoOf(o, r), price = form.elements.price.value;
     if (!i.declared || i.error) {
       if (!(Number(price) > 0)) throw Error('Укажи цену');
-      return { priceKop: Math.round(Number(price) * 100), lines: [] };
+      if (!form.elements.edit_unit?.value) return { priceKop: Math.round(Number(price) * 100), lines: [] };
     }
-    const plan = gimiPriceUnitV122.compose({ unit: i.unit, unitPrice: price, count: i.count, hours: i.hours ?? '', kit: i.kit, quantity: i.count || 1, extras: i.extras || '', extrasCost: i.extrasKop == null ? '' : i.extrasKop / 100 });
+    const plan = gimiPriceUnitV122.compose({ unit: i.unit || form.elements.edit_unit?.value, unitPrice: price, count: i.count, hours: i.hours ?? '', kit: i.kit, quantity: i.count || 1, extras: i.extras || '', extrasCost: i.extrasKop == null ? '' : i.extrasKop / 100 });
     if (plan.error) throw Error(plan.error);
     return plan;
   }
@@ -75,24 +84,41 @@
     if (!r || !form.reportValidity() || !startAction('offer-edit:' + o.id)) return;
     const busy = beginSubmitV52(form, 'Сохраняем…');
     try {
-      const plan = planOf(form, o, r), field = form.elements.valid_until;
-      const res = await C.rpc('gimmi_offer_edit', {
+      const plan = planOf(form, o, r), field = form.elements.valid_until, price = plan.priceKop / 100, kept = tradeOfferMetaV55.get(o.id)?.hold;
+      /* Аудит 116, п. 710: «Придержу» — это прежняя цена. Дороже — с подтверждением; снизить можно как раньше. */
+      const sure = text => C.ask({ title: 'Поднять цену?', text: text + ' Покупатель узнает об этом вместе с новой ценой и сможет попросить снова.', input: false, ok: 'Поднять цену' });
+      let drop = false;
+      if (price > o.price && kept?.answer && Date.parse(kept.until) > Date.now()) {
+        drop = await sure(`Ты обещал держать предложение до ${C.until(kept.until).replace(/ · .*|сегодня, /g, '')} — обещание снимется.`);
+        if (!drop || !same()) return;
+      }
+      const send = () => C.rpc('gimmi_offer_edit', {
         p_offer: o.id,
         p_data: {
-          price: plan.priceKop / 100,
+          price,
           description: textOf(form, o, r, plan),
           valid_until: field.value && field.value === field.dataset.was ? form.dataset.until : offerExpiryValueV55(form),
           expected_price: o.price,
-          expected_description: o.description
+          expected_description: o.description,
+          drop_hold: drop,
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone
         }
       }, { retry: 0, module: 'offer-edit-v164' });
+      let res;
+      try { res = await send(); } catch (e) {
+        if (e?.hint !== 'hold_confirm') throw e; // обещание дали с другого экрана — спрашиваем словами сервера
+        drop = await sure(String(e.message).replace(/ Подтверди.*$/, '') + '.');
+        if (!drop || !same()) return;
+        res = await send();
+      }
       if (!same()) return;
       const chat = fromChat.get(form);
       closeModal();
+      toast(res.changed ? 'Предложение изменено. Покупатель увидит, что поменялось' : 'Ничего не изменилось');
+      const here = gimmiCore.same(); // п. 715: сообщение сразу, переписка — если человек никуда не ушёл
       await refreshAll();
       await hydrateTradeOffersV55(offers.filter(x => x.id === o.id));
-      toast(res.changed ? 'Предложение изменено. Покупатель увидит, что поменялось' : 'Ничего не изменилось');
-      if (chat && gimmiCore.same()()) void openChat(o.id);
+      if (chat && here()) void openChat(o.id);
     } catch (e) {
       if (same()) failSubmitV52(form, C.humanError(e));
       if (e.code === '40001') void refreshAll();

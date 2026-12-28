@@ -117,8 +117,9 @@
   async function attachSource() {
     const id = me(),
       v = read(FIRST),
-      key = 'gimmi_utm_sent_v156:' + id;
-    if (!allowed() || !id || !v || read(key) || !S.on('utm_sources')) return;
+      key = 'gimmi_utm_sent_v156:' + id,
+      choice = window.gimmiCookies?.choice?.();
+    if (!allowed() || !choice || !id || !v || read(key) || !S.on('utm_sources')) return;
     if (!user.created_at || Date.parse(v.at) > Date.parse(user.created_at)) return;
     try {
       const { error } = await db.rpc('gimmi_utm_attach_v156', {
@@ -126,11 +127,29 @@
         p_medium: v.m,
         p_campaign: v.c,
         p_ref: v.r,
-        p_first_at: v.at
+        p_first_at: v.at,
+        // п. 729: сервер хранит источник только вместе с редакцией и временем выбора
+        p_choice_revision: choice.revision,
+        p_choice_at: new Date(choice.at).toISOString()
       });
       if (!error && allowed() && me() === id) write(key, 1);
     } catch {
       /* повторим при следующем обновлении */
+    }
+  }
+  /* Аудит 116, п. 729: вошедший сам отказался от аналитики — источник удаляется и на сервере. Отметка «удалить» живёт на
+     устройстве, пока сервер не подтвердит: без связи повторим при следующем открытии. Новое разрешение её снимает. */
+  const OFF = 'gimmi_analytics_off';
+  let offTried = false;
+  async function detachSource() {
+    const id = me();
+    if (offTried || !id || read(OFF) !== id || !ready()) return;
+    offTried = true;
+    try {
+      const { error } = await db.rpc('gimmi_analytics_revoke');
+      if (!error && read(OFF) === id) write(OFF, null);
+    } catch {
+      /* без связи — повторим при следующем открытии сайта */
     }
   }
   /* п. 509: метку share=1 читаем сразу и убираем из адреса — повторное открытие и пересылка адреса её не несут. */
@@ -199,9 +218,14 @@
     waiting.add(name);
     if (!sending) sending = setTimeout(flush, 5000); // соседние шаги уходят одним запросом
   }
-  window.addEventListener('gimmi:cookie-choice', () => {
+  window.addEventListener('gimmi:cookie-choice', e => {
+    if (e.detail?.chosen && me()) {
+      write(OFF, allowed() ? null : me());
+      offTried = false;
+    }
     if (!allowed()) {
       waiting.clear(); done.clear(); clearTimeout(sending); sending = 0;
+      void detachSource();
       return;
     }
     captureSource();
@@ -242,6 +266,7 @@
     void S.loadFlags().then(() => {
       if (me() !== id) return;
       void attachSource();
+      void detachSource();
       let list = [];
       try {
         list = Array.isArray(deals) ? deals : [];
@@ -258,10 +283,9 @@
       if (!recent || !S.on('nps_after_deal') || Date.now() - (Number(read(NPS_CHECK + id)) || 0) < 12 * 36e5) return;
       write(NPS_CHECK + id, Date.now());
       setTimeout(() => {
-        if (me() === id)
-          S.market()
-            .then(m => m.nps())
-            .catch(() => {});
+        if (me() !== id) return;
+        /* п. 686: вопрос без ответа остаётся строкой и после перезагрузки — срок проверки не считаем */
+        S.market().then(m => m.nps()).then(waits => waits && write(NPS_CHECK + id, 0)).catch(e => gimmiCore.report('nps', 'gimmi-v156', e));
       }, 2500);
     });
   }

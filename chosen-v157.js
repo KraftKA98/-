@@ -16,7 +16,7 @@
         ? n ? `Желание снова открыто: ${count}.` : 'Желание снова открыто. Новые предложения придут в уведомлениях.'
         : n ? `Есть ещё ${count}. Желание откроется снова с прежними условиями, а продавцы получат вопрос, в силе ли цена.`
           : 'Других предложений пока нет. Желание откроется снова с прежними условиями, и продавцы смогут предложить свои варианты.';
-      return H`<p class="small">${text}</p><button type="button" class="btn block" data-action="deal-again" data-request="${s.request_id}" data-open="${s.open ? '1' : ''}">${n ? 'Выбрать другого продавца' : s.open ? 'Открыть желание' : 'Открыть желание снова'}</button>`;
+      return H`<p class="small">${text}</p><button type="button" class="btn block" data-main-action-v51 data-action="deal-again" data-request="${s.request_id}" data-open="${s.open ? '1' : ''}">${n ? 'Выбрать другого продавца' : s.open ? 'Открыть желание' : 'Открыть желание снова'}</button>`;
     },
     notice(n) {
       return H`<button class="btn" data-action="price-answer" data-offer="${n.offer_id}" data-ok="1" data-notice="${n.id}">Да, цена в силе</button> <button class="btn ghost" data-action="price-answer" data-offer="${n.offer_id}" data-ok="" data-notice="${n.id}">Уже нет</button>`;
@@ -37,8 +37,10 @@
     if (!el.dataset.open) await gimmiCore.rpc('hochu_request_set_status_v220', { p_request_id: id, p_status: 'open' }, { retry: 0, module: 'chosen-v157' });
     if (user?.id !== actor) return;
     closeModal();
-    await refreshAll();
-    if (user?.id !== actor) return;
+    /* п. 715: сервер ответил — желание открыто; показываем сразу, остальное обновится в фоне */
+    const r = requests.find(x => x.id === id);
+    if (r) r.status = 'open';
+    void refreshAll();
     showRequest(id);
     scrollToOffersV51();
     if (!el.dataset.open) toast('Желание снова открыто — выбери другого продавца');

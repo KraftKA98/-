@@ -189,6 +189,7 @@ async function loadAuctionPanel(id) {
     gimmiCore.hooks.run('auction:shown', { panels, request, state }); // новый аудит, п. 568
     if (state.status !== 'none' && panels.some(p => p.isConnected)) await reloadAuctionOffers(id, owner);
   } catch (error) {
+    auctionFeedSeen.set(id, Date.now()); // о торгах узнать не удалось — страница желания больше не ждёт ответа (п. 734)
     if (user?.id === owner)
       for (const panel of panels)
         if (panel.isConnected && !owner) panel.hidden = true; // гость: о торгах уже сказано на карточке, пустую ошибку не показываем
@@ -202,7 +203,7 @@ function openAuctionSetup(id) {
   if (!request || request.buyer_id !== user.id) return;
   modal({
     title: 'Включить торги',
-    body: `<p>${esc(request.title)} · бюджет ${money(request.budget)}</p><form id="auctionSetupForm"><label class="fieldset"><span class="fieldlabel">Продолжительность</span><select class="field" name="hours"><option value="1">1 час</option><option value="6">6 часов</option><option value="24" selected>24 часа</option><option value="48">48 часов</option><option value="72">3 дня</option><option value="168">7 дней</option></select></label><label class="fieldset"><span class="fieldlabel">Минимальный шаг снижения, ₽</span><input class="field" name="step" type="number" min="0.01" max="${esc(Number(request.budget) - 0.01)}" step="0.01" value="${Math.min(100, Math.max(0.01, Math.floor(Number(request.budget) / 100)))}" required></label><p class="small muted">Включается до первого предложения. Первую цену ограничивает бюджет, следующие должны быть ниже лучшей минимум на шаг. После запуска срок, шаг и условия желания нельзя изменить. Выбрать продавца можно после окончания. Покупатель может досрочно завершить торги, сохранив предложения.</p><p class="small muted">Соревнуются цены предложений. Доставка, состояние и гарантия сравниваются отдельно. Победитель не назначается автоматически.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Начать торги</button></form>`
+    body: `<p>${esc(request.title)} · бюджет ${money(request.budget)}</p><form id="auctionSetupForm"><label class="fieldset"><span class="fieldlabel">Продолжительность</span><select class="field" name="hours"><option value="1">1 час</option><option value="6">6 часов</option><option value="24" selected>24 часа</option><option value="48">48 часов</option><option value="72">3 дня</option><option value="168">7 дней</option></select></label><label class="fieldset"><span class="fieldlabel">Минимальный шаг снижения, ₽</span><input class="field" name="step" type="number" min="0.01" max="${esc(Number(request.budget) - 0.01)}" step="0.01" value="${Math.min(100, Math.max(0.01, Math.floor(Number(request.budget) / 100)))}" required></label><p class="small"><b>Торги запускаются один раз; после них новые предложения не принимаются.</b></p><p class="small muted">Включается до первого предложения. Первую цену ограничивает бюджет, следующие должны быть ниже лучшей минимум на шаг. После запуска срок, шаг и условия желания нельзя изменить. Выбрать продавца можно после окончания. Покупатель может досрочно завершить торги, сохранив предложения.</p><p class="small muted">Соревнуются цены предложений. Доставка, состояние и гарантия сравниваются отдельно. Победитель не назначается автоматически.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Начать торги</button></form>`
   });
   const form = $('auctionSetupForm');
   if (typeof requestLifetimeConstrainAuction === 'function') requestLifetimeConstrainAuction(form, request);
@@ -264,16 +265,16 @@ async function openAuctionBid(id, provided) {
       throw Error('Снижение цены сейчас недоступно. Обнови торги');
     modal({
       title: 'Снизить свою цену',
-      body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: ${money(state.best_price)}<br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${gimmiCore.when(state.ends_at, 1)}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
+      body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: <span data-bid-best>${money(state.best_price)}</span><br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${gimmiCore.when(state.ends_at, 1)}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
     });
-    $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state.own_price));
+    $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state));
     gimmiCore.hooks.run('auction:form', { form: $('auctionBidForm'), state });
   } catch (error) {
     same(1);
     toast(auctionError(error));
   }
 }
-async function submitAuctionBid(event, offer, expected) {
+async function submitAuctionBid(event, offer, state) {
   event.preventDefault();
   const form = event.currentTarget;
   if (form.dataset.busy || !requireAuth()) return;
@@ -289,7 +290,7 @@ async function submitAuctionBid(event, offer, expected) {
     const { data, error } = await db.rpc('hochu_auction_lower_v244', {
       p_offer_id: offer.id,
       p_price: price,
-      p_expected_price: expected
+      p_expected_price: state.own_price
     });
     if (error) throw error;
     if (user?.id !== owner) return;
@@ -303,13 +304,22 @@ async function submitAuctionBid(event, offer, expected) {
     loadNotifications().catch(() => {});
     toast('Новая цена принята');
   } catch (error) {
-    if (form.isConnected) alert.textContent = auctionError(error);
+    /* Аудит 116, п. 660: пока человек думал, кто-то снизил цену — сразу показываем новую лучшую и подставляем допустимую. */
+    const now = await auctionRead(offer.request_id).catch(() => null); /* ignore: останется текст отказа */
+    if (!form.isConnected || user?.id !== owner) return;
+    const moved = now?.can_bid && Number(now.max_next_price) < Number(state.max_next_price);
+    if (moved) {
+      Object.assign(state, now);
+      $('modal').querySelector('[data-bid-best]').textContent = money(now.best_price);
+      form.elements.price.max = form.elements.price.value = now.max_next_price;
+    }
+    alert.textContent = moved ? `Лучшая цена уже ${money(now.best_price)}. Подставили ${money(now.max_next_price)} — проверь и подтверди.` : auctionError(error);
   } finally {
     delete form.dataset.busy;
     if (form.isConnected) button.disabled = false;
   }
 }
-async function loadAuctionOfferForm(id, form) {
+async function loadAuctionOfferForm(id, form, refused) {
   const host = form?.querySelector('[data-auction-form]');
   if (!host) return;
   const owner = user?.id;
@@ -326,6 +336,7 @@ async function loadAuctionOfferForm(id, form) {
     if (active) {
       form.elements.price.max = state.max_next_price;
       form.elements.price.step = '0.01';
+      if (refused) form.elements.price.value = state.max_next_price; // п. 660: цену успели снизить
       gimmiCore.hooks.run('auction:form', { form, state });
     }
   } catch (error) {

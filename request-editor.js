@@ -82,7 +82,7 @@ function queueRequestPhotos() {
     .catch(() => {});
 }
 function requestPhotoEditorMarkup() {
-  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestPhotoNote" class="notice" role="status" hidden></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
+  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><label class="fieldset is-block" data-photo-why hidden><span class="fieldlabel">Что важно на этом фото?</span><input class="field" name="detail_photo" maxlength="120" disabled placeholder="Например: форма ножек, цвет можно другой"><span class="small muted">Необязательно. Продавцы увидят это в желании.</span></label><div id="requestPhotoNote" class="notice" role="status" hidden></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
 }
 function renderRequestPhotoDraft() {
   const host = $('requestPhotoDraft'),
@@ -96,6 +96,8 @@ function renderRequestPhotoDraft() {
   box.firstChild.textContent = 'Фото-пример желания' + (count ? ` · ${count} из 5` : '');
   for (const hint of box.querySelectorAll(':scope > p')) hint.hidden = count > 0;
   box.querySelector('label').style.display = count > 4 ? 'none' : '';
+  const why = box.querySelector('[data-photo-why]');
+  why.hidden = why.querySelector('input').disabled = !count;
   gimmiDrafts.save('wish');
   gimmiCore.hooks.run('wish:photos', { host, state });
   queueRequestPhotos();
@@ -141,7 +143,7 @@ function requestEditPrefill(request) {
   if (!isKnownCategory(request.category)) return result;
   const blocks = String(request.description || '').split('\n\n'),
     lines = blocks[0].split('\n');
-  const definitions = requestFieldDefinitions(request.category),
+  const definitions = [...requestFieldDefinitions(request.category), wishPhotoField],
     notes = ['Зарплата указана за месяц', 'Бюджет указан за месяц', 'Бюджет указан за сутки'];
   const details = {},
     known = gimmiCore.wishAttrs(request).brand;
@@ -160,7 +162,10 @@ function requestEditPrefill(request) {
     const [key, label, type, options] = definition,
       value = line.slice(label.length + 2);
     if (type === 'select' && !options.includes(value)) return result;
-    details[key] = value;
+    const size = type === 'cm' && value.match(/^(не больше|ровно) (\d{1,4}) см$/);
+    if (type === 'cm' && !size) return result;
+    if (size) details[key + '_as'] = size[1];
+    details[key] = size ? size[2] : value;
   }
   if (!lines[0]) return result;
   if (lines.includes('Бюджет указан за месяц') && details.intent !== 'Снять на длительный срок') return result;
@@ -173,20 +178,23 @@ function openRequestEditor(id = null, prefill = {}) {
   if ((!configured || id) && !requireAuth()) return;
   if (requestEditorState?.busy) return toast('Дождись сохранения');
   const original = id ? requests.find(request => request.id === id) : null;
-  if (id && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
+  // Новый аудит, п. 673: отклонённое модератором желание автор исправляет, но только вместе с повторной проверкой.
+  const fix = !!original && window.gimmiSafetyV151?.canFix?.(id);
+  if (id && !fix && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
   const values = original ? requestEditPrefill(original) : prefill;
   let body = requestFormMarkup(values);
   if (original)
     body =
-      '<p class="small muted">Изменения увидят продавцы. Полученные предложения сохранятся со своими прежними условиями.</p>' +
-      body.replace('Опубликовать желание', 'Сохранить изменения');
+      `<p class="small muted">${fix ? 'После исправления желание проверит модератор. До его решения желание видишь только ты.' : 'Изменения увидят продавцы. Полученные предложения сохранятся со своими прежними условиями.'}</p>` +
+      body.replace('Опубликовать желание', fix ? 'Отправить на проверку' : 'Сохранить изменения');
   enterViewV50('editor:' + (id || 'new'), () => openRequestEditor(id, prefill));
-  modal({ title: original ? 'Редактировать желание' : 'Новое желание', body });
+  modal({ title: fix ? 'Исправить желание' : original ? 'Редактировать желание' : 'Новое желание', body });
   requestEditorState = {
     id: original?.id || crypto.randomUUID(),
     original,
     revision: original?.revision || 0,
     editing: !!original,
+    fix,
     keep: requestPhotoPaths(original),
     files: [],
     busy: false,
@@ -255,7 +263,7 @@ async function submitRequestEditor(event) {
     title: String(values.get('title') || '').trim(),
     category: String(values.get('category') || ''),
     city: String(values.get('city') || '').trim(),
-    budget: Number(values.get('budget')),
+    budget: gimiPriceUnitV122.wishBudget(values),
     description: ''
   };
   const controlStates = [...form.elements].map(control => [control, control.disabled]);
@@ -369,7 +377,8 @@ async function submitRequestEditor(event) {
     requests = requests.filter(request => request.id !== saved.id);
     requests.unshift(saved);
     renderAll();
-    await refreshAll(); /* новый аудит, п. 521: обновление уже само прочитает базу после записи — обход здесь убран */
+    /* п. 715: карточка и сообщение — сразу, данные о желании уже есть; всё остальное обновится в фоне и окон не тронет */
+    void refreshAll();
     showRequest(saved.id);
     if (createdNow) {
       published153(saved);
@@ -377,6 +386,7 @@ async function submitRequestEditor(event) {
     }
     const message =
       (createdNow ? 'Желание опубликовано' : 'Изменения сохранены') +
+      (state.fix ? '. Желание ушло на проверку' : '') +
       (failed ? `. Не загрузилось фото: ${failed}. Их можно добавить через редактирование.` : '') +
       (late.length ? '. Фото ещё проверяется, добавим сами' : '');
     if (failed) {

@@ -4,10 +4,14 @@ let activityArchiveV34 = false,
   activityPageV34 = 0,
   activitySequenceV34 = 0,
   activityRolePickedV158 = false,
+  /* Аудит 116, п. 663: вкладку выбрал человек (или ссылка). Пока не выбирал — открываем по данным; помним до выхода. */
+  activityPickedV164 = false,
   /* Новый аудит, п. 406: раздел открыт из профиля или по ссылке — заголовок называет его, дела свёрнуты в строку. */
   activityFocusV164 = false;
 function resetNavigationV34() {
   activityFocusV164 = false;
+  activityPickedV164 = false;
+  activityMode = 'requests';
   activityArchiveV34 = false;
   activityRoleV34 = 'buyer';
   activityRolePickedV158 = false;
@@ -19,6 +23,7 @@ function setActivityV34(value) {
   if (!['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(value)) return;
   gimmiDrafts.view.open = false;
   activityMode = value;
+  activityPickedV164 = true;
   activityArchiveV34 = false;
   activityPageV34 = 0;
   renderActivity();
@@ -109,8 +114,21 @@ gimmiCore.actions.on('activity-show', () => {
   activityShowOpenV164 = !activityShowOpenV164;
   activityShowV164();
 });
+/* Строки «Моих дел» — файл по требованию (offer-rows-v164.js); не загрузился — прежние карточки. */
+const activityRowsV164 = (host, serial, show, plain) => {
+  if (window.gimmiOfferRows) return show(gimmiOfferRows);
+  host.innerHTML = '<div class="loader">Загружаем твои дела…</div>';
+  gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows).then(m => serial === activitySequenceV34 && show(m)).catch(e => {
+    gimmiCore.report('offer-rows', 'navigation-v34', e);
+    if (serial === activitySequenceV34) plain();
+  });
+};
 function renderActivityListV34() {
   const serial = ++activitySequenceV34;
+  /* п. 663: желаний в работе нет, а предложения есть — это продавец: сразу его предложения. */
+  if (user && activityMode === 'requests' && !activityPickedV164 && !activityFocusV164 && !activityArchiveV34 && refreshV164.own() &&
+    !requests.some(r => r.buyer_id === user.id && !archiveWishV34(r)) && offers.some(o => o.seller_id === user.id && !archiveOfferV34(o)))
+    activityMode = 'offers';
   ['Requests', 'Offers', 'Deals', 'Favorites', 'Crowd'].forEach(k => {
     const tab = $('tab' + k);
     if (tab) {
@@ -158,36 +176,22 @@ function renderActivityListV34() {
   }
   if (activityMode === 'requests') {
     const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34);
-    host.innerHTML =
-      (activityArchiveV34
-        ? '<p class="small muted">Закрытые, скрытые и потерявшие актуальность желания. Сделки доступны в разделе «Сделки».</p>'
-        : '') +
-      (rows.map(requestCard).join('') ||
-        `<div class="empty">${activityArchiveV34 ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`);
+    /* Аудит 116, п. 689: строками, как «Предложения». */
+    const head = activityArchiveV34 ? '<p class="small muted">Закрытые, скрытые и потерявшие актуальность желания. Сделки доступны в разделе «Сделки».</p>' : '',
+      tail = ownPage153?.buyer === user.id && ownPage153.more ? '<button class="btn ghost block" data-on-click="olderRequests153(this)">Загрузить более ранние желания</button>' : '';
+    activityRowsV164(host, serial, m => m.wishes(host, rows, activityArchiveV34, head, tail), () => (host.innerHTML = head + rows.map(requestCard).join('') + tail));
   } else if (activityMode === 'offers') {
     const own = offers.filter(o => o.seller_id === user.id),
       rows = own.filter(o => archiveOfferV34(o) === activityArchiveV34);
     /* Новый аудит, п. 502: строками, полная карточка — под строкой. Файл не загрузился — прежние карточки. */
-    const show = m => serial === activitySequenceV34 && m.paint(host, rows, activityArchiveV34, own.length - rows.length);
-    if (window.gimmiOfferRows) show(gimmiOfferRows);
-    else {
-      host.innerHTML = '<div class="loader">Загружаем предложения…</div>';
-      gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows).then(show).catch(e => {
-        gimmiCore.report('offer-rows', 'navigation-v34', e);
-        if (serial !== activitySequenceV34) return;
-        tools.innerHTML = states;
-        host.innerHTML = rows.map(offerCard).join('') || '<div class="empty">Нет предложений</div>';
-      });
-    }
+    activityRowsV164(host, serial, m => m.paint(host, rows, activityArchiveV34, own.length - rows.length), () => {
+      tools.innerHTML = states;
+      host.innerHTML = rows.map(offerCard).join('') || '<div class="empty">Нет предложений</div>';
+    });
   } else {
     loadAllFavoritesV45(host, serial);
     return;
   }
-  if (activityMode === 'requests' && ownPage153?.buyer === user.id && ownPage153.more)
-    host.insertAdjacentHTML(
-      'beforeend',
-      '<button class="btn ghost block" data-on-click="olderRequests153(this)">Загрузить более ранние желания</button>'
-    );
   queueRequestPhotos();
   scheduleWishActivityV32();
 }
@@ -245,19 +249,12 @@ async function loadActivityDealsV34(host, serial) {
     role = activityRoleV34,
     status = activityArchiveV34 ? 'archive' : 'selected',
     offset = activityPageV34;
-  host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
+  if (!host.querySelector('[data-action="deal-row"]')) host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
   try {
-    const s = await growthRpc('archive', { role, status, offset, search: '' });
+    const [s, rows] = await Promise.all([growthRpc('archive', { role, status, offset, search: '' }), gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows)]);
     if (!accountCurrentV29(stamp) || serial !== activitySequenceV34 || !host.isConnected || activityMode !== 'deals')
       return;
-    host.innerHTML =
-      s.items
-        .map(
-          d =>
-            `<article class="card"><span class="chip">${d.status === 'completed' ? 'Завершена' : d.status === 'cancelled' ? 'Отменена' : 'В работе'}</span><h3>${esc(d.title)}</h3><p class="small muted">${esc(d.city)} · ${esc(d.category)}</p><p class="price">${money(d.price)}</p><button class="btn block" data-on-click="openArchivedDeal('${d.id}')">Открыть сделку</button></article>`
-        )
-        .join('') || '<p class="empty">Сделок в этом разделе пока нет</p>';
-    host.innerHTML += growthPager(offset, s.total, 'pageActivityDealsV34');
+    rows.deals(host, s.items, role, activityArchiveV34, s.total > 30 ? growthPager(offset, s.total, 'pageActivityDealsV34') : '');
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34 && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="renderActivity()">Повторить загрузку</button>`;

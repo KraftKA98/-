@@ -7,8 +7,10 @@
 //    вопрос «Точно 1 ₽ за штуку?» перед ценой ниже трети желаемой;
 //  · 422 — пока идёт подтверждение: карточка шага («Твой шаг», «Ждём остальных», «Ждём троих»), ответ закреплён внизу,
 //    остальное — тремя строками;
-//  · 471 — кнопка «Открыть группу» у уведомлений совместной покупки.
-// Загружается по требованию (fair-entry-v164.js) в точках ядра crowd:deal и crowd:form; в стартовый объём не входит.
+//  · 471 — кнопка «Открыть группу» у уведомлений совместной покупки;
+//  · аудит 116: 674 — «Открыть подтверждение» главной кнопкой у продавца, форма цены с вопросом об автозапуске;
+//    675 — итог словами, «Продлить на неделю», «Собрать заново», «Предложить цену на 7».
+// Загружается по требованию (fair-entry-v164.js) в точке ядра crowd:deal и из формы цены (newCrowdBidV200); в стартовый объём не входит.
 (() => {
   'use strict';
   const H = gimmiCore.html, raw = H.raw, plural = gimmiCore.plural;
@@ -17,8 +19,10 @@
   const until = at => new Date(at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const group = id => crowdV200.find(c => c.id === id);
   const rpc = (name, args) => gimmiCore.rpc(name, args, { retry: 0, module: 'crowd-deal' });
+  /* Дела («Подтверди», «Открой подтверждение») и уведомления меняются вместе с покупкой — перечитываем сразу. */
+  const tasks = () => { attentionCacheV138 = null; void gimmiTasks.load(true); };
   /* После действия группу читаем заново по номеру: в общей ленте её может уже не быть. */
-  const reload = id => { if (crowdOpenDialogId !== id) return null; closeModal(); return openCrowdV43(id); };
+  const reload = id => { tasks(); if (crowdOpenDialogId !== id) return null; closeModal(); return openCrowdV43(id); };
 
   function sellerLine(s) {
     if (!s) return '';
@@ -150,8 +154,8 @@
     const lack = Math.max(1, min - yes);
     return H`${head('Не состоялась', 'alert')}
       <p data-crowd-count><b>${d.bid_closed ? 'Организатор закрыл предложение продавца — подтверждение отменено' : 'Не хватило ' + peopleLeft(lack)}</b>${d.bid_closed ? '' : ': подтвердили ' + yes + ' из ' + min + ' нужных'}</p>
-      <p class="small muted">Группа набирает дальше: можно позвать ещё участников или дождаться другой цены.</p>
-      ${seller ? H`<p class="notice small">${Number(d.failed_count) >= 2 ? 'Два подтверждения по твоим ценам в этой группе не состоялись — открыть третье нельзя.' : 'Можно исправить цену или запустить подтверждение ещё раз — кнопка у твоего предложения ниже.'}</p>` : ''}
+      ${active(group(id) || {}) ? H`<p class="small muted">Группа набирает дальше: можно позвать ещё участников или дождаться другой цены.</p>` : ''}
+      ${seller ? H`<p class="notice small">${Number(d.failed_count) >= 2 ? 'Два подтверждения по твоим ценам в этой группе не состоялись — открыть третье нельзя.' : 'Можно исправить цену или запустить подтверждение ещё раз — кнопка сверху и у твоего предложения.'}</p>` : ''}
       ${refresh}`;
   }
 
@@ -161,7 +165,7 @@
     if (!terms) return;
     box.querySelectorAll('[data-crowd-extra]').forEach(x => x.remove());
     const cards = [...terms.querySelectorAll(':scope > .card:not(#crowdDealPanelV213)')], bids = crowdPricingV201(c).bids;
-    const busy = ['confirming', 'completed'].includes(d?.status) || c.done, members = Number(c.members) || 0;
+    const busy = ['confirming', 'completed'].includes(d?.status) || c.done, members = Number(c.members) || 0, live = active(c);
     cards.forEach((card, i) => {
       const b = bids[i];
       if (!b) return;
@@ -169,7 +173,10 @@
       const extra = H`${b.seller_name ? H`<p class="small">Продавец: <b>${b.seller_name}</b></p>` : ''}
         ${b.low ? H`<p class="notice small" data-crowd-low>Цена намного ниже желаемой. Лучшей она не считается, подтверждение по ней открывает только организатор группы.</p>` : ''}
         ${b.low && c.creator && enough && !busy ? H`<button type="button" class="btn ghost block" data-action="crowd-open-low" data-id="${b.id}" data-campaign="${c.id}" data-price="${b.unit_price}">Открыть подтверждение по этой цене</button>` : ''}
-        ${own && !busy ? H`<p class="small muted">Ошибся в цене? Отправь предложение ещё раз для того же числа покупателей — цена заменится.</p>` : ''}
+        ${own ? H`<div class="crowd-own-v164"><p class="small muted">${b.auto_open_enabled ? 'Автозапуск включён: подтверждение откроется само, когда наберётся людей.' : 'Автозапуск выключен: подтверждение открываешь ты.'}</p>
+          ${enough && live && !busy && !b.low && !(Number(d?.failed_count) >= 2) ? H`<button type="button" class="btn ghost block" data-action="crowd-start" data-id="${b.id}" data-campaign="${c.id}" data-price="${b.unit_price}">Открыть подтверждение</button>` : ''}
+          ${c.done ? '' : H`<button type="button" class="btn ghost block" data-action="crowd-auto" data-id="${b.id}" data-campaign="${c.id}" data-on="${b.auto_open_enabled ? '' : 1}">${b.auto_open_enabled ? 'Отключить автозапуск' : 'Включить автозапуск'}</button>`}
+          ${busy ? '' : H`<p class="small muted">Ошибся в цене? Отправь предложение ещё раз для того же числа покупателей — цена заменится.</p>`}</div>` : ''}
         ${c.creator && !own && !c.done ? H`<button type="button" class="mini-link" data-action="crowd-close-bid" data-id="${b.id}" data-campaign="${c.id}" data-price="${b.unit_price}">Закрыть это предложение</button>` : ''}`;
       const node = document.createElement('div');
       node.dataset.crowdExtra = '';
@@ -184,13 +191,35 @@
       node.innerHTML = String(H`<b>Закрытые организатором предложения</b><ul class="small muted">${closed.map(x => H`<li>${money(x.unit_price)} за штуку от ${Number(x.min_buyers)} покупателей${x.mine ? ' (твоё)' : ''} — ${x.reason}</li>`)}</ul>`);
       terms.append(node);
     }
-    /* Набор закрыт: метку «Покупка состоялась» ставит блок состояния (clarity-v121.js), рядом — «Собрать ещё одну». */
-    if (c.done && !d?.is_seller) {
+    const top = turn(c, d, bids, busy);
+    if (String(top).trim()) {
       const node = document.createElement('div');
-      node.dataset.crowdExtra = 'done';
-      node.innerHTML = String(H`<button type="button" class="btn ghost block" data-action="crowd-again">Собрать ещё одну</button>`);
-      (box.querySelector('.crowd-block-v121') || terms).after(node);
+      node.className = 'crowd-turn-v164';
+      node.dataset.crowdExtra = c.done ? 'done' : 'turn';
+      node.innerHTML = String(top);
+      (box.querySelector('.crowd-block-v121,.participation-v61,.cv-top') || terms).after(node);
     }
+  }
+  const active = c => c.status === 'open' && new Date(c.ends_at) > new Date() && !c.done;
+  /* Аудит 116, пп. 674, 675: что человеку сделать сейчас — сразу под состоянием группы. */
+  function turn(c, d, bids, busy) {
+    /* Набор закрыт: метку «Покупка состоялась» ставит блок состояния (clarity-v121.js), рядом — «Собрать ещё одну». */
+    if (c.done) return d?.is_seller ? '' : H`<button type="button" class="btn ghost block" data-action="crowd-again">Собрать ещё одну</button>`;
+    if (busy || c.status !== 'open') return '';
+    const live = active(c), members = Number(c.members) || 0, own = bids.filter(b => b.seller_id === user?.id && !b.low), part = c.creator || c.joined || own.length;
+    const yes = Number(d?.confirmed_count) || 0, failed = d && part && !d.bid_closed;
+    const result = failed ? H`<p class="notice" data-crowd-result><b>Не состоялась: ${yes ? (yes % 10 === 1 && yes % 100 !== 11 ? 'согласился ' : 'согласились ') + yes + ' из ' + d.min_buyers : 'никто не согласился'}</b><br>${
+      !live ? 'Никто никому не должен. Срок сбора вышел.' : own.length ? 'Исправь цену или открой подтверждение ещё раз.' : 'Никто никому не должен. Группа набирает дальше: позови ещё людей или дождись другой цены.'}</p>` : '';
+    const ready = own.filter(b => Number(b.min_buyers) <= members).sort((a, b) => a.unit_price - b.unit_price)[0], first = own.sort((a, b) => a.min_buyers - b.min_buyers)[0];
+    let next = '';
+    if (!live)
+      next = c.creator ? H`${c.can_extend ? H`<button type="button" class="btn block" data-action="crowd-extend" data-id="${c.id}">Продлить на неделю</button>` : ''}<button type="button" class="btn ghost block" data-action="crowd-again" data-id="${c.id}">Собрать заново</button>`
+        : c.can_offer ? H`<button type="button" class="btn block" data-action="crowd-offer" data-id="${c.id}">Предложить цену на ${members}</button><p class="small muted">Организатор увидит её и решит, продлить ли сбор.</p>` : '';
+    else if (ready && !(Number(d?.failed_count) >= 2))
+      next = H`<button type="button" class="btn block" data-main-action-v51 data-action="crowd-start" data-id="${ready.id}" data-campaign="${c.id}" data-price="${ready.unit_price}">Открыть подтверждение</button><p class="small muted">${money(ready.unit_price)} за штуку. У каждого будет 48 часов, чтобы ответить, берёт ли товар.</p>`;
+    else if (first && !ready)
+      next = H`<p class="notice small">До твоей цены ${money(first.unit_price)} не хватает: ${peopleLeft(first.min_buyers - members)}. Наберётся — пришлём уведомление.</p>`;
+    return H`${result}${next}`;
   }
 
   function deal({ id, host, deal: d }) {
@@ -205,30 +234,79 @@
     crowdUpdateClockV216();
   }
 
-  /* Цена ниже трети желаемой: вопрос перед отправкой (слушатель на форме срабатывает раньше обычной отправки). */
-  function form({ id }) {
-    const c = group(id), f = $('modal').querySelector('form[data-on-submit^="sendCrowdBidV200"]'), wanted = Number(c?.wanted_price);
-    if (!f || f.dataset.fairGuard) return;
-    f.dataset.fairGuard = '1';
-    f.addEventListener('submit', event => {
-      const price = Number(f.elements.price.value);
-      if (!(wanted > 0 && price > 0 && price < wanted / 3) || f.dataset.fairSure === String(price)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      gimmiCore.ask({
-        input: false,
-        title: `Точно ${money(price)} за штуку?`,
-        text: `Покупатели ждут цену около ${money(wanted)}. Цена намного ниже лучшей не считается, и подтверждение по ней откроет только организатор группы.`,
-        ok: 'Да, цена верная',
-        cancel: 'Исправить цену'
-      }).then(yes => {
-        if (!f.isConnected) return;
-        if (!yes) return f.elements.price.focus();
-        f.dataset.fairSure = String(price);
-        f.requestSubmit();
-      });
-    }, true);
+  /* Форма цены продавца. Срок сбора вышел — цену предлагают на тех, кто уже собрался (п. 675). */
+  function bid(id) {
+    const c = group(id);
+    if (!c) return;
+    const late = !active(c), max = Number(late ? c.members : c.target_size);
+    modal({
+      title: '💼 Предложить групповую цену',
+      body: String(H`<div class="notice">Укажи цену за одну единицу и число покупателей, при котором готов её предоставить. Ошибся в цене — отправь её ещё раз для того же числа покупателей: цена заменится, пока её не подтверждают.</div>
+        <form data-action-submit="crowd-bid" data-id="${id}"><div class="fieldset"><label class="fieldlabel">Порог покупателей (от 2 до ${max})<input name="min" type="number" class="field" required min="2" max="${max}" value="${late ? max : 2}"></label></div>
+        <div class="fieldset"><label class="fieldlabel">Цена за единицу, ₽<input name="price" type="number" class="field" required min="1" max="1000000000" step="0.01"></label></div>
+        <div class="fieldset"><label class="fieldlabel">Условия поставки<textarea name="details" class="field" maxlength="500" placeholder="Комплектация, сроки, самовывоз или доставка"></textarea></label></div>
+        <label class="growth-check"><input type="checkbox" name="auto" checked aria-describedby="crowdAutoV164"> Открыть подтверждение автоматически, когда наберётся?</label>
+        <p class="small muted" id="crowdAutoV164">Участники сразу получат 48 часов на ответ. Подтверждение может открыться раньше, чем наберётся людей на следующую скидку. Без отметки пришлём уведомление, и откроешь его ты.</p>
+        <button class="btn block">Разместить предложение</button></form>`)
+    });
+    /* Цена для этого порога уже есть — отметка показывает её настройку, а не новую. */
+    const f = $('modal').querySelector('form'), auto = f.elements.auto, same = () => { const b = mine(c, f.elements.min.value); auto.checked = b ? b.auto_open_enabled === true : true; };
+    f.elements.min.addEventListener('input', same);
+    same();
+    gimmiCore.hooks.run('crowd:form', { id });
   }
+  const mine = (c, min) => (c.bids || []).find(b => b.seller_id === user?.id && Number(b.min_buyers) === Number(min));
+  gimmiCore.actions.on('crowd-bid', async (f, event) => {
+    event.preventDefault();
+    const id = f.dataset.id, c = group(id), price = Number(f.elements.price.value), min = Number(f.elements.min.value), auto = f.elements.auto.checked, wanted = Number(c?.wanted_price);
+    if (!requireAuth() || !c) return;
+    /* п. 590: цена ниже трети желаемой — вопрос перед отправкой */
+    if (wanted > 0 && price < wanted / 3 && !await gimmiCore.ask({
+      input: false,
+      title: `Точно ${money(price)} за штуку?`,
+      text: `Покупатели ждут цену около ${money(wanted)}. Цена намного ниже лучшей не считается, и подтверждение по ней откроет только организатор группы.`,
+      ok: 'Да, цена верная',
+      cancel: 'Исправить цену'
+    })) return void (f.isConnected && f.elements.price.focus());
+    if (!startAction('crowd:bid')) return;
+    const feedback = beginSubmitV52(f, 'Отправляем…');
+    let sent = false;
+    try {
+      const was = mine(c, min)?.auto_open_enabled === true;
+      const made = await rpc('hochu_crowd_bid_v200', { p_campaign_id: id, p_min_buyers: min, p_unit_price: price, p_details: f.elements.details.value });
+      sent = true;
+      let note = 'Предложение добавлено';
+      if (auto !== was) await rpc('hochu_crowd_set_auto_open_v212', { p_bid_id: made, p_enabled: auto }).catch(e => { note += '. Автозапуск не изменился: ' + gimmiCore.humanError(e); });
+      closeModal();
+      tasks();
+      await openCrowdV43(id);
+      toast(note);
+    } catch (error) {
+      failSubmitV52(f, error.message || error);
+    } finally { endSubmitV52(feedback, !sent); endAction('crowd:bid'); }
+  });
+
+  /* Простое действие по группе: запрос, сообщение, группа заново. */
+  async function act(campaign, name, args, done) {
+    if (!requireAuth() || !startAction('crowd:' + name)) return;
+    try {
+      await rpc(name, args);
+      toast(done);
+      await reload(campaign);
+    } catch (error) { toast(gimmiCore.humanError(error)); } finally { endAction('crowd:' + name); }
+  }
+  async function start({ id, campaign, price }) {
+    if (await gimmiCore.ask({ input: false, title: 'Открыть подтверждение?', text: `Цена ${money(price)} за штуку. Участники получат 48 часов на ответ: беру или отказываюсь.`, ok: 'Открыть подтверждение' }))
+      await act(campaign, 'hochu_crowd_open_deal_v211', { p_bid_id: id }, 'Подтверждение открыто');
+  }
+  gimmiCore.actions.on('crowd-start', el => start(el.dataset));
+  gimmiCore.actions.on('crowd-auto', async el => {
+    const on = !!el.dataset.on;
+    if (on && !await gimmiCore.ask({ input: false, title: 'Открывать подтверждение автоматически?', text: 'Оно откроется, как только наберётся людей для твоей цены. Уже набралось — откроется сразу.', ok: 'Включить' })) return;
+    await act(el.dataset.campaign, 'hochu_crowd_set_auto_open_v212', { p_bid_id: el.dataset.id, p_enabled: on }, on ? 'Автозапуск включён' : 'Автозапуск выключен');
+  });
+  gimmiCore.actions.on('crowd-extend', el => act(el.dataset.id, 'gimmi_crowd_extend', { p_campaign_id: el.dataset.id }, 'Сбор продлён на неделю'));
+  gimmiCore.actions.on('crowd-offer', el => bid(el.dataset.id));
 
   /* «Открыть группу» у уведомления. */
   async function notice(el) {
@@ -240,44 +318,60 @@
   }
 
   gimmiCore.actions.on('crowd-close-bid', async el => {
-    const reason = await gimmiCore.ask({
+    const done = await gimmiCore.ask({
       title: `Закрыть предложение ${money(el.dataset.price)} за штуку?`,
       text: 'Предложение уйдёт из группы, идущее по нему подтверждение отменится. Напиши причину (от 5 знаков) — продавец её увидит.',
-      ok: 'Закрыть предложение', danger: true
+      ok: 'Закрыть предложение', danger: true, min: 5,
+      send: reason => rpc('gimmi_crowd_close_bid', { p_bid_id: el.dataset.id, p_reason: reason })
     });
-    if (!reason) return;
-    try {
-      await rpc('gimmi_crowd_close_bid', { p_bid_id: el.dataset.id, p_reason: reason });
-      toast('Предложение закрыто');
-      await reload(el.dataset.campaign);
-    } catch (error) { toast(error.message || 'Не удалось закрыть предложение'); }
+    if (!done) return;
+    toast('Предложение закрыто');
+    try { await reload(el.dataset.campaign); } catch (error) { toast(error.message || 'Не удалось обновить группу'); }
   });
 
   gimmiCore.actions.on('crowd-open-low', async el => {
-    const yes = await gimmiCore.ask({ input: false, title: `Открыть подтверждение по ${money(el.dataset.price)} за штуку?`, text: 'Участники получат 48 часов на ответ. Цена намного ниже желаемой — убедись, что продавец настоящий.', ok: 'Открыть подтверждение' });
-    if (!yes) return;
-    try {
-      await rpc('hochu_crowd_open_deal_v211', { p_bid_id: el.dataset.id });
-      toast('Подтверждение открыто');
-      await reload(el.dataset.campaign);
-    } catch (error) { toast(error.message || 'Не удалось открыть подтверждение'); }
+    if (await gimmiCore.ask({ input: false, title: `Открыть подтверждение по ${money(el.dataset.price)} за штуку?`, text: 'Участники получат 48 часов на ответ. Цена намного ниже желаемой — убедись, что продавец настоящий.', ok: 'Открыть подтверждение' }))
+      await act(el.dataset.campaign, 'hochu_crowd_open_deal_v211', { p_bid_id: el.dataset.id }, 'Подтверждение открыто');
   });
 
   gimmiCore.actions.on('crowd-write', el => startDirectSellerV237(el.dataset.id));
 
-  gimmiCore.actions.on('crowd-tell-all', async el => {
-    const body = await gimmiCore.ask({
-      title: 'Написать всем покупателям', text: `Сообщение получат ${buyersWord(Number(el.dataset.count))} — каждый в личном чате с тобой.`,
-      multiline: true, ok: 'Отправить всем'
-    });
-    if (!body) return;
+  /* Новый аудит, п. 719: номер отправки живёт, пока текст не дошёл, — даже если окно закрыли и открыли снова: повтор после
+     потерянного ответа не шлёт всем второе сообщение. База без этого параметра (до обновления) отвечает PGRST202 — тогда без номера. */
+  const tells = {};
+  async function tell(id, body) {
+    const box = (tells[id] ||= {}), args = { p_campaign_id: id, p_body: body };
+    let keyed = true;
+    box.body = body;
     try {
-      const r = await rpc('gimmi_crowd_tell_buyers', { p_campaign_id: el.dataset.id, p_body: body });
-      toast('Отправлено: ' + buyersWord(Number(r?.sent) || 0));
-    } catch (error) { toast(error.message || 'Не удалось отправить'); }
+      const r = await rpc('gimmi_crowd_tell_buyers', { ...args, p_client_key: gimmiCore.once(box, args).client_key }).catch(error => {
+        if (error?.code !== 'PGRST202') throw error;
+        keyed = false;
+        return rpc('gimmi_crowd_tell_buyers', args);
+      });
+      delete tells[id];
+      return r;
+    } catch (error) { throw Error((keyed && gimmiCore.once.lost(error)) || gimmiCore.humanError(error)); }
+  }
+  gimmiCore.actions.on('crowd-tell-all', async el => {
+    const r = await gimmiCore.ask({
+      title: 'Написать всем покупателям', text: `Сообщение получат ${buyersWord(Number(el.dataset.count))} — каждый в личном чате с тобой.`,
+      multiline: true, ok: 'Отправить всем', min: 1, short: 'Напиши сообщение', value: tells[el.dataset.id]?.body, send: body => tell(el.dataset.id, body)
+    });
+    if (r) toast('Отправлено: ' + buyersWord(Number(r.sent) || 0));
   });
 
-  gimmiCore.actions.on('crowd-again', () => { closeModal(); newCrowdV200(); });
+  /* «Собрать заново» — та же покупка в новой форме (фото добавляют заново); «Собрать ещё одну» — пустая форма. */
+  gimmiCore.actions.on('crowd-again', el => {
+    const c = group(el.dataset.id);
+    closeModal();
+    if (!c) return newCrowdV200();
+    gimiMatchV117.fillCrowdForm(c, null, 'Заполнили по прошлой группе. Фото добавь заново.');
+    const f = $('crowdFormV43');
+    if (!f) return;
+    f.elements.target.value = c.target_size;
+    if (c.wanted_price != null) f.elements.wanted_price.value = c.wanted_price;
+  });
 
   /* п. 416: «Как это работает» — из «⋯» вкладки каталога */
   function how(el) {
@@ -288,5 +382,5 @@
     });
   }
 
-  window.gimmiCrowdDeal = { deal, form, notice, how };
+  window.gimmiCrowdDeal = { deal, bid, start, notice, how };
 })();

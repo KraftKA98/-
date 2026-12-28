@@ -22,19 +22,24 @@
     .desk-store-v164>summary{display:block;cursor:pointer}
     .desk-store-v164>summary>span{display:block;margin-top:2px;font-weight:400}
     .desk-group-v164{margin-top:16px}
-    .desk-group-v164 h4{margin:0 0 6px}
-    .desk-group-v164 .workspace-actions .btn small{font-weight:400;color:var(--g-muted)}
+    .desk-group-v164 h4{margin:0 0 6px;font-size:14px}
+    .desk-group-v164 .small{margin:0 0 8px}
     .desk-v164 :is(.desk-shop-v164,.desk-tile-v164,.desk-soon-v164):focus-visible{outline:2px solid var(--g-green);outline-offset:2px}`, 'screens');
 
   /* ---------- Что можно в магазине: группа, название, функция, с какой роли, с какого тарифа ---------- */
   const TOOLS = [
-    ['Товары', [['Товары и прогноз остатков', 'openShopCatalog', OWNER], ['Загрузить товары файлом: CSV, XML, YML', 'openCatalogImport', MANAGER], ['Черновики предложений', 'openCatalogQuotes', OWNER]]],
-    ['Витрина', [['Витрина: адрес, описание, ссылка', 'openStorefrontSettings', OWNER, 1]]],
+    ['Товары', [['Товары и прогноз остатков', 'openShopCatalog', OWNER], ['Загрузить товары из файла', 'openCatalogImport', MANAGER], ['Черновики предложений', 'openCatalogQuotes', OWNER]]],
+    ['Витрина', [['Адрес и описание', 'openStorefrontSettings', OWNER, 1]]],
     ['Команда', [['Команда и показатели', 'openShopTeam', VIEWER, 2], ['Заявки команды', 'openShopTasks', VIEWER, 2]]],
     ['Работа с покупателями', [['Автопродавец · ИИ и черновики', 'openAiSeller', MANAGER, 1], ['Правила и мониторинг', 'openBusinessRules', OWNER, 1], ['Квалифицированные заявки', 'openQualifiedLeads', MANAGER, 2],
       ['Постоянные клиенты', 'openRecurringCustomers', MANAGER, 1], ['Спонсируемые предложения', 'openCampaigns', OWNER, 1]]],
     ['Подключение сайта', [['Название, город и сайт магазина', 'editGrowthShop', OWNER], ['', 'issueShopKey', OWNER], ['Отозвать ключ', 'revokeShopKey', OWNER]]]
   ];
+  /* Аудит 116, п. 665: справа — состояние. Только то, что уже есть в ответе gimmi_seller_desk; чего нет — строка без него. */
+  const people = s => [s.team ? s.team + ' ' + pluralWord(s.team, 'человек', 'человека', 'человек') : '', s.invited ? 'ждём ответа: ' + s.invited : ''].filter(Boolean).join(' · ') || 'никого нет';
+  const STATE = { openShopCatalog: s => s.products ? goods(s.products) : 'пусто', openStorefrontSettings: s => !s.store ? 'нет' : s.store.enabled ? 'открыта' : 'закрыта', openShopTeam: s => 'team' in s ? people(s) : '', editGrowthShop: s => s.active ? '' : 'отключён' };
+  const line = (attrs, name, state = '') => html`<button type="button" class="g-set-row" ${html.raw(attrs)}><span class="g-set-name">${name}</span><span class="g-set-state">${state}</span></button>`;
+  const link = (href, name) => html`<a class="g-set-row" href="${href}" target="_blank" rel="noopener noreferrer"><span class="g-set-name">${name}</span><span class="g-set-state">новая вкладка</span></a>`;
   const label = (shop, name, fn) => fn === 'issueShopKey' ? (shop.token_prefix ? 'Выпустить новый ключ' : 'Получить ключ для обмена') : name;
   const can = (shop, [, fn, role]) => shop.role >= role && (shop.active || ['editGrowthShop', 'openShopCatalog', 'issueShopKey', 'revokeShopKey'].includes(fn)) && (fn !== 'revokeShopKey' || shop.token_prefix);
 
@@ -47,10 +52,10 @@
     const groups = TOOLS.map(([title, items]) => [title, items.filter(t => can(s, t))]).filter(([, items]) => items.length);
     return html`<details class="card desk-store-v164" ${open ? 'open' : ''}><summary><b>${s.name}</b><span class="small muted">${facts(s)}</span></summary>
       <p class="small muted">${s.city || 'Все города'} · тариф владельца: ${PLANS[s.level] || PLANS[0]}${s.role === OWNER ? ' · ' + (s.network_enabled ? 'в сети магазинов' : 'не в сети магазинов') : ''}</p>
-      <div class="workspace-actions">${html.raw(growthExternal(s.url, 'Сайт магазина'))}</div>
+      ${growthExternal(s.url, '') ? html`<div class="g-set-list">${link(s.url, 'Сайт магазина')}</div>` : ''}
       ${groups.map(([title, items]) => html`<section class="desk-group-v164"><h4>${title}</h4>
-        ${title === 'Подключение сайта' ? html`<p class="small muted">${s.token_prefix ? 'Ключ: ' + s.token_prefix + '…' : 'Ключ нужен, чтобы сайт сам передавал товары и остатки.'} Никому его не показывай.</p><a class="btn ghost" href="./guide/shop-api/" target="_blank" rel="noopener">Как подключить магазин</a>` : ''}
-        <div class="workspace-actions">${items.map(([name, fn, , need]) => html`<button type="button" class="btn ghost" data-action="desk-tool" data-fn="${fn}" data-id="${s.id}">${label(s, name, fn)}${need > s.level ? html` <small>· ${need === 2 ? 'тариф «Для бизнеса»' : 'PRO'}</small>` : ''}</button>`)}</div></section>`)}
+        ${title === 'Подключение сайта' ? html`<p class="small muted">${s.token_prefix ? 'Ключ: ' + s.token_prefix + '…' : 'Ключ нужен, чтобы сайт сам передавал товары и остатки.'} Никому его не показывай.</p>` : ''}
+        <div class="g-set-list">${title === 'Подключение сайта' ? link('./guide/shop-api/', 'Инструкция') : ''}${items.map(([name, fn, , need]) => line(`data-action="desk-tool" data-fn="${fn}" data-id="${s.id}"`, label(s, name, fn), need > s.level ? (need === 2 ? 'тариф «Для бизнеса»' : 'PRO') : STATE[fn]?.(s)))}</div></section>`)}
       ${s.role < OWNER ? html`<p class="small muted">Личная переписка владельца тебе не видна. Остальные настройки меняет владелец.</p>` : ''}</details>`;
   }
   function stores(focus) {
@@ -59,10 +64,9 @@
       const list = d.shops, one = list.length === 1;
       return html`${invites(d.invites)}${list.map((s, i) => shopCard(s, one || (focus ? s.id === focus : !i)))}
         ${list.length ? '' : html`<p>Подключи магазин — и сможешь загрузить товары, открыть витрину по ссылке, собрать команду и готовить предложения из каталога.</p>`}
-        <button type="button" class="btn ${list.length ? 'ghost ' : ''}block" data-action="desk-tool" data-fn="editGrowthShop">${list.length ? 'Подключить ещё один магазин' : 'Подключить свой магазин'}</button>
-        <p class="small muted">Твой тариф: ${PLANS[d.level] || PLANS[0]}. Оплата не подключена, деньги не списываются.</p>
-        <button type="button" class="btn ghost block" data-action="desk-tool" data-fn="openBusinessPlans">Тарифы</button>
-        <button type="button" class="btn ghost block" data-action="desk-tool" data-fn="openManufacturerReport">Отчёт для производителя <small>· PRO</small></button>`.toString();
+        ${list.length ? '' : html`<button type="button" class="btn block" data-action="desk-tool" data-fn="editGrowthShop">Подключить свой магазин</button>`}
+        <div class="g-set-list">${list.length ? line('data-action="desk-tool" data-fn="editGrowthShop"', 'Подключить ещё один магазин') : ''}${line('data-action="desk-tool" data-fn="openBusinessPlans"', 'Тарифы', 'твой: ' + (PLANS[d.level] || PLANS[0]))}${line('data-action="desk-tool" data-fn="openManufacturerReport"', 'Отчёт для производителя', d.level ? '' : 'PRO')}</div>
+        <p class="small muted">Оплата не подключена, деньги не списываются.</p>`.toString();
     });
   }
 
@@ -153,7 +157,8 @@
       const { error } = await db.from('profiles').update({ display_name: name, city: String(data.get('city') || '').trim(), seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', actor);
       if (error) throw error;
       if (user?.id !== actor) return;
-      await refreshAll(); toast('Сохранено'); open();
+      const same = gimmiCore.same(); // п. 715
+      toast('Сохранено'); await refreshAll(); if (same()) open();
     } catch (e) { if (form.isConnected) fail('Не удалось сохранить: ' + gimmiCore.humanError(e)); } finally { button.disabled = false; }
   });
   document.addEventListener('gimmi:account', () => { desk = null; });

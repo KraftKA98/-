@@ -199,59 +199,59 @@ function buyerIdentityMarkupV50(r) {
     !r.buyer_id
   )
     return `<div class="buyer-identity-v50">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Профиль виден после входа</small></span></div>`;
-  return `<button class="buyer-identity-v50" data-buyer-identity-v50="${r.buyer_id}" data-on-click="openUserPage('${r.buyer_id}')" aria-label="Открыть профиль покупателя">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Загружаем профиль…</small></span><span aria-hidden="true">›</span></button>`;
+  return `<button class="buyer-identity-v50" data-buyer-identity-v50="${r.buyer_id}" data-request="${r.id}" data-on-click="openUserPage('${r.buyer_id}')" aria-label="Открыть профиль покупателя">${avatar}<span class="buyer-identity-text-v50"><strong>Покупатель</strong><small>Загружаем профиль…</small></span><span aria-hidden="true">›</span></button>`;
 }
 async function loadBuyerIdentityV50(id, host) {
   if (!id || !host || host.dataset.buyerIdentityV50 !== id) return;
   const stamp = accountStampV29(),
-    key = stamp + ':' + id;
+    request = host.dataset.request,
+    key = stamp + ':' + request;
+  /* Новый аудит, п. 644: имя, фото и оценка автора желания — одной функцией по номеру желания (перебирать людей ею нельзя).
+     На базе без неё — двумя прежними: страница человека и «История покупателя». */
+  const read = async () => {
+    const { data, error } = await db.rpc('gimmi_buyer_card', { p_request: request });
+    if (!error) return data;
+    if (error.code !== 'PGRST202') throw error;
+    const [p, b] = await Promise.allSettled([publicUserV149(id), growthRpc('buyer_reputation', { buyer_id: id })]);
+    return { ...b.value, name: p.value?.name };
+  };
   try {
     let entry = buyerIdentityCacheV50.get(key);
     if (!entry || Date.now() - entry.at > 60000) {
       entry = {
         at: Date.now(),
-        promise: Promise.allSettled([
-          db.rpc('gimmi_public_profile_v157', { p_user_id: id }),
-          user ? growthRpc('buyer_reputation', { buyer_id: id }) : Promise.resolve(null)
-        ])
+        promise: read()
       };
       buyerIdentityCacheV50.set(key, entry);
     }
-    const [profileResult, ratingResult] = await entry.promise;
+    const card = await entry.promise;
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    const response = profileResult.status === 'fulfilled' ? profileResult.value : null,
-      p = response && !response.error ? response.data : null;
-    if (!p || p.seller_id !== id) throw Error('Профиль недоступен');
-    host.querySelector('strong').textContent = p.display_name || 'Покупатель';
-    const rating = ratingResult.status === 'fulfilled' ? ratingResult.value : null;
-    const count = Number(rating?.review_count) || 0,
-      average = Number(rating?.rating),
-      known = rating && typeof rating.review_count === 'number';
-    host.querySelector('small').textContent = !user
-      ? 'Открыть профиль'
-      : known
-        ? count > 0
-          ? Number.isFinite(average) && average >= 1 && average <= 5
-            ? '⭐ ' + average.toFixed(1) + ' · ' + count + ' ' + reviewWordV47(count) + ' о покупателе'
-            : 'Оценки покупателя недоступны'
-          : 'Пока нет отзывов о покупателе'
-        : 'Оценки покупателя недоступны';
+    const name = card?.name || 'Покупатель';
+    host.querySelector('strong').textContent = name;
+    const count = card?.review_count,
+      known = typeof count === 'number';
+    host.querySelector('small').textContent = known
+      ? count > 0
+        ? '⭐ ' + Number(card.rating).toFixed(1).replace('.', ',') + ' · ' + count + ' ' + reviewWordV47(count) + ' о покупателе'
+        : 'Пока нет отзывов о покупателе'
+      : 'Оценки покупателя недоступны';
     host.setAttribute(
       'aria-label',
-      'Открыть профиль покупателя: ' + (p.display_name || 'Покупатель') + ', ' + host.querySelector('small').textContent
+      'Открыть профиль покупателя: ' + name + ', ' + host.querySelector('small').textContent
     );
-    if (p.avatar_path) {
+    if (card?.avatar_path) {
       const img = document.createElement('img');
       img.alt = '';
       img.onload = () => {
         if (host.isConnected && accountCurrentV29(stamp)) host.querySelector('.buyer-avatar-v50').replaceChildren(img);
       };
-      avatarURL(p.avatar_path).then(
+      avatarURL(card.avatar_path).then(
         url => (img.src = url),
         e => gimmiCore.report('avatar', 'navigation-profile-v50', e)
       );
     }
   } catch {
+    buyerIdentityCacheV50.delete(key);
     if (accountCurrentV29(stamp) && host.isConnected) host.querySelector('small').textContent = 'Открыть профиль';
   }
 }

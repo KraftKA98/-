@@ -1,10 +1,11 @@
 /* Гимми 66 — режим фокуса: на виду остаётся ядро (желания, предложения, чат, сделки).
    Соцлента и тарифы не удалены: код и данные на месте, скрыты только входы в них.
-   Чтобы вернуть раздел, поставь false у нужного ключа. */
+   Чтобы вернуть раздел, поставь false у нужного ключа. Признак соцленты стоит и прямо на <html>: пункт меню не мелькает,
+   пока код загружается (аудит 116, п. 732). */
 (() => {
   const HIDE = { social: true, tariffs: true };
   const root = document.documentElement;
-  for (const [key, on] of Object.entries(HIDE)) if (on) root.setAttribute('data-hide-' + key + '-v66', '');
+  for (const [key, on] of Object.entries(HIDE)) root.toggleAttribute('data-hide-' + key + '-v66', on);
 
   if (HIDE.social) {
     /* Старые ссылки и уведомления, ведущие в ленту, открывают каталог. */

@@ -118,7 +118,17 @@
       if (localStorage.getItem(HINT)) return;
       localStorage.setItem(HINT, '1');
     } catch { return; /* ignore: память браузера закрыта — подсказка только мешала бы каждый раз */ }
-    toast('Удержи сообщение — ответить или закрепить');
+    /* Аудит 116, п. 697: строка над полем ввода, а не всплывающая поверх сообщений; живёт в самом чате — ушёл из него, ушла и она. */
+    const list = document.querySelector('#modal .chat-scroll'), form = document.querySelector('#modal .chat-composer');
+    if (!form) return;
+    const tip = document.createElement('p'), low = list && list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+    tip.className = 'chat-network-v137';
+    tip.dataset.chatHint = '';
+    tip.setAttribute('role', 'status');
+    tip.textContent = 'Удержи сообщение — ответить или закрепить';
+    form.prepend(tip);
+    if (low) list.scrollTop = list.scrollHeight;
+    setTimeout(() => tip.remove(), 8000);
   };
   gimmiCore.hooks.on('chat:rows', drawn, { module: 'chat-message-v164' });
   window.gimmiMessage = true;

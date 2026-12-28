@@ -5,7 +5,7 @@
      landing(link, recovery)   — человек пришёл по ссылке из письма: чей это ключ входа и входить ли (п. 572);
      recover(), newPassword()  — «Не помню пароль» и новый пароль по ссылке (переехали из stability-v29.js);
      password(), email()       — «Сменить пароль» и «Сменить почту» в настройках (п. 574);
-     exit()                    — «Выйти»: только здесь или на всех устройствах (п. 587);
+     exit(), left()            — «Выйти»: только здесь или на всех устройствах (п. 587); вышел без связи (п. 711);
      open()                    — «Безопасность»: вход с кодом и устройства с кодами (п. 593, переехало из mfa-v144.js);
      restore(), resetCancel()  — кнопки уведомлений о безопасности (пп. 575, 593).
    Правило нового пароля одно для регистрации, сброса и смены: не короче 10 символов и не из известных утечек.
@@ -76,7 +76,7 @@
   };
 
   /* ── «Проверь почту» (п. 557) ── */
-  let mailTo = '', timer = 0;
+  let mailTo = '', signedV165 = false, timer = 0;
   function countdown(seconds) {
     clearTimeout(timer);
     const until = Date.now() + seconds * 1000;
@@ -90,8 +90,10 @@
     };
     tick();
   }
-  function mail(email, sent = true, notes = []) {
+  /* signed — человек только что сам поставил обе отметки согласия и отправил эту форму регистрации (п. 651). */
+  function mail(email, sent = true, notes = [], signed = false) {
     mailTo = String(email || '').trim();
+    signedV165 = signed;
     void remember(mailTo);
     modal({
       title: 'Проверь почту',
@@ -128,7 +130,12 @@ ${notes.join('')}
   actions.on('sec-other-mail', () => {
     openAuth();
     el('[data-auth-tab-v77="signup"]')?.click();
-    el('[name=email]')?.focus();
+    const field = el('[name=email]');
+    if (!field) return;
+    /* Аудит 116, п. 651: прежний адрес на месте, курсор в конце; пароль — снова; отметки — только те, что человек сам поставил. */
+    field.value = mailTo;
+    if (signedV165) for (const name of ['consent_terms', 'consent']) el(`[name=${name}]`).checked = true;
+    field.focus();
   });
   actions.on('sec-login', () => {
     const keep = el('[data-sec="mail"]') ? mailTo : '';
@@ -171,14 +178,15 @@ ${notes.join('')}
   });
 
   /* ── Восстановление пароля ── */
-  function recover() {
+  function recover(email = '') {
     if (!db) return toast('Подключение недоступно');
+    if (!email && el('[data-sec="mail"]')) email = mailTo;
     modal({
       title: 'Восстановление пароля',
       body: `<div class="g-sec" data-sec="recover"><p class="small muted">Введи почту, указанную при регистрации, — пришлём ссылку для нового пароля.</p>
 <form data-action-submit="sec-recover">
 <label class="fieldlabel" for="secRecoverMailV164">Электронная почта</label>
-<input class="field" id="secRecoverMailV164" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+<input class="field" id="secRecoverMailV164" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required value="${esc(email)}">
 <p class="field-error-v158" role="alert" hidden></p>${gimmiCore.pdNote()}
 <button class="btn block" type="submit">Отправить письмо</button></form></div>`
     });
@@ -278,9 +286,28 @@ ${notes.join('')}
     } catch { return {}; /* ignore: это не ключ входа — покажем «Ссылка устарела» */ }
   };
   let asked = null;
+  /* п. 716: ссылка плоха, только если так ответил сервер (4xx). Обрыв, тайм-аут и сбой сервера о ссылке ничего не говорят. */
+  const refused = error => error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
+  function unsure(link, back) {
+    asked = { link, back }; // ключ живёт только в памяти страницы: ни в адресе, ни на устройстве его нет
+    modal({
+      title: 'Не получилось проверить ссылку',
+      body: `<div class="g-sec" data-sec="link-again"><p>Сервер не ответил — возможно, пропала связь. Новое письмо пока не нужно.</p>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-link-go">Повторить</button>
+<p class="small muted">Не закрывай страницу: повторить можно только здесь.</p></div>`
+    });
+  }
+  const again = () => modal({ title: 'Проверяем ссылку', body: '<div class="loader" role="status" data-sec="link-wait">Связь прервалась — пробуем ещё раз…</div>' });
   async function enter(link, back) {
-    const { error } = await db.auth.setSession({ access_token: link.access_token, refresh_token: link.refresh_token });
-    if (error) return stale(back);
+    const check = async () => (await db.auth.setSession({ access_token: link.access_token, refresh_token: link.refresh_token })).error;
+    let error = await check();
+    if (error && !refused(error)) {
+      again();
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      error = await check();
+      if (!error && el('[data-sec=link-wait]')) closeModal();
+    }
+    if (error) return refused(error) ? stale(back) : unsure(link, back);
     if (back) {
       recoverySessionV29 = accountStampV29();
       return newPassword();
@@ -349,6 +376,13 @@ ${notes.join('')}
 <p class="small muted">Закроем вход везде: в телефоне, на компьютере, в других браузерах. Сработает сразу.</p></div>`
     });
   }
+  /* п. 711: сервер не ответил, но ключа входа на устройстве уже нет — это выход, а не «ошибка выхода». */
+  const left = () => modal({
+    title: 'Ты вышел на этом устройстве',
+    body: `<div class="g-sec" data-sec="left"><p>Личных данных здесь больше нет.</p>
+<p class="small muted">Связи с сервером не было, поэтому закрыть вход на сервере не удалось. Если беспокоишься — выйди на всех устройствах, когда появится интернет.</p>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>`
+  });
   actions.on('sec-exit', button => busy(button, async () => {
     const scope = button.dataset.scope === 'global' ? 'global' : 'local';
     closeModal();
@@ -662,5 +696,5 @@ ${codeField('Код из приложения')}<button type="submit" class="btn
     await sendRecovery(user.email, null);
   }));
 
-  window.gimmiSecurity = Object.freeze({ mail, landing, recover, newPassword, password, email, exit, open, restore, resetCancel });
+  window.gimmiSecurity = Object.freeze({ mail, landing, recover, newPassword, password, email, exit, left, open, restore, resetCancel });
 })();

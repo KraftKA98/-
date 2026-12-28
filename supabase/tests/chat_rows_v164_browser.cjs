@@ -20,6 +20,25 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
   const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 12000 }).then(() => true, () => false);
   const bubble = text => `#modal .bubble:has-text("${text}")`;
   const menu = p => p.evaluate(() => { const b = document.querySelectorAll('.bubble.is-open-v164'); return { n: b.length, text: b[0]?.firstChild ? b[0].innerText : '', buttons: b[0] ? [...b[0].querySelectorAll('.message-actions-v54 button')].map(x => ({ t: x.innerText.trim(), h: Math.round(x.getBoundingClientRect().height) })) : [] }; });
+  /* Аудит 116, п. 643: ссылка, мессенджер и предоплата — предупреждение строкой над полем, а само поле остаётся на месте. */
+  const steady = async (p, open, sizes) => {
+    const bad = [];
+    for (const [width, height] of sizes) {
+      await p.setViewportSize({ width, height });
+      for (const [kind, id] of [['offer', offer], ['direct', dm]]) {
+        await p.evaluate(open, [kind, id]); await until(p, k => !!document.querySelector((k === 'offer' ? '#chatMessages' : '#directMessagesV237') + ' .bubble') && !!document.querySelector('.chat-input-row-v137 textarea'), kind);
+        for (const text of ['Смотри: https://example.com/lamp', 'Напиши мне в телеграм @ivan', 'Нужна предоплата на карту']) {
+          await p.evaluate(t => { const f = document.querySelector('.chat-composer textarea[name=body]'); f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); f.focus(); document.execCommand('insertText', false, t); }, text);
+          const shown = await until(p, () => !document.querySelector('.chat-composer [data-link-warning]').hidden);
+          const at = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), f = document.querySelector('.chat-composer'), t = r(f.querySelector('textarea[name=body]')), row = r(f.querySelector('.chat-input-row-v137')), w = r(f.querySelector('[data-link-warning]')), m = r(document.getElementById('modal')), b = r(f);
+            return { side: Math.round(row.left - b.left), inside: t.left >= m.left && t.right <= m.right && t.top >= b.top && t.bottom <= Math.min(m.bottom, innerHeight), above: w.top < t.top && w.left >= b.left - 1 && w.right <= b.right + 1, scroll: f.scrollLeft, wide: f.scrollWidth - f.clientWidth, t: [t.left, t.right, t.top, t.bottom].map(Math.round) }; });
+          if (!shown || at.side !== 0 || !at.inside || !at.above || at.scroll || at.wide > 0) bad.push([width, height, kind, text, shown, at]);
+        }
+      }
+    }
+    check(`п. 643: ${sizes.map(x => x.join('×')).join(', ')} — предупреждение над полем, поле с текстом целиком в окне в обоих чатах`, !bad.length, bad.slice(0, 3));
+  };
+  const openEither = ([kind, id]) => { closeModal(); return kind === 'offer' ? openChat(id) : openDirectChatV237(id); };
   try {
     /* ---------- телефон ---------- */
     let { st, p } = await open(buyer, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -38,7 +57,10 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
       head: document.querySelector('.chat-head-v157')?.innerText.replace(/\s+/g, ' '), wide: document.getElementById('modal').scrollWidth > document.getElementById('modal').clientWidth }));
     check('п. 490: дни строками «Вчера», «Сегодня»; в пузыре только время', look.days.join() === 'Вчера,Сегодня' && look.times.length === 5 && look.times.every(t => /^\d\d:\d\d$/.test(t)), look);
     check('под сообщениями нет ссылок, подряд от одного человека — плотнее', look.links === 0 && look.next.join() === 'false,true,false,false,true', look);
-    check('подсказка про удержание показана', await until(p, () => /Удержи сообщение/.test(document.querySelector('.toast')?.innerText || '')));
+    const tip = await until(p, () => /Удержи сообщение/.test(document.querySelector('#modal .chat-composer [data-chat-hint]')?.innerText || '')) && await p.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect(), t = box('[data-chat-hint]'), f = box('#modal .chat-composer textarea[name=body]'), last = [...document.querySelectorAll('#modal .chat .bubble')].pop().getBoundingClientRect();
+      return t.height > 0 && t.bottom <= f.top + 1 && last.bottom <= t.top + 1 && !/Удержи/.test(document.querySelector('.toast')?.innerText || ''); });
+    check('подсказка про удержание — над полем ввода и под последним сообщением (п. 697)', tip);
     /* долгое нажатие */
     const frames = (n = 2) => p.evaluate(n => new Promise(r => { const go = () => (n-- > 0 ? requestAnimationFrame(go) : r()); go(); }), n);
     const still = text => p.locator(bubble(text)).evaluate(x => new Promise(r => { let was = '', same = 0; const go = () => { const b = x.getBoundingClientRect(), now = b.top + '/' + b.left; same = now === was ? same + 1 : 0; was = now; if (same > 5) r(); else requestAnimationFrame(go); }; go(); }));
@@ -62,9 +84,15 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('чуть сдвинул и отпустил — ответа нет', await p.evaluate(() => !document.querySelector('[data-reply-draft-v54]')));
     /* второй чат: та же шапка, подсказки больше нет */
     await p.evaluate(() => { document.querySelector('.toast')?.remove(); closeModal(); }); await p.evaluate(id => openDirectChatV237(id), dm); await until(p, () => !!document.querySelector('#directMessagesV237 .bubble') && !!document.querySelector('.chat-head-v157'));
+    check('личный чат: у кнопки со стрелкой есть имя «Отправить сообщение»; подсказка прошлого чата не осталась (п. 697)', await until(p, () => document.querySelector('#modal .chat-composer [type=submit]')?.getAttribute('aria-label') === 'Отправить сообщение') && !(await p.$('[data-chat-hint]')));
     const second = await p.evaluate(() => ({ head: document.querySelector('.chat-head-v157')?.innerText.replace(/\s+/g, ' ').trim(), profile: !!document.querySelector('.chat-head-v157 .dm-profile-link'), toast: /Удержи/.test(document.querySelector('.toast.show')?.innerText || ''),
       order: [...document.querySelectorAll('.chat-composer :is(.dm-attachment-row,textarea,.voice-start-v55,[type=submit])')].filter(x => x.offsetParent).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(x => x.matches('textarea') ? 'поле' : x.matches('[type=submit]') ? 'отправить' : x.matches('.voice-start-v55') ? 'голос' : 'файл') }));
     check('личный чат: имя в шапке открывает профиль; порядок у поля — файл, поле, голос, отправить; подсказки второй раз нет', /^Олег Седов/.test(second.head) && second.profile && second.order.join() === 'файл,поле,голос,отправить' && !second.toast, second);
+    await steady(p, openEither, [[390, 844], [360, 640], [390, 430]]);
+    await p.evaluate(id => openDirectChatV237(id), dm); await until(p, () => !!document.querySelector('#modal .chat-composer textarea[name=body]')); await st.ctx.setOffline(true);
+    await p.fill('#modal .chat-composer textarea[name=body]', 'Буду к шести'); await p.click('#modal .chat-composer [type=submit]');
+    const lost = await until(p, () => /Нет соединения/.test(document.querySelector('#modal [data-submit-feedback-v52]')?.innerText || '')) && await p.evaluate(() => document.querySelector('#modal [data-submit-feedback-v52]').innerText);
+    check('без сети: «…восстановления сети. Введённые данные…» — без двойной точки (п. 660)', /восстановления сети\. Введённые данные сохранены/.test(lost) && !/\.\./.test(lost), lost); await st.ctx.setOffline(false);
     check('телефон: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
 
     /* ---------- компьютер ---------- */
@@ -83,6 +111,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('«Копировать» кладёт текст в буфер', await until(p, async () => (await navigator.clipboard.readText()) === 'Подойдёт. Гарантия есть?'));
     await p.locator(bubble('Подойдёт')).hover(); await p.locator(dots).click(); await p.locator(bubble('Подойдёт') + ' .message-actions-v54 button', { hasText: 'Закрепить' }).click();
     check('«Закрепить» закрепляет сообщение', await until(p, () => /Закреплённые сообщения \(1\)/.test(document.getElementById('chatPinsV54')?.innerText || '')));
+    await steady(p, openEither, [[1280, 860]]);
     check('компьютер: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
   } finally { await browser.close(); server.close?.(); }
   console.log(`chat_rows_v164: пройдено ${pass}, не пройдено ${fail}`); process.exit(fail ? 1 : 0);

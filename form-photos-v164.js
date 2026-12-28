@@ -236,7 +236,7 @@ async function sendOfferWithPhotosV54(event, id) {
     if (!accountCurrentV29(stamp) || !form.isConnected) return;
     state.sent = true;
     closeModal();
-    await refreshAll();
+    void refreshAll(); // п. 715: ответ есть — «Чаты» и сообщение сразу, список обновится сам
     navigate('inbox');
     /* ГИММИ 158 (AUDIT-085): новая переписка — на вкладке «По предложениям» */ if (
       typeof switchInboxV237 === 'function'
@@ -253,6 +253,7 @@ async function sendOfferWithPhotosV54(event, id) {
   } catch (error) {
     if (accountCurrentV29(stamp) && form.isConnected) {
       failSubmitV52(form, error.message || 'Не удалось отправить');
+      if (/^Цена должна быть не выше/.test(error.message)) void loadAuctionOfferForm(id, form, true);
       toast(error.message || 'Не удалось отправить');
     }
   } finally {

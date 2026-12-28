@@ -9,7 +9,7 @@ const workspace = (() => {
   const write = (name,val) => {try{localStorage.setItem(key(name),JSON.stringify(val));return true}catch{toast('Не удалось сохранить настройку');return false}};
   const seller = () => read('mode','buyer')==='seller';
   const entries = () => seller() ? [['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции']] :
-    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['demand','Мой спрос']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
+    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['demand','Мои покупки']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
   const switcher=()=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!seller()+'"')}${action('seller','Продавец','aria-pressed="'+seller()+'"')}</div>`;
   const visible = r=>r && !r.is_hidden && r.status==='open' && requestIsCurrent(r);
   const signature=r=>[r.revision,r.budget,r.expires_at,r.quantity].join('/');
@@ -38,7 +38,7 @@ const workspace = (() => {
   function sync(page){
     const nav=document.getElementById('workNav');
     if(!nav)return;
-    const hidden=!user||!['catalog','activity','inbox','matches','owner','profile'].includes(page); // п. 636: у модератора слева — разделы модерации (admin-tools-v138.js)
+    const hidden=!user||!['catalog','meet','activity','inbox','matches','owner','profile'].includes(page); // п. 636: у модератора слева — разделы модерации (admin-tools-v138.js)
     if(nav.hidden!==hidden)nav.hidden=hidden;
     if(hidden){if(nav.firstChild)nav.replaceChildren();delete nav.dataset.role;return}
     const role=seller()?'seller':'buyer';
@@ -50,7 +50,7 @@ const workspace = (() => {
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';
     const parsed=requestEditPrefill(r);
-    const facts=requestFieldDefinitions(r.category).flatMap(([key,label])=>parsed.details[key]?[[label,parsed.details[key]]]:[]);
+    const facts=requestFieldDefinitions(r.category).flatMap(([key,label])=>parsed.details[key]?[[label,offerField(r.description,label)]]:[]);
     const watching=user&&read('watch',{})[r.id];
     return `<details class="panel153 passport154" data-watch="${r.id}"><summary>Паспорт желания</summary>
     <h3>${esc(r.title)}</h3><dl>${[['Категория',r.category],['Бюджет',r.budget?money(r.budget):'Обсуждается'],['Город',r.city],['Марка',parsed.brand],...facts,['Актуально до',r.expires_at&&new Date(r.expires_at).toLocaleDateString('ru-RU')]].filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}</dl>

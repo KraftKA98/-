@@ -13,8 +13,9 @@
   const H = gimmiCore.html, money = gimmiCore.money;
   const ghost = main => String(main).replace('class="btn block"', 'class="btn ghost block"');
 
-  const button = (s, action, label, kind) =>
-    H`<button type="button" class="btn ${kind}" data-action="${action}" data-deal="${s.deal_id}" data-rev="${s.revision}">${label}</button>`;
+  const MAIN = H.raw('data-main-action-v51'); // тёмная кнопка — одна на состояние (аудит 116, п. 647)
+  const button = (s, action, label, kind, main = '') =>
+    H`<button type="button" class="btn ${kind}" ${main} data-action="${action}" data-deal="${s.deal_id}" data-rev="${s.revision}">${label}</button>`;
 
   /* п. 477: общение закрыто — что случилось и что можно сделать. Слова мягкие: «закрыл общение», а не «заблокировал». */
   const shut = s => (['completed', 'cancelled'].includes(s.stage) ? '' : s.contact || '');
@@ -34,11 +35,11 @@
       wait = c.answer === 'both' ? 'Нужен ответ обеих сторон.' : c.answer === (s.is_buyer ? 'buyer' : 'seller') ? 'Нужен твой ответ.' : 'Ждём ответ второй стороны.';
     return H`<p class="qa-text" data-deal-case>«${c.reason}»</p>${shut(s) ? H`<p class="small">${closedText(s)}</p>` : ''}
       <p class="small muted">${who} ${new Date(c.opened_at).toLocaleDateString('ru-RU')}. ${wait}${['completed', 'cancelled'].includes(s.stage) ? '' : ' Пока спор открыт, отменить сделку нельзя.'}</p>
-      <button type="button" class="btn block" data-action="deal-case" data-deal="${s.deal_id}">Ответить в споре</button>${work(main)}`;
+      <button type="button" class="btn block" ${MAIN} data-action="deal-case" data-deal="${s.deal_id}">Ответить в споре</button>${work(main)}`;
   }
 
   /* п. 451: сделка стоит на месте — спрашиваем покупателя. */
-  const ask = s => H`<p class="small">Сделка не двигалась несколько дней. Скажи, чем закончилось.</p>${button(s, 'deal-yes', s.service ? 'Да, работа принята' : 'Да, получил', 'block')}
+  const ask = s => H`<p class="small">Сделка не двигалась несколько дней. Скажи, чем закончилось.</p>${button(s, 'deal-yes', s.service ? 'Да, работа принята' : 'Да, получил', 'block', MAIN)}
       <div class="row">${button(s, 'deal-wait', 'Ещё жду', 'ghost')}${button(s, 'deal-no', 'Не состоялось', 'ghost')}</div>`;
   const back = s =>
     H`${button(s, 'deal-back', 'Нажато по ошибке? Вернуть в работу', 'ghost block')}<p class="small muted">Вернуть можно до ${new Date(s.back_until).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}, пока нет отзыва.</p>`;

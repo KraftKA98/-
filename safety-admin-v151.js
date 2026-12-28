@@ -97,8 +97,20 @@
     confirmed: 'подтверждено',
     false_positive: 'ложное срабатывание'
   };
+  /* Аудит 116, п. 707: запрещённые товары отмечаются и в открытых текстах. */
+  const SOURCE = { direct: 'Личный чат', offer: 'Чат по предложению', question: 'Открытый вопрос', answer: 'Открытый ответ', comment: 'Комментарий', post: 'Запись сообщества', storefront: 'Витрина магазина' };
   const KIND = { request: 'Желание', offer: 'Предложение', sender: 'Отправитель' };
 
+  /* Новый аудит, п. 673: автор исправил отклонённое желание — прошлое решение, что отклонили и что прислали. */
+  function fixedView(x) {
+    const f = x.fixed,
+      rest = [
+        Number(f.budget_was) !== Number(f.budget_now) && `бюджет: было ${money(f.budget_was)}, стало ${money(f.budget_now)}`,
+        f.photos_added && `фото добавлено: ${f.photos_added}`,
+        f.photos_removed && `фото убрано: ${f.photos_removed}`
+      ].filter(Boolean);
+    return `<p class="notice small" data-sa-fixed>Автор исправил отклонённое желание${f.times > 1 ? ` — попытка ${h(f.times)}` : ''}. Оно скрыто до твоего решения.</p><p class="small"><b>Прошлое решение${f.decided_at ? ', ' + h(when(f.decided_at)) : ''}:</b> ${h(x.reason || 'без пояснения')}</p><p class="small"><b>Было (отклонено):</b></p><p class="sa-frag-v151" data-sa-was>${h(f.was)}</p><p class="small"><b>Стало:</b></p><p class="sa-frag-v151" data-sa-now>${h(f.now)}</p>${rest.length ? `<p class="small">Ещё изменилось: ${h(rest.join('; '))}</p>` : ''}`;
+  }
   function queueItem(x) {
     const hits = (x.hits || []).filter(Boolean),
       sender = x.kind === 'sender',
@@ -106,8 +118,10 @@
     return `<article class="sa-item-v151" data-sa-item-v151="${h(x.id)}">
 <h3>${h(KIND[x.kind] || x.kind)}: ${h(x.title || '')}</h3>
 <p class="sa-meta-v151">${h(x.user_name)} · ${h(when(x.created_at))} · ${h(STATUS[x.status] || x.status)}${x.appeal_count ? ` · обжалований: ${h(x.appeal_count)}` : ''}</p>
-${
-  x.repeat
+${x.fixed ? fixedView(x) : ''}${
+  x.fixed
+    ? ''
+    : x.repeat
     ? `<p class="notice small" data-sa-repeat>${x.visible ? 'Мелкая правка одобренного текста: публикация видна, пока ты не решишь.' : 'Автор заменил одобренный текст: публикация скрыта до твоего решения.'}</p><p class="small"><b>Было (одобрено):</b></p><p class="sa-frag-v151" data-sa-was>${h(x.was)}</p><p class="small"><b>Стало:</b></p><p class="sa-frag-v151" data-sa-now>${h(x.now)}</p>`
     : x.excerpt
       ? `<p class="sa-frag-v151">${h(x.excerpt)}</p>`
@@ -122,7 +136,7 @@ ${
         .join('')
     : ''
 }
-${x.appeal_text ? `<p><b>Обжалование:</b> ${h(x.appeal_text)}</p>` : ''}${x.reason ? `<p><b>Причина решения:</b> ${h(x.reason)}</p>` : ''}
+${x.appeal_text ? `<p><b>Обжалование:</b> ${h(x.appeal_text)}</p>` : ''}${x.reason && !x.fixed ? `<p><b>Причина решения:</b> ${h(x.reason)}</p>` : ''}
 ${
   open
     ? `<label class="fieldlabel" for="sar-${h(x.id)}">Причина отклонения (её увидит автор)</label><textarea id="sar-${h(x.id)}" class="field sa-reason-v151" maxlength="500" placeholder="Например: оружие запрещено правилами, раздел 7"></textarea>
@@ -136,7 +150,7 @@ ${
     return `<article class="sa-item-v151" data-sa-event-v151="${h(x.id)}">
 <h3>${h(x.rule_title)}</h3>
 <div class="sa-chips-v151"><span class="chip" data-tone="${x.level === 'high' ? 'high' : 'medium'}">${x.level === 'high' ? 'Высокий риск' : 'Средний риск'}</span><span class="chip">${h(STATUS[x.status] || x.status)}</span><span class="chip">приоритет ${h(x.priority)}</span>${x.recipient_ok ? '<span class="chip">получатель: «не мошенничество»</span>' : ''}</div>
-<p class="sa-meta-v151">${h(x.source === 'direct' ? 'Личный чат' : x.source === 'offer' ? 'Чат по предложению' : x.source === 'question' ? 'Вопрос/ответ' : 'Комментарий')} · отправитель ${h(x.sender_name)} · высокий риск за 7 дней: ${h(x.sender_high_7d)} · ${h(when(x.created_at))}</p>
+<p class="sa-meta-v151">${h(SOURCE[x.source] || x.source)} · отправитель ${h(x.sender_name)} · высокий риск за 7 дней: ${h(x.sender_high_7d)} · ${h(when(x.created_at))}</p>
 <p class="sa-frag-v151">${h(x.fragment)}</p>${x.dispute_text ? `<p><b>Отправитель оспорил:</b> ${h(x.dispute_text)}</p>` : ''}
 ${open ? `<div class="sa-actions-v151"><button type="button" class="btn warn" data-sa-event-act-v151="confirmed" data-id="${h(x.id)}">Подтвердить</button><button type="button" class="btn" data-sa-event-act-v151="false_positive" data-id="${h(x.id)}">Ложное срабатывание</button></div>` : ''}
 </article>`;
@@ -147,6 +161,7 @@ ${open ? `<div class="sa-actions-v151"><button type="button" class="btn warn" da
     appeal_approve: 'обжалование: одобрено',
     appeal_reject: 'обжалование: отказ',
     appeal: 'подано обжалование',
+    resubmit: 'автор исправил и отправил снова',
     chat_confirmed: 'чат: подтверждено',
     chat_false_positive: 'чат: ложное срабатывание',
     recipient_not_fraud: 'получатель: не мошенничество',

@@ -38,10 +38,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('переписки: сверху — с последней репликой, видно имя и текст', !!rows && /Велолавка \d+/.test(rows[0]) && /Могу привезти завтра/.test(rows[0]), rows && rows[0]);
       await p.locator('#chatList .inbox-row-v158').first().click();
       check('переписки: строка открывает переписку', await p.waitForFunction(() => !!document.querySelector('#modal form.chat-composer')).then(() => true, () => false));
-      // AUDIT-087: «Мои покупки» в «Моих делах» открывает «Мой спрос».
+      // AUDIT-087: «Мои покупки» в «Моих делах» открывает «Мои покупки».
       await p.evaluate(() => closeModal()); await p.evaluate(() => navigate('activity'));
       await p.locator('#activity [data-action="open-demand-v158"]').click();
-      check('«Мои дела» → «Мои покупки» открывает «Мой спрос»', await p.waitForFunction(() => /Мой спрос/.test(document.getElementById('demandTitleV151')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false));
+      check('«Мои дела» → «Мои покупки» открывает «Мои покупки»', await p.waitForFunction(() => /Мои покупки/.test(document.getElementById('demandTitleV151')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false));
       // AUDIT-093: значки по смыслу и явный data-icon.
       const icons = await p.evaluate(() => {
         const host = document.createElement('div'); host.hidden = true; document.body.append(host);

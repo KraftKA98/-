@@ -48,6 +48,9 @@
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
     "late_modal_v164_test.mjs",
+    "migrations_lock_v164_test.mjs",
+    "rollback_target_v164_test.mjs",
+    "vendor_audit_v164_test.mjs",
     "deletion_delay_v164_test.cjs",
     "check_message_v164_test.mjs",
     "cookie_choice_test.mjs"
@@ -141,7 +144,14 @@
     "author_pause_test.sql",
     "account_state_v164_test.sql",
     "fn_calls_v164_test.sql",
-    "tips_test.sql"
+    "tips_test.sql",
+    "delete_by_key_test.sql",
+    "limits_test.sql",
+    "offer_held_test.sql",
+    "goods_marks_test.sql",
+    "buyer_card_test.sql",
+    "seller_numbers_test.sql",
+    "wish_resubmit_test.sql"
   ],
   "ci_db_node": [
     "roles_v116_test.mjs",
@@ -201,6 +211,7 @@
     "auto_limit_test.mjs",
     "crowd_rules_test.mjs",
     "crowd_after_test.mjs",
+    "crowd_turn_test.mjs",
     "control_calls_test.mjs",
     "report_review_test.mjs",
     "notices_v164_test.mjs",
@@ -208,7 +219,8 @@
     "alice_draft_v164_test.mjs",
     "photo_sweep_v164_test.mjs",
     "deletion_queue_v164_test.mjs",
-    "export_files_v164_test.mjs"
+    "export_files_v164_test.mjs",
+    "archive_closed_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -343,6 +355,7 @@
     "clock_behind_v164_browser.cjs",
     "chat_again_v164_browser.cjs",
     "late_modal_v164_browser.cjs",
+    "net_faults_v164_browser.cjs",
     "once_v164_browser.cjs",
     "feed_keep_v164_browser.cjs",
     "route_v164_browser.cjs",
@@ -351,12 +364,19 @@
     "settings_v164_browser.cjs",
     "auction_fair_browser.cjs",
     "crowd_fair_browser.cjs",
+    "crowd_turn_browser.cjs",
+    "meet_turn_browser.cjs",
     "photo_late_v164_browser.cjs",
     "check_message_v164_browser.cjs",
     "tips_v164_browser.cjs",
     "standing_v164_browser.cjs",
     "repute_v164_browser.cjs",
-    "groups_v164_browser.cjs"
+    "groups_v164_browser.cjs",
+    "home_catalog_v164_browser.cjs",
+    "personal_rows_v164_browser.cjs",
+    "buyer_side_browser.cjs",
+    "wish_size_v164_browser.cjs",
+    "my_rows_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

@@ -45,7 +45,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: buyer, context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
       const p = await st.open();
       await p.waitForFunction(() => typeof requests !== 'undefined' && requests.length >= 3 && typeof user !== 'undefined' && !!user, null, { timeout: 20000 }).catch(() => {});
-      await p.evaluate(() => navigate('activity'));
+      await p.evaluate(() => { navigate('activity'); setActivityV34('requests'); });
+      await p.waitForSelector('#activityContent .offer-rows-v164'); await p.evaluate(() => { document.getElementById('activityContent').innerHTML = requests.filter(r => r.buyer_id === user.id).map(requestCard).join(''); gimmiCard.paint(); }); /* «Мои дела» — строками (аудит 116, п. 689); полная карточка — запасной вид, если строки не загрузились */
       await p.waitForFunction(() => document.querySelectorAll('#activity .g-wish[data-stage-v160]').length >= 3, null, { timeout: 20000 }).catch(() => {});
       await p.waitForFunction(() => [...document.querySelectorAll('#activity .g-wish')].every(c => getComputedStyle(c).getPropertyValue('--g-fr-tr').trim() !== 'rgba(0, 0, 0, 0)'), null, { timeout: 5000 }).catch(() => {});
       const act = await corners(p, '#activity .g-wish');

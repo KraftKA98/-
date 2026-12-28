@@ -33,6 +33,44 @@
     }
     box.addEventListener('submit', submit);
     box.querySelector('input[name=reason]')?.focus();
+    void mine(type, id, box).catch(e => gimmiCore.report('report-mine', 'reports-v158', e));
+  }
+
+  /* Аудит 116, п. 706: открытая жалоба на это же уже есть — вместо второй предлагаем дополнить её. Напечатанное не теряется.
+     Прежняя рассмотрена — форма обычная: о новом случае жалуются заново. true — форма заменена. */
+  async function mine(type, id, form) {
+    const actor = user?.id;
+    const { data, error } = await db.from('hochu_reports').select('id,created_at').eq('reporter_id', actor).eq('target_type', type).eq('target_id', id).eq('status', 'new').limit(1);
+    if (error) throw error;
+    if (!data[0] || user?.id !== actor || !form?.isConnected) return false;
+    const chat = 'reportV158' in form.dataset, said = form.elements.details?.value || '', next = form.cloneNode(false);
+    next.removeAttribute('data-on-submit');
+    next.dataset.reportMore = data[0].id;
+    next.innerHTML = gimmiCore.html`<p><strong>Твоя жалоба от ${gimmiCore.day(data[0].created_at, true)} ждёт проверки</strong></p>
+      <p class="small muted">Случилось что-то ещё — дополни её: модератор увидит всё вместе.</p>
+      <div class="fieldset"><label class="fieldlabel" for="reportMoreText">Что случилось</label><textarea class="field" id="reportMoreText" name="details" rows="3" maxlength="1000" required minlength="3">${said}</textarea></div>
+      <div class="fieldset"><label class="fieldlabel" for="reportMoreWhy">Причина</label><select class="field" id="reportMoreWhy" name="reason"><option value="">Прежняя</option>${[...REASONS, ...(chat ? [] : [['prohibited', 'Запрещённый товар'], ['underage', 'Нет 18 лет']])].map(([value, label]) => gimmiCore.html`<option value="${value}">${label}</option>`)}</select></div>
+      <div class="report-acts-v158"><button type="submit" class="btn warn">Дополнить жалобу</button>${chat ? gimmiCore.html`<button type="button" class="btn ghost" data-action="report-cancel-v158">Отмена</button>` : ''}</div>
+      <p class="small" data-report-status role="status"></p>`;
+    next.addEventListener('submit', more);
+    form.replaceWith(next);
+    return true;
+  }
+  async function more(event) {
+    event.preventDefault();
+    const form = event.currentTarget, button = form.querySelector('[type=submit]'), status = form.querySelector('[data-report-status]');
+    if (!user || button.disabled) return;
+    button.disabled = true;
+    status.textContent = 'Отправляем…';
+    try {
+      const { error } = await db.rpc('gimmi_report_more', { p_report: form.dataset.reportMore, p_details: form.elements.details.value.trim(), p_reason: form.elements.reason.value || null });
+      if (error) throw error;
+      if (form.isConnected) form.innerHTML = gimmiCore.html`<p role="status"><strong>Жалоба дополнена.</strong> Модератор увидит всё вместе.</p>`;
+    } catch (e) {
+      if (!form.isConnected) return;
+      button.disabled = false;
+      status.textContent = e.code === 'PGRST202' ? 'Дополнить пока нельзя. Модератор проверит жалобу такой, какая она есть.' : gimmiCore.humanError(e);
+    }
   }
 
   async function submit(event) {
@@ -54,7 +92,7 @@
         status.textContent = error.code === '23505' ? 'Жалоба на это уже отправлена' : String(error.message || 'Не удалось отправить жалобу');
         button.disabled = false;
         /* Новый аудит, п. 473: вместо отказа — что с прежней жалобой и когда она отправлена. */
-        if (error.code === '23505') {
+        if (error.code === '23505' && !(await mine(form.dataset.type, form.dataset.id, form))) {
           const [go, old] = await Promise.all([
             gimmiCore.lazy('notice-go-v164.js', () => window.gimmiNoticeGo),
             db.from('hochu_reports').select('status,created_at,reviewed_at').eq('reporter_id', actor).eq('target_type', form.dataset.type).eq('target_id', form.dataset.id).maybeSingle()
@@ -91,5 +129,5 @@
     }
   }
 
-  window.gimmiReportsV158 = { open, block };
+  window.gimmiReportsV158 = { open, block, mine };
 })();

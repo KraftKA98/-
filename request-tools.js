@@ -1,5 +1,7 @@
 // Extra request details use the existing description field, so existing clients
 // and server-side matching continue to read the same request shape.
+/* Аудит 116, п. 701: что важно на фото-примере — такая же строка описания, поле стоит под снимками (request-editor.js). */
+const wishPhotoField = ['photo', 'Важно на фото', 'text'];
 function requestFieldDefinitions(category) {
   const group = categoryGroup(category)?.[1];
   if (group === 'Недвижимость')
@@ -39,6 +41,8 @@ function requestFieldDefinitions(category) {
     fields.push(['specs', 'Память и важные характеристики', 'text']);
   if (['Одежда', 'Детские товары'].includes(group)) fields.push(['size', 'Размер', 'text']);
   if (group === 'Авто') fields.push(['year', 'Год выпуска от', 'number'], ['mileage', 'Пробег до, км', 'number']);
+  /* п. 700: размеры — числом в сантиметрах; рамку рисует size-frame-v164.js. */
+  if (group === 'Мебель') fields.unshift(['width', 'Ширина', 'cm'], ['height', 'Высота', 'cm']);
   fields.push(['deadline', 'Желаемый срок', 'date']);
   if (isCarModelCategory(category))
     return [
@@ -62,6 +66,8 @@ function requestFieldDefinitions(category) {
   return fields;
 }
 function requestDetailFieldMarkup([key, label, type, options], category) {
+  if (type === 'cm') // options — поле продавца: размер вещи, без «не больше / ровно»
+    return `<div class="size-v164"><label class="fieldset"><span class="fieldlabel">${label}, см</span><input class="field" name="detail_${key}" type="number" inputmode="numeric" min="1" max="1000" step="1"></label>${options ? '' : `<select class="field" name="detail_${key}_as" aria-label="${label}: не больше или ровно"><option>не больше</option><option>ровно</option></select>`}</div>${options || key !== 'height' ? '' : '<button type="button" class="g-link" data-action="size-frame">Показать рамкой рядом с человеком</button>'}`;
   return `<label class="fieldset is-block"><span class="fieldlabel">${esc(label)}</span>${type === 'select' ? `<select class="field" name="detail_${key}"><option value="">Не указано</option>${options.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>` : `<input class="field" name="detail_${key}" type="${type}" ${modelFieldAttributes(key, category)} ${type === 'number' ? 'min="0" max="1000000000" step="1"' : type === 'text' ? 'maxlength="120"' : ''}>`}</label>`;
 }
 function requestDetailsMarkup(category, brand = '') {
@@ -125,6 +131,10 @@ function refreshRequestBudget(form) {
   form.querySelector('[data-budget-label]').textContent = label;
   if (typeof updateQuantityFormV55 === 'function') updateQuantityFormV55(form);
 }
+const requestSize = value => {
+  if (!/^\d{1,4}$/.test(value) || Number(value) < 1 || Number(value) > 1000) throw Error('Размер — от 1 до 1000 см');
+  return Number(value) + ' см';
+};
 function requestDescription(formData, category) {
   const lines = [];
   const brand = String(formData.get('detail_brand') || '').trim();
@@ -132,7 +142,7 @@ function requestDescription(formData, category) {
     if (brand.length > 80 || /[\r\n]/.test(brand)) throw Error('Проверь название бренда (до 80 символов)');
     lines.push('Бренд / марка: ' + canonicalBrand(brand));
   }
-  for (const [key, label, type, options] of requestFieldDefinitions(category)) {
+  for (const [key, label, type, options] of [...requestFieldDefinitions(category), wishPhotoField]) {
     const value = String(formData.get('detail_' + key) || '').trim();
     if (!value) continue;
     if (value.length > 120 || (type === 'select' && !options.includes(value))) throw Error('Проверь характеристики');
@@ -147,7 +157,7 @@ function requestDescription(formData, category) {
         new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) !== value)
     )
       throw Error('Проверь дату');
-    lines.push(label + ': ' + value);
+    lines.push(`${label}: ${type === 'cm' ? `${formData.get(`detail_${key}_as`) === 'ровно' ? 'ровно' : 'не больше'} ${requestSize(value)}` : value}`);
   }
   const intent = String(formData.get('detail_intent') || '');
   if (categoryGroup(category)?.[1] === 'Работа') lines.push('Зарплата указана за месяц');

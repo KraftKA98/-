@@ -329,7 +329,8 @@ function iconizeChromeV156(root = document) {
 /* ГИММИ 157.7 · CL2-DES-05: эмодзи и символы в любом месте подписей интерфейса (кнопки, заголовки, вкладки, метки, меню)
    заменяются линейными значками. Пользовательское содержимое (сообщения, названия желаний, предложения) не трогаем. */
 const uiIconAnyScopeV157 =
-  'button,a.btn,a.mini-link,.tab,.chip,summary,h1,h2,h3,h4,legend,.fieldlabel,.modalhead,.nav,label';
+  'button,a.btn,a.mini-link,.tab,.chip,summary,h1,h2,h3,h4,legend,.fieldlabel,.modalhead,.nav,label,' +
+  '[data-offer-rating],.trust-kpis strong,.saved-seller-card>p,.buyer-identity-text-v50 small'; // последние — звезда оценки (аудит 116, п. 693)
 const uiIconSkipV157 =
   '.msg,.bubble,.dm-msg,.chat-msg,.message,.wish-card h3,.detailed-offer h3,[data-user-text],input,textarea,[contenteditable]';
 const uiIconCharsV157 = new RegExp(
@@ -377,9 +378,7 @@ function iconizeAnyV157(root = document) {
 }
 /* ГИММИ 164.3.46 (п. 064): значки — только на изменившихся узлах (окно — целиком), а не по всему документу. */
 const uiIconRootsV164 = (() => {
-  const sel =
-    'button,a.btn,a.mini-link,.tab,.chip,summary,h1,h2,h3,h4,legend,.fieldlabel,.modalhead,.nav,label,' +
-    uiIconScopeV156;
+  const sel = uiIconAnyScopeV157 + ',' + uiIconScopeV156;
   return {
     collect(records, prev) {
       if (prev === document) return document;

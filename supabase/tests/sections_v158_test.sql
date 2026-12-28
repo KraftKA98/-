@@ -31,7 +31,17 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', s2, 'role', 'authenticated')::text, true);
   select count(*) into n from public.hochu_matching_requests_v9() x where x.id in (r1, r2);
   if n <> 1 then raise exception 'FAIL подборка продавца подкатегории: %', n; end if;
+  -- Аудит 116, п. 726: город, бюджет и выключенная подписка — по тем же правилам, что раньше; у города не важны регистр и пробелы.
   reset role;
+  delete from public.seller_subscriptions where seller_id = s1;
+  insert into public.seller_subscriptions (seller_id, category, city, min_budget, max_budget, enabled) values
+    (s1, 'Электроника', ' МОСКВА ', 20000, 30000, true), (s1, 'Аудио и видео', 'Пермь', null, null, true), (s1, 'Аудио и видео', '', null, null, false);
+  perform set_config('request.jwt.claims', json_build_object('sub', s1, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if (select array_agg(x.id) from public.hochu_matching_requests_v9() x where x.id in (r1, r2)) is distinct from array[r1] then raise exception 'FAIL город и бюджет подписки'; end if;
+  reset role;
+  -- Раздел вычисляется один раз на подписку: функция разделов не вызывается на каждое желание.
+  if (select prosrc from pg_proc where oid = 'public.hochu_matching_requests_v9()'::regprocedure) ~ 'gimmi_category_keys' then raise exception 'FAIL разделы снова считаются на каждое желание'; end if;
   raise notice 'ok  подписка на раздел: желания подкатегорий; на подкатегорию — только её';
 end $$;
 rollback;

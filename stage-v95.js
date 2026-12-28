@@ -1,5 +1,6 @@
 /* Гимми 95 — на главной вместо выдуманного примера показываются настоящие желания.
-   Покупателю и гостю — свежие желания, на которые уже отвечают продавцы; продавцу — те, у которых истекает срок.
+   Покупателю и гостю — свежие желания, на которые уже отвечают продавцы; продавцу — те, у которых ближе срок. Торопим только
+   тогда, когда до конца меньше двух суток (аудит 116, п. 685).
    Карточка меняется раз в минуту, по нажатию открывается само желание. Чужие цены не показываются: их видит только автор.
    Хватает одного желания, свои тоже считаются; прежняя демонстрация остаётся, только когда открытых желаний нет совсем.
    Данные только читаются. */
@@ -72,6 +73,7 @@
     if (ms < 86400000) return 'Меньше суток';
     const days = remainingV149(row.expires_at); return days + ' ' + plural(days, 'день', 'дня', 'дней');
   }
+  const soon = row => !!row.expires_at && Date.parse(row.expires_at) - now() < 2 * 86400000;
 
   function showDemo() {
     if (!stage.dataset.liveV95) return;
@@ -92,14 +94,14 @@
     else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));
     else fill(cards.o1, el('small', 'Опубликовано'), el('b', publishedDay(row)), el('span', 'Продавцы предлагают цену'));
 
-    const badge = el('em', seller ? 'Успей предложить' : 'Открыто для предложений');
-    if (row.expires_at) fill(cards.o2, badge, el('small', seller ? 'До конца срока' : 'Актуально ещё'), el('b', left(row)),
+    const hurry = seller && soon(row), badge = el('em', hurry ? 'Успей предложить' : seller ? 'Ждёт предложений' : 'Открыто для предложений');
+    if (row.expires_at) fill(cards.o2, badge, el('small', seller ? 'Можно ответить ещё' : 'Актуально ещё'), el('b', left(row)),
       el('span', 'до ' + new Date(row.expires_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })));
     else fill(cards.o2, badge, el('small', 'Срок'), el('b', 'Без ограничения'), el('span', 'Пока автор не выберет'));
 
     fill(cards.o3, el('small', 'Где нужно'), el('b', city || 'Любой город'), el('span', String(row.category || 'Категория не указана')));
 
-    tag.textContent = seller && row.expires_at ? 'Срок истекает' : 'Сейчас на ГИММИ';
+    tag.textContent = hurry ? 'Скоро закроется' : 'Сейчас на ГИММИ';
     stage.dataset.liveV95 = '1'; state.id = row.id;
     stage.removeAttribute('aria-hidden');
     inner.setAttribute('role', 'link'); inner.tabIndex = 0; inner.setAttribute('aria-label', 'Открыть желание: ' + title);

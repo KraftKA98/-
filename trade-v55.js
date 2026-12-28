@@ -22,11 +22,11 @@ function quantityMarkupV55(r, price = null) {
   const n = quantityForV55(r);
   if (n === 1) return '';
   const total = Number(price ?? r.budget);
-  return `<p class="quantity-v55"><b>${n} шт.</b>${Number.isFinite(total) ? ` · ${money(Math.round((total / n) * 100) / 100)} за единицу без доставки` : ''}</p>`;
+  return `<p class="quantity-v55"><b>${n} шт.</b>${Number.isFinite(total) ? ` · ${money(Math.round((total / n) * 100) / 100)} за штуку${price === null ? '' : ' без доставки'}` : ''}</p>`;
 }
 function quantityFormV55(p) {
   const n = quantityForV55(p);
-  return `<label class="fieldset quantity-field-v55"><span class="fieldlabel">Количество товара, шт.</span><input class="field" name="quantity" type="number" min="1" max="10000" step="1" value="${n}" ${p.id ? 'readonly' : ''}><span class="small muted">${p.id ? 'Количество зафиксировано при публикации.' : 'Бюджет ниже — за всё количество. Для одного товара оставь 1.'}</span><span data-unit-budget-v55 class="small"></span></label>`;
+  return `<label class="fieldset quantity-field-v55"><span class="fieldlabel">Количество товара, шт.</span><input class="field" name="quantity" type="number" min="1" max="10000" step="1" value="${n}" ${p.id ? 'readonly' : ''}><span class="small muted">${p.id ? 'Количество зафиксировано при публикации.' : 'Для одного товара оставь 1.'}</span></label>`;
 }
 function updateQuantityFormV55(form) {
   if (!form) return;
@@ -37,14 +37,6 @@ function updateQuantityFormV55(form) {
   field.closest('label').hidden = !goods;
   field.disabled = !goods;
   if (!goods && !requestEditorState?.editing) field.value = '1';
-  const budget = Number(form.elements.budget?.value),
-    n = Number(field.value),
-    note = form.querySelector('[data-unit-budget-v55]');
-  if (note)
-    note.textContent =
-      goods && n > 1 && budget > 0 ? 'Ориентир за единицу: ' + money(Math.round((budget / n) * 100) / 100) : '';
-  const label = form.querySelector('[data-budget-label]');
-  if (label && goods && n > 1) label.textContent = 'Общий бюджет за ' + n + ' шт., ₽';
 }
 function localDateTimeV55(iso) {
   if (!iso) return '';
@@ -78,7 +70,7 @@ function offerStatusMarkupV55(o) {
     until = o.valid_until || meta?.valid_until,
     expired = until && Date.parse(until) <= Date.now(),
     chosen = deals.some(d => d.offer_id === o.id);
-  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + gimmiCore.when(until, 1)}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">Покупатель отклонил: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiOffers ? gimmiOffers.changed(o) + gimmiOffers.hold(o) : ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
+  return `<section data-trade-status-v55="${esc(o.id)}" class="offer-status-v55">${until ? `<p class="${expired ? 'expired-v55' : 'small muted'}">${expired ? 'Срок цены истёк' : 'Цена действует до ' + gimmiCore.when(until, 1)}${expired && chosen ? ' · выбранная сделка сохраняется' : ''}</p>` : ''}${meta?.feedback ? `<p class="declined-v55">${o.seller_id === user?.id ? 'Покупатель отклонил' : 'Ты отклонил'}: ${esc(feedbackLabelsV55[meta.feedback.reason] || 'Причина не указана')}${meta.feedback.note ? `<br>${esc(meta.feedback.note)}` : ''}</p>` : ''}${window.gimmiOffers ? gimmiOffers.changed(o) + gimmiOffers.hold(o) : ''}${window.gimmiAgain?.offer(o, meta?.again) || ''}</section>`;
 }
 function tradeOfferToolsV55(o) {
   const r = requests.find(x => x.id === o.request_id);
@@ -211,6 +203,7 @@ async function restoreOfferV55(id, button) {
   try {
     await tradeRpcV55('feedback', { offer_id: id, active: false });
     if (accountCurrentV29(stamp)) await hydrateTradeOffersV55([offers.find(o => o.id === id)]);
+    document.dispatchEvent(new Event('gimmi:states')); // п. 653: статус желания и число на кнопке — сразу
   } catch (e) {
     if (accountCurrentV29(stamp)) toast(e.message);
   } finally {

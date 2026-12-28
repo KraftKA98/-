@@ -20,7 +20,7 @@ submitRequestEditor = async function (event) {
       record = {
         title: String(f.get('title') || '').trim(),
         city: String(f.get('city') || '').trim(),
-        budget: Number(f.get('budget')),
+        budget: gimiPriceUnitV122.wishBudget(f),
         quantity: Number(f.get('quantity') || 1),
         category: String(f.get('category') || ''),
         description: requestDescription(f, String(f.get('category') || ''))
@@ -103,18 +103,17 @@ auctionPanelContent = function (r, s) {
       ? '<p class="small muted">Покупатель может завершить торги досрочно.</p>'
       : '') +
     (r?.buyer_id === user?.id && r.status === 'open' && !r.is_hidden && s.status === 'active' && auctionRemaining(s) > 0
-      ? `<button type="button" class="btn warn block" data-auction-finish-v42="${r.id}" data-on-click="finishAuctionV42('${r.id}',this)">Завершить торги сейчас</button><p class="small muted">Новые ставки прекратятся. Предложения сохранятся, продавца выбираешь ты.</p>`
+      ? `<button type="button" class="btn warn block" data-auction-finish-v42="${r.id}" data-on-click="finishAuctionV42('${r.id}',this)">Завершить торги сейчас</button><p class="small muted">${s.best_price == null ? 'Ставок пока нет: после завершения предложений к желанию больше не будет.' : 'Новые ставки прекратятся. Предложения сохранятся, продавца выбираешь ты.'}</p>`
       : '')
   );
 };
 async function finishAuctionV42(id, button) {
   if (!requireAuth() || button.disabled) return;
-  if (
-    !confirm(
-      'Завершить торги сейчас? Новые ставки прекратятся, полученные предложения сохранятся. Возобновить эти торги нельзя. После завершения можно выбрать продавца.'
-    )
-  )
-    return;
+  /* Аудит 116, п. 658: ставок нет — выбирать будет некого, а предложений больше не придёт. Говорим до нажатия. */
+  const empty = cachedAuction(id)?.best_price == null;
+  if (!await gimmiCore.ask(empty
+    ? { title: 'Завершить торги?', text: 'Ставок пока нет. Если завершить, предложений к этому желанию больше не будет — понадобится новое.', input: false, ok: 'Завершить', cancel: 'Оставить торги', keep: true }
+    : { title: 'Завершить торги сейчас?', text: 'Новые ставки прекратятся, полученные предложения сохранятся. Возобновить эти торги нельзя. После завершения можно выбрать продавца.', input: false, ok: 'Завершить' })) return;
   if (!startAction('finish-auction:' + id)) return;
   const stamp = accountStampV29(),
     actor = user.id;
@@ -127,7 +126,7 @@ async function finishAuctionV42(id, button) {
     updateAuctionControls(id);
     await loadAuctionPanel(id);
     if (typeof loadAuctionFeed === 'function') await loadAuctionFeed(true);
-    toast('Торги завершены. Можно выбрать продавца.');
+    toast('Торги завершены. ' + (data?.best_price == null ? 'Ставок не было.' : 'Можно выбрать продавца.'));
   } catch (e) {
     if (accountCurrentV29(stamp)) toast(auctionError(e));
   } finally {
