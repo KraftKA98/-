@@ -69,7 +69,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('покупатель: у доступного продавца «Выбрать продавца» на месте', sheet.select, sheet);
     await shut(p);
     // Прямой вызов выбора (старая страница в кэше): нейтральный отказ базы, сделки нет.
-    const refuse = await p.evaluate(async id => { const { error } = await db.rpc('gimi_select_offer_v58', { p_offer_id: id, p_expected_price: 24000, p_expected_description: 'Один сезон, самовывоз' }); return error ? error.message : 'ok'; }, o2);
+    const refuse = await p.evaluate(async id => { const { error } = await db.rpc('stand_select_offer', { p_offer_id: id, p_expected_price: 24000, p_expected_description: 'Один сезон, самовывоз' }); return error ? error.message : 'ok'; }, o2);
     check('выбор недоступного продавца: отказ «Продавец сейчас недоступен…», сделки нет', refuse === 'Продавец сейчас недоступен. Выбери другое предложение.' && one(`select count(*) from public.deals where request_id=${q(wish)}`) === '0', refuse);
 
     /* ---------- 2. Ограничение сняли: всё вернулось без перезагрузки страницы ---------- */

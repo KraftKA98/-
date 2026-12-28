@@ -17,10 +17,13 @@
   function tools(o, cls = 'mini-link') {
     const r = requests.find(x => x.id === o.request_id);
     if (!user || o.seller_id !== user.id || r?.status !== 'open' || r.is_hidden || C.dealOf(r.id) || !auctionSelectionAllowed(r.id)) return '';
-    if (meta(o)?.used >= 5) return '<span class="small muted">Пять правок сделаны. О другом договорись в переписке.</span>';
-    return String(H`<button type="button" class="${cls}" data-action="offer-edit" data-offer="${o.id}">Изменить предложение</button>`);
+    const off = tradeOfferMetaV55.get(o.id)?.again?.reason ? '' : H` <button type="button" class="${cls}" data-action="offer-off" data-offer="${o.id}">Снять предложение</button>`; // п. 759
+    if (meta(o)?.used >= 5) return String(H`<span class="small muted">Пять правок сделаны. О другом договорись в переписке.</span>${off}`);
+    return String(H`<button type="button" class="${cls}" data-action="offer-edit" data-offer="${o.id}">Изменить предложение</button>${off}`);
   }
-  C.actions.on('offer-edit', el => C.lazy('offer-edit-v164.js', () => window.gimmiOfferEdit).then(m => m.open(el.dataset.offer, !!el.closest('.chat-modal'), el.dataset.field)).catch(e => toast(C.humanError(e))));
+  const edit = fn => C.lazy('offer-edit-v164.js', () => window.gimmiOfferEdit).then(fn).catch(e => toast(C.humanError(e)));
+  C.actions.on('offer-edit', el => edit(m => m.open(el.dataset.offer, !!el.closest('.chat-modal'), el.dataset.field)));
+  C.actions.on('offer-off', el => edit(m => m.off(el.dataset.offer, el.dataset.why, el)));
   const pact = () => C.lazy('offer-pact-v164.js', () => window.gimmiPact);
   const safe = (work, code) => work.catch(e => C.report(code, 'seller-offer-v164', e));
   /* Просьба придержать: пока файла нет — пусто, после загрузки блоки статуса перерисовываются. Нужна автору желания и продавцу, которого просят. */

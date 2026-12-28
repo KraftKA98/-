@@ -80,7 +80,7 @@ console.log('5. Выход из команды: сделки — владель�
 const makeDeal = title => { calm();
   const wish = run(buyer, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(buyer)},${q(title)},'Нужен новый, с гарантией','Велосипеды','Пермь',70000) returning id`).out.split('\n')[0];
   const offer = run(owner, `insert into public.offers (request_id,seller_id,price,description) values (${q(wish)},${q(owner)},65000,'Новый, гарантия год') returning id`).out.split('\n')[0];
-  run(buyer, `select public.gimi_select_offer_v58(${q(offer)}::uuid, 65000, 'Новый, гарантия год')`);
+  run(buyer, `select public.stand_select_offer(${q(offer)}::uuid, 65000, 'Новый, гарантия год')`);
   return admin(`select id from public.deals where request_id=${q(wish)}`); };
 const dealTeam = (who, action, data) => parse(run(who, `select public.gimi_deal_team_v120(${q(action)}, ${J(data)})`));
 const assign = deal => dealTeam(owner, 'assign', { deal_id: deal, employee_id: clerk, tasks: ['chat', 'handout'] });

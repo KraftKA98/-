@@ -193,7 +193,7 @@ async function edges(browser) {
   admin(`insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values (${q(owner.id)}, 'business', now() + interval '30 days', 'Проверка командных функций на стенде') on conflict (user_id) do update set plan = 'business', valid_until = excluded.valid_until`);
   const shop = admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(owner.id)}, ${q('Магазин ' + n)}, ${q('https://example.test/' + Date.now())}, 'Екатеринбург') returning id`);
   call(owner, 'hochu_social_v27', 'team_invite', { shop_id: shop, user_id: anna.id, role: 'manager' }); call(anna, 'hochu_social_v27', 'team_accept', { shop_id: shop, accept: true });
-  S.rpc(buyer, 'gimi_select_offer_v58', { p_offer_id: offer, p_expected_price: 65000, p_expected_description: TERMS });
+  S.rpc(buyer, 'stand_select_offer', { p_offer_id: offer, p_expected_price: 65000, p_expected_description: TERMS });
   const deal = admin(`select id from public.deals where request_id = ${q(wish)}`);
   call(owner, 'gimi_deal_team_v120', 'assign', { deal_id: deal, employee_id: anna.id, tasks: ['chat'], expected: 0 });
   settings({ ...DEFAULTS, enabled: true }); admin('delete from gimi_v123_voice_private.usage'); calm(); clear();

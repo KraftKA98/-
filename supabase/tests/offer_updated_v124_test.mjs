@@ -148,7 +148,7 @@ const [buyer, buyer2, seller, seller2, m1, m2, gone, stranger] = ['buyer', 'buye
   for (const uid of [m1, m2, gone]) { social(seller2, 'team_invite', { shop_id: S, user_id: uid, role: 'manager' }); social(uid, 'team_accept', { shop_id: S, accept: true }); }
   const W4 = wish(buyer, 'Монитор для сделки'), O4 = offer(seller2, W4);
   api(buyer, 'seen', { offer_id: O4, revision: 1 });
-  const chosen = run(buyer, `select to_jsonb(public.gimi_select_offer_v58(${q(O4)}::uuid, 65000, ${q(TEXT)})::text)`), D4 = admin(`select id from public.deals where request_id = ${q(W4)}`);
+  const chosen = run(buyer, `select to_jsonb(public.stand_select_offer(${q(O4)}::uuid, 65000, ${q(TEXT)})::text)`), D4 = admin(`select id from public.deals where request_id = ${q(W4)}`);
   const assigned = team(seller2, 'assign', { deal_id: D4, employee_id: m1, tasks: ['chat'], expected: 0 });
   social(seller2, 'team_remove', { shop_id: S, user_id: gone });
   check('сделка создана, сотрудник назначен', !!D4 && assigned.changed === true, [chosen, assigned]);

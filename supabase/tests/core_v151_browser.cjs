@@ -104,8 +104,8 @@ const overflowers = page => page.evaluate(() => { const W = document.documentEle
       const b = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer });
       const bp = await b.open();
       await bp.evaluate(async () => { await refreshAll(); });
-      // Тот же вызов, что делает selectOffer после подтверждения (gimi_select_offer_v58 с ожидаемой ценой и условиями).
-      const sel = await bp.evaluate(async id => { await refreshAll(); const o = offers.find(z => z.id === id); const x = { price: o.price, description: o.description }; const { error } = await db.rpc('gimi_select_offer_v58', { p_offer_id: id, p_expected_price: x.price, p_expected_description: x.description }); if (error) return 'ошибка: ' + error.message; await refreshAll(); return deals.map(d => d.status).join(','); }, offerId).catch(e => 'ошибка: ' + e.message);
+      // Тот же вызов, что делает selectOffer после подтверждения (stand_select_offer с ожидаемой ценой и условиями).
+      const sel = await bp.evaluate(async id => { await refreshAll(); const o = offers.find(z => z.id === id); const x = { price: o.price, description: o.description }; const { error } = await db.rpc('stand_select_offer', { p_offer_id: id, p_expected_price: x.price, p_expected_description: x.description }); if (error) return 'ошибка: ' + error.message; await refreshAll(); return deals.map(d => d.status).join(','); }, offerId).catch(e => 'ошибка: ' + e.message);
       const st = S.admin(`select coalesce(string_agg(status, ','), '') from public.deals where offer_id=${S.q(offerId)}`);
       ok(!/ошибка/.test(sel) && st === 'selected', 'выбор продавца создаёт сделку со статусом «selected»', sel + ' / в базе: ' + st);
       ok(!b.pageErrors.length, 'нет ошибок JS при выборе продавца', b.pageErrors.join(' || '));

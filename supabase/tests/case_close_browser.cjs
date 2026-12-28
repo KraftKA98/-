@@ -23,7 +23,7 @@ function deal(buyer, seller, title) {
   calm();
   const o = S.runAs(seller, `insert into public.offers (request_id, seller_id, price, description) values (${q(w)}, ${q(seller.id)}, 4500, 'Новый, в упаковке') returning id`);
   calm();
-  S.runAs(buyer, `select public.gimi_select_offer_v58(${q(o)}, 4500, 'Новый, в упаковке')`);
+  S.runAs(buyer, `select public.stand_select_offer(${q(o)}, 4500, 'Новый, в упаковке')`);
   const d = admin(`select id from public.deals where offer_id = ${q(o)}`);
   admin(`update hochu_workspace_private.flow set stage = 'received', revision = revision + 1 where deal_id = ${q(d)};
     insert into hochu_workspace_private.events (deal_id, actor_id, stage) values (${q(d)}, ${q(seller.id)}, 'shipped'), (${q(d)}, ${q(buyer.id)}, 'received')`);

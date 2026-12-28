@@ -65,7 +65,7 @@ begin
   if v::text like '%' || pg_temp.id('offer') || '%' then raise exception 'FAIL %: покупателю отдана скидка %', p_state, v; end if;
   -- Выбрать нельзя ни одним путём: обычный выбор, выбор с ценой, согласованная скидка.
   if not pg_temp.refused(format('select public.gimi_selection_v122(''select'', %L)', jsonb_build_object('offer_id', pg_temp.id('offer'), 'expected', '{}'::jsonb)), '%на проверке%')
-     or not pg_temp.refused(format('select public.gimi_select_offer_v58(%L, 43219.87, %L)', pg_temp.id('offer'), 'МЕТКА-ОПИСАНИЯ запрещённый товар'), '%на проверке%')
+     or not pg_temp.refused(format('select public.stand_select_offer(%L, 43219.87, %L)', pg_temp.id('offer'), 'МЕТКА-ОПИСАНИЯ запрещённый товар'), '%на проверке%')
      or not pg_temp.refused(format('select public.hochu_growth_v26(''quote_select'', %L)', jsonb_build_object('quote_id', pg_temp.id('quote'))), '%на проверке%')
      or not pg_temp.refused(format('select public.hochu_growth_v26(''quote_accept'', %L)', jsonb_build_object('quote_id', pg_temp.id('quote'))), '%на проверке%') then
     raise exception 'FAIL %: предложение можно выбрать', p_state; end if;

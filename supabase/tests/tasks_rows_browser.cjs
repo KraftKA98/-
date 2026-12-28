@@ -17,7 +17,7 @@ const SHOTS = process.argv[2] || '';
   const TEXT = 'Новый, гарантия год, самовывоз';
   const wish = (who, title, category = 'Спорт') => { calm(); return S.runAs(who, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(who.id)},${q(title)},'Нужен новый, с гарантией',${q(category)},'Екатеринбург',70000) returning id`); };
   const offer = (who, rid, price = 38000) => { calm(); return S.runAs(who, `insert into public.offers (request_id,seller_id,price,description) values (${q(rid)},${q(who.id)},${price},${q(TEXT)}) returning id`); };
-  const deal = (b, s, title, price = 38000) => { const w = wish(b, title), o = offer(s, w, price); calm(); S.runAs(b, `select public.gimi_select_offer_v58(${q(o)}::uuid, ${price}, ${q(TEXT)})`); return { w, o, d: admin(`select id from public.deals where request_id = ${q(w)}`) }; };
+  const deal = (b, s, title, price = 38000) => { const w = wish(b, title), o = offer(s, w, price); calm(); S.runAs(b, `select public.stand_select_offer(${q(o)}::uuid, ${price}, ${q(TEXT)})`); return { w, o, d: admin(`select id from public.deals where request_id = ${q(w)}`) }; };
   const rev = d => Number(admin(`select revision from hochu_workspace_private.flow where deal_id = ${q(d)}`));
   const step = (who, d, name, extra = {}) => { calm(); return S.rpc(who, 'hochu_workspace_v25', { p_action: 'deal_step', p_data: { deal_id: d, step: name, revision: rev(d), ...extra } }); };
   const both = (b, s, d) => { step(b, d, 'agree'); step(s, d, 'agree'); };

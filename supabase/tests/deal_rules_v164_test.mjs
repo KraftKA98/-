@@ -28,7 +28,7 @@ console.log('1. Выбор продавца в закрытом желании (
   const W = wish(A, 'Ищу угловой диван серый'), O = id(offer(B, W, 55000));
   const closed = run(A, `select public.hochu_request_set_status_v220(${q(W)}, 'closed')`);
   const r = pick(A, O);
-  check('правило 1: в закрытом желании продавца выбрать нельзя — «Заявка уже закрыта»', closed.ok && refused(r, /^Заявка уже закрыта$/) && deals(W) === '0', [closed, r]);
+  check('правило 1: в закрытом желании продавца выбрать нельзя — «Желание уже закрыто»', closed.ok && refused(r, /^Желание уже закрыто$/) && deals(W) === '0', [closed, r]);
   const W2 = wish(A, 'Ищу кресло для чтения'), O2 = id(offer(B, W2, 20000)), ok = pick(A, O2);
   check('в открытом желании тот же выбор создаёт сделку', ok.ok && deals(W2) === '1', ok);
 }

@@ -31,7 +31,7 @@ const social = (uid, action, data = {}) => run(uid, `select public.hochu_social_
 const wish = (uid, title) => { calm(); return run(uid, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(uid)}, ${q(title)}, 'Нужен новый, с гарантией и чеком', ${q('Техника v122 ' + stamp)}, 'Екатеринбург', 70000) returning to_jsonb(id)`); };
 const TERMS = 'Новый, гарантия год, самовывоз из магазина';
 const offer = (uid, request) => run(uid, `insert into public.offers (request_id, seller_id, price, description) values (${q(request)}, ${q(uid)}, 65000, ${q(TERMS)}) returning to_jsonb(id)`);
-const choose = (uid, offerId) => run(uid, `select to_jsonb(public.gimi_select_offer_v58(${q(offerId)}::uuid, 65000, ${q(TERMS)})::text)`);
+const choose = (uid, offerId) => run(uid, `select to_jsonb(public.stand_select_offer(${q(offerId)}::uuid, 65000, ${q(TERMS)})::text)`);
 const dealOf = request => admin(`select id from public.deals where request_id = ${q(request)}`);
 const say = (uid, offerId, body) => run(uid, `insert into public.messages (offer_id, sender_id, body) values (${q(offerId)}, ${q(uid)}, ${q(body)}) returning to_jsonb(id)`);
 const license = uid => admin(`insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values (${q(uid)}, 'business', now() + interval '30 days', 'Проверка командных функций на стенде') on conflict (user_id) do update set plan = 'business', valid_until = excluded.valid_until`);

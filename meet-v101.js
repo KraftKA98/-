@@ -913,9 +913,7 @@ ${
       : '<p class="notice small">Место займётся сразу. Если планы изменятся, откажись заранее.</p>'
 }
 <fieldset class="meet-consent-v101"><legend>Подтверди перед ${reserve ? 'вступлением в резерв' : 'записью'}</legend>
-<label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
-<label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
-<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — твоё заявление: ГИММИ не проверяет документы.</p></fieldset>
+${agreeMarkup(d)}</fieldset>
 <p class="notice small" data-meet-safety-v164><b>Перед встречей.</b> Встречайся в людном месте, скажи близким, куда идёшь, и ${noPay(d) ? 'не переводи деньги заранее: если скидываетесь, отдай их организатору на месте' : 'не переводи деньги организатору лично'}. Что-то не так — нажми «Пожаловаться на встречу».</p>
 ${paid && d.pay_mode === 'test' ? '<p class="meet-test-v101"><strong>Тестовый режим.</strong> Настоящая оплата не подключена: на следующем шаге откроется имитация платёжной страницы, деньги не списываются.</p>' : ''}
 <button type="button" class="btn block" data-main-action-v51 data-meet-act-v101="${reserve ? 'reserve' : 'pay_start'}" data-id="${id}">${paid ? `Перейти к оплате · ${cash(t.deposit)}` : reserve ? 'Встать в резерв' : 'Участвую · бесплатно'}</button>
@@ -1015,6 +1013,10 @@ ${gimmiCore.pdNote()}
     }
     return '';
   }
+  /* Возраст и правила: одни слова при записи и там, где автор занимает место сам (аудит 164.3.117, п. 765). */
+  const agreeMarkup = d => `<label><input type="checkbox" name="adult"><span>Подтверждаю, что мне исполнилось 18 лет</span></label>
+<label><input type="checkbox" name="rules"><span>Я прочитал(а) и принимаю правила участия</span></label>
+<p class="small"><a href="./rules.html#meet" target="_blank" rel="noopener">Правила участия</a> — редакция от ${esc(rulesDate(d.rules_version || ''))}.</p><p class="small">Отметка о возрасте — твоё заявление: ГИММИ не проверяет документы.</p>`;
   function termsForm(kind, d) {
     const t = kind === 'change' ? d.terms : null,
       now = new Date(),
@@ -1045,6 +1047,7 @@ ${starts}
 ${price}
 <div class="fieldset"><label class="fieldlabel" for="meetDeadInV101">Срок сбора группы</label><input class="field" id="meetDeadInV101" name="confirm_deadline" type="datetime-local" required value="${!t || badDead ? '' : localInput(new Date(t.confirm_deadline))}" min="${localInput(now)}"><p class="small muted">Раньше начала встречи: к этому времени группа должна собраться, чтобы успеть подтвердить площадку.${badDead ? ' Сейчас срок совпадает с началом — выбери время.' : t ? '' : ' Выберешь день и время — подставим сами.'}</p></div>
 <div class="fieldset"><label class="fieldlabel" for="meetNoteInV101">Примечание <span class="muted">(необязательно)</span></label><textarea class="field" id="meetNoteInV101" name="note" rows="2" maxlength="500" placeholder="${off ? 'Скидываемся по 400 ₽ на месте, как пройти' : 'Что входит в цену, как пройти'}">${esc(off ? shareNote(d, t) : t?.note || '')}</textarea></div>
+${kind === 'propose' && d.is_author ? `<fieldset class="meet-consent-v101" data-meet-self><legend>Ты тоже участвуешь?</legend><label><input type="checkbox" name="join" checked><span>Я тоже иду — занять мне место</span></label><div>${agreeMarkup(d)}</div></fieldset>` : ''}
 <button class="btn block" type="submit" data-main-action-v51>${kind === 'change' ? 'Сохранить условия' : d.is_author ? 'Назначить условия' : 'Отправить предложение'}</button></form>`;
   }
   /* День из желания и выбранный: совпадают — одной строкой, разошлись — оба. */
@@ -1056,7 +1059,12 @@ ${price}
   box?.addEventListener('input', event => {
     const form = event.target.closest('[data-meet-submit-v101="propose"]');
     if (!form) return;
-    const { day, time, confirm_deadline: dead } = form.elements;
+    const { day, time, confirm_deadline: dead, join, price } = form.elements;
+    if (join) { // место сразу — только на бесплатной встрече: с авансом его занимает сам аванс
+      const box = join.closest('fieldset');
+      box.hidden = Number(price.value) > 0;
+      box.lastElementChild.hidden = !join.checked;
+    }
     if (event.target === dead) return void (dead.dataset.own = '1');
     if (event.target !== day && event.target !== time) return;
     form.querySelector('.meet-wished-v164').textContent = wishedText(day.dataset.wished, day.value);
@@ -1162,6 +1170,9 @@ ${price}
       return fail('price', 'Укажи цену с человека (0 — бесплатно)');
     if (isNaN(dead) || dead <= new Date()) return fail('confirm_deadline', 'Укажи срок сбора группы — в будущем');
     if (dead >= starts) return fail('confirm_deadline', 'Срок сбора должен быть раньше начала встречи');
+    const { join, adult, rules } = form.elements, self = !!join?.checked && Number(value('price')) === 0;
+    if (self && !adult.checked) return fail('adult', 'Отметь, что тебе исполнилось 18 лет, или сними «Я тоже иду»');
+    if (self && !rules.checked) return fail('rules', 'Прими правила участия или сними «Я тоже иду»');
     const before = state.detail;
     const d = await act(
       kind === 'change' ? 'change_terms' : 'propose',
@@ -1171,7 +1182,8 @@ ${price}
         confirm_deadline: dead.toISOString(),
         address: value('address'),
         price: Number(value('price')),
-        note: value('note')
+        note: value('note'),
+        ...(self && { join: true, adult: true, rules: true, rules_version: before?.rules_version || '' })
       },
       button
     );
@@ -1182,7 +1194,7 @@ ${price}
           ? paidMeet(before) ? 'Условия изменены — оплатившие решат, остаться или вернуть аванс' : priced(before) && !priced(d) ? 'Запись открыта — люди могут занимать места' : 'Условия изменены — места нужно занять заново'
           : before?.terms && d.terms.starts_at !== before.terms.starts_at ? 'Время изменено — участники получили вопрос, идут ли они' : 'Условия сохранены'
       );
-    else toast(d.is_author ? 'Условия назначены — участники получат уведомление' : 'Предложение отправлено автору');
+    else toast(d.is_author ? self ? 'Условия назначены, твоё место занято' : 'Условия назначены — участники получат уведомление' : 'Предложение отправлено автору');
     if (d.is_author && titleDayClash(d)) toast('Встреча назначена на другой день, чем в названии — обнови название');
   }
 

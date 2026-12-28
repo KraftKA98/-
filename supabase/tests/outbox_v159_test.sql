@@ -64,7 +64,7 @@ do $$ declare a uuid; b uuid; c uuid; s uuid; r uuid; r2 uuid; o1 uuid; o2 uuid;
 
   /* 5. Выбор продавца: невыбранный продавец узнаёт после очереди, ровно один раз. */
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  perform public.gimi_select_offer_v58(o1, 900, 'Предложение B');
+  perform public.stand_select_offer(o1, 900, 'Предложение B');
   select count(*) into n from public.notifications where recipient_id = c and title = 'Покупатель выбрал другое предложение';
   if n <> 0 then raise exception 'FAIL уведомление проигравшему — в транзакции покупателя'; end if;
   perform set_config('request.jwt.claims', '', true);

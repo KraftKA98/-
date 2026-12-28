@@ -23,7 +23,7 @@ const offer = (who, id, price = 9000, description = 'Хороший вариан
 const TERMS = 'Новый, гарантия год, самовывоз';
 const deal = (buyer, seller, title, { price = 9000, status = 'selected', picked = 0, closed = 0 } = {}) => {
   const w = wish(buyer, title), o = offer(seller, w, price, TERMS); calm();
-  S.runAs(buyer, `select public.gimi_select_offer_v58(${q(o)}::uuid, ${price}, ${q(TERMS)})`);
+  S.runAs(buyer, `select public.stand_select_offer(${q(o)}::uuid, ${price}, ${q(TERMS)})`);
   const d = admin(`select id from public.deals where request_id = ${q(w)}`), at = days => `now() - interval '${days} days'`;
   if (status !== 'selected') admin(`set session_replication_role = replica; update public.deals set status = ${q(status)}, selected_at = ${at(picked)}, completed_at = ${status === 'completed' ? at(closed) : 'null'} where id = ${q(d)};
     update hochu_workspace_private.flow set stage = ${q(status)}, updated_at = ${at(closed)} where deal_id = ${q(d)}; insert into hochu_workspace_private.events (deal_id, actor_id, stage, note, created_at) values (${q(d)}, ${q(buyer.id)}, ${q(status)}, '', ${at(closed)}); set session_replication_role = origin`);

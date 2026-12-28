@@ -24,7 +24,7 @@ const row = (uid, kind, deal) => (actions(uid).rows || []).find(x => x.kind === 
 const TEXT = 'Новый, гарантия год, самовывоз';
 const wish = (uid, title, category = 'Диваны и кресла') => { calm(); return run(uid, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(uid)},${q(title)},'Нужен новый, с гарантией',${q(category)},'Екатеринбург',70000) returning id`).out.split('\n')[0]; };
 const offer = (uid, rid, price = 38000) => { calm(); return run(uid, `insert into public.offers (request_id,seller_id,price,description) values (${q(rid)},${q(uid)},${price},${q(TEXT)}) returning id`).out.split('\n')[0]; };
-const choose = (uid, oid, price = 38000) => run(uid, `select public.gimi_select_offer_v58(${q(oid)}::uuid, ${price}, ${q(TEXT)})`);
+const choose = (uid, oid, price = 38000) => run(uid, `select public.stand_select_offer(${q(oid)}::uuid, ${price}, ${q(TEXT)})`);
 const makeDeal = (buyer, seller, title, price = 38000) => { const w = wish(buyer, title), o = offer(seller, w, price), s = choose(buyer, o, price), d = admin(`select id from public.deals where request_id = ${q(w)}`); if (!d) throw Error('сделка не создана: ' + JSON.stringify(s)); return { wish: w, offer: o, deal: d }; };
 const rev = deal => Number(admin(`select revision from hochu_workspace_private.flow where deal_id = ${q(deal)}`));
 const step = (uid, deal, name, extra = {}) => api(uid, 'hochu_workspace_v25', 'deal_step', { deal_id: deal, step: name, revision: rev(deal), ...extra });

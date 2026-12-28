@@ -168,7 +168,7 @@ const D5 = day(5), D9 = day(9), D12 = day(12), D20 = day(20);
   const O6 = send(seller, W6, { status: 'expected', expected_from: D5, expected_to: D9 }, { description: 'Новый, гарантия год, привезу сам' }).id;
   const O7 = send(seller2, W6, { status: 'in_stock' }, { description: 'Есть в наличии, новый' }).id;
   api(buyer3, 'answer', { offer_id: O6, answer: 'wait', term_revision: 1 });
-  const sel = run(buyer3, `select to_jsonb(public.gimi_select_offer_v58(${q(O6)}::uuid, 65000, 'Новый, гарантия год, привезу сам')::text)`);
+  const sel = run(buyer3, `select to_jsonb(public.stand_select_offer(${q(O6)}::uuid, 65000, 'Новый, гарантия год, привезу сам')::text)`);
   const deal = admin(`select id from public.deals where request_id = ${q(W6)}`);
   check('покупатель отдельно выбрал продавца — появилась сделка', !!deal && !sel?.error, sel);
   check('в сделке сохранён снимок наличия на момент выбора', admin(`select status || '|' || expected_from || '|' || expected_to from gimi_v119_private.deal_terms where deal_id = ${q(deal)}`) === `expected|${D5}|${D9}`);

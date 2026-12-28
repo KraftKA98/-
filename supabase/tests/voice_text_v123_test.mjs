@@ -82,7 +82,7 @@ try {
   admin(`insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values (${q(b)}, 'business', now() + interval '30 days', 'Проверка командных функций на стенде') on conflict (user_id) do update set plan = 'business', valid_until = excluded.valid_until`);
   const shop = admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(b)}, 'Магазин голосовых', ${q('https://example.test/v' + stamp)}, 'Екатеринбург') returning id`);
   social(b, 'team_invite', { shop_id: shop, user_id: emp, role: 'manager' }); social(emp, 'team_accept', { shop_id: shop, accept: true });
-  run(a, `select to_jsonb(public.gimi_select_offer_v58(${q(offer)}::uuid, 65000, ${q(TERMS)})::text)`);
+  run(a, `select to_jsonb(public.stand_select_offer(${q(offer)}::uuid, 65000, ${q(TERMS)})::text)`);
   const deal = admin(`select id from public.deals where request_id = ${q(wish)}`);
   const assigned = team(b, 'assign', { deal_id: deal, employee_id: emp, tasks: ['chat'], expected: 0 });
   check('посев: сотрудник назначен на сделку с задачей «переписка»', !!deal && !assigned.error && !team(emp, 'chat_list', { deal_id: deal }).error, assigned);

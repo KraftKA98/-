@@ -82,7 +82,7 @@ async function open(browser, who, size, theme) {
     calm();
     const wish = S.runAs(B, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(B.id)}, ${q('Наушники ' + n)}, '', 'Электроника', 'Екатеринбург', 9000) returning id`).trim().split('\n')[0];
     const offer = S.runAs(SE, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(SE.id)}, 8000, ${q(TERMS)}) returning id`).trim().split('\n')[0];
-    S.rpc(B, 'gimi_select_offer_v58', { p_offer_id: offer, p_expected_price: 8000, p_expected_description: TERMS });
+    S.rpc(B, 'stand_select_offer', { p_offer_id: offer, p_expected_price: 8000, p_expected_description: TERMS });
     const deal = one(`select id from public.deals where request_id = ${q(wish)}`);
     if (!deal) throw Error('сделка не создана');
     const open2 = S.runAs(B, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(B.id)}, ${q('Подарки ' + n)}, '', 'Электроника', 'Екатеринбург', 90000) returning id`).trim().split('\n')[0];

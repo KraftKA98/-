@@ -26,7 +26,7 @@ const seedWish = (who, title, f = {}) => { calm(); const d = { title, descriptio
 const seedOffer = (who, wish, price, text = TERMS) => { calm(); return S.runAs(who, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(who.id)}, ${price}, ${q(text)}) returning id`).trim(); };
 const stepAs = (who, deal, step) => S.rpc(who, 'hochu_workspace_v25', { p_action: 'deal_step', p_data: { deal_id: deal, step, revision: Number(one(`select revision from hochu_workspace_private.flow where deal_id = ${q(deal)}`)) } });
 function makeDeal(buyer, seller, wish, offer, price, text, complete) {
-  S.rpc(buyer, 'gimi_select_offer_v58', { p_offer_id: offer, p_expected_price: price, p_expected_description: text });
+  S.rpc(buyer, 'stand_select_offer', { p_offer_id: offer, p_expected_price: price, p_expected_description: text });
   const deal = one(`select id from public.deals where request_id = ${q(wish)}`); if (!deal) throw Error('сделка не создана');
   if (complete) { stepAs(buyer, deal, 'agree'); stepAs(seller, deal, 'agree'); stepAs(seller, deal, 'ready'); stepAs(buyer, deal, 'received'); stepAs(buyer, deal, 'complete'); }
   return deal;

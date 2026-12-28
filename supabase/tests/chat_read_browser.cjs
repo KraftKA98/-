@@ -20,7 +20,7 @@ const SHOTS = process.argv[2] || '';
   const say = (who, o, body) => { calm(); return S.runAs(who, `insert into public.messages (offer_id,sender_id,body) values (${q(o)},${q(who.id)},${q(body)}) returning id`); };
   const done = (b, s, title, price, monthsAgo, status = 'completed') => {
     const w = wish(b, title), o = offer(s, w, price);
-    calm(); S.runAs(b, `select public.gimi_select_offer_v58(${q(o)}::uuid, ${price}, ${q(TEXT)})`);
+    calm(); S.runAs(b, `select public.stand_select_offer(${q(o)}::uuid, ${price}, ${q(TEXT)})`);
     const d = admin(`select id from public.deals where request_id = ${q(w)}`);
     admin(`set session_replication_role=replica; update public.deals set status = ${q(status)}, selected_at = now() - interval '${monthsAgo} months', completed_at = ${status === 'completed' ? `now() - interval '${monthsAgo} months' + interval '2 days'` : 'null'} where id = ${q(d)}; update hochu_workspace_private.flow set stage = ${q(status)} where deal_id = ${q(d)}; update public.requests set status = 'closed' where id = ${q(w)}`);
     return d;

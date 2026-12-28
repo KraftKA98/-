@@ -26,9 +26,11 @@
       if (!a || gimmiCore.dealOf(o.request_id, o.id)) return '';
       const mine = o.seller_id === user?.id, day = new Date(a.at).toLocaleDateString('ru-RU');
       if (a.answer) return H`<p class="small muted">${mine ? 'Ты подтвердил цену' : 'Продавец подтвердил цену'} ${day}</p>`;
+      const off = a.reason && (a.reason === 'sold' ? 'товар продан' : mine ? 'ты передумал' : 'передумал'); // п. 759
+      if (off && !mine) return H`<p class="small"><b>Продавец снял предложение:</b> ${off}. Выбрать его нельзя, переписка сохранена.</p>`;
       if (!mine) return H`<p class="small muted">${a.answer === false ? 'Продавец ответил: предложение уже не в силе' : 'Спросили продавца, в силе ли цена'}</p>`;
       const no = a.answer === null && H`<button type="button" class="mini-link" data-action="price-answer" data-offer="${o.id}" data-ok="">Уже нет</button>`;
-      return H`<p class="small">${a.answer === false ? 'Ты ответил, что предложение уже не в силе.' : 'Покупатель снова выбирает. Твоя цена ещё в силе?'}</p><button type="button" class="mini-link" data-action="price-answer" data-offer="${o.id}" data-ok="1">${a.answer === false ? 'Цена снова в силе' : 'Да, цена в силе'}</button> ${no || ''}`;
+      return H`<p class="small">${off ? `Ты снял предложение: ${off}. Покупатель не может его выбрать.` : a.answer === false ? 'Ты ответил, что предложение уже не в силе.' : 'Покупатель снова выбирает. Твоя цена ещё в силе?'}</p><button type="button" class="mini-link" data-action="price-answer" data-offer="${o.id}" data-ok="1">${a.answer === false ? 'Цена снова в силе' : 'Да, цена в силе'}</button> ${no || ''}`;
     }
   };
   window.gimmiAgain = again;
@@ -51,7 +53,7 @@
     if (user?.id !== actor) return;
     toast(ok ? 'Покупатель увидит, что цена в силе' : 'Покупатель увидит, что предложение уже не в силе');
     const o = offers.find(x => x.id === offer);
-    if (o) void hydrateTradeOffersV55([o]);
+    if (o) void hydrateTradeOffersV55([o]).then(() => document.dispatchEvent(new Event('gimmi:states')));
     if (!notice) return;
     const { error } = await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', notice).eq('recipient_id', actor);
     if (error) throw error;

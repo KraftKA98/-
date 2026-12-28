@@ -39,7 +39,7 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; o uuid; ch uuid; begin
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   insert into public.notifications (recipient_id, title, body, offer_id) values (a, 'Новое предложение', 'Текст', o);
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  perform public.gimi_select_offer_v58(o, 900, 'Предложение');
+  perform public.stand_select_offer(o, 900, 'Предложение');
   if not exists (select 1 from public.deals where offer_id = o) then raise exception 'FAIL сделка не создана'; end if;
   insert into public.hochu_direct_chats_v237 (user_low, user_high) values (least(a, b), greatest(a, b)) returning id into ch;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);

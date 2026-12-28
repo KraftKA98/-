@@ -331,7 +331,7 @@
       else if (sec === 'money') html = moneyView(await rpc('gimmi_money', 'get'));
       if (!alive(s, el)) return;
       fill(el, html);
-      if (sec === 'users') void search(root, false);
+      if (sec === 'users') { void revoked(root); void search(root, false); }
       if (sec === 'photos') void thumbs(el);
     } catch (err) {
       if (!alive(s, el)) return;
@@ -579,7 +579,26 @@
   /* ---------- AUD-077: пользователи ---------- */
   const userState = new WeakMap();
   function usersForm() {
-    return `<form class="c156-card" data-c156-form="search"><label class="fieldlabel" for="c156q">Имя, телефон, почта или id</label><input id="c156q" class="field" name="q" maxlength="120" autocomplete="off" placeholder="Например, Анна или +7 900 123-45-67"><div class="c156-row"><button class="btn" type="submit">Найти</button><button class="btn ghost" type="button" data-c156-act="views">Журнал просмотров</button></div><p class="c156-note">Поиск выполняется на сервере, по 20 человек. Телефон и почта показываются частично. Каждый просмотр карточки записывается в журнал: кто, кого и когда.</p></form><div data-c156-users></div>`;
+    return `<form class="c156-card" data-c156-form="search"><label class="fieldlabel" for="c156q">Имя, телефон, почта или id</label><input id="c156q" class="field" name="q" maxlength="120" autocomplete="off" placeholder="Например, Анна или +7 900 123-45-67"><div class="c156-row"><button class="btn" type="submit">Найти</button><button class="btn ghost" type="button" data-c156-act="views">Журнал просмотров</button></div><p class="c156-note">Поиск выполняется на сервере, по 20 человек. Телефон и почта показываются частично. Каждый просмотр карточки записывается в журнал: кто, кого и когда.</p></form><div data-c156-revoked></div><div data-c156-users></div>`;
+  }
+  /* Аудит 164.3.117, п. 791: кто отозвал согласие и до какого дня владельцу решить, что делать с данными. */
+  async function revoked(root, params = {}) {
+    const box = root.querySelector('[data-c156-revoked]');
+    if (!box || typeof isOwner === 'undefined' || !isOwner) return;
+    const s = stamp();
+    try {
+      const list = await gimmiCore.rpc('gimmi_consent_cases', params, { retry: 0, module: 'control-v156' });
+      if (!alive(s, box)) return;
+      const open = list.filter(x => !x.closed_at), done = list.length - open.length;
+      box.innerHTML = list.length ? `<section class="c156-card"><h3>Отозвали согласие${open.length ? ' · ' + num(open.length) : ''}</h3>
+        <p class="c156-note">Открытые желания этих людей на паузе. Реши до срока, что делать с данными, и запиши решение.</p>
+        ${open.map(x => `<form class="c156-row" data-c156-form="revoked" data-id="${E(x.user_id)}"><p><b>${E(x.name || 'Без имени')}</b> · отозвано ${day(x.revoked_at)} · <span class="c156-chip ${x.days <= 7 ? 'err' : ''}">${x.days < 0 ? 'срок вышел' : 'решить до'} ${day(x.decide_by)}</span> · желаний на паузе: ${num(x.paused)}</p><label class="fieldlabel">Что решено<input class="field" name="note" minlength="4" maxlength="500" required></label><button type="submit" class="btn">Решено</button></form>`).join('') || '<p>Открытых записей нет.</p>'}
+        ${done ? `<p class="c156-note">Решено: ${num(done)}</p>` : ''}</section>` : '';
+      if (params.p_done) say('Решение записано');
+    } catch (err) {
+      if (params.p_done) return say(gimmiCore.humanError(err));
+      if (alive(s, box)) box.innerHTML = `<div class="notice" role="alert">Список «Отозвали согласие» не загрузился: ${E(gimmiCore.humanError(err))}</div>`;
+    }
   }
   /* CL2-DES-11: «Ограничить» и «Модератор» — в меню «⋯ Действия» строки пользователя, не на виду у каждой карточки;
      ограничение по-прежнему спрашивает причину и подтверждение. */
@@ -869,6 +888,7 @@
     }
   }
   async function submit(root, f) {
+    if (f.dataset.c156Form === 'revoked') return revoked(root, { p_done: f.dataset.id, p_note: f.elements.note.value });
     if (f.dataset.c156Form === 'niche') {
       try {
         await owner('niche_set', { niche: f.elements.niche.value });

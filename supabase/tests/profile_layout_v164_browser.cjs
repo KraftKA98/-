@@ -58,7 +58,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('после первого желания виден расход лимита', /Использовано 1 из/.test(begun.quota), begun.quota);
     const seller = S.addUser('layout13s');
     const offer = S.runAs(seller, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(seller.id)}, 65000, ${q(TERMS)}) returning id`).trim();
-    S.rpc(u, 'gimi_select_offer_v58', { p_offer_id: offer, p_expected_price: 65000, p_expected_description: TERMS });
+    S.rpc(u, 'stand_select_offer', { p_offer_id: offer, p_expected_price: 65000, p_expected_description: TERMS });
     const deal = await blocks(u), sold = await blocks(seller);
     check('после выбора продавца напоминание видят обе стороны', deal.reminder === 1 && sold.reminder === 1 && sold.awards === 1, JSON.stringify([deal, sold]));
     const member = S.addUser('layout13m');

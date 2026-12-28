@@ -17,7 +17,7 @@ do $$ declare a uuid; b uuid; c uuid; d uuid; r uuid; o1 uuid; o2 uuid; o3 uuid;
   perform set_config('request.jwt.claims', json_build_object('sub', d, 'role', 'authenticated')::text, true);
   insert into public.offers (request_id, seller_id, price, description) values (r, d, 980, 'Предложение D') returning id into o3;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  perform public.gimi_select_offer_v58(o1, 900, 'Предложение B');
+  perform public.stand_select_offer(o1, 900, 'Предложение B');
   if not exists (select 1 from public.deals where offer_id = o1) then raise exception 'FAIL сделка не создана'; end if;
   /* ГИММИ 159.1 (AUDIT-076): уведомления о выборе — заданием диспетчера (outbox), обрабатываем очередь сразу. */
   perform gimmi_outbox.drain();

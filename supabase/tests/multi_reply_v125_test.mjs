@@ -35,7 +35,7 @@ const team = (uid, action, data = {}) => run(uid, `select public.gimi_deal_team_
 const social = (uid, action, data = {}) => run(uid, `select public.hochu_social_v27(${q(action)}, ${J(data)})`);
 const wish = (uid, title) => { calm(); return run(uid, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(uid)}, ${q(title)}, 'Нужен новый, с гарантией и чеком', ${q('Техника v125 ' + stamp)}, 'Екатеринбург', 70000) returning to_jsonb(id)`); };
 const offer = (uid, request, text = 'Новый, гарантия год, самовывоз из магазина') => run(uid, `insert into public.offers (request_id, seller_id, price, description) values (${q(request)}, ${q(uid)}, 65000, ${q(text)}) returning to_jsonb(id)`);
-const choose = (uid, offerId, text = 'Новый, гарантия год, самовывоз из магазина') => run(uid, `select to_jsonb(public.gimi_select_offer_v58(${q(offerId)}::uuid, 65000, ${q(text)})::text)`);
+const choose = (uid, offerId, text = 'Новый, гарантия год, самовывоз из магазина') => run(uid, `select to_jsonb(public.stand_select_offer(${q(offerId)}::uuid, 65000, ${q(text)})::text)`);
 const license = uid => admin(`insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values (${q(uid)}, 'business', now() + interval '30 days', 'Проверка командных функций на стенде') on conflict (user_id) do update set plan = 'business', valid_until = excluded.valid_until`);
 const shop = (uid, name) => admin(`insert into hochu_growth_private.shops (owner_id, name, url, city) values (${q(uid)}, ${q(name)}, ${q('https://example.test/' + stamp)}, 'Екатеринбург') returning id`);
 /* Обычное сообщение прежним путём (v54): так же отправляет сайт. */

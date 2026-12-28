@@ -128,5 +128,23 @@
     }
   }
   C.actions.on('offer-edit-save', (el, e) => { e.preventDefault(); void save(el); });
-  window.gimmiOfferEdit = { open };
+  /* Аудит 164.3.117, п. 759: снять предложение, пока не выбрали. Первое нажатие спрашивает причину, она же — подтверждение. */
+  async function off(id, why, button) {
+    if (!why) {
+      const r = requests.find(x => x.id === offers.find(o => o.id === id)?.request_id);
+      const reason = (key, text) => H`<button type="button" class="btn block" data-action="offer-off" data-offer="${id}" data-why="${key}">${text}</button>`;
+      return modal({ title: 'Снять предложение?', body: String(H`<p>${r?.title}</p><p class="small muted">Покупатель не сможет его выбрать и получит уведомление. Переписка останется. Вернуть предложение можно, пока желание открыто.</p>${reason('sold', 'Товар уже продан')}${reason('changed', 'Передумал')}`) });
+    }
+    const same = C.same();
+    button.disabled = true;
+    try {
+      await C.rpc('gimmi_offer_withdraw', { p_offer_id: id, p_reason: why }, { retry: 0, module: 'offer-edit-v164' });
+      if (same()) closeModal();
+      toast('Предложение снято. Покупатель узнает об этом');
+      await hydrateTradeOffersV55(offers.filter(o => o.id === id));
+      renderTradeOffersV55();
+      document.dispatchEvent(new Event('gimmi:states')); // лист предложения и «Мои предложения» — заново
+    } finally { button.disabled = false; }
+  }
+  window.gimmiOfferEdit = { open, off };
 })();

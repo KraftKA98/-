@@ -10,7 +10,7 @@ P="psql -X -q -v ON_ERROR_STOP=1"
 # Раньше каждый из ~105 тестов заново проигрывал все миграции: набор db в CI вышел за 20 минут. Имя образца — отпечаток
 # снимка, миграций и этого файла: изменился хоть один — собирается новый. Сборка без образца: STAND_FRESH=1.
 if [ -z "${STAND_FRESH:-}" ]; then
-  KEY=$(cat supabase/tests/ci/make-stand.sh supabase/tests/ci/bootstrap.sql supabase/schema/baseline-v150.1.sql supabase/tests/ci/reference-data.sql supabase/migrations/*.sql | md5sum | cut -c1-16)
+  KEY=$(cat supabase/tests/ci/make-stand.sh supabase/tests/ci/bootstrap.sql supabase/schema/baseline-v150.1.sql supabase/tests/ci/reference-data.sql supabase/tests/ci/stand-tools.sql supabase/migrations/*.sql | md5sum | cut -c1-16)
   TPL=stand_tpl_$KEY
   exec 9>"${TMPDIR:-/tmp}/$TPL.lock"; flock 9   # две дорожки сразу не собирают один и тот же образец
   if [ -z "$(psql -X -At -d postgres -c "select 1 from pg_database where datname = '$TPL'")" ]; then
@@ -51,4 +51,7 @@ for f in $(ls supabase/migrations/*.sql | sort); do
   if [[ "$v" > "20270106121000" ]]; then echo "миграция $(basename $f)"; $P -d $DB -f "$f" >/dev/null; fi
 done
 if [[ $PURE_DONE == 0 ]]; then pure; fi
+# Аудит 164.3.117, п. 780: прямой выбор продавца на сайте закрыт (путь один — через сводку). Тестам, которым нужна просто готовая
+# сделка, — короткий путь под своим именем; в рабочей базе этой функции нет.
+$P -d $DB -f supabase/tests/ci/stand-tools.sql >/dev/null
 echo "стенд $DB готов"

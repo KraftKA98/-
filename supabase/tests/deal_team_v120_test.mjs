@@ -26,7 +26,7 @@ const social = (uid, action, data = {}) => run(uid, `select public.hochu_social_
 const flow = (uid, action, data = {}) => run(uid, `select public.hochu_workspace_v25(${q(action)}, ${J(data)})`);
 const wish = (uid, title) => { calm(); return run(uid, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(uid)}, ${q(title)}, 'Нужен новый, с гарантией и чеком', ${q('Техника v120 ' + stamp)}, 'Екатеринбург', 70000) returning to_jsonb(id)`); };
 const offer = (uid, request, text = 'Новый, гарантия год, самовывоз из магазина') => run(uid, `insert into public.offers (request_id, seller_id, price, description) values (${q(request)}, ${q(uid)}, 65000, ${q(text)}) returning to_jsonb(id)`);
-const choose = (uid, offerId, text = 'Новый, гарантия год, самовывоз из магазина') => run(uid, `select to_jsonb(public.gimi_select_offer_v58(${q(offerId)}::uuid, 65000, ${q(text)})::text)`);
+const choose = (uid, offerId, text = 'Новый, гарантия год, самовывоз из магазина') => run(uid, `select to_jsonb(public.stand_select_offer(${q(offerId)}::uuid, 65000, ${q(text)})::text)`);
 const dealOf = request => admin(`select id from public.deals where request_id = ${q(request)}`);
 const makeDeal = (buyerId, sellerId, title) => { const w = wish(buyerId, title), o = offer(sellerId, w); const s = choose(buyerId, o); const d = dealOf(w); if (!d) throw Error('сделка не создана: ' + JSON.stringify([w, o, s])); return { wish: w, offer: o, deal: d }; };
 const notes = (uid, title) => Number(admin(`select count(*) from public.notifications where recipient_id = ${q(uid)} and title = ${q(title)}`));

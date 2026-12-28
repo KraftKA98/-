@@ -24,7 +24,7 @@ const wish = (uid, title) => { calm(); return admin(`${as(uid)} insert into publ
 const TERMS = 'Новый, гарантия год, самовывоз из магазина';
 const offer = (uid, request, price = 65000) => admin(`${as(uid)} insert into public.offers (request_id, seller_id, price, description) values (${q(request)}, ${q(uid)}, ${price}, ${q(TERMS)}) returning id;`).split('\n').pop();
 const say = (uid, offerId, text) => admin(`${as(uid)} insert into public.messages (offer_id, sender_id, body) values (${q(offerId)}, ${q(uid)}, ${q(text)}) returning id;`).split('\n').pop();
-const choose = (uid, offerId) => run(uid, `select public.gimi_select_offer_v58(${q(offerId)}, 65000, ${q(TERMS)})`);
+const choose = (uid, offerId) => run(uid, `select public.stand_select_offer(${q(offerId)}, 65000, ${q(TERMS)})`);
 const dealOf = request => admin(`select id from public.deals where request_id = ${q(request)}`);
 const step = (uid, deal, name) => run(uid, `select public.hochu_workspace_v25('deal_step', ${J({ deal_id: deal, step: name, revision: Number(admin(`select revision from hochu_workspace_private.flow where deal_id = ${q(deal)}`)) })})`);
 const states = uid => run(uid, 'select public.gimi_states_v121()');

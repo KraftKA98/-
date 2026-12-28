@@ -167,7 +167,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   const te = sel(buyer, 'terms', { offer_id: oe });
   check('истёкший срок цены: причина названа, выбор отклонён, сделки нет', te.blockers.some(b => b.code === 'expired' && b.next === 'chat') && !!sel(buyer, 'select', { offer_id: oe, expected: te.version }).error && dealOf(WE) === '', te);
   const WL = wish(buyer, 'Прежний путь выбора'), ol = offer(s3, WL, 6500, 'Новый, гарантия год');
-  check('прежняя функция выбора работает как раньше (старые версии сайта)', !run(buyer, `select to_jsonb(public.gimi_select_offer_v58(${q(ol)}::uuid, 6500, 'Новый, гарантия год')::text)`)?.error && dealOf(WL) !== '');
+  check('прежняя функция выбора работает как раньше (старые версии сайта)', !run(buyer, `select to_jsonb(public.stand_select_offer(${q(ol)}::uuid, 6500, 'Новый, гарантия год')::text)`)?.error && dealOf(WL) !== '');
   const WC = wish(buyer, 'Условия меняются до выбора', { quantity: 2, budget: 50000 }), oc = offer(s1, WC, 40000, A1), tc = sel(buyer, 'terms', { offer_id: oc });
   admin(`set session_replication_role = replica; update public.offers set price = 38000, description = replace(description, 'Цена за единицу, ₽: 20000', 'Цена за единицу, ₽: 19000') where id = ${q(oc)}`);   // имитация ставки/обновления предложения между показом сводки и нажатием
   const rc = sel(buyer, 'select', { offer_id: oc, expected: tc.version });

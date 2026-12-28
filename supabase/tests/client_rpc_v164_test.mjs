@@ -12,7 +12,6 @@ const sql = text => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STO
 /* Сайт их не называет, но право нужно: правила доступа к таблицам и файлам и функции с правами вызывающего. */
 const REASONS = {
   gimmi_photo_hidden: 'правило доступа к скрытому модератором фото', gimmi_moderation_photo: 'правило доступа модератора к фото разбираемого материала',
-  hochu_admin_suspensions_v10: 'прежняя панель модерации: вкладки, открытые до 164.3.88', gimmi_report_hide_close_v158: 'прежняя панель модерации: вкладки, открытые до 164.3.88',
   gimi_photo_marked_v147: 'правило доступа к отметкам фото', gimmi_photo_flagged_v156: 'правило доступа к отметкам фото',
   gimmi_demand_doc_access_v151: 'правило доступа к документам сделки', gimmi_offer_visible_v151: 'правило видимости предложений',
   gimmi_offered_v158: 'правило видимости предложений', gimmi_request_file_readable: 'правило доступа к фото желаний', gimmi_avatar_readable: 'правило доступа к фото профиля',
@@ -20,8 +19,7 @@ const REASONS = {
   hochu_account_active_v10: 'правила записи: аккаунт не ограничен', hochu_can_post_v10: 'правила записи: можно публиковать',
   gimi_product_match_v138: 'каталог (права вызывающего)', gimmi_due_v149: 'каталог (права вызывающего)', gimmi_match_v149: 'каталог (права вызывающего)',
   gimmi_words_v149: 'каталог (права вызывающего)', gimmi_priority_v153: 'каталог (права вызывающего)', gimmi_offer_counts_v158: 'каталог (права вызывающего)',
-  gimmi_request_owner: 'каталог (права вызывающего)', gimmi_request_on_review_v151: 'изменение желания (права вызывающего)',
-  gimi_select_offer_v58: 'прежний способ выбора: вкладки, открытые до обновления сайта; закрыть вместе с удалением старых поколений'
+  gimmi_request_owner: 'каталог (права вызывающего)', gimmi_request_on_review_v151: 'изменение желания (права вызывающего)'
 };
 let failed = 0;
 const check = (name, bad) => { if (bad.length) failed++; console.log((bad.length ? 'FAIL ' : 'ok   ') + name + (bad.length ? ': ' + bad.join(', ') : '')); };
