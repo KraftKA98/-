@@ -22,11 +22,11 @@ function quantityMarkupV55(r, price = null) {
   const n = quantityForV55(r);
   if (n === 1) return '';
   const total = Number(price ?? r.budget);
-  return `<p class="quantity-v55"><b>${n} шт.</b>${Number.isFinite(total) ? ` · ${money(Math.round((total / n) * 100) / 100)} за единицу без доставки` : ''}</p>`;
+  return `<p class="quantity-v55"><b>${n} шт.</b>${Number.isFinite(total) ? ` · ${money(Math.round((total / n) * 100) / 100)} за штуку${price === null ? '' : ' без доставки'}` : ''}</p>`;
 }
 function quantityFormV55(p) {
   const n = quantityForV55(p);
-  return `<label class="fieldset quantity-field-v55"><span class="fieldlabel">Количество товара, шт.</span><input class="field" name="quantity" type="number" min="1" max="10000" step="1" value="${n}" ${p.id ? 'readonly' : ''}><span class="small muted">${p.id ? 'Количество зафиксировано при публикации.' : 'Бюджет ниже — за всё количество. Для одного товара оставь 1.'}</span><span data-unit-budget-v55 class="small"></span></label>`;
+  return `<label class="fieldset quantity-field-v55"><span class="fieldlabel">Количество товара, шт.</span><input class="field" name="quantity" type="number" min="1" max="10000" step="1" value="${n}" ${p.id ? 'readonly' : ''}><span class="small muted">${p.id ? 'Количество зафиксировано при публикации.' : 'Для одного товара оставь 1.'}</span></label>`;
 }
 function updateQuantityFormV55(form) {
   if (!form) return;
@@ -37,14 +37,6 @@ function updateQuantityFormV55(form) {
   field.closest('label').hidden = !goods;
   field.disabled = !goods;
   if (!goods && !requestEditorState?.editing) field.value = '1';
-  const budget = Number(form.elements.budget?.value),
-    n = Number(field.value),
-    note = form.querySelector('[data-unit-budget-v55]');
-  if (note)
-    note.textContent =
-      goods && n > 1 && budget > 0 ? 'Ориентир за единицу: ' + money(Math.round((budget / n) * 100) / 100) : '';
-  const label = form.querySelector('[data-budget-label]');
-  if (label && goods && n > 1) label.textContent = 'Общий бюджет за ' + n + ' шт., ₽';
 }
 function localDateTimeV55(iso) {
   if (!iso) return '';

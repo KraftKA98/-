@@ -55,7 +55,7 @@ gimmiCore.actions.on('settings-open', () => openProfileSettingsV36());
 gimmiCore.hooks.on('notices:settings', ({ row }) => row?.closest('details')?.insertAdjacentHTML('beforeend', '<button type="button" class="g-link" data-action="settings-open">Все настройки</button>'), { module: 'clarity-v36' });
 function simplifyWishFormV36(form) {
   if (form.querySelector('#wishAdvancedV36')) return;
-  const basic = ['title', 'city', 'budget'].map(name => form.elements[name]?.closest('label')),
+  const basic = ['title', 'city', 'quantity', 'budget'].map(name => form.elements[name]?.closest('label')),
     submit = form.querySelector('[type=submit]');
   if (basic.some(n => !n) || !submit) return;
   const advanced = document.createElement('details');

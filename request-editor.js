@@ -82,7 +82,7 @@ function queueRequestPhotos() {
     .catch(() => {});
 }
 function requestPhotoEditorMarkup() {
-  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><div id="requestPhotoNote" class="notice" role="status" hidden></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
+  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><label class="fieldset is-block" data-photo-why hidden><span class="fieldlabel">Что важно на этом фото?</span><input class="field" name="detail_photo" maxlength="120" disabled placeholder="Например: форма ножек, цвет можно другой"><span class="small muted">Необязательно. Продавцы увидят это в желании.</span></label><div id="requestPhotoNote" class="notice" role="status" hidden></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
 }
 function renderRequestPhotoDraft() {
   const host = $('requestPhotoDraft'),
@@ -96,6 +96,8 @@ function renderRequestPhotoDraft() {
   box.firstChild.textContent = 'Фото-пример желания' + (count ? ` · ${count} из 5` : '');
   for (const hint of box.querySelectorAll(':scope > p')) hint.hidden = count > 0;
   box.querySelector('label').style.display = count > 4 ? 'none' : '';
+  const why = box.querySelector('[data-photo-why]');
+  why.hidden = why.querySelector('input').disabled = !count;
   gimmiDrafts.save('wish');
   gimmiCore.hooks.run('wish:photos', { host, state });
   queueRequestPhotos();
@@ -141,7 +143,7 @@ function requestEditPrefill(request) {
   if (!isKnownCategory(request.category)) return result;
   const blocks = String(request.description || '').split('\n\n'),
     lines = blocks[0].split('\n');
-  const definitions = requestFieldDefinitions(request.category),
+  const definitions = [...requestFieldDefinitions(request.category), wishPhotoField],
     notes = ['Зарплата указана за месяц', 'Бюджет указан за месяц', 'Бюджет указан за сутки'];
   const details = {},
     known = gimmiCore.wishAttrs(request).brand;
@@ -160,7 +162,10 @@ function requestEditPrefill(request) {
     const [key, label, type, options] = definition,
       value = line.slice(label.length + 2);
     if (type === 'select' && !options.includes(value)) return result;
-    details[key] = value;
+    const size = type === 'cm' && value.match(/^(не больше|ровно) (\d{1,4}) см$/);
+    if (type === 'cm' && !size) return result;
+    if (size) details[key + '_as'] = size[1];
+    details[key] = size ? size[2] : value;
   }
   if (!lines[0]) return result;
   if (lines.includes('Бюджет указан за месяц') && details.intent !== 'Снять на длительный срок') return result;
@@ -258,7 +263,7 @@ async function submitRequestEditor(event) {
     title: String(values.get('title') || '').trim(),
     category: String(values.get('category') || ''),
     city: String(values.get('city') || '').trim(),
-    budget: Number(values.get('budget')),
+    budget: gimiPriceUnitV122.wishBudget(values),
     description: ''
   };
   const controlStates = [...form.elements].map(control => [control, control.disabled]);
