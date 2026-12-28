@@ -84,7 +84,7 @@ const staff = [
   [`public.hochu_admin_action_v10('hide_request', ${q(rid2)}, 'проверка прав доступа')`, ADMIN_ONLY],
   [`public.hochu_admin_action_v10('suspend_user', ${q(A)}, 'проверка прав доступа')`, ADMIN_ONLY],
   [`public.hochu_admin_audit_list_v161()`, ADMIN_ONLY],
-  [`public.hochu_admin_suspensions_v10()`, ADMIN_ONLY],
+  [`public.hochu_admin_suspensions_v10()`, NO_GRANT],
   [`public.hochu_admin_request_history_v163(${q(rid2)})`, ADMIN_ONLY],
   [`public.hochu_verification_review_v181(${q(B)}, 'approved', 'сам себе')`, ADMIN_ONLY],
   [`public.hochu_verification_queue_v181()`, NO_GRANT],

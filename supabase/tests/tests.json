@@ -380,6 +380,7 @@
     "buyer_side_browser.cjs",
     "wish_size_v164_browser.cjs",
     "my_rows_browser.cjs",
+    "audit117_db_browser.cjs",
     "audit117_v164_browser.cjs"
   ],
   "special": {

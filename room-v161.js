@@ -163,7 +163,7 @@
   const BACK = o => h`<button type="button" class="g-btn g-btn--ghost g-room-back" data-action="room-back" data-offer="${o.id}" aria-label="Вернуть предложение на рассмотрение">Вернуть</button>`;
   const TAGS = { sum: 'Лучший итог', time: 'Раньше всех', exact: 'Точное совпадение' };
   function tagsOf(o, mk, prio, winners) {
-    if (unavailable(o)) return [declined(o) ? 'Ты отклонил' : 'Недоступно'];
+    if (unavailable(o)) return [declined(o) ? 'Ты отклонил' : tradeOfferMetaV55.get(o.id)?.again?.reason ? 'Снято продавцом' : 'Недоступно'];
     return [
       window.gimiOfferUpdatesV124?.mark(o.id) && 'Обновлено',
       room.kept === o.id && 'Запомнено',

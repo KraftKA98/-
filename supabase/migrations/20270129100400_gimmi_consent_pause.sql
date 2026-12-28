@@ -42,7 +42,9 @@ returns void language plpgsql security definer set search_path = '' as $function
 begin
   if gimmi_v157_private.gimmi_consent_off(p_user) then return; end if;
   update gimmi_v157_private.revoke_cases set closed_at = now(), note = 'Согласие принято снова' where user_id = p_user and closed_at is null;
-  if found and not exists (select 1 from public.hochu_suspensions s where s.user_id = p_user) then
+  -- Владелец мог уже отметить «решено» — желания всё равно возвращаются: на паузе они только из-за отзыва или ограничения.
+  if exists (select 1 from gimmi_v157_private.revoke_cases where user_id = p_user)
+     and not exists (select 1 from public.hochu_suspensions s where s.user_id = p_user) then
     perform gimmi_market.resume_author(p_user, false);
   end if;
 end $function$;
