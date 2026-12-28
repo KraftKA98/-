@@ -92,7 +92,8 @@ console.log('2. Два модератора — одно решение по ж�
   check('вернул желание из жалобы — жалоба отклонена тем же действием', back.ok && hidden(W3) === 'f' && status(R4) === 'dismissed' && log(R4) === 'resolve_report,reopen_report,dismiss_report', [back, log(R4)]);
   force(`update public.requests set is_hidden = true where id = ${q(W2)}`);
   check('желание скрыто проверкой текста, а не модератором, — жалобу отклонить можно', run(M, act('dismiss_report', R3)).ok && status(R3) === 'dismissed');
-  const W4 = wish('Ищу ролики детские'), R6 = report('request', W4), old = run(M, `select public.gimmi_report_hide_close_v158(${q(R6)}, 'Нарушение правил')`), again = run(M2, `select public.gimmi_report_hide_close_v158(${q(R6)}, 'Нарушение правил')`);
+  const W4 = wish('Ищу ролики детские'), R6 = report('request', W4), old = run(M, `select public.stand_hide_close(${q(R6)}, 'Нарушение правил')`), again = run(M2, `select public.stand_hide_close(${q(R6)}, 'Нарушение правил')`);
+  check('прежняя функция закрыта от сайта и для модератора (аудит 164.3.117, п. 780)', refused(run(M, `select public.gimmi_report_hide_close_v158(${q(R6)}, 'Нарушение правил')`), /^permission denied for function gimmi_report_hide_close_v158$/));
   check('прежняя кнопка «Скрыть и закрыть»: одно действие, второму — отказ', old.ok && hidden(W4) === 't' && status(R6) === 'resolved' && refused(again, /^Уже рассмотрел другой модератор/), [old, again]);
   force(`update public.hochu_reports set reviewed_at = now() - interval '2 days' where id = ${q(R6)}`); admin(`delete from public.hochu_admin_audit_v16 where target_id = ${q(R6)}`);
   check('решение без записи в журнале (до выпуска): дата и нейтральный текст', refused(run(M2, act('dismiss_report', R6)), /^Жалоба уже рассмотрена: принята, \d\d\.\d\d, \d\d:\d\d по Москве$/));

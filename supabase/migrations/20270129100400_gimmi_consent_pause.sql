@@ -85,8 +85,8 @@ begin
     returning decide_by)
   select count(*), count(*) filter (where decide_by > now()), count(*) filter (where decide_by <= now()), min(decide_by) into v_n, v_soon, v_late, v_day from due;
   if v_n > 0 then
-    insert into public.notifications (recipient_id, title, body)
-    select o.user_id, 'Отзыв согласия: нужно решение',
+    insert into public.notifications (recipient_id, kind, title, body)
+    select o.user_id, 'consent', 'Отзыв согласия: нужно решение',
            case when v_late > 0 then 'Срок вышел по записям: ' || v_late || '. ' else '' end
            || case when v_soon > 0 then 'Скоро срок по записям: ' || v_soon || ', ближайший — ' || to_char(v_day at time zone 'Europe/Moscow', 'DD.MM.YYYY') || '. ' else '' end
            || 'Открой CONTROL → «Пользователи» → «Отозвали согласие».'
