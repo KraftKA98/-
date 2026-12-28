@@ -214,7 +214,7 @@ const openIntegrations = async page => {
     const { st, page, consoleErrors } = await open(browser, owner, VIEW.phone, true);
     await page.waitForFunction(() => isAdmin && isOwner, null, { timeout: 15000 });
     await page.evaluate(() => navigate('admin'));
-    await page.waitForSelector('#adminContent button[data-on-click^="adminSwitchSection("]', { timeout: 20000 });
+    await page.waitForSelector('#adminContent button[data-on-click^="adminSwitchSection("]', { state: 'attached', timeout: 20000 });
     await page.evaluate(() => adminSwitchSection('shops'));
     await page.waitForSelector('#adminPartnersV151 .biz-totals-v151', { timeout: 20000 });
     check('390 тёмная: тема включена', await page.evaluate(() => document.documentElement.dataset.themeV78 === 'dark'));

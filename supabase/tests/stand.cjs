@@ -523,4 +523,10 @@ const showOffer = async (page, id, wait = 500) => {
   await page.evaluate(() => { const more = document.querySelector('.overlay.show .g-room-more'); if (more) more.open = true; }); // прежняя карточка — под строкой «Условия, сверка…»
   await page.waitForTimeout(wait);
 };
-module.exports = { markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };
+/* Раздел панели модерации: на широком экране — вкладкой, на телефоне — списком в заголовке (аудит 116, п. 672). */
+async function adminTab(page, section) {
+  const tab = page.locator(`#adminContent>.admin-tabs-v164>button[data-on-click="adminSwitchSection('${section}')"]`).first();
+  await tab.waitFor({ state: 'attached', timeout: 20000 });
+  await (await tab.isVisible() ? tab.click() : page.selectOption('.admin-pick-v165', section));
+}
+module.exports = { adminTab, markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };

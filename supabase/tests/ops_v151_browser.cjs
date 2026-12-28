@@ -28,8 +28,7 @@ async function open(browser, who, size, dark) {
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 async function openTab(page) {
   await page.evaluate(() => navigate('admin'));
-  await page.waitForSelector('#adminContent [data-ops-admin-tab-v151]', { timeout: 15000 });
-  await page.click('#adminContent [data-ops-admin-tab-v151]');
+  await S.adminTab(page, 'ops');
   await page.waitForSelector('#adminOpsV151 .ops151-head', { timeout: 15000 });
   await S.settle(page, 500);
 }

@@ -23,7 +23,8 @@ for (const f of readdirSync(new URL('supabase/migrations/', root)).filter(f => f
   // общая функция: gimmi_outbox.tell(кому, 'вид', …) и выбор вида внутри вызова
   for (const m of sql.matchAll(/gimmi_outbox\.tell\(\s*[\w.]+\s*,\s*((?:case[\s\S]*?end)|'[a-z]+')\s*,/g)) for (const k of m[1].matchAll(/(?:then|else)?\s*'([a-z]{2,16})'/g)) if (!/when\s*$/.test(m[1].slice(0, k.index))) kinds.add(k[1]);
   // очередь: link с видом; прямая запись называет вид в комментарии: kind 'вид'
-  for (const m of sql.matchAll(/'kind'\s*,\s*'([a-z]{2,16})'/g)) kinds.add(m[1]);
+  // («return jsonb_build_object('kind', …)» — ответ функции «куда ведёт уведомление», а не вид уведомления)
+  for (const m of sql.matchAll(/(return jsonb_build_object\()?'kind'\s*,\s*'([a-z]{2,16})'/g)) if (!m[1]) kinds.add(m[2]);
   for (const m of sql.matchAll(/kind '([a-z]{2,16})'/g)) kinds.add(m[1]);
 }
 // Виды, названные в миграциях п. 475 и 473 явно (сверка разбора выше: ни один не потерян)

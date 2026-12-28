@@ -87,14 +87,14 @@ gimmiCore.hooks.on('request:published', ({ request } = {}) => {
 })();
 
 // AUDIT-083: после публикации — поле «Хочу» пустое, в окне желания блок «Что дальше» с тремя действиями.
-gimmiCore.hooks.on('request:published', async ({ id, request }) => {
+gimmiCore.hooks.on('request:published', async ({ id, request, held: told = null }) => {
   try {
     const same = gimmiCore.same(); // п. 715
-    // Скрыто ли желание до проверки, знает только сервер: редактор передаёт черновую запись. Обычно строка сервера
-    // уже пришла с общим обновлением (164.3.82, п. 114); отдельный запрос — только если её там нет.
+    // Скрыто ли желание до проверки, знает только сервер: его ответ на публикацию (told) или строка из общего обновления
+    // (164.3.82, п. 114); отдельный запрос — только если нет ни того, ни другого.
     const row = requests.find(r => r.id === id);
-    let held = row?.is_hidden === true;
-    if (!row || row === request)
+    let held = told ?? row?.is_hidden === true;
+    if (told === null && (!row || row === request))
       try {
         const { data } = await db.from('requests').select('is_hidden').eq('id', id).maybeSingle();
         held = data?.is_hidden === true;

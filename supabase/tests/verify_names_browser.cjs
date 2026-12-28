@@ -151,7 +151,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       S.runAs(author, `update public.requests set description='Реквизит для школьного спектокля' where id=${q(typo)}`);
       const { st, p } = await enter(mod);
       await p.waitForFunction(() => typeof isAdmin !== 'undefined' && isAdmin); await p.evaluate(() => navigate('admin'));
-      await p.locator('[data-safety-admin-tab-v151]').first().click();
+      await S.adminTab(p, 'safety');
       const items = '#adminSafetyV151 [data-sa-item-v151]';
       check('повторные проверки — раньше новой заявки', await wait(p, ([sel, last]) => { const t = [...document.querySelectorAll(sel)].map(x => x.innerText), at = t.findIndex(x => x.includes(last)); return at > 1 && t.filter((x, i) => i < at && /Было \(одобрено\)/.test(x)).length >= 2; }, [items, 'Пистолет для клуба ' + n]), await p.innerText('#adminSafetyV151').catch(() => ''));
       const bad = p.locator(items).filter({ hasText: titled }), small = p.locator(items).filter({ hasText: 'Пистолет для сцены ' + n });
