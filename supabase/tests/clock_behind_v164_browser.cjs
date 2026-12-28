@@ -52,14 +52,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.evaluate(() => navigate('activity')); await S.settle(p, 8000, 800);
     const seen = await p.evaluate(() => ({
       mine: requests.filter(r => r.buyer_id === user?.id).length, profile: !!profile, failure: document.querySelector('[data-load-failure-v601]')?.innerText || '',
-      tab: document.querySelector('#tabRequests .tab-count-v56')?.textContent || '', cards: document.querySelectorAll('#activityContent .wish-card').length,
+      tab: document.querySelector('#tabRequests .tab-count-v56')?.textContent || '', cards: document.querySelectorAll('#activityContent [data-action="wish-row"]').length,
       empty: document.querySelector('#activityContent .empty')?.innerText || '', journal: diagnosticLocalV62.filter(x => x.module === 'clock').map(x => x.code + ':' + x.fn), token: null
     }));
     check('подготовка: часы страницы отстают на два часа', skew <= -119 && skew >= -121, skew);
     check('одно обновление входа', stats.refreshes === 1, stats);
     check('свои желания на месте: 25, профиль загружен', seen.mine === 25 && seen.profile, seen);
     check('сообщения о сбое нет', !seen.failure && !seen.empty, seen);
-    check('в «Моих делах» — «Желания 25» и карточки', seen.tab === '25' && seen.cards > 0, seen);
+    check('в «Моих делах» — «Желания 25» и строки', seen.tab === '25' && seen.cards > 0, seen);
     check('сдвиг часов записан в журнал (без личных данных)', seen.journal.join() === 'caught_error:behind', seen.journal);
     console.log('  отказов 401 до обновления входа: ' + stats.denied);
     check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors);

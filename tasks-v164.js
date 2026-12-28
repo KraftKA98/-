@@ -151,6 +151,7 @@
     closeModal();
     activityFocusV164 = false;
     navigate('activity');
+    st.show = true; // список дел раскрыт сразу (tasks-list-v164.js)
     await load(true);
     if (mode !== 'activity') return;
     if (rows.length) $('attentionV53')?.scrollIntoView({ block: 'start' });

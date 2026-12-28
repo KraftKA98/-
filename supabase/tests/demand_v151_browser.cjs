@@ -1,4 +1,4 @@
-// ГИММИ 151 в браузере: CL-042 «желание голосом» и CL-018 «Мой спрос». Изолированный стенд (stand.cjs), синтетические данные.
+// ГИММИ 151 в браузере: CL-042 «желание голосом» и CL-018 «Мои покупки». Изолированный стенд (stand.cjs), синтетические данные.
 // Распознавание речи эмулируется: window.SpeechRecognition подменяется фейком, который «произносит» заданную фразу.
 // Запуск: STAND_DB=gimi_demand node supabase/tests/demand_v151_browser.cjs [папка для скриншотов]
 //   SIZES=m,d (m — телефон 390, d — компьютер 1280), THEMES=light,dark
@@ -33,7 +33,7 @@ function makeDeal(buyer, seller, wish, offer, price, text, complete) {
 }
 const B = S.addUser('buyer151'), SE = S.addUser('seller151'), S2 = S.addUser('seller151b'), S3 = S.addUser('seller151c'), X = S.addUser('stranger151'), N = S.addUser('newbie151'), V = S.addUser('voice151');
 // ГИММИ 156 (AUD-063): после завершённой сделки всплывает вопрос «Порекомендуете ГИММИ другу?» (его проверяет market_v156_browser).
-// Здесь проверяется «Мой спрос»: считаем, что участники уже ответили, чтобы карточка оценки не перекрывала кнопки.
+// Здесь проверяется «Мои покупки»: считаем, что участники уже ответили, чтобы карточка оценки не перекрывала кнопки.
 admin(`do $nps$ begin if to_regclass('gimmi_v156_private.nps') is not null then
   insert into gimmi_v156_private.nps (user_id, role, score, answered_at) select u.id, 'buyer', 9, now() from auth.users u where u.id in (${[B, SE, S2, S3, X, N, V].map(u => q(u.id)).join(', ')}); end if; end $nps$`);
 // 1) iPhone: три предложения, выбрано самое дешёвое — экономия подтверждена медианой двух других
@@ -204,12 +204,12 @@ async function demandFlow(browser, size, theme) {
   const { st, page } = await open(browser, B, size, theme);
   // Вход из профиля
   await page.evaluate(() => navigate('profile')); await S.settle(page, 900);
-  /* 154.2: в режиме «Покупатель» — плитка «Мой спрос» вверху профиля, повтор в сетке разделов скрыт; видна ровно одна кнопка */
-  // 164.3.60 (п. 013): от 1280 px пункт «Мой спрос» — в боковом меню профиля (#workNav)
+  /* 154.2: в режиме «Покупатель» — плитка «Мои покупки» вверху профиля, повтор в сетке разделов скрыт; видна ровно одна кнопка */
+  // 164.3.60 (п. 013): от 1280 px пункт «Мои покупки» — в боковом меню профиля (#workNav)
   const demandEntry = ':is(#profile .actions153 [data-work="demand"], #profile .profile-shortcuts [data-demand-open-v151], #workNav > [data-work="demand"]):visible';
-  check('в профиле есть кнопка «Мой спрос» — ровно одна видимая', await page.locator(demandEntry).count() === 1);
+  check('в профиле есть кнопка «Мои покупки» — ровно одна видимая', await page.locator(demandEntry).count() === 1);
   const menu = await page.evaluate(() => fullProfileMenuV36((l, a) => `<button data-on-click="${a}">${l}</button>`).includes('openDemandV151()'));
-  check('пункт «Мой спрос» в группе «Покупки» меню профиля', menu);
+  check('пункт «Мои покупки» в группе «Покупки» меню профиля', menu);
   await page.locator(demandEntry).click(); await S.settle(page, 2200);
   check('маршрут #demand', await page.evaluate(() => location.hash === '#demand' && mode === 'demand'));
   const tiles = await page.evaluate(() => [...document.querySelectorAll('.dm-tile-v151')].map(t => t.querySelector('.dm-num-v151').textContent.replace(/\s/g, ' ')));
@@ -227,7 +227,7 @@ async function demandFlow(browser, size, theme) {
   check('по дивану экономия не показана и объяснено почему', /не с чем честно сравнить/.test(await page.locator(card2).innerText()) && !/Экономия \d/.test(await page.locator(card2).innerText()));
   check('гарантия из условий: 12 мес. с индикатором', /Гарантия · 12 мес\./.test(await page.locator(card1).innerText()) && await page.locator(`${card1} .dm-meter-v151`).count() === 1);
   check('расходы по месяцам и категориям', await page.locator('.dm-chart-v151 .dm-col-v151').count() === 12 && await page.locator('.dm-cats-v151 li').count() === 2);
-  check('«Мой спрос» без горизонтальной прокрутки', await noScroll(page));
+  check('«Мои покупки» без горизонтальной прокрутки', await noScroll(page));
   await shot(page, 'demand');
   // Загрузка чека
   await page.locator(`${card1} [data-dm-file]`).setInputFiles({ name: 'Кассовый чек.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% test\n') });
@@ -306,7 +306,7 @@ async function sellerAndStranger(browser, size, theme) {
   // Посторонний
   ({ st, page } = await open(browser, X, size, theme));
   await page.evaluate(() => openDemandV151()); await S.settle(page, 1800);
-  check('посторонний: «Мой спрос» пуст, чужих покупок не видно', await page.locator('.dm-card-v151').count() === 0 && !/iPhone 15 Pro 256/.test(await page.locator('#demand').innerText()));
+  check('посторонний: «Мои покупки» пуст, чужих покупок не видно', await page.locator('.dm-card-v151').count() === 0 && !/iPhone 15 Pro 256/.test(await page.locator('#demand').innerText()));
   const path1 = one(`select name from storage.objects where bucket_id = 'gimmi-docs-v151' and name like '${d1}/%' limit 1`);
   const res = await page.evaluate(async ([deal, p]) => {
     const a = await db.rpc('gimmi_demand_deal_docs_v151', { p_deal_id: deal });
@@ -316,7 +316,7 @@ async function sellerAndStranger(browser, size, theme) {
   }, [d1, path1]);
   check('посторонний: список документов сделки — отказ', res.docs === '42501', res);
   check('посторонний: скачать документ нельзя (подписанная ссылка не выдаётся)', res.sign === 'denied', res);
-  check('посторонний: в ответе «Мой спрос» нет чужих покупок', res.purchases === 0, res);
+  check('посторонний: в ответе «Мои покупки» нет чужих покупок', res.purchases === 0, res);
   await st.ctx.close();
   // Новичок: пустое состояние
   ({ st, page } = await open(browser, N, size, theme));
@@ -331,7 +331,7 @@ async function sellerAndStranger(browser, size, theme) {
   // Гость
   ({ st, page } = await open(browser, null, size, theme));
   const guest = await page.evaluate(async () => { const r = await db.rpc('gimmi_demand_overview_v151'); return r.error ? 'denied' : 'GOT'; });
-  check('гость: «Мой спрос» недоступен через API', guest === 'denied');
+  check('гость: «Мои покупки» недоступен через API', guest === 'denied');
   await st.ctx.close();
 }
 

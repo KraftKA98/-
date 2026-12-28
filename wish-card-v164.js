@@ -3,7 +3,7 @@
    а отдают данные:  gimmiCard.from('status', r => …)  — и просят пройтись ещё раз:  gimmiCard.paint().
    Виды карточки:
      feed  — плитка в лентах главной и каталога;   tile — та же плитка в окнах (поиск, скрытые);
-     full  — «Мои дела» и избранное;               early — первая страница ленты до загрузки основного кода;
+     full  — избранное в «Моих делах»;             early — первая страница ленты до загрузки основного кода;
      row   — строка каталога: шаблон вида лежит в файле каталога (gimmiCard.view), на главной его не скачивают.
    Источники данных: status (этап и чей шаг), art (рисунок категории), unit (за что бюджет), offers (число предложений — метка словами),
    activity (строка о предложениях), updates («Было → Стало»), hold (проверка модератором), corp (корпоративный заказ), group (группа «Вместе»). */
@@ -90,9 +90,10 @@
   /* Аудит 116, п. 683: подпись бюджета одна на все виды карточки — «до 4 000 ₽»: это готовность покупателя, а не цена товара. */
   const budget = (r, tag = 'strong') => (Number(r.budget) > 0 ? `<${tag}><span>до</span> ${esc(money(r.budget))}</${tag}>` : `<${tag} class="calm-v164">Бюджет не указан</${tag}>`);
   const price = (many, r, unit) => `<div class="wish-budget"><small>${many ? 'Общий бюджет' : 'Бюджет покупателя'}</small>${budget(r)}${unit}</div>`;
+  const go = p => (p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →');
   function tile(r, view) {
     const p = parts(r, view), id = esc(r.id), many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
-    const label = p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →';
+    const label = go(p);
     return `<article class="card wish-card g-wish g-wish--${view === 'full' ? 'full' : 'tile'}" ${attrs(r, p, view)}>` +
       `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
       `<h3>${esc(r.title)}</h3>${p.corp}${p.keep}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
@@ -138,8 +139,8 @@
     if (p.s && chip) {
       setChip(chip, p.s);
       card.dataset.stageV160 = String(stage(p.s)); card.dataset.whoV160 = p.s.who || '';
-      const button = p.s.key === 'wish_choose' && card.querySelector('.wish-footer > button.btn.block');
-      if (button) button.innerHTML = icon(p.s.action.label) + esc(p.s.action.label);
+      const button = p.mine && card.querySelector('.wish-footer > button.btn.block'); // все отклонены — число с кнопки уходит (п. 653)
+      if (button && button.textContent !== go(p)) button.innerHTML = icon(go(p)) + esc(go(p));
     }
     if (top) put(top, '.safety-chip-v151', p.holdChip, node => top.append(node));
     if (p.hold) card.dataset.safetyV151 = p.hold.status; else delete card.dataset.safetyV151;
@@ -161,6 +162,7 @@
   const deep = new Set();
   function pass() {
     queued = false;
+    W.gimmiOfferRows?.again(); // строки «Моих дел»
     const cards = document.querySelectorAll('.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]'), again = new Set(deep);
     deep.clear();
     if (!cards.length) return;
@@ -199,6 +201,7 @@
   W.gimmiCore.hooks.on('navigate:after', () => paint(), { order: 200, module: 'wish-card-v164' });
 
   W.gimmiCard = Object.freeze({
+    ask, // строки «Моих дел» (offer-rows-v164.js) спрашивают те же источники
     from(name, fn) { sources.set(name, fn); paint(); },
     view(name, def) { views.set(name, def); },
     html, early, paint, into, setChip, statusChip, baseStatus, emptyCover, cover, budget, icon, hash

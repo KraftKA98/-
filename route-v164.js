@@ -32,7 +32,7 @@
   /* окна без номера в ключе: адрес сообщает само окно точкой view:address */
   const EXTRA = { store: v => openPublicStore(v), social: v => openSocialProfile(v) };
   const PAGES = { catalog: 'Каталог желаний', activity: 'Мои дела', inbox: 'Чаты', profile: 'Профиль', matches: 'Кабинет продавца',
-    sellers: 'Продавцам', crowd: 'Совместные покупки', social: 'Лента', meet: 'Идём вместе', demand: 'Мой спрос',
+    sellers: 'Продавцам', crowd: 'Совместные покупки', social: 'Лента', meet: 'Идём вместе', demand: 'Мои покупки',
     'my-auctions': 'Мои торги', 'saved-sellers': 'Мои продавцы', admin: 'Модерация', owner: 'Панель владельца' };
   const OPEN_PAGES = ['home', 'catalog', 'sellers', 'crowd', 'social', 'meet'];
   const FILTERS = [['cat', 'category'], ['city', 'city'], ['brand', 'brand'], ['model', 'model'], ['min', 'min'], ['max', 'max'], ['sort', 'sort']];

@@ -68,16 +68,17 @@ async function clean(tag, st, page) {
     {
       const { st, page } = await open(browser, b1);
       await page.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); });
-      await page.waitForSelector(`[data-wish-id="${w1}"] [data-sv151-plaque]:visible`, { timeout: 15000 }).catch(() => {});
-      const plaque = await text(page, `[data-wish-id="${w1}"] [data-sv151-plaque]`);
-      check('плашка «хотят то же — объединиться?» на карточке своего желания', /хотят то же|объединиться/i.test(plaque), plaque);
+      await page.waitForFunction(id => /объединиться/.test(document.querySelector(`#activityContent [data-wish-id="${id}"]`)?.innerText || ''), w1, { timeout: 15000 }).catch(() => {});
+      const plaque = await text(page, `#activityContent [data-wish-id="${w1}"]`);
+      check('«хотят то же — объединиться?» в строке своего желания', /хотят то же|объединиться/i.test(plaque), plaque);
       if (!plaque) console.log('  диагностика:', JSON.stringify(await page.evaluate(async id => ({
         cards: document.querySelectorAll(`[data-wish-id="${id}"]`).length,
         inRequests: (typeof requests !== 'undefined' && Array.isArray(requests)) ? requests.filter(r => r.id === id).map(r => ({ status: r.status, mine: r.buyer_id === user?.id })) : 'нет списка',
         cache: window.starsV151.state(id),
         server: await window.starsV151.call('for_requests', { ids: [id] }).then(d => !!d?.[id], e => 'ошибка ' + e.message),
       }), w1)));
-      await page.locator(`[data-wish-id="${w1}"] [data-sv151-plaque]:visible`).first().click();
+      await page.locator(`#activityContent [data-wish-id="${w1}"]`).click(); /* кнопка группы — внутри желания (аудит 116, п. 689) */
+      await page.locator(`#modal [data-sv151-box] [data-sv151-open]:visible`).first().click({ timeout: 15000 });
       await waitStar(page);
       const t = await text(page, `${M} .sv151-page`);
       check('экран созвездия: участники, объём спроса, бюджеты, статус', /Участник/i.test(t) && /спрос/i.test(t) && /Сбор/i.test(t), t.slice(0, 400));

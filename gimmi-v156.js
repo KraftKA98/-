@@ -283,10 +283,9 @@
       if (!recent || !S.on('nps_after_deal') || Date.now() - (Number(read(NPS_CHECK + id)) || 0) < 12 * 36e5) return;
       write(NPS_CHECK + id, Date.now());
       setTimeout(() => {
-        if (me() === id)
-          S.market()
-            .then(m => m.nps())
-            .catch(() => {});
+        if (me() !== id) return;
+        /* п. 686: вопрос без ответа остаётся строкой и после перезагрузки — срок проверки не считаем */
+        S.market().then(m => m.nps()).then(waits => waits && write(NPS_CHECK + id, 0)).catch(e => gimmiCore.report('nps', 'gimmi-v156', e));
       }, 2500);
     });
   }

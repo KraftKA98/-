@@ -106,6 +106,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: buyer, context: phone(390) });
       const p = await st.open();
       await p.evaluate(() => navigate('activity'));
+      await p.waitForSelector('#activityContent .offer-rows-v164'); await p.evaluate(() => { document.getElementById('activityContent').innerHTML = requests.filter(r => r.buyer_id === user.id).map(requestCard).join(''); gimmiCard.paint(); }); /* «Мои дела» — строками (аудит 116, п. 689); полная карточка — запасной вид, если строки не загрузились */
       await p.waitForFunction(() => !!document.querySelector('.g-wish--full'), null, { timeout: 15000 }).catch(() => {});
       const full = await p.evaluate(() => { const c = document.querySelector('.g-wish--full'); const h = c?.querySelector('h3'); return c && { cat: c.dataset.category, clamp: getComputedStyle(h).webkitLineClamp }; });
       check('«Мои дела»: своё желание — g-wish g-wish--full, название до трёх строк', !!full && !!full.cat && full.clamp === '3', full);

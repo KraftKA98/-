@@ -133,7 +133,7 @@ function saveContextV57() {
         positions,
         limit: homeFeedLimitV29,
         auction: auctionFeedFilters,
-        activity: { tab: activityMode, archive: activityArchiveV34, role: activityRoleV34, offset: activityPageV34 }
+        activity: { tab: activityPickedV164 || !['requests', 'offers'].includes(activityMode) ? activityMode : '', archive: activityArchiveV34, role: activityRoleV34, offset: activityPageV34 }
       })
     );
   } catch {
@@ -153,7 +153,10 @@ function restoreContextV57() {
   if (!s) return;
   const h = s.home || {},
     c = s.catalog || {};
-  if (['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(s.activity?.tab)) activityMode = s.activity.tab;
+  if (['requests', 'offers', 'deals', 'favorites', 'crowd'].includes(s.activity?.tab)) {
+    activityMode = s.activity.tab;
+    activityPickedV164 = true;
+  }
   if (typeof s.activity?.archive === 'boolean') activityArchiveV34 = s.activity.archive;
   if (['buyer', 'seller'].includes(s.activity?.role)) activityRoleV34 = s.activity.role;
   if (Number.isInteger(s.activity?.offset) && s.activity.offset >= 0 && s.activity.offset < 10000)

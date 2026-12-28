@@ -134,8 +134,8 @@ async function display(browser, seeded) {
   const { st, page: p } = await open(browser, buyer);
   // карточки желаний
   await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await S.settle(p, 1500, 500);
-  const near = id => txt(p, `.wish-card[data-wish-id="${id}"] .wish-budget [data-unit-near-v122]`);
-  check('карточка желания: бюджет «за 3 шт.» (единица — штука, количество 3)', await near(wA) === 'за 3 шт.', await near(wA));
+  const near = id => p.evaluate(id => document.querySelector(`#activityContent [data-id="${id}"] .offer-text-v164`)?.innerText.match(/за (?:\d+.шт\.|час|комплект|всю работу)/)?.[0] || '', id);
+  check('строка желания: бюджет «за 3 шт.» (единица — штука, количество 3)', await near(wA) === 'за 3 шт.', await near(wA));
   check('карточка желания без единицы: пометки в списке нет — она внутри желания', await near(wOld) === '', await near(wOld));
   check('карточка желания с бюджетом за час: «за час»', await near(wHour) === 'за час', await near(wHour));
   check('список без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-cards');
