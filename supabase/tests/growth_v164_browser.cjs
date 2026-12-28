@@ -29,7 +29,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     await g.locator('[data-cookie-necessary]').click();
     check('отказ: источник не записан и воронка не отправлена', await g.evaluate(() => localStorage.getItem('gimmi_first_visit_v156') === null && !window.gimmiCookies.analytics()) && sums('vk') === '');
     await g.evaluate(() => window.gimmiCookies.open());
-    await g.locator('[data-cookie-accept]').click();
+    await g.locator('dialog[open] [data-cookie-accept]').click();
     check('открытие сайта посчитано: шаг, устройство, источник', await wait(() => sums('vk') === 'open:phone:1'), sums('vk'));
     await g.evaluate(id => showRequest(id), w);
     await until(g, () => viewCurrentV50?.key?.startsWith('request:'));

@@ -1318,7 +1318,7 @@
     const rating = card.querySelector(':scope > [data-offer-rating]');
     if (
       rating &&
-      /^☆/.test(rating.textContent.trim()) &&
+      /Пока без оценок/.test(rating.textContent) &&
       rating.nextElementSibling?.matches('.trust-chip-v151.tone-none')
     )
       keep.add(rating);

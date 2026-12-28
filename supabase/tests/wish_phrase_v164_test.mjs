@@ -19,7 +19,7 @@ if (from < 0 || to < from) throw Error('core-v72.js: не найден запа�
 const spare = new Function(core.slice(from, to) + '; return parseWish;')();
 globalThis.parseWishV72 = spare; // как в браузере: полный разбор запоминает запасной и подменяет его
 const require = createRequire(import.meta.url);
-const { parseWishSpeechV151: speech } = require('../../voice-parse-v151.js');
+const { parseWishSpeechV151: speech, parsePriceV164: search } = require('../../voice-parse-v151.js');
 const { parse: full, modelOf } = require('../../wish-phrase-v164.js');
 
 let passed = 0, failed = 0;
@@ -154,6 +154,31 @@ check('город в конце без предлога — только кру�
   for (const [text, model] of want) check(`модель из «${text}»`, m(text) === model, m(text));
 }
 
+/* Аудит 116, п. 670: одна таблица сумм на три поля — строка поиска каталога, форма желания и голос. [фраза, слова без цены, от, до] */
+console.log('Каталог, форма и голос понимают цену одинаково');
+for (const [text, rest, min, max] of [
+  ['велосипед до 20 тысяч', 'велосипед', null, 20000],
+  ['Велосипед до 20 тыс', 'Велосипед', null, 20000],
+  ['квартира до 5 миллионов', 'квартира', null, 5000000],
+  ['дача до миллиона', 'дача', null, 1000000],
+  ['диван до полутора миллионов', 'диван', null, 1500000],
+  ['букет до пяти тысяч рублей', 'букет', null, 5000],
+  ['iPhone 15 до 60к', 'iPhone 15', null, 60000],
+  ['кофемашина не дороже 80 000', 'кофемашина', null, 80000],
+  ['букет дешевле 4 000 ₽', 'букет', null, 4000],
+  ['ноутбук от 50 до 70 тыс', 'ноутбук', 50000, 70000],
+  ['лампа от 500 до 2 тысяч', 'лампа', 500, 2000],
+  ['машина от 800 до 2 млн', 'машина', 800000, 2000000],
+  ['диван от двадцати до сорока тысяч', 'диван', 20000, 40000],
+  ['велосипед от 10 тыс', 'велосипед', 10000, null]
+]) {
+  const c = search(text), v = speech(text), f = full(text);
+  check(`каталог «${text}»`, c && c.text === rest && c.min === min && c.max === max, c);
+  check(`голос «${text}»`, v.budgetMin === min && v.budget === max, [v.budgetMin, v.budget]);
+  check(`форма «${text}»`, (f.budget || null) === max && f.title.toLowerCase() === rest.toLowerCase(), f);
+}
+for (const text of ['монитор до 27 дюймов', 'няня до 5 июня', 'велосипед', 'iphone 16']) check(`каталог «${text}»: цены нет`, search(text) === null, search(text));
+
 console.log('3. Запасной разбор (core-v72.js): без обрывков, слова на месте');
 /* Слова фразы, которые запасной разбор вправе убрать из названия: сумма с единицами, предлог перед ней, город, «куплю». */
 const DROP = /^(до|за|от|бюджет|не|дороже|в|во|из|куплю|купить|ищу|нужен|нужна|нужно|нужны|хочу|тысяч[а-я]*|тыс\.?|тыщ[а-я]*|млн|т\.р\.?|руб\.?|рубл[а-я]*|р\.?|₽)$/i;
@@ -182,6 +207,7 @@ console.log('4. Подключение');
 check('полный разбор не понял фразу — отвечает запасной', full('ёж').title === 'ёж' && full('').title === '');
 check('openRequest и подсказка на главной зовут общий разбор по имени', (core.match(/parseWishV72\(/g) || []).length >= 2 && /said: prefill\.title/.test(core));
 check('полный разбор приходит вместе с голосовым', /one\('voice-parse-v151\.js'\)\.then\(\(\)\s*=>\s*one\('wish-phrase-v164\.js'\)\)/.test(read('wish-voice-v151.js')));
+check('каталог берёт цену из запроса тем же разбором', /lazy\('voice-parse-v151\.js'\)[\s\S]{0,80}parsePriceV164\(text\)/.test(read('catalog-feed-v152.js')));
 check('форма передаёт разбору то, с чем открыта', /suggestWishCategory\?\.\(form, prefill\)/.test(read('request-editor.js')));
 check('кнопки «Выбрать категорию» больше нет: раздел ставится сразу', !/Выбрать категорию «/.test(read('wish-voice-v151.js')) && /setWishCategory\(form, found\)/.test(read('wish-phrase-v164.js')));
 

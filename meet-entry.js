@@ -49,7 +49,7 @@
   }
   if (typeof sectionsV40 !== 'undefined' && Array.isArray(sectionsV40) && !sectionsV40.some(item => item[0] === 'meet')) {
     const at = sectionsV40.findIndex(item => item[0] === 'crowd');
-    sectionsV40.splice(at < 0 ? sectionsV40.length : at + 1, 0, ['meet', '', 'Идём вместе']);
+    sectionsV40.splice(at < 0 ? sectionsV40.length : at + 1, 0, ['meet', 'people', 'Идём вместе']);
   }
   for (const bar of document.querySelectorAll('.extra-sections-v40')) {
     if (bar.querySelector('[data-meet-entry-v101]')) continue;

@@ -45,7 +45,7 @@
       gimmiCore.hooks.once('notices:settings', ({ row }) => { const box = row?.closest('details'); if (box && Date.now() < until) box.open = true; });
       void openNotificationsV36();
     }, 'phone-check': () => openPhoneVerification(), unsent: button => cleanUnsentFilesV30(button),
-    cookies: () => { closeModal(); window.gimmiCookies?.open(); },
+    cookies: () => window.gimmiCookies?.open(),
     check: () => openConnectionCheckV62(), status: () => openLaunchStatusV62(), exit: () => signOut('ask')
   };
   const GO = name => `data-action="set-go" data-go="${name}"`;

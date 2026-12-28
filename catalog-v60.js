@@ -257,7 +257,7 @@ function prepareCatalogKindsV60() {
     titleText = catalogKindV60 === 'crowd' ? 'Фильтры групп' : 'Фильтры желаний';
   if (title && title.textContent !== titleText) title.textContent = titleText;
   const search = $('search');
-  search.placeholder = catalogKindV60 === 'crowd' ? 'Поиск групп и городов' : 'Поиск по названию и городу';
+  search.placeholder = innerWidth < 700 ? 'Что ищешь?' : catalogKindV60 === 'crowd' ? 'Поиск групп и городов' : 'Поиск по названию и городу';
   search.setAttribute('aria-label', catalogKindV60 === 'crowd' ? 'Поиск групповых покупок' : 'Поиск желаний');
   if (status) {
     status.closest('label').dataset.wishOnlyV60 = 'true';

@@ -170,6 +170,8 @@
     dock.style.setProperty('--io', 1);
     dock.style.setProperty('--ix', active.offsetLeft + 'px');
     dock.style.setProperty('--iw', active.offsetWidth + 'px');
+    /* первый раз подложка встаёт на место без движения: до этого её рисовал сам пункт */
+    if (!dock.style.getPropertyValue('--it')) requestAnimationFrame(() => requestAnimationFrame(() => dock.style.setProperty('--it', 'var(--motion-slow)')));
   }
 
   /* Повторное нажатие на активный раздел возвращает к началу страницы. */

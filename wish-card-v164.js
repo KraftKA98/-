@@ -87,14 +87,16 @@
   /* Значок и рисунок категории ставим сразу: иначе их добавлял бы на готовую карточку проход оформления (design-v56, polish-v77). */
   const icon = text => { const name = call('actionNameV56', text); return name && `<span class="action-icon" aria-hidden="true" data-line-v56="${name}">${lineIconV56(name)}</span>`; };
   const place = r => `<div class="wish-meta"><span><i class="ic-pin-v65" aria-hidden="true"></i>${esc(r.city || 'Город не указан')}</span><span>${esc(r.category || 'Другое')}</span></div>`;
-  const price = (many, sum, unit) => `<div class="wish-budget"><small>${many ? 'Общий бюджет' : 'Бюджет покупателя'}</small><strong>${sum}</strong>${unit}</div>`;
+  /* Аудит 116, п. 683: подпись бюджета одна на все виды карточки — «до 4 000 ₽»: это готовность покупателя, а не цена товара. */
+  const budget = (r, tag = 'strong') => (Number(r.budget) > 0 ? `<${tag}><span>до</span> ${esc(money(r.budget))}</${tag}>` : `<${tag} class="calm-v164">Бюджет не указан</${tag}>`);
+  const price = (many, r, unit) => `<div class="wish-budget"><small>${many ? 'Общий бюджет' : 'Бюджет покупателя'}</small>${budget(r)}${unit}</div>`;
   function tile(r, view) {
     const p = parts(r, view), id = esc(r.id), many = typeof quantityForV55 === 'function' && quantityForV55(r) > 1;
     const label = p.s?.key === 'wish_choose' ? p.s.action.label : p.mine ? 'Открыть желание' : 'Подробнее →';
     return `<article class="card wish-card g-wish g-wish--${view === 'full' ? 'full' : 'tile'}" ${attrs(r, p, view)}>` +
       `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
       `<h3>${esc(r.title)}</h3>${p.corp}${p.keep}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
-      `<div class="wish-footer"><div class="wish-price-row-v49">${price(many, money(r.budget), p.unit)}${call('wishMenuV34', r)}</div>` +
+      `<div class="wish-footer"><div class="wish-price-row-v49">${price(many, r, p.unit)}${call('wishMenuV34', r)}</div>` +
       `<button class="btn block primary-v56" data-on-click="showRequest('${id}')">${icon(label)}${esc(label)}</button></div>${call('sellerButtonsV149', r)}${p.offers}</article>`;
   }
   /* Первая страница ленты рисуется до загрузки основного кода (feed-early-v157): только то, что пришло стартовым запросом. */
@@ -102,7 +104,7 @@
     const mine = !!uid && r.buyer_id === uid, id = esc(r.id);
     return `<article class="card wish-card g-wish g-wish--tile" data-early-wish-v157="${id}" data-category="${esc(r.category || '')}">` +
       `<div class="wish-top">${face(r, esc(call('categoryIcon', r.category) || '✨'), mine, '')}${statusChip(null, 'Ищет предложения', 'green')}</div><h3>${esc(r.title)}</h3>${place(r)}` +
-      `<div class="wish-footer"><div class="wish-price-row-v49">${price(Number(r.quantity) > 1, r.budget == null ? '—' : esc(money(r.budget)), '')}</div>` +
+      `<div class="wish-footer"><div class="wish-price-row-v49">${price(Number(r.quantity) > 1, r, '')}</div>` +
       `<button class="btn block" type="button" data-early-open-v157="${id}">${mine ? 'Открыть желание' : 'Подробнее →'}</button></div></article>`;
   }
   function html(r, view = 'tile') {
@@ -199,7 +201,7 @@
   W.gimmiCard = Object.freeze({
     from(name, fn) { sources.set(name, fn); paint(); },
     view(name, def) { views.set(name, def); },
-    html, early, paint, into, setChip, statusChip, baseStatus, emptyCover, cover, icon, hash
+    html, early, paint, into, setChip, statusChip, baseStatus, emptyCover, cover, budget, icon, hash
   });
   /* Прежнее имя: карточка в окнах и в «Моих делах». */
   W.requestCard = r => html(r, typeof mode !== 'undefined' && mode === 'activity' ? 'full' : 'tile');
