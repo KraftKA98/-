@@ -74,7 +74,7 @@
       (q('.wish-main-v157') || box).append(node);
     }
     const fresh = window.gimmiFreshOffers?.(r.id) || 0,
-      ask = own.length > 1 ? C.compareUnknown(r, own) : '',
+      ask = own.length > 1 ? window.gimmiCompareUnknown(r, own) : '',
       html = String(H`<button type="button" class="btn" data-state-action-v121="offers:${r.id}"><span>Предложения · ${own.length}</span>${fresh ? H`<small>Новых · ${fresh}</small>` : ''}</button>
         ${own.length > 1 ? H`<button type="button" class="btn ghost" data-action="own-compare" data-id="${r.id}">Сравнить</button>` : ''}
         ${ask ? H`<button type="button" class="btn ghost" data-action="cmp-ask-all" data-request="${r.id}" data-ask="${ask}" data-all>Спросить всех</button>` : ''}`);

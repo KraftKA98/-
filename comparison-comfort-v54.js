@@ -39,7 +39,7 @@ function differingComparisonRowsV54(rows) {
   );
 }
 /* п. 779: чего не указал ни один продавец — для «Спросить всех» в полосе своего желания */
-gimmiCore.compareUnknown = (r, all) =>
+window.gimmiCompareUnknown = (r, all) =>
   comparisonRowsV54(r, all).filter(row => row.values.every(unknownValueV157)).map(row => row.label.toLocaleLowerCase('ru')).join(', ');
 comparisonOverviewV53 = function (r, selected) {
   const state = comparisonSettingsForV54(r.id),

@@ -48,7 +48,11 @@ const all = tree.flatMap(g => g[2]);
 check('в таблице — все подкатегории сайта, их ' + all.length, all.filter(n => !want.has(n)).map(n => 'нет в таблице: ' + n).concat([...want.keys()].filter(n => !all.includes(n)).map(n => 'нет на сайте: ' + n)));
 check('подкатегорий 293, как в аудите', all.length === 293 ? [] : ['сейчас ' + all.length]);
 check('у каждой подкатегории рисунок из таблицы', all.filter(n => key(n) !== want.get(n)).map(n => `${n}: ${key(n)}, нужно ${want.get(n)}`));
-check('группа целиком — свой значок', ctx.categoryTree.filter(g => key(g[1]) !== g[1]).map(g => g[1] + ': ' + key(g[1])));
+// Аудит 164.3.117, п. 771: общая «Электроника» — это и холодильник, и кофемашина: рисунок по словам названия, иначе вилка, а не телефон.
+const whole = name => name === 'Электроника' ? 'plug' : name;
+check('группа целиком — свой значок', ctx.categoryTree.filter(g => key(g[1]) !== whole(g[1])).map(g => g[1] + ': ' + key(g[1])));
+check('общая «Электроника» — по словам названия', [['Кофемашина', 'coffee'], ['Наушники', 'headphones'], ['Холодильник', 'fridge'], ['Смартфон', 'phone'], ['Прибор', 'plug']]
+  .filter(([title, want]) => key('Электроника', title) !== want).map(([title]) => title + ': ' + key('Электроника', title)));
 check('своя подкатегория лежит в своей группе', Object.entries(EXPECT).flatMap(([group, line]) => line.split('; ').map(i => i.split(' → ')[0]).filter(n => !tree.find(g => g[1] === group)?.[2].includes(n)).map(n => group + ' / ' + n)));
 const keys = [...new Set([...want.values(), ...ctx.categoryTree.map(g => g[1])])];
 const pictures = new Map(keys.map(k => [k, drawing(svg([...want].find(([, v]) => v === k)?.[0] || k))]));
