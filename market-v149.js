@@ -48,7 +48,7 @@ function deadlineV149(id){
  input.value='';input.focus();input.scrollIntoView({block:'center'});
 }
 function sellerButtonsV149(r){
- if(!user||r.buyer_id===user.id||r.status!=='open'||r.is_hidden||!requestIsCurrent(r)||auctionOverV164(r)||myOfferForRequest(r.id))return '';
+ if(!user||r.buyer_id===user.id||r.status!=='open'||r.is_hidden||!requestIsCurrent(r)||['ended','wait'].includes(gimmiTradePhase(r))||myOfferForRequest(r.id))return '';
  /* Новый аудит, п. 413: готовые кнопки сайта — второстепенная «Предложить» и квадратная 44×44 «Напомнить позже»
     (раньше у обеих не было оформления, а значок часов сжимался в ноль). Раскладка пары — .respond149 в late-v164.css. */
  return `<div class="respond149"><button type="button" class="g-btn g-btn--secondary" data-on-click="quickV149('${r.id}')">Предложить</button>

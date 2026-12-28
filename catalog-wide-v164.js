@@ -29,7 +29,7 @@
     [' .sv151-plaque-price', 'flex:none;padding:0 8px'],
     [' .wtop-v152', 'grid-area:t1;margin:0;gap:0 6px;justify-content:flex-start;flex-wrap:nowrap'],
     [' .wtop-v152 .pill-v152', 'padding:0;background:none;color:var(--g-muted)'],
-    [' .wtop-v152>*| .tag-v152| .wchance-v152>summary', 'min-height:18px;margin:0;line-height:18px;font-size:13px'],
+    [' .wtop-v152>*| .tag-v152| .wchance-v152>summary', 'min-height:18px;margin:0;padding-block:0;line-height:18px;font-size:13px'],
     [' .wtags-v152| .corp-card-v145', 'grid-area:t2;margin:0;flex-wrap:nowrap;min-width:0;overflow:hidden'],
     [' .corp-badge-v145', 'display:flex;min-height:18px;padding:0 8px;font-size:0;line-height:18px'],
     [' .corp-badge-v145::after', "content:'Для компании';font-size:13px"],
@@ -44,8 +44,12 @@
     [' .why-v152', 'position:absolute;top:calc(100% + 4px);left:0;z-index:4;width:280px;border:1px solid var(--g-line);box-shadow:var(--shadow-2)'],
     /* одно и то же дважды не пишем: «Срочно» и «Покупка в ближайшие дни»; у торгов — своя строка со ставкой и временем */
     [':has(.wchance-v152) .tag-v152.hot|:has(.feed-auction-badge) .wslots-v152|:has(.feed-auction-badge) .wchance-v152|:has(.feed-auction-badge) .wish-activity-v32', 'display:none'],
-    [' .feed-auction-badge', 'display:block;min-width:0;padding:0;border:0;background:none;line-height:18px'],
-    [' .feed-auction-badge>*', 'display:block;font-size:13px;' + one],
+    /* Аудит 117, п. 6: итог торгов читается целиком — переносится по словам, строка при нужде подрастает.
+       В узкой ленте он занимает нижние строки под названием, рядом с ним ничего не стоит. */
+    [' .feed-auction-badge', 'display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;padding:0;border:0;background:none;line-height:18px'],
+    [' .feed-auction-badge>*', 'font-size:13px;line-height:18px'],
+    [':has(.feed-auction-badge)', 'height:auto;min-height:116px;padding-block:4px;grid-template-rows:20px 20px 18px 18px minmax(18px,auto)'],
+    [' .wtags-v152:has(.feed-auction-badge)', 'grid-area:5/2/6/4;overflow:visible;align-self:start'],
     [' [data-wact-v152]|:has(.wchance-v152) [data-wact-v152]|:has(.wcount-v164) [data-wact-v152]', 'grid-area:ac;margin:0;width:auto;place-self:center stretch'],
     [' .wacts-v152 .primary-v152', 'padding:0 10px']
   ];
@@ -53,17 +57,20 @@
   const wide = act => `grid-template:"ph ti mo t1 fa ac" 18px "ph ti mo t2 fa ac" 18px "ph lo te t3 fa ac" 18px "ph lo te t4 fa ac" 18px/64px minmax(0,1fr) 136px minmax(164px,.7fr) 44px ${act};height:92px`;
   const apart = [
     [' .price-tools153 .wfav-v152', 'grid-area:fa;place-self:center;margin:0'],
-    [' .wtags-v152:has(.feed-auction-badge)', 'grid-row:2/5'],
+    [' .wtags-v152:has(.feed-auction-badge)', 'grid-area:2/4/5/5'],
+    [':has(.feed-auction-badge)', 'height:auto;min-height:92px;grid-template-rows:18px 18px 18px minmax(18px,auto);row-gap:0'],
+    [' .feed-auction-badge', 'display:block'],
+    [' .feed-auction-badge>*', 'display:block'],
     /* меток нет — раздел и состояние своего желания занимают две верхние строки и стоят вплотную к числу предложений */
     [':not(:has(.tag-v152,.feed-auction-badge,.corp-card-v145)) .wtop-v152', 'grid-row:1/3;align-self:end;flex-wrap:wrap']
   ];
   const guest = ':not(:has(.wmore-v152,.wshare-v164))'; // у гостя одно действие — столбец уже
   gimmiCore.style('catalog-wide-v164', `@media (min-width:1024px){
 #catalogRequests:has(>.wcard-v152):not([data-view-v69="grid"]){container:feed-v164/inline-size;grid-template-columns:minmax(0,1fr);gap:8px}
-${C},${C}:not(:has(.wchance-v152)){${near('224px')};align-content:center;align-items:center;gap:0 14px;padding:0 14px;contain-intrinsic-block-size:auto 116px}
+${C},${C}:not(:has(.wchance-v152)){${near('224px')};align-content:center;align-items:center;gap:2px 14px;padding:0 14px;contain-intrinsic-block-size:auto 116px}
 ${rules(C, line)}
-@container feed-v164 (min-width:820px){${C + guest}{${wide('134px')}}${rules(C + guest, apart)}}
-@container feed-v164 (min-width:960px){${C}:has(.wmore-v152,.wshare-v164){${wide('224px')}}${rules(C + ':has(.wmore-v152,.wshare-v164)', apart)}}
+@container feed-v164 (min-width:820px){${C + guest}{${wide('134px')};row-gap:0}${rules(C + guest, apart)}}
+@container feed-v164 (min-width:960px){${C}:has(.wmore-v152,.wshare-v164){${wide('224px')};row-gap:0}${rules(C + ':has(.wmore-v152,.wshare-v164)', apart)}}
 #catalog[data-tab-v152="stars"]{position:relative}
 #catalog[data-tab-v152="stars"] .phead-v152{position:absolute;top:28px;left:24px;width:var(--side-v164);padding:16px;border:1px solid var(--g-line);border-radius:var(--g-radius-lg,20px);background:var(--g-paper)}
 }`, 'screens');

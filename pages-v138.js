@@ -19,6 +19,7 @@ function resetPagesV138(keep){
   auctionFeedLoading=false;
   auctionFeedError='';
   auctionFeedSeen.clear();
+  auctionFeedUnsure.clear();
   if(keep)return;
   auctionFeedSummaries.clear();
   auctionFeedLatest.clear();

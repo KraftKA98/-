@@ -41,7 +41,7 @@
 
   /* ---------- Данные ---------- */
   let drag = null, late = false;
-  const rows = () => matchingRequests.filter(r => r.status === 'open' && !r.is_hidden && requestIsCurrent(r) && r.buyer_id !== user.id && workspaceRequestVisible(r)).map(rankedMatch);
+  const rows = () => matchingRequests.filter(r => r.status === 'open' && !r.is_hidden && requestIsCurrent(r) && r.buyer_id !== user.id && workspaceRequestVisible(r) && (gimmiTradePhase(r) !== 'ended' || myOfferForRequest(r.id))).map(rankedMatch); // торги кончились — предложить нельзя (аудит 117, п. 5)
   const parent = name => categoryGroup(name)?.[1] || name;
   const key = text => normalizeMatchText(text);
   const place = s => s.category + ' · ' + (s.city || 'вся Россия');
@@ -63,10 +63,10 @@
   const art = r => html`<span class="demand-art-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(r.category, r.title))}</span>`;
   const title = r => html`<button type="button" class="match-title-v159" data-action="match-open-v159" data-id="${r.id}">${r.title}</button>`;
   const where = r => [r.city || 'Вся Россия', quantityForV55(r) > 1 ? quantityForV55(r) + ' шт.' : ''].filter(Boolean).join(' · ');
-  const chance = n => n == null ? '' : n ? html`<em>Уже ${n} ${pluralWord(n, 'предложение', 'предложения', 'предложений')}</em>` : html`<em>Ты будешь первым</em>`;
+  const chance = (n, r) => n == null || (!n && gimmiTradePhase(r) === 'wait') ? '' : n ? html`<em>Уже ${n} ${pluralWord(n, 'предложение', 'предложения', 'предложений')}</em>` : html`<em>Ты будешь первым</em>`;
   const fresh = ({ r }) => html`<li><span class="demand-under-v164" aria-hidden="true"><span>Предложить</span><span>Скрыть</span></span>
     <article class="g-wish g-wish--row" data-category="${r.category || ''}" data-id="${r.id}">${art(r)}
-    <span class="demand-text-v164">${title(r)}<small>${where(r)}${chance(count(r.id))}</small></span>
+    <span class="demand-text-v164">${title(r)}<small>${where(r)}${chance(count(r.id), r)}</small></span>
     <span class="demand-side-v164"><strong>${money(r.budget)}</strong><span>
       <button type="button" class="g-icon-btn demand-hide-v164" data-action="demand-hide" data-id="${r.id}" aria-label="Скрыть «${r.title}»" title="Скрыть">${html.raw(uiIcon('close', 'only'))}</button>
       <button type="button" class="g-btn g-btn--s g-btn--primary" data-action="demand-offer" data-id="${r.id}" aria-label="Предложить: ${r.title}">Предложить</button></span></span></article></li>`;
@@ -114,6 +114,7 @@
     if (demand) demand.innerHTML = summary(matches);
     subs.innerHTML = subscriptions.length ? html`${subscriptions.map(sub)}`.toString() : '<div class="empty">Подписок ещё нет</div>';
     void loadCounts(shown);
+    scheduleAuctionFeedLoad();
     if (!matches.length && active.length) void widen(active);
     paintWhy();
   }
@@ -204,6 +205,7 @@
   }
   hooks.on('request:shown', ({ id, request }) => { openId = request ? id : ''; paintWhy(); }, { order: 180, module: 'seller-demand-v164' });
   hooks.on('modal:closed', () => { openId = ''; }, { order: 180, module: 'seller-demand-v164' });
+  document.addEventListener('gimmi:auctions', () => { if (mode === 'matches') render(); });
 
   /* ---------- Сдвиг строки: влево — скрыть (с «Вернуть»), вправо — открыть цену ---------- */
   const host = $('matchingRequests');

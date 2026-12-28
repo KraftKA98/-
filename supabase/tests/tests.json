@@ -248,6 +248,7 @@
     "chat_rows_v164_browser.cjs",
     "desk_v164_browser.cjs",
     "audit110_v164_browser.cjs",
+    "trade_state_v164_browser.cjs",
     "load_v164_browser.cjs",
     "seller_stats_v164_browser.cjs",
     "drafts_v164_browser.cjs",

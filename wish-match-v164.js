@@ -52,21 +52,39 @@
     const other = seen.find(f => ![...mineKeys].some(k => k.startsWith(f.key + ' ')));
     return other && seen.every(f => ![...mineKeys].some(k => k.startsWith(f.key + ' '))) ? { kind: 'model', title: other.name, chosen: model } : null;
   }
-  async function show(preview) {
-    const { form, box } = preview, f = form.elements, category = f.category?.value || '', kind = modelCategoryKind(category);
-    const data = { title: f.title?.value.trim(), category, brand: f.detail_brand?.value.trim(), model: f.detail_model?.value.trim() };
+  /* Списки моделей нужны для сравнения — без них о модели судить нельзя */
+  async function compare(data) {
+    const kind = modelCategoryKind(data.category);
     if (kind && !modelsReadyV138(kind)) await lazyScriptV138(kind + '-model-data.js');
-    if (!box.isConnected) return;
-    const found = check(data);
-    box.dataset.matchV164 = found ? found.kind : 'ok';
-    if (!found) return;
+    return check(data);
+  }
+  const about = found => `В названии — ${found.title}, а в характеристиках ${found.kind === 'brand' ? 'выбрана марка' : 'выбрано'} ${found.chosen}.`;
+  function aside(text) {
     const note = document.createElement('aside');
     note.className = 'notice';
     note.dataset.wishMatchV164 = '';
     note.setAttribute('role', 'status');
-    note.innerHTML = html`<p>В названии — ${found.title}, а в характеристиках ${found.kind === 'brand' ? 'выбрана марка' : 'выбрано'} ${found.chosen}. Если это не ошибка, публикуй как есть.</p><div><button type="button" class="mini-link" data-action="wish-match-fix" data-field="title">Исправить название</button><button type="button" class="mini-link" data-action="wish-match-fix" data-field="${found.kind === 'brand' ? 'detail_brand' : 'detail_model'}">Исправить ${found.kind === 'brand' ? 'марку' : 'модель'}</button></div>`.toString();
+    note.innerHTML = text.toString();
+    return note;
+  }
+  async function show(preview) {
+    const { form, box } = preview, f = form.elements;
+    const found = await compare({ title: f.title?.value.trim(), category: f.category?.value || '', brand: f.detail_brand?.value.trim(), model: f.detail_model?.value.trim() });
+    if (!box.isConnected) return;
+    box.dataset.matchV164 = found ? found.kind : 'ok';
+    if (!found) return;
+    const note = aside(html`<p>${about(found)} Если это не ошибка, публикуй как есть.</p><div><button type="button" class="mini-link" data-action="wish-match-fix" data-field="title">Исправить название</button><button type="button" class="mini-link" data-action="wish-match-fix" data-field="${found.kind === 'brand' ? 'detail_brand' : 'detail_model'}">Исправить ${found.kind === 'brand' ? 'марку' : 'модель'}</button></div>`);
     (box.querySelector('.publication-check-v53') || box.lastElementChild).before(note);
   }
+  /* Аудит 117, п. 8: уже опубликованное желание — подсказка его автору на странице желания; данные не трогаем */
+  async function own(id) {
+    const r = requests.find(x => x.id === id), line = name => r.description.match(RegExp('^' + name + ': (.+)$', 'm'))?.[1].trim();
+    const found = r && await compare({ title: r.title, category: r.category, brand: line('Бренд / марка'), model: line('Модель') });
+    const frame = document.querySelector('#modal aside.next-step-v58');
+    if (!found || !frame || viewCurrentV50.key !== 'request:' + id || document.querySelector('#modal [data-wish-match-v164]')) return;
+    frame.after(aside(html`<p>${about(found)} Продавцы могут понять по-разному.</p><div><button type="button" class="mini-link" data-action="wish-match-edit" data-id="${id}">Изменить желание</button></div>`));
+  }
+  gimmiCore.actions.on('wish-match-edit', el => openRequestEditor(el.dataset.id));
   gimmiCore.actions.on('wish-match-fix', el => {
     const form = el.closest('form'), name = el.dataset.field;
     backWishPreviewV42();
@@ -74,5 +92,5 @@
     if (step) showWizardStepV59(form, step);
     focusWishFieldV53(form, name);
   });
-  window.gimmiWishMatch = { show, check };
+  window.gimmiWishMatch = { show, own, check };
 })();

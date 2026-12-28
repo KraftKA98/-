@@ -1,8 +1,11 @@
-Manrope — Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
+Manrope — Copyright 2018, 2019 The Manrope Project Authors (https://github.com/sharanda/manrope, https://github.com/googlefonts/manrope)
 Playfair Display — Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
 
 Both fonts are licensed under the SIL Open Font License, Version 1.1. The full license text is in OFL.txt in this directory.
 
-Files manrope-*, playfair-display-* are the variable WOFF2 subsets distributed by the Fontsource project (unmodified).
+Files manrope-cyrillic-wght-normal.woff2, manrope-latin-wght-normal.woff2 and playfair-display-* are the variable WOFF2 subsets
+distributed by the Fontsource project (unmodified).
+File manrope-core-v164.woff2 is a modified version of Manrope: digits and punctuation only, with the signs U+20BD, U+2190, U+2192 and
+U+2248 taken from the same family (see scripts/font-core-v164.py). Manrope has no Reserved Font Name, so the family name is kept.
 Files playfair-title-v158.woff2 and playfair-punctuation-v155.woff2 are modified versions (reduced glyph sets) of Playfair Display.
 As the license requires for modified versions, they carry their own internal family name, "GIMMI Display Subset".

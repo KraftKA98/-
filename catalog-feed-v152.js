@@ -151,8 +151,9 @@
     signedIn() &&
     ((typeof profile !== 'undefined' && profile?.seller_type === 'business') ||
       (typeof offers !== 'undefined' && Array.isArray(offers) && offers.some(o => o.seller_id === me())));
-  const queueText = n =>
-    n ? `Предложений: <b>${n}</b> · твоё будет ${n + 1}-м` : 'Предложений пока нет — <b>твоё будет первым</b>';
+  /* invite — о торгах уже известно, и предложить можно (аудит 117, п. 5) */
+  const queueText = (n, invite) =>
+    n ? `Предложений: <b>${n}</b>${invite ? ` · твоё будет ${n + 1}-м` : ''}` : (invite ? 'Ты будешь <b>первым</b>' : 'Предложений пока нет');
   function dyn(r) {
     const mine = r.buyer_id === me(),
       x = info(r.id),
@@ -163,7 +164,7 @@
       if (cached) return '';
       return `<div class="wmid-v152"><span class="wslots-v152 muted">${S.failedAt ? 'Сведения недоступны <button class="mini-link" data-retry153>Повторить</button>' : 'Считаем предложения…'}</span></div>`;
     }
-    const n = Math.max(0, Number(x.offers) || 0);
+    const n = Math.max(0, Number(x.offers) || 0), phase = gimmiTradePhase(r);
     if (!sellerView())
       return n
         ? `<div class="wmid-v152 wmid-lite-v164"><span class="wslots-v152 wcount-v164" title="Сколько продавцов уже ответили">${ic('check')}Предложений: <b>${n}</b></span></div>`
@@ -173,8 +174,10 @@
         ? `Предложений: <b>${n}</b>`
         : 'Предложений пока нет'
       : offered
-        ? `${ic('check')}Ты уже предложил цену · всего предложений: <b>${Math.max(n, 1)}</b>`
-        : queueText(n);
+        ? `${ic('check')}Предложений: <b>${Math.max(n, 1)}</b> · есть твоё`
+        : queueText(n, ['none', 'active'].includes(phase));
+    /* Торги кончились: их итог уже в метке карточки, «Без откликов» и советы продавцу здесь лишние. */
+    if (phase === 'ended') return offered ? `<div class="wmid-v152"><span class="wslots-v152">${slots}</span></div>` : '';
     const factors = (x.factors || []).filter(f => !String(f.t).includes('срочно') || urgentV149(r));
     const end = purchaseEndV149(r);
     const status =
@@ -209,7 +212,8 @@
       return `<div class="wacts-v152"><button type="button" class="btn primary-v152" data-on-click="showRequest('${id}')">${main('Открыть желание')}</button>${share ? `<button type="button" class="btn ghost wshare-v164" aria-label="Поделиться желанием" title="Поделиться" data-action="wish-share" data-id="${id}">${ic('share')}</button>` : ''}</div>`;
     const open = r.status === 'open' && !r.is_hidden && (typeof requestIsCurrent !== 'function' || requestIsCurrent(r));
     const offered = signedIn() && typeof myOfferForRequest === 'function' && !!myOfferForRequest(r.id);
-    const over = open && !!auctionOverV164(r); // торги кончились: новые предложения сервер не принимает (аудит 164.3.109, п. 1)
+    /* торги кончились — новые предложения сервер не принимает (аудит 164.3.109, п. 1); о торгах ещё не ответил — не зовём (аудит 117, п. 5) */
+    const over = open && ['ended', 'wait'].includes(gimmiTradePhase(r));
     const first = !open || (over && !offered)
       ? `<button type="button" class="btn ghost" data-on-click="showRequest('${id}')">${main('Подробнее')}</button>`
       : offered
@@ -253,7 +257,7 @@
     const tags = [
       typeof urgentV149 === 'function' && urgentV149(r) ? '<span class="tag-v152 hot">Срочно</span>' : '',
       typeof quantityMarkupV55 === 'function' ? quantityMarkupV55(r) : '',
-      typeof auctionFeedBadgeMarkup === 'function' ? auctionFeedBadgeMarkup(r) : ''
+      typeof auctionFeedBadgeMarkup === 'function' ? auctionFeedBadgeMarkup(r, p.mine && p.s?.key === 'wish_auction_over') : ''
     ].join('');
     return (
       `<article class="card wish-card wcard-v152 g-wish g-wish--row" ${attrs}>` +
@@ -279,7 +283,7 @@
       if (!form || !x || sellerView() || form.querySelector('.wqueue-v164')) return;
       const p = document.createElement('p');
       p.className = 'wqueue-v164 small muted';
-      p.innerHTML = queueText(Math.max(0, Number(x.offers) || 0));
+      p.innerHTML = queueText(Math.max(0, Number(x.offers) || 0), true);
       form.prepend(p);
     },
     { order: 200, module: 'catalog-feed-v152' }

@@ -344,7 +344,7 @@
     if (nextButton && mine) { const hide = s.key === 'wish_wait_offers' || s.key === 'wish_auction_over'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
     foldLifetime(modalNode, r, s, mine);
     /* В строке «категория · город» оставалось прежнее общее слово о состоянии («Активна», «Продавец выбран») — статус теперь один, выше. */
-    const meta = block.nextElementSibling, tail = meta && meta.matches('p.muted.small') ? meta.lastChild : null;
+    const tail = modalNode.querySelector('p.muted.small>.ic-pin-v65')?.parentElement.lastChild;
     if (tail && tail.nodeType === 3) { const cut = tail.textContent.replace(/\s*·\s*(Активна|Закрыта|Продавец выбран|Сделка завершена|Сделка отменена|Срок актуальности истёк)\s*$/, ''); if (cut !== tail.textContent) tail.textContent = cut; }
   }
   /* ГИММИ 160 (концепция «Рамка», AUDIT-155): блок статуса на странице желания — большая рамка, над ним путь из четырёх шагов.

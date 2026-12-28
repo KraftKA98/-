@@ -183,6 +183,7 @@
     more.hidden = available <= SHOW;
     more.textContent = 'Все ' + available + ' ' + plural(available, 'желание', 'желания', 'желаний') + ' в каталоге';
     void loadCounts(shown.slice(0, SHOW));
+    scheduleAuctionFeedLoad();
   }
 
   function card(row) {
@@ -195,7 +196,10 @@
     const head = el('span', null, 's-card-head-v100'); head.append(el('b', String(row.title).trim()), el('strong', budget));
     const foot = el('span', null, 's-card-foot-v100');
     foot.append(el('span', meta));
-    if (n != null) foot.append(el('span', n > 0 ? n + ' ' + plural(n, 'предложение', 'предложения', 'предложений') : 'Будь первым', n > 0 ? '' : 's-first-v100'));
+    /* Аудит 117, п. 5: торги важнее числа предложений; пока о них не ответили, «первым» никого не зовём */
+    const trade = gimmiTradePhase(row), mark = { ended: 'Торги завершены', active: 'Идут торги' }[trade];
+    if (mark || n > 0) foot.append(el('span', mark || n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')));
+    else if (n === 0 && trade === 'none') foot.append(el('span', 'Будь первым', 's-first-v100'));
     if (term) foot.append(el('span', term));
     node.append(head, foot);
     return node;
@@ -299,6 +303,7 @@
     if (!picked || !waiting('gimi_offer_return_v115') && !document.getElementById('overlay')?.classList.contains('show')) await continueSeller();
   }
   document.addEventListener('gimmi:refreshed',resume);
+  document.addEventListener('gimmi:auctions', () => { if (isOpen()) render(); });
   window.addEventListener('pageshow',resume);
   window.addEventListener('storage',resume);
   const overlay=document.getElementById('overlay');

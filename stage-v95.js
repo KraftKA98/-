@@ -78,7 +78,7 @@
   function showDemo() {
     if (!stage.dataset.liveV95) return;
     for (const [key, card] of Object.entries(cards)) card.innerHTML = demo.html[key];
-    tag.textContent = demo.tag; delete stage.dataset.liveV95; state.id = null;
+    tag.textContent = demo.tag; delete stage.dataset.liveV95; delete stage.dataset.liveWish; state.id = null;
     stage.setAttribute('aria-hidden', 'true');
     for (const name of ['role', 'tabindex', 'aria-label']) inner.removeAttribute(name);
   }
@@ -86,23 +86,29 @@
   function show(row) {
     const own = !!me() && row.buyer_id === me(), seller = isSeller() && !own, n = count(row), title = String(row.title).trim(), city = String(row.city || '').trim();
     const who = el('div', '', 'who-v64'); who.append(el('i', title.charAt(0).toUpperCase()), el('small', own ? 'Твоё желание' : city ? 'Покупатель · ' + city : 'Покупатель'));
+    /* Аудит 117, п. 5: сцена говорит о торгах то же, что карточка и страница желания; пока о них не ответили — без приглашений */
+    const trade = gimmiTradePhase(row), over = trade === 'ended', known = trade !== 'wait';
     const budget = Number(row.budget) > 0 ? 'Бюджет до ' + Number(row.budget).toLocaleString('ru-RU') + ' ₽' : 'Бюджет обсуждается';
     fill(cards.wish, who, el('small', 'Желание'), el('b', title), el('span', budget, 'tag-v64'), el('span', 'Открыть желание', 'open-v95'));
 
     if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', own ? 'Открой и сравни условия' : 'Автор сравнивает условия'));
+    else if (over) fill(cards.o1, el('small', 'Торги завершены'), el('b', 'Ставок не было'), el('span', 'Новые предложения не принимаются'));
     else if (n === 0 && own) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Ждём продавцов'), el('span', 'Оно уже в каталоге'));
+    else if (n === 0 && !known) fill(cards.o1, el('small', 'Опубликовано'), el('b', publishedDay(row)), el('span', 'Предложений пока нет'));
     else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));
     else fill(cards.o1, el('small', 'Опубликовано'), el('b', publishedDay(row)), el('span', 'Продавцы предлагают цену'));
 
-    const hurry = seller && soon(row), badge = el('em', hurry ? 'Успей предложить' : seller ? 'Ждёт предложений' : 'Открыто для предложений');
-    if (row.expires_at) fill(cards.o2, badge, el('small', seller ? 'Можно ответить ещё' : 'Актуально ещё'), el('b', left(row)),
+    const can = known && !over, hurry = seller && can && soon(row),
+      badge = el('em', over ? 'Торги завершены' : trade === 'active' ? 'Идут торги' : hurry ? 'Успей предложить' : seller && can ? 'Ждёт предложений' : can ? 'Открыто для предложений' : 'Желание опубликовано');
+    if (row.expires_at) fill(cards.o2, badge, el('small', seller && can ? 'Можно ответить ещё' : 'Актуально ещё'), el('b', left(row)),
       el('span', 'до ' + new Date(row.expires_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })));
     else fill(cards.o2, badge, el('small', 'Срок'), el('b', 'Без ограничения'), el('span', 'Пока автор не выберет'));
 
     fill(cards.o3, el('small', 'Где нужно'), el('b', city || 'Любой город'), el('span', String(row.category || 'Категория не указана')));
 
     tag.textContent = hurry ? 'Скоро закроется' : 'Сейчас на ГИММИ';
-    stage.dataset.liveV95 = '1'; state.id = row.id;
+    stage.dataset.liveV95 = '1'; stage.dataset.liveWish = state.id = row.id;
+    if (!known) scheduleAuctionFeedLoad();
     stage.removeAttribute('aria-hidden');
     inner.setAttribute('role', 'link'); inner.tabIndex = 0; inner.setAttribute('aria-label', 'Открыть желание: ' + title);
   }
@@ -138,5 +144,6 @@
   if (feed) new MutationObserver(schedule).observe(feed, { childList: true });
   schedule();
   wide.addEventListener('change', schedule);
+  document.addEventListener('gimmi:auctions', schedule);
   setInterval(next, MINUTE);
 })();

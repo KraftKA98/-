@@ -364,8 +364,8 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
         const price = await page.evaluate(() => { const b = document.querySelector('.offer-sent-mini-v157 b'), r = document.createRange(); r.selectNodeContents(b); return { lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, text: b.textContent, fits: b.getBoundingClientRect().right <= innerWidth }; });
         check(`506, ${width}: цена «2 800 ₽» в одну строку`, price.lines === 1 && price.fits && /2.800.₽/.test(price.text), price); await shot(page, '506-sent-' + width);
         const count = await page.evaluate(id => { const r = requests.find(x => x.id === id) || matchingRequests.find(x => x.id === id); const box = document.createElement('div'); box.innerHTML = r ? cardMarkup?.(r) || '' : ''; return { r: !!r, text: box.textContent }; }, w).catch(e => String(e));
-        await page.evaluate(() => navigate('catalog')); await until(page, () => /Ты уже предложил цену/.test(document.getElementById('catalog').textContent), null, 8000);
-        const zero = await page.evaluate(() => /уже предложил цену · всего предложений: 0/.test(document.getElementById('catalog').textContent));
+        await page.evaluate(() => navigate('catalog')); await until(page, () => /есть твоё/.test(document.getElementById('catalog').textContent), null, 8000);
+        const zero = await page.evaluate(() => /Предложений: 0 · есть твоё/.test(document.getElementById('catalog').textContent));
         check(`506, ${width}: своего предложения нет в виде «0»`, !zero, count);
         check(`506, ${width}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors); await st.close?.();
       }

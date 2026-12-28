@@ -191,10 +191,10 @@ async function clean(tag, st, page) {
       check('предложения продавца загрузились', loaded, await page.evaluate(() => typeof offers === 'undefined' ? 'нет offers' : offers.length));
       await page.waitForFunction(id => /Ты уже предложил/.test(document.querySelector(`#catalogRequests > .wcard-v152[data-wish-id="${id}"]`)?.textContent || ''), w2, { timeout: 5000 }).catch(() => {});
       const offered = await text(page, card(w2));
-      check('предложенное желание: «Ты уже предложил цену» и «Моё предложение»', /Ты уже предложил цену/.test(offered) && /Моё предложение/.test(offered) && !/Предложить/.test(offered), offered);
+      check('предложенное желание: «есть твоё» и «Моё предложение»', /есть твоё/.test(offered) && /Моё предложение/.test(offered) && !/Предложить/.test(offered), offered);
       /* 164.3.14 (п. 039): продавцу — место в очереди, статус и «почему», меню «⋯» */
       const t1s = await text(page, card(w1));
-      check('продавец: нет предложений — «твоё будет первым»', /твоё будет первым/.test(t1s), t1s);
+      check('продавец: нет предложений — «Ты будешь первым»', /Ты будешь первым/.test(t1s), t1s);
       const ch1 = await page.locator(`${card(w1)} .wchance-v152 summary b`).textContent();
       check('статус на карточке совпадает с расчётом сервера', ch1 === 'Без откликов' && server_cards[w1].offers===0, [ch1, server_cards[w1].chance]);
       await page.locator(`${card(w1)} .wchance-v152 summary`).click();

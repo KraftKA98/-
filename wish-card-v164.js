@@ -56,8 +56,10 @@
       '<button type="button" class="photo-retry-v51 btn ghost" aria-label="Повторить загрузку фото" data-on-click="retryRequestPhotoV51(this)" hidden>Повторить фото</button></div>';
   }
   /* Новый аудит, п. 402: число предложений — одна метка словами слева сверху; предложений нет — «Будь первым»
-     (на своём или закрытом желании без предложений метки нет). */
-  const offersMark = (n, first) => (n || first
+     (на своём или закрытом желании без предложений метки нет). Аудит 117, п. 5: торги важнее числа — «Торги завершены»
+     или «Идут торги»; пока о торгах не ответили, первым никого не зовём. */
+  const tradeMark = r => ({ ended: 'Торги завершены', active: 'Идут торги' })[r.status === 'open' && !dealOf(r) && !r.is_hidden && !call('requestLifetimeExpired', r) ? W.gimmiTradePhase?.(r) : ''];
+  const offersMark = (n, first, trade) => (trade ? `<span class="wmark-v164">${trade}</span>` : n || first
     ? `<span class="wmark-v164${n ? '' : ' is-first'}">${n ? (n > 99 ? '99+ предложений' : W.gimmiCore.plural(n, 'предложение', 'предложения', 'предложений')) : 'Будь первым'}</span>` : '');
 
   /* Всё, что может измениться после показа. Шаблон вставляет эти части сразу; проход сверяет их отпечаток (key). */
@@ -72,7 +74,7 @@
       updates: news ? `<div class="upd-v124 upd-activity-v124" data-upd-wish-v124="${esc(r.id)}">${news}</div>` : '',
       corp: ask('corp', r) || '', group: ask('group', r) || '', keep: ask('standing', r.id) || ''
     };
-    p.offers = n == null ? '' : offersMark(n, !mine && p.open);
+    p.offers = n == null ? '' : offersMark(n, !mine && p.open && W.gimmiTradePhase?.(r) === 'none', tradeMark(r));
     p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, p.keep, sources.has('art')].join('|'));
     return p;
   }
@@ -96,7 +98,7 @@
     const label = go(p);
     return `<article class="card wish-card g-wish g-wish--${view === 'full' ? 'full' : 'tile'}" ${attrs(r, p, view)}>` +
       `<div class="wish-top">${face(r, call('requestBrandBadge', r) || call('gimmiWishArtV159', r.category, r.title) || call('categoryIcon', r.category), p.mine, call('presenceMarkupV41', r.buyer_id, true))}${statusChip(p.s, baseStatus(r) || 'Ищет предложения', p.open ? 'green' : '')}${p.holdChip}</div>` +
-      `<h3>${esc(r.title)}</h3>${p.corp}${p.keep}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r)}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
+      `<h3>${esc(r.title)}</h3>${p.corp}${p.keep}${call('quantityMarkupV55', r)}${call('timingMarkupV41', r)}${call('requestLifetimeBadge', r)}${call('auctionFeedBadgeMarkup', r, p.s?.key === 'wish_auction_over')}${cover(r)}${place(r)}${p.group}${p.activity}${p.updates}` +
       `<div class="wish-footer"><div class="wish-price-row-v49">${price(many, r, p.unit)}${call('wishMenuV34', r)}</div>` +
       `<button class="btn block primary-v56" data-on-click="showRequest('${id}')">${icon(label)}${esc(label)}</button></div>${call('sellerButtonsV149', r)}${p.offers}</article>`;
   }

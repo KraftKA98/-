@@ -1,7 +1,8 @@
 // Public summaries and account-owned participation are deliberately separate caches.
 const auctionFeedSummaries = new Map(),
   auctionFeedSeen = new Map(),
-  auctionFeedLatest = new Map();
+  auctionFeedLatest = new Map(),
+  auctionFeedUnsure = new Set(); // спросили, но ответа не получили
 const auctionFeedFilters = { home: { only: false, soon: false }, catalog: { only: false, soon: false } };
 let auctionFeedTimer = null,
   auctionFeedLoading = false,
@@ -9,12 +10,16 @@ let auctionFeedTimer = null,
   auctionFeedSequence = 0;
 function auctionPublicIds() {
   const result = new Set();
-  if (typeof mode === 'undefined' || !['home', 'catalog'].includes(mode) || document.visibilityState === 'hidden')
+  if (typeof mode === 'undefined' || !['home', 'catalog', 'sellers', 'matches'].includes(mode) || document.visibilityState === 'hidden')
     return [];
-  for (const node of document.querySelectorAll('.page.active [data-wish-id]')) {
-    const rect = node.getBoundingClientRect();
-    if (rect.height && rect.bottom >= -100 && rect.top <= innerHeight + 100) result.add(node.dataset.wishId);
+  /* витрина продавцам и «Спрос» в кабинете тоже зовут предложить — о торгах спрашивают вместе с лентой (аудит 117, п. 5) */
+  for (const node of document.querySelectorAll('.page.active :is([data-wish-id],[data-s-wish-v100],.demand-v164 .g-wish[data-id])')) {
+    const rect = node.getBoundingClientRect(), id = node.dataset.wishId || node.dataset.sWishV100 || node.dataset.id;
+    /* Аудит 117, п. 5: о торгах спрашиваем сразу по всем показанным карточкам, а перечитываем — только те, что рядом с экраном */
+    if (rect.height && (!auctionFeedSeen.has(id) || (rect.bottom >= -100 && rect.top <= innerHeight + 100))) result.add(id);
   }
+  const stage = document.querySelector('[data-live-v95]')?.dataset.liveWish; // желание на сцене главной
+  if (stage) result.add(stage);
   for (const [id, summary] of auctionFeedSummaries) if (auctionFeedPhase(summary) === 'active') result.add(id);
   return [...result];
 }
@@ -77,12 +82,19 @@ function auctionOverV164(request) {
   const summary = auctionFeedSummaries.get(request.id);
   return auctionFeedPhase(summary) === 'ended' ? summary : null;
 }
-function auctionFeedBadgeMarkup(request) {
+/* Аудит 117, п. 5: одно место, где решается, что говорить о торгах: active — идут, ended — кончились, none — их нет,
+   wait — сервер ещё не ответил или не смог. Пока wait, не зовём «быть первым» и не показываем «Предложить». */
+window.gimmiTradePhase = request => {
+  const phase = auctionFeedPhase(auctionFeedSummaries.get(request.id));
+  return phase !== 'none' ? phase : auctionFeedSeen.has(request.id) && !auctionFeedUnsure.has(request.id) ? 'none' : 'wait';
+};
+/* named — «Торги завершены» уже написано в метке состояния этой же карточки (п. 7): второй раз не пишем. */
+function auctionFeedBadgeMarkup(request, named) {
   if (request.status !== 'open' || request.is_hidden || !requestIsCurrent(request)) return '';
   const summary = auctionFeedSummaries.get(request.id);
   if (!summary) return '';
   const phase = auctionFeedPhase(summary);
-  return `<div class="feed-auction-badge" data-feed-auction="${esc(request.id)}"><b>${phase === 'active' ? uiIcon('hourglass') + 'Идут торги' : 'Торги завершены'}</b><span>${summary.best_price == null ? (phase === 'active' ? 'Ставок пока нет' : 'Ставок не было') : 'Лучшая цена: ' + money(summary.best_price)}</span>${phase === 'active' ? `<span class="small" data-feed-auction-clock="${esc(request.id)}">До конца: ${auctionTimeText(auctionRemaining(summary))}</span>` : `<span class="small">${summary.best_price == null ? 'Новые предложения не принимаются' : 'Покупатель выбирает продавца'}</span>`}</div>`;
+  return `<div class="feed-auction-badge" data-feed-auction="${esc(request.id)}">${named && phase === 'ended' ? '' : `<b>${phase === 'active' ? uiIcon('hourglass') + 'Идут торги' : 'Торги завершены'}</b>`}<span>${summary.best_price == null ? (phase === 'active' ? 'Ставок пока нет' : 'Ставок не было') : 'Лучшая цена: ' + money(summary.best_price)}</span>${phase === 'active' ? `<span class="small" data-feed-auction-clock="${esc(request.id)}">До конца: ${auctionTimeText(auctionRemaining(summary))}</span>` : `<span class="small">${summary.best_price == null ? 'Новые предложения не принимаются' : 'Покупатель выбирает продавца'}</span>`}</div>`;
 }
 function auctionFeedMatches(request, source) {
   const filter = auctionFeedFilters[source];
@@ -141,6 +153,7 @@ function scheduleAuctionFeedLoad() {
 function redrawAuctionFeeds() {
   renderHomeFeed();
   renderCatalog();
+  document.dispatchEvent(new Event('gimmi:auctions')); // сцена на главной и витрина продавцам
 }
 async function loadAuctionFeed(force = false) {
   if (auctionFeedLoading && force) gimmiCore.again('auction'); // новый аудит, п. 527: сводку торгов прочитаем ещё раз
@@ -174,12 +187,17 @@ async function loadAuctionFeed(force = false) {
         const updated = auctionFeedSummaries.get(id);
         if (['status', 'best_price', 'offer_count', 'min_step', 'ends_at'].some(k => previous?.[k] !== updated?.[k]))
           changed = true;
+        if (!auctionFeedSeen.has(id) || auctionFeedUnsure.has(id)) changed = true;
+        auctionFeedUnsure.delete(id);
         auctionFeedSeen.set(id, Date.now());
       }
     }
   } catch (error) {
     auctionFeedError = error.message || 'Ошибка загрузки';
-    for (const id of ids) auctionFeedSeen.set(id, Date.now());
+    for (const id of ids) {
+      if (!auctionFeedSeen.has(id)) auctionFeedUnsure.add(id);
+      auctionFeedSeen.set(id, Date.now());
+    }
   } finally {
     if (sequence === auctionFeedSequence) {
       auctionFeedLoading = false;
