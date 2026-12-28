@@ -8,9 +8,9 @@ const workspace = (() => {
   const read = (name,fallback) => {try{return JSON.parse(localStorage.getItem(key(name)))??fallback}catch{return fallback}};
   const write = (name,val) => {try{localStorage.setItem(key(name),JSON.stringify(val));return true}catch{toast('Не удалось сохранить настройку');return false}};
   const seller = () => read('mode','buyer')==='seller';
-  const entries = () => seller() ? [['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции']] :
+  const entries = (sell = seller()) => sell ? [['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции']] :
     [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['demand','Мои покупки']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
-  const switcher=()=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!seller()+'"')}${action('seller','Продавец','aria-pressed="'+seller()+'"')}</div>`;
+  const switcher=(sell = seller())=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!sell+'"')}${action('seller','Продавец','aria-pressed="'+sell+'"')}</div>`;
   const visible = r=>r && !r.is_hidden && r.status==='open' && requestIsCurrent(r);
   const signature=r=>[r.revision,r.budget,r.expires_at,r.quantity].join('/');
   function following(){
@@ -41,11 +41,13 @@ const workspace = (() => {
     const hidden=!user||!['catalog','meet','activity','inbox','matches','owner','profile'].includes(page); // п. 636: у модератора слева — разделы модерации (admin-tools-v138.js)
     if(nav.hidden!==hidden)nav.hidden=hidden;
     if(hidden){if(nav.firstChild)nav.replaceChildren();delete nav.dataset.role;return}
-    const role=seller()?'seller':'buyer';
-    if(nav.dataset.role!==role || !nav.firstChild){nav.dataset.role=role;nav.innerHTML=switcher()+group(entries())+action('profile','Профиль');}
-    // 164.3.60 (п. 013): открытый раздел отмечен в меню — «Профиль» в профиле, как вкладка в шапке.
-    const current=nav.querySelector('[data-work="profile"]');
-    if(current){if(page==='profile')current.setAttribute('aria-current','page');else current.removeAttribute('aria-current');}
+    /* Аудит 164.3.117, п. 763: в кабинете продавца меню продавца — даже когда выбран «Покупатель». Сам выбор не меняется:
+       в других разделах он прежний. */
+    const sell=page==='matches'||seller(),role=sell?'seller':'buyer';
+    if(nav.dataset.role!==role || !nav.firstChild){nav.dataset.role=role;nav.innerHTML=switcher(sell)+group(entries(sell))+action('profile','Профиль');}
+    /* Открытый раздел отмечен всегда: профиль, кабинет, вкладка «Моих дел» (у чатов и каталога своего пункта здесь нет — они в шапке). */
+    const now=page==='activity'?activityMode:page;
+    for(const b of nav.querySelectorAll(':scope>[data-work]'))if(b.dataset.work===now)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';

@@ -212,7 +212,9 @@
       if (to < from || asked.open) { silent = true; history.go(from - to); return; }
     }
     /* «Назад» закрыл лёгкий слой поверх окна (меню «Связаться»): окно остаётся, запись истории возвращаем */
-    if (taken) { taken = false; if (to < from) { silent = true; history.go(from - to); return; } }
+    const layer = { taken: false };
+    if (to < from && !taken) gimmiCore.hooks.run('back:layer', layer); // п. 776: лист предложения закрывается сам, желание остаётся
+    if (taken || layer.taken) { taken = false; if (to < from) { silent = true; history.go(from - to); return; } }
     if (busy) return;
     busy = true;
     try {

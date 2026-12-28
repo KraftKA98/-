@@ -546,7 +546,16 @@
 .offer-price-v164 .field{height:56px;margin:0;padding:0 12px}
 .offer-price-v164 .fieldlabel{display:block;margin:0 0 8px}
 .offer-price-v164 [name=price]{font-size:22px;font-weight:600}
-.unit-form-v122{min-height:21px}
+.unit-form-v122:not(:has(>:not([hidden],:empty))){display:none}
+.unit-total-v122:empty{display:none}
+.offer-quick-v164{display:grid;gap:8px;margin:0 0 12px}
+.offer-quick-v164>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.offer-quick-v164>div>span{flex:0 0 64px;font-size:14px;color:var(--g-muted)}
+.offer-quick-v164 .chip{padding-inline:9px;font-size:14px}
+@media(max-width:400px){.offer-quick-v164>div{gap:5px}.offer-quick-v164>div>span{flex-basis:62px;font-size:13px}.offer-quick-v164 .chip{padding-inline:7px}}
+.offer-quick-v164>label:not([hidden]){display:flex;align-items:center;gap:8px;font-size:14px;color:var(--g-muted)}
+.offer-quick-v164>label .field{flex:1;min-width:0;margin:0}
+.offer-quick-v164>.mini-link{justify-self:start;text-align:start}
 @media(max-width:359px){.offer-price-v164 select.field{font-size:14px}}
 .offer-acts-v164{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px}
 .offer-acts-v164>.offer-photo-preview-v54{flex:1 1 100%}

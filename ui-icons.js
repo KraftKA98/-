@@ -79,7 +79,8 @@ const uiIconPaths = {
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10Z',
   play: 'M7 4v16l13-8Z',
   pause: 'M8 4v16M16 4v16',
-  stop: 'M5 5h14v14H5z'
+  stop: 'M5 5h14v14H5z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01'
 };
 function uiIcon(name, extra = '') {
   return `<span class="ui-icon${extra ? ' ' + extra : ''}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${uiIconPaths[name] || uiIconPaths.grid}"/></svg></span>`;

@@ -958,7 +958,47 @@
     }
   }
   const OFFER_FIELDS =
-    /^(price|description|delivery|condition|warranty|model|brand|alt_diff_v117|alternative_note|detail_\w+)$/;
+    /^(price|description|min|details|delivery|condition|warranty|model|brand|alt_diff_v117|alternative_note|(detail|offer)_\w+)$/;
+  const coder = new TextEncoder();
+  async function seal(id, key, values) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)),
+      cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: coder.encode(id) }, await key, coder.encode(JSON.stringify(values)));
+    return { iv, cipher, at: Date.now() };
+  }
+  const unseal = async (id, key, row) =>
+    JSON.parse(
+      new TextDecoder().decode(
+        await crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv, additionalData: coder.encode(id) }, await key, row.cipher)
+      )
+    );
+  /* п. 776: сообщение, которое пишут не в форме чата (лист предложения), лежит в том же черновике, что и сама переписка. */
+  const noteId = name => accountId() + '/' + name;
+  let noteLine = Promise.resolve();
+  function writeNote(name, body) {
+    if (!accountId()) return;
+    const id = noteId(name),
+      actor = accountId();
+    const job = (noteLine = noteLine
+      .then(async () => (body.trim() ? cell('put', await seal(id, deviceKey(actor), { body }), id) : cell('delete', id)))
+      .catch(e => failed('note_write', e)));
+    pending.add(job);
+    void job.finally(() => pending.delete(job));
+  }
+  async function readNote(name) {
+    if (!accountId()) return '';
+    const id = noteId(name),
+      actor = accountId();
+    try {
+      await noteLine;
+      const row = await cell('get', id);
+      if (!row || Date.now() - row.at > COMPOSER_TTL) return '';
+      const text = (await unseal(id, deviceKey(actor), row)).body || '';
+      return accountId() === actor ? text : '';
+    } catch (e) {
+      failed('note_read', e);
+      return '';
+    }
+  }
   function bind(root) {
     const form = root.querySelector('form[data-recover]');
     if (!form || !user?.id || composers.has(form)) return;
@@ -977,9 +1017,7 @@
     status.className = 'recovery154';
     status.setAttribute('role', 'status');
     form.append(status);
-    const encoding = new TextEncoder(),
-      additionalData = encoding.encode(id),
-      key = deviceKey(actor);
+    const key = deviceKey(actor);
     let rev = 0,
       line = Promise.resolve();
     const persist = (clear = false) => {
@@ -993,13 +1031,8 @@
           if (!chat && !empty) values.__alternative = !!form.elements.alt_offer_v117?.checked;
           if (empty) await cell('delete', id);
           else {
-            const iv = crypto.getRandomValues(new Uint8Array(12)),
-              cipher = await crypto.subtle.encrypt(
-                { name: 'AES-GCM', iv, additionalData },
-                await key,
-                encoding.encode(JSON.stringify(values))
-              );
-            if (n === rev) await cell('put', { iv, cipher, at: Date.now() }, id);
+            const row = await seal(id, key, values);
+            if (n === rev) await cell('put', row, id);
           }
           if (n !== rev) return;
           errors.delete(status);
@@ -1021,8 +1054,7 @@
       .then(async ([secret, row]) => {
         if (!row || rev || !current()) return;
         if (Date.now() - row.at > COMPOSER_TTL) return cell('delete', id);
-        const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv, additionalData }, secret, row.cipher),
-          values = JSON.parse(new TextDecoder().decode(bytes));
+        const values = await unseal(id, secret, row);
         if (!current() || rev) return;
         const resume = document.createElement('button');
         resume.type = 'button';
@@ -1030,7 +1062,11 @@
         resume.textContent = 'Вернуть черновик';
         resume.addEventListener('click', () => {
           if (!current() || rev) return;
-          for (const e of fields()) if (typeof values[e.name] === 'string') e.value = values[e.name];
+          for (const e of fields())
+            if (typeof values[e.name] === 'string' && e.value !== values[e.name]) {
+              e.value = values[e.name];
+              if (!chat) e.dispatchEvent(new Event(e.type === 'select-one' ? 'change' : 'input', { bubbles: true }));
+            }
           const alternative = form.elements.alt_offer_v117;
           if (chat) growChatTextV54(form.elements.body);
           else if (alternative) {
@@ -1089,6 +1125,7 @@
     view,
     bind,
     clear: form => composers.get(form)?.(true),
+    note: Object.freeze({ read: readNote, write: writeNote }),
     flush,
     forgetAccount
   });

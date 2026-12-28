@@ -272,8 +272,28 @@
     #activity .activity-tabs-v34:has(>.tab:nth-child(5 of :not([hidden])))>.tab:nth-child(-n+2 of :not([hidden])),#activity .activity-tabs-v34:has(>.tab:nth-child(4 of :not([hidden]))):not(:has(>.tab:nth-child(5 of :not([hidden]))))>.tab,#activity .activity-tabs-v34:not(:has(>.tab:nth-child(3 of :not([hidden]))))>.tab{grid-column:span 3}
   }
   @media (max-width:379px){#activity .activity-tabs-v34{gap:3px;padding:4px}#activity .activity-tabs-v34>.tab{gap:2px;padding-inline:1px;letter-spacing:-.01em}}
-  /* Повторный аудит: на 320 px строка «Актуальные / Мои / История» и город не шире экрана; пустой список чатов не вплотную к поиску */
-  @media (max-width:379px){#meet .meet-filters-v101{flex-wrap:wrap}#meet .meet-city-v101{flex-basis:100%;max-width:none}}
+  /* Повторный аудит: на 320 px строка «Актуальные / Мои / История» и город не шире экрана; до 480 px город — своей строкой, «Все города» не обрезано (п. 770); пустой список чатов не вплотную к поиску */
+  @media (max-width:480px){#meet .meet-filters-v101{flex-wrap:wrap}#meet .meet-city-v101{flex-basis:100%;max-width:none}}
+  /* Аудит 164.3.117, п. 775: стрелка «назад» — в строке заголовка, а не отдельной полосой; от шапки или плашки до
+     заголовка не больше 24 px. Стрелка остаётся перед содержимым, поэтому порядок с клавиатуры прежний. */
+  .page>h2:first-child,.page>.row:first-child>h2{margin-top:0}
+  .page-back-row-v50:has(button:not([hidden])){position:relative;z-index:1;height:0;padding-block:0}
+  .page-back-row-v50>button{position:absolute;top:8px;left:16px}
+  .page-back-row-v50:has(button:not([hidden]))~#main>.page.active :is(.page>h2:first-child,.page>.row:first-child>h2){padding-left:52px}
+  @media(min-width:900px){
+    :is(#matches,#profile,#activity,#inbox,#saved-sellers,#my-auctions).page{padding-top:20px}
+    .page-back-row-v50>button{top:14px;left:24px}
+  }
+  /* Аудит 164.3.117, п. 772: планшет — заголовок и поле слева, примеры плотной стопкой справа, дальше сразу лента. */
+  @media(min-width:720px) and (max-width:1023px){
+    .hero-v64{grid-template-columns:minmax(0,1fr) minmax(0,280px);align-items:start;gap:24px;min-height:0;padding:8px 0}
+    .hero-v64>.stage-v64{height:auto;perspective:none}
+    .hero-v64 .stage-inner-v64{position:static;display:grid;gap:10px;transform:none}
+    .hero-v64 :is(.stage-glow-v64,.orb-v64,.fc-o3-v64){display:none}
+    .hero-v64 .demo-tag-v64{position:static;display:inline-block;margin-bottom:10px}
+    .hero-v64 .fc-v64{position:static;width:auto;padding:14px;transform:none;animation:none}
+  }
+  footer.request-report-footer-v5101:empty{display:none} /* п. 770: пустая полоса над «Хочу такое же» */
   #inbox #dmSearchWrapV238+#directChatListV237{margin-top:12px}
   /* Марки машин в поиске */
   .car-brand-badge{display:inline-flex}

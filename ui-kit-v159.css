@@ -161,6 +161,12 @@
   .g-seg>button{flex:1 1 0;min-width:0;min-height:var(--g-h-s);padding:0 8px;border:0;border-radius:var(--g-radius-sm,10px);background:transparent;color:var(--g-muted);
     font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .g-seg>button[aria-selected=true]{background:var(--g-surface);color:var(--g-green);box-shadow:var(--g-shadow-1)}
+  /* Аудит 164.3.117, п. 767: на тёмном экране тени не видно, и выбранная вкладка сливалась с полосой. Одно правило для всех
+     переключателей: заливка — светлая зелень палитры, текст — тёмный. */
+  html[data-theme-v78="dark"]{--g-tab-on:var(--g-sage);--g-tab-on-ink:var(--g-milk)}
+  html[data-theme-v78="dark"] :is(.tab.active,.tab[aria-pressed=true],.g-seg>button[aria-selected=true],.g-room-seg-b[aria-pressed=true],.dm-tabs-v151 button[aria-selected=true],.auth-tabs-v77 button[aria-selected=true],.cview-v163 button[aria-pressed=true],.seller-tabs-v157 button[aria-current=page],.switch154 .btn[aria-pressed=true],.ideas-scope-v126 .btn[aria-pressed=true]){background:var(--g-tab-on);color:var(--g-tab-on-ink);box-shadow:none}
+  html[data-theme-v78="dark"] .catalog-kinds-v60::before{background:var(--g-tab-on)}
+  html[data-theme-v78="dark"] .catalog-kinds-v60 button[aria-pressed=true]{color:var(--g-tab-on-ink)}
 
   /* ГИММИ 164: уведомление о рекомендательных технологиях при прямом входе в каталог (приказ РКН № 149) — в потоке, без наложения */
   .g-rec-entry{display:flex;align-items:center;gap:4px;margin:-4px 0 10px;font-size:var(--fs-13);line-height:1.4;color:var(--g-muted)}

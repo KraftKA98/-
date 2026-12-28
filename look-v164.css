@@ -115,7 +115,7 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
    которая не больше прежнего размера: 40 — от 331 px ширины колонки, 56 — от 463 px. Без контейнерных запросов (Safari 15) — по ширине экрана. */
 @supports not (container-type:inline-size){@media (min-width:372px){.hero-v64 h1{font-size:40px}}@media (min-width:500px){.hero-v64 h1{font-size:56px}}}
 @container (min-width:331px){.hero-v64 h1{font-size:40px}}@container (min-width:463px){.hero-v64 h1{font-size:56px}}
-.hero-v64 h1 em{font-family:var(--serif);font-style:italic;font-weight:600;letter-spacing:-.03em;color:var(--forest);background:linear-gradient(100deg,var(--g-green) 10%,var(--c-olive-61) 55%,var(--g-green) 90%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;--slide:100%;animation:g-slide 3.5s ease-in-out infinite alternate;padding-right:.03em;margin-right:-.03em}
+.hero-v64 h1 em{font-family:var(--serif);font-style:italic;font-weight:600;letter-spacing:-.03em;color:var(--forest);background:linear-gradient(100deg,var(--g-green) 10%,var(--c-olive-61) 55%,var(--g-green) 90%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;--slide:100%;animation:g-slide 3.5s ease-in-out;padding-right:.03em;margin-right:-.03em}
 .hero-v64 h1 .line-v64{display:block;overflow:hidden;padding-bottom:.08em}
 .hero-v64 h1 .line-v64>span{display:inline-block;--rise:5px;--rise-from:1;animation:g-rise .32s var(--ease) both;max-width:100%}
 .hero-v64 h1 .line-v64:nth-child(2)>span{animation-delay:.05s}
@@ -437,7 +437,7 @@ html[data-motion-v64="off"] .ticker-mask-v64::-webkit-scrollbar{display:none}
 @media(max-width:700px){
   #catalog>.row.between{flex-wrap:nowrap;gap:10px;align-items:center}
   :is(#catalog,#meet,#earlyCatalog) .title-v76{font-size:22px;white-space:nowrap;min-width:0}
-  :is(#catalog>.row.between,#meet .meet-head-v101)>.btn{flex:none;padding:8px 10px;font-size:13px;white-space:nowrap;min-height:40px}
+  :is(#catalog>.row.between,#matches>.row.between,#meet .meet-head-v101)>.btn{flex:none;padding:8px 10px;font-size:13px;white-space:nowrap;min-height:40px}
   #catalog .catalog-tools-v37{position:sticky;top:var(--header-h-v77,58px);z-index:7;transition:background var(--motion-base),box-shadow var(--motion-base)}
   #catalog .catalog-tools-v37.stuck-v77{margin-inline:-16px;padding:8px 16px;background:rgba(244,241,232,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);box-shadow:0 10px 24px -18px rgba(27,34,29,.5)}
 }
@@ -566,7 +566,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
 #modal .request-actions-v49{display:flex;flex-wrap:wrap;gap:8px}
 #modal .request-actions-v49>[data-main-action-v51]{order:-1;flex:1 1 100%;min-height:52px}
 #modal .request-actions-v49:has(>[data-main-action-v51])>.btn:not([data-main-action-v51]){min-width:0;min-height:44px;padding-inline:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#modal form[data-on-submit^="sendOffer"]>button[type="submit"]{bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 0 0 10px var(--milk-2),0 24px 0 10px var(--milk-2)}
+#modal form[data-on-submit^="sendOffer"]>button[type="submit"]{margin-top:14px;bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 calc(100vmax - 14px) 0 100vmax var(--milk-2),0 calc(100vmax - 15px) 0 100vmax var(--g-line)} /* п. 766: панель с отступом 14 px, от края до края и до низа окна */
 @media(min-width:760px){
   #modal .wizard-actions-v59,#modal .request-actions-v49{margin-inline:-24px;padding-inline:24px}
 }

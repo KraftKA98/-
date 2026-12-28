@@ -160,10 +160,10 @@ function redrawAuctionFeeds() {
   renderCatalog();
   document.dispatchEvent(new Event('gimmi:auctions')); // сцена на главной и витрина продавцам
 }
-async function loadAuctionFeed(force = false) {
+async function loadAuctionFeed(force = false, live = false) {
   if (auctionFeedLoading && force) gimmiCore.again('auction'); // новый аудит, п. 527: сводку торгов прочитаем ещё раз
   if (!db || auctionFeedLoading || !requestsReadyV138) return;
-  const ids = auctionPublicIds().filter(id => force || Date.now() - (auctionFeedSeen.get(id) || 0) > 15000);
+  const ids = auctionPublicIds().filter(id => (live ? auctionFeedSummaries.get(id)?.status === 'active' : force || Date.now() - (auctionFeedSeen.get(id) || 0) > 15000));
   if (!ids.length) return;
   const sequence = ++auctionFeedSequence;
   auctionFeedLoading = true;
@@ -443,13 +443,23 @@ setInterval(() => {
   }
   if (expired) redrawAuctionFeeds();
 }, 1000);
+/* Аудит 164.3.117, п. 786: на экране нет идущих торгов — спрашивать каждые 15 секунд не о чем. Все карточки перечитываются
+   раз в 5 минут и при возврате на вкладку; идущие торги — раз в 15 секунд и только они. Сбой — повтор сразу. */
+let auctionAllAt = Date.now() + 300000;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && db && (mode === 'home' || mode === 'catalog')) loadAuctionFeed(false);
+});
 setInterval(() => {
   if (document.visibilityState !== 'visible' || !db) return;
   if (mode === 'home' || (mode === 'catalog' && catalogKindV60 === 'wishes')) {
-    const page = pagesV138.get(mode);
+    const page = pagesV138.get(mode),
+      live = auctionPublicIds().some(id => auctionFeedSummaries.get(id)?.status === 'active'),
+      all = auctionFeedError || Date.now() >= auctionAllAt;
+    if (all) auctionAllAt = Date.now() + 300000;
+    if (!live && !all) return;
     if (auctionFeedFilters[mode].only && page && !page.busy && !page.failed && page.offset <= 40) {
       void fetchNextV138(page, true);
-    } else loadAuctionFeed(true);
+    } else loadAuctionFeed(true, !all);
   }
   if (mode === 'my-auctions' && user && !myAuctionView.loading) loadMyAuctions();
 }, 15000);

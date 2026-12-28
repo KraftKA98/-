@@ -786,7 +786,14 @@
       slide.append(heavy);
       heavy.querySelector('form').dataset.offer = heavy.querySelector('.g-room-all').dataset.offer = id;
       heavy.querySelector('details').open = !!unavailable(o);
-      heavy.querySelector('textarea').value = room.drafts.get(id) || '';
+      const text = heavy.querySelector('textarea'), was = room;
+      text.value = room.drafts.get(id) || '';
+      if (!room.drafts.has(id)) // п. 776: недописанное сообщение переживает закрытие листа и окна
+        gimmiDrafts.note.read('chat-offer-' + id).then(saved => {
+          if (!saved || room !== was || room.open !== id || room.drafts.has(id)) return;
+          room.drafts.set(id, saved);
+          text.value = saved;
+        });
       if (lost) $in('#gRoomSheetTitle').focus({ preventScroll: true });
       if (!room.msgs.has(id)) loadMsgs([id]).catch(e => C.report('room-msgs', 'room-v161', e));
       paintChat();
@@ -1041,7 +1048,11 @@
     room.pane.addEventListener('submit', send);
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) room.pane.addEventListener(type, onScale);
     for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) room.pane.addEventListener(type, onPull, { passive: type !== 'touchmove' });
-    room.pane.addEventListener('input', e => e.target.id === 'gRoomText' && room.drafts.set(room.open, e.target.value));
+    room.pane.addEventListener('input', e => {
+      if (e.target.id !== 'gRoomText') return;
+      room.drafts.set(room.open, e.target.value);
+      gimmiDrafts.note.write('chat-offer-' + room.open, e.target.value);
+    });
     room.nav = document.createElement('nav');
     room.nav.className = 'g-room-nav';
     room.nav.setAttribute('aria-label', 'Мои желания');
@@ -1084,6 +1095,7 @@
     btn.disabled = true;
     try {
       await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: crypto.randomUUID() });
+      gimmiDrafts.note.write('chat-offer-' + id, '');
       if (!room) return;
       if (room.open !== id) return void room.drafts.delete(id);
       input.value = '';
@@ -1141,8 +1153,22 @@
     if (typeof selectOffer === 'function') selectOffer(el.dataset.offer);
   });
   C.actions.on('room-chat', el => {
-    if (typeof openChat === 'function') openChat(el.dataset.offer);
+    if (typeof openChat !== 'function') return;
+    const id = el.dataset.offer, text = room?.drafts.get(id) || '';
+    void Promise.resolve(openChat(id)).then(() => { // п. 776: текст из листа — в поле переписки
+      const field = text && document.querySelector(`.overlay.show form[data-recover="chat-offer-${CSS.escape(id)}"]`)?.elements.body;
+      if (!field || field.value) return;
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      growChatTextV54(field);
+    });
   });
+  /* п. 776: системный «назад» закрывает только лист, желание под ним остаётся (route-v164.js узнаёт, что шаг потрачен). */
+  C.hooks.on('back:layer', ctx => {
+    if (ctx.taken || !room?.open || !cover.matches || !room.pane.isConnected || !box.closest('.overlay.show')) return;
+    ctx.taken = true;
+    close();
+  }, { module: 'room-v161' });
   C.actions.on('room-step', el => room?.open && step(Number(el.dataset.step)));
   C.actions.on('room-keep', () => {
     if (!room?.open) return;
@@ -1254,7 +1280,7 @@
   .g-room-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; background: var(--g-milk); }
   .g-room-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--g-radius-pill,999px); background: var(--g-mist); }
   .g-room-seg-b { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--g-radius-pill,999px); background: transparent; color: var(--g-muted); font: inherit; font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
-  .g-room-seg-b[aria-pressed="true"] { background: var(--g-paper); color: var(--g-ink); box-shadow: var(--g-shadow-1); }
+  .g-room-seg-b[aria-pressed="true"] { background: var(--g-tab-on, var(--g-paper)); color: var(--g-tab-on-ink, var(--g-ink)); box-shadow: var(--g-shadow-1); }
   .g-room-seg-b:disabled { cursor: default; opacity: .5; }
   /* Один выбор «Порядок» вместо двух: сортировка и «сначала лучшие» (новый аудит, п. 453). */
   .g-room-order { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--fs-14); font-weight: 600; color: var(--g-muted); }

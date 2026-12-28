@@ -536,7 +536,7 @@
     /* Сделка завершена — то же окно просит оценку: звёзды, готовые метки, пара слов. «Позже» закрывает. */
     function rate() {
       d.innerHTML = String(H`<form data-review-v158><h3 id="dealFinishTitle">Сделка завершена. Как всё прошло?</h3>
-        <fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка продавцу — от 1 до 5 звёзд</legend><div class="stars-v158">${[5, 4, 3, 2, 1].map(
+        <fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка продавцу — от 1 до 5 звёзд</legend><div class="stars-v158">${[1, 2, 3, 4, 5].map(
           n => H`<label><input type="radio" name="rating" value="${n}" required><span aria-hidden="true">★</span><span class="sr-only">${n} из 5</span></label>`)}</div></fieldset>
         <div class="g-deal-tags">${TAGS.map(t => H`<button type="button" class="chip" aria-pressed="false" data-finish-tag>${t}</button>`)}</div>
         <textarea class="field" name="comment" maxlength="900" aria-label="Комментарий" placeholder="Пара слов (по желанию)"></textarea>

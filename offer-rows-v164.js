@@ -35,7 +35,13 @@
 .offer-seen-v164>:not(summary){margin:var(--g-space-2) 0}`, 'screens');
 
   const pic = (r, title) => { const photo = requestPhotoPaths(r)[0]; return H`<span class="offer-pic-v164" aria-hidden="true">${H.raw(gimmiWishArtV159(r?.category || '', title || r?.title || ''))}${photo ? H`<img data-request-photo="${photo}" alt="" loading="lazy" hidden>` : ''}</span>`; };
-  const part = (name, list, draw) => (list.length ? H`<h3>${name} · ${list.length}</h3>${list.map(draw)}` : '');
+  const part = (name, list, draw) => (list.length ? H`<h3>${name} · ${list.length}</h3>${some(name, list, draw)}` : '');
+  /* Аудит 164.3.117, п. 764: сначала 40 строк раздела, остальные — по кнопке. Раскрытая карточка не прячется никогда. */
+  const PAGE = 40, more = new Map();
+  const some = (part, list, draw) => {
+    const name = activityMode + ':' + part, at = opened ? list.findIndex(x => (x[0]?.id || x.id) === opened) : -1, limit = Math.max(more.get(name) || PAGE, at + 1), left = list.length - limit;
+    return H`${list.slice(0, limit).map(draw)}${left > 0 ? H`<button type="button" class="offer-rest-v164" data-action="offer-more" data-part="${name}"><span>Показать ещё</span><span class="muted">${left}</span></button>` : ''}`;
+  };
 
   /* Что сейчас происходит и чей шаг. Сначала то, что ждёт ответа от продавца прямо сейчас. */
   function stateOf(o) {
@@ -60,7 +66,7 @@
     if (!rows.some(o => o.id === opened)) opened = '';
     const kept = !fresh && opened && host.querySelector(`.offer-rows-v164>.detailed-offer[data-offer-id="${opened}"]`);
     host.rowsV164 = '';
-    host.innerHTML = String(H`<div class="offer-rows-v164">${archive ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive">← Предложения в работе</button>${rows.length ? all.map(row) : H`<div class="empty">В архиве пока нет предложений</div>`}`
+    host.innerHTML = String(H`<div class="offer-rows-v164">${archive ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive">← Предложения в работе</button>${rows.length ? some('Архив', all, row) : H`<div class="empty">В архиве пока нет предложений</div>`}`
       : H`${part('Твой шаг', all.filter(x => x[1][1]), row)}${part('Ждём покупателя', all.filter(x => !x[1][1] && !x[1][2]), row)}${part('Отклонены', all.filter(x => x[1][2]), row)}${rows.length ? '' : H`<div class="empty">Нет предложений в работе</div>`}${rest ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive"><span>Архив</span><span class="muted">${rest} →</span></button>` : ''}`}</div>`);
     queueRequestPhotos();
     if (kept) host.querySelector('.offer-rows-v164>.detailed-offer').replaceWith(kept);
@@ -185,6 +191,12 @@
   };
   C.hooks.on('states:loaded', again, { module: 'offer-rows-v164' });
   document.addEventListener('gimmi:states', again);
+  C.actions.on('offer-more', el => {
+    const { part: name } = el.dataset, box = el.closest('.offer-rows-v164').parentElement, at = [...box.querySelectorAll('.offer-row-v164')].indexOf(el.previousElementSibling);
+    more.set(name, (more.get(name) || PAGE) + PAGE);
+    if (activityMode === 'offers') draw(); else again();
+    box.querySelectorAll('.offer-row-v164')[at + 1]?.focus({ preventScroll: true });
+  });
   C.actions.on('wish-row', el => void showRequest(el.dataset.id));
   C.actions.on('deal-row', el => void openArchivedDeal(el.dataset.id));
   window.gimmiOfferRows = { paint, wishes, deals, again, own: ownHtml, ownAll };

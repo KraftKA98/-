@@ -126,7 +126,7 @@ function openBuyerReview(deal) {
   modal({
     title: 'Отзыв о покупателе',
     body: `<form data-workspace-private data-review-v158 data-action-submit="buyer-review" data-deal="${esc(deal)}">${window.gimmiDealScreen?.head(deal) || ''}
-      <fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка покупателю — от 1 до 5 звёзд</legend><div class="stars-v158">${[5, 4, 3, 2, 1]
+      <fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка покупателю — от 1 до 5 звёзд</legend><div class="stars-v158">${[1, 2, 3, 4, 5]
         .map(n => `<label><input type="radio" name="rating" value="${n}" required><span aria-hidden="true">★</span><span class="sr-only">${n} из 5</span></label>`)
         .join('')}</div></fieldset>
       <div class="g-deal-tags" role="group" aria-label="Готовые слова для отзыва">${BUYER_TAGS_V164.map(t => `<button type="button" class="chip" aria-pressed="false" data-action="buyer-review-tag">${t}</button>`).join('')}</div>

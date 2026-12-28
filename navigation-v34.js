@@ -68,7 +68,7 @@ function archiveOfferV34(o) {
   return r ? archiveWishV34(r) : false;
 }
 function moreMenuV34(label, body) {
-  return `<details class="card-menu-v34"><summary aria-label="${esc(label)}" title="${esc(label)}">⋯</summary><div class="card-menu-body-v34">${body}</div></details>`;
+  return `<details class="card-menu-v34"><summary aria-label="${esc(label)}" title="${esc(label)}">${uiIcon('more', 'only')}</summary><div class="card-menu-body-v34">${body}</div></details>`;
 }
 function wishMenuV34(r) {
   return quickCardActionsV45('wish', r.id, favorites.has(r.id));
@@ -92,6 +92,7 @@ function renderActivityV34() {
   $('activity').querySelector('h2').textContent =
     (activityFocusV164 && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode]) || 'Мои дела';
   drafts.toggle();
+  if (mode === 'activity') workspace.sync(mode); // п. 763: отметка раздела в боковом меню
   window.activityTrimV164?.();
   activityShowV164();
 }

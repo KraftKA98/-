@@ -9,7 +9,7 @@ async function chatToolsRpcV37(action, data) {
   return result;
 }
 function chatMenuV37(kind, id, actions) {
-  return `<details class="chat-menu-v37"><summary aria-label="Действия чата">⋯</summary><div><button type="button" class="btn ghost block" data-on-click="openChatSearchV37('${kind}','${id}','messages')">Поиск по переписке</button><button type="button" class="btn ghost block" data-on-click="openChatGalleryV41('${kind}','${id}')">Фото и файлы</button>${actions}${typeof callToolsV38 === 'function' ? callToolsV38(kind, id) : ''}${kind === 'offer' || kind === 'direct' ? `<button type="button" class="btn ghost block" data-action="report-chat-v158" data-kind="${kind}" data-id="${id}">⚑ Пожаловаться</button>` : ''}</div></details>`;
+  return `<details class="chat-menu-v37"><summary aria-label="Действия чата">${uiIcon('more', 'only')}</summary><div><button type="button" class="btn ghost block" data-on-click="openChatSearchV37('${kind}','${id}','messages')">Поиск по переписке</button><button type="button" class="btn ghost block" data-on-click="openChatGalleryV41('${kind}','${id}')">Фото и файлы</button>${actions}${typeof callToolsV38 === 'function' ? callToolsV38(kind, id) : ''}${kind === 'offer' || kind === 'direct' ? `<button type="button" class="btn ghost block" data-action="report-chat-v158" data-kind="${kind}" data-id="${id}">⚑ Пожаловаться</button>` : ''}</div></details>`;
 }
 function chatExploreMarkupV37(kind, id) {
   return `<section id="chatExploreV37" class="chat-explore-v37" data-workspace-private hidden><form data-on-submit="searchChatV37(event,'${kind}','${id}')"><label class="small" for="chatQueryV37">Поиск по всей доступной истории${kind === 'direct' ? ' и названиям вложений' : ''}</label><div class="chat-search-row-v37"><input class="field" id="chatQueryV37" name="query" type="search" maxlength="100" autocomplete="off" placeholder="Найти сообщение${kind === 'direct' ? ' или файл' : ''}"><button class="btn" type="submit">Найти</button></div>${kind === 'direct' ? '<select class="field" name="mode" aria-label="Где искать"><option value="messages">Сообщения и вложения</option><option value="files">Только вложения</option></select>' : '<input type="hidden" name="mode" value="messages">'}</form><button class="mini-link" type="button" data-on-click="closeChatSearchV37('${kind}','${id}')">Вернуться к сообщениям</button><div id="chatSearchResultsV37" role="status"></div></section>`;
@@ -135,7 +135,7 @@ function chatStepV164(m, prev) {
 function chatMetaV164(s, m, mine) {
   const read = s.kind === 'direct' && mine ? `<span class="dm-message-state-v238">${m.read_at ? '✓✓ Прочитано' : '✓ Отправлено'}</span>` : '';
   const more = typeof chatMessageActionsV54 === 'function' && !m.pending_v94
-    ? '<button type="button" class="msg-more-v164" data-action="msg-menu" aria-label="Действия с сообщением" aria-expanded="false">⋯</button>' : '';
+    ? '<button type="button" class="msg-more-v164" data-action="msg-menu" aria-label="Действия с сообщением" aria-expanded="false">' + uiIcon('more', 'only') + '</button>' : '';
   return `<div class="msg-meta-v164"><time class="small muted" datetime="${esc(m.created_at)}">${gimmiCore.clock(m.created_at)}</time>${read}${more}</div>`;
 }
 function chatRowsMarkupV37(s) {

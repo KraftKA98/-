@@ -242,7 +242,7 @@
     modal({
       title: '💼 Предложить групповую цену',
       body: String(H`<div class="notice">Укажи цену за одну единицу и число покупателей, при котором готов её предоставить. Ошибся в цене — отправь её ещё раз для того же числа покупателей: цена заменится, пока её не подтверждают.</div>
-        <form data-action-submit="crowd-bid" data-id="${id}"><div class="fieldset"><label class="fieldlabel">Порог покупателей (от 2 до ${max})<input name="min" type="number" class="field" required min="2" max="${max}" value="${late ? max : 2}"></label></div>
+        <form data-recover="crowd-${id}" data-action-submit="crowd-bid" data-id="${id}"><div class="fieldset"><label class="fieldlabel">Порог покупателей (от 2 до ${max})<input name="min" type="number" class="field" required min="2" max="${max}" value="${late ? max : 2}"></label></div>
         <div class="fieldset"><label class="fieldlabel">Цена за единицу, ₽<input name="price" type="number" class="field" required min="1" max="1000000000" step="0.01"></label></div>
         <div class="fieldset"><label class="fieldlabel">Условия поставки<textarea name="details" class="field" maxlength="500" placeholder="Комплектация, сроки, самовывоз или доставка"></textarea></label></div>
         <label class="growth-check"><input type="checkbox" name="auto" checked aria-describedby="crowdAutoV164"> Открыть подтверждение автоматически, когда наберётся?</label>
@@ -275,6 +275,7 @@
       const was = mine(c, min)?.auto_open_enabled === true;
       const made = await rpc('hochu_crowd_bid_v200', { p_campaign_id: id, p_min_buyers: min, p_unit_price: price, p_details: f.elements.details.value });
       sent = true;
+      window.gimmiDrafts?.clear(f);
       let note = 'Предложение добавлено';
       if (auto !== was) await rpc('hochu_crowd_set_auto_open_v212', { p_bid_id: made, p_enabled: auto }).catch(e => { note += '. Автозапуск не изменился: ' + gimmiCore.humanError(e); });
       closeModal();

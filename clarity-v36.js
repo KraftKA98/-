@@ -205,7 +205,7 @@ document.addEventListener('keydown', e => {
 });
 
 function compactChatRefreshV36(kind, id) {
-  return `<button type="button" class="chat-refresh-compact-v36" aria-label="Обновить сообщения" title="Обновить сообщения" data-on-click="refreshChatCompactV36('${kind}','${id}',this)"><span aria-hidden="true">↻</span></button>`;
+  return `<button type="button" class="chat-refresh-compact-v36" aria-label="Обновить сообщения" title="Обновить сообщения" data-on-click="refreshChatCompactV36('${kind}','${id}',this)">${uiIcon('refresh', 'only')}</button>`;
 }
 async function refreshChatCompactV36(kind, id, button) {
   if (button.disabled) return;

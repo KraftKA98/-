@@ -84,7 +84,7 @@ function requestDetailsMarkupV51(r) {
   return `<section class="request-details-v51" aria-label="Характеристики и описание">${compactSpecsV5101(rows)}${budgetNotes.map(note => `<p class="budget-note-v51">${esc(note)}</p>`).join('')}${long ? `<div class="description-block-v51 additional-copy-v5101"><p class="description-preview-v51">${esc(prose.slice(0, 160))}…</p><details><summary>Подробнее об описании</summary><p class="request-prose-v51">${esc(prose)}</p></details></div>` : prose ? `<div class="additional-copy-v5101"><p class="request-prose-v51">${esc(prose)}</p></div>` : ''}</section>`;
 }
 function informationV51(title, body) {
-  return `<details class="information-v51"><summary><span aria-hidden="true">ⓘ</span> ${esc(title)}</summary><div>${body}</div></details>`;
+  return `<details class="information-v51"><summary>${uiIcon('info')} ${esc(title)}</summary><div>${body}</div></details>`;
 }
 function scrollToOffersV51() {
   const node = $('requestOffers'),

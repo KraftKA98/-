@@ -630,7 +630,7 @@
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Скорость и место остановки голосового сообщения');
     box.innerHTML =
-      '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><details class="voice-info-v136" hidden><summary aria-label="Как сохраняется место остановки" title="Как сохраняется место остановки"><span aria-hidden="true">ⓘ</span></summary><p class="voice-hint-v124" data-voice-part-v124="hint"></p></details><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p>';
+      '<button type="button" class="voice-speed-v124" data-voice-act-v124="speed"></button><span class="voice-actions-v124" data-voice-part-v124="actions"></span><span class="voice-status-v124" data-voice-part-v124="status" role="status"></span><details class="voice-info-v136" hidden><summary aria-label="Как сохраняется место остановки" title="Как сохраняется место остановки">' + uiIcon('info', 'only') + '</summary><p class="voice-hint-v124" data-voice-part-v124="hint"></p></details><p class="voice-alert-v124" data-voice-part-v124="alert" role="alert" hidden></p>';
     cell.append(box);
     const main = document.createElement('div');
     main.className = 'voice-main-v137';

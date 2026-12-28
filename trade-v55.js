@@ -97,15 +97,18 @@ async function hydrateTradeOffersV55(rows = offers) {
   const ids = [...new Set(rows.filter(Boolean).map(x => x.id))];
   if (!ids.length || tradeMetaBusyV55) return;
   tradeMetaBusyV55 = stamp;
+  /* Аудит 164.3.117, п. 764: у продавца с тысячей предложений — указатели вместо перебора всех списков на каждой строке. */
+  const byOffer = new Map(offers.map(o => [o.id, o])),
+    byWish = new Map(requests.map(r => [r.id, r]));
   try {
     for (let i = 0; i < ids.length; i += 200) {
       const data = await tradeRpcV55('meta', { ids: ids.slice(i, i + 200) });
       if (!accountCurrentV29(stamp)) return;
       for (const m of data) {
         tradeOfferMetaV55.set(m.id, m);
-        const o = offers.find(x => x.id === m.id);
+        const o = byOffer.get(m.id);
         if (o) o.valid_until = m.valid_until;
-        const r = requests.find(r => offers.some(o => o.id === m.id && o.request_id === r.id));
+        const r = o && byWish.get(o.request_id);
         if (r) r.quantity = m.quantity;
       }
     }

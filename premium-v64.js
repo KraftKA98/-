@@ -174,6 +174,18 @@
     if (!dock.style.getPropertyValue('--it')) requestAnimationFrame(() => requestAnimationFrame(() => dock.style.setProperty('--it', 'var(--motion-slow)')));
   }
 
+  /* Аудит 164.3.117, п. 769: на компьютере меню нарисовано вверху — с клавиатуры оно тоже сразу после логотипа, а не после
+     всей страницы. На телефоне меню внизу и в порядке обхода последнее, как было. */
+  function initDockOrder() {
+    const dock = document.querySelector('nav.bottom'), head = document.querySelector('.app>header'), wide = matchMedia('(min-width:1024px)');
+    if (!dock || !head) return;
+    const home = document.createComment('nav.bottom');
+    dock.before(home);
+    const place = () => { if (wide.matches) head.querySelector('.brand').after(dock); else home.after(dock); };
+    wide.addEventListener('change', place);
+    place();
+  }
+
   /* Повторное нажатие на активный раздел возвращает к началу страницы. */
   function initDockTop() {
     const dock = document.querySelector('.bottom');
@@ -261,6 +273,7 @@
     initTilt();
     initMagnet();
     initSwipe();
+    initDockOrder();
     initDockTop();
     /* CL2-DES-02: подсказка в поле желания статичная («Например, кофемашина»), без печатающейся анимации. */
     syncUi();

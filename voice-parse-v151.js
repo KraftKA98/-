@@ -1064,15 +1064,26 @@
         const k = low(raw);
         if (!map.has(k)) map.set(k, raw);
       }
-    const out = s
+    /* Аудит 164.3.117, п. 745: латинское слово остаётся таким, как его набрали («IKEA», «Toyota Camry»); строчными становятся
+       только русские слова, набранные ЗАГЛАВНЫМИ. Короткое сокращение среди обычных слов («окна ПВХ») — тоже как набрано. */
+    const shout = !/[а-яё]/.test(original);
+    let out = s
       .split(' ')
       .map((w, i) => {
         if (/[A-Z]/.test(w)) return w; // уже записано как бренд или модель
         const o = map.get(w);
         if (!o || o.length !== w.length) return w;
+        if (/[a-z]/i.test(o)) return o;
+        if (/^[А-ЯЁ]{2,3}$/.test(o) && !shout) return o;
         return i > 0 && /^[А-ЯЁ][а-яё]/.test(o) ? o : o.toLowerCase();
       })
       .join(' ');
+    /* Название в кавычках («Мастер и Маргарита») возвращается целиком, как набрано. */
+    for (const [, inner] of String(original).matchAll(/[«"“„]([^«»"“”„]{2,80})[»"”“]/g)) {
+      const at = low(out).indexOf(low(inner).trim());
+      if (at >= 0) out = out.slice(0, at) + '«' + inner.trim() + '»' + out.slice(at + inner.trim().length);
+    }
+    if (/^[a-z]*[A-Z]/.test(out)) return out; // «iPhone 15 Pro» — первая буква тоже как у марки
     return cap(out);
   }
   /* «70 000» — одно число, а «айфон 15 256 гб» и «S24 512» — модель и память (новый аудит, п. 449). Склеиваются только
