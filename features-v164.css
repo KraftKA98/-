@@ -1363,7 +1363,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .modal.wish-owner-v158>.modalhead{order:0}
   .modal.wish-owner-v158 .wish-side-v157>.next-step-v58{order:1}
   .modal.wish-owner-v158>.published-v158{order:0}
-  .modal.wish-owner-v158 .wish-side-v157>:is(.request-price-v49,p.muted.small:not(.views-v143)){order:2}
+  .modal.wish-owner-v158 .wish-side-v157>p.muted.small:not(.views-v143),.modal.wish-owner-v158:not(:has(.wown-v164)) .wish-side-v157>.request-price-v49{order:2}
   .modal.wish-owner-v158 .wish-main-v157>.wish-offers-v132{order:3}
   .modal.wish-owner-v158 .wish-main-v157>.request-questions{order:4}
 }

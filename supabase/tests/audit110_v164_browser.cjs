@@ -39,7 +39,7 @@ async function run(engine) {
       for (const r of [live, none, bids]) auction(r);
       give(bids); over(none); over(bids);
       const words = p => p.evaluate(ids => Object.fromEntries(ids.map(([k, id]) => { const c = document.querySelector(`#catalogRequests [data-wish-id="${id}"]`); return [k, c ? { text: c.textContent.replace(/\s+/g, ' '), offer: !!c.querySelector('[data-on-click^="quickV149("],[data-on-click^="openOffer("]') } : null]; })), [['live', live], ['none', none], ['bids', bids], ['plain', plain]]);
-      const page = async (p, id) => { await p.evaluate(x => { closeModal(); showRequest(x); }, id); await until(p, () => { const n = document.querySelector('#modal [data-auction-panel]'); return n && !/Проверяем/.test(n.innerText); }, null, 5000); await S.settle(p, 500); return p.evaluate(() => { const m = document.getElementById('modal'), seen = b => b && b.offsetParent !== null; return { status: m.querySelector('.next-step-v58')?.innerText.replace(/\s+/g, ' ') || '', panel: m.querySelector('[data-auction-panel]')?.textContent.replace(/\s+/g, ' ') || '', offer: [...m.querySelectorAll('[data-on-click^="openOffer("],[data-state-action-v121^="offer:"]')].some(seen), write: [...m.querySelectorAll('.next-step-v58 button')].some(b => seen(b) && /Написать покупателю|Чат с покупателем|Связаться/.test(b.innerText)) }; }); };
+      const page = async (p, id) => { await p.evaluate(x => { closeModal(); showRequest(x); }, id); await until(p, () => { const n = document.querySelector('#modal [data-auction-panel]'); return n && !/Проверяем/.test(n.innerText); }, null, 5000); await S.settle(p, 500); return p.evaluate(() => { const m = document.getElementById('modal'), seen = b => b && b.offsetParent !== null; return { status: m.querySelector('.next-step-v58')?.innerText.replace(/\s+/g, ' ') || '', panel: m.querySelector('[data-auction-panel]')?.textContent.replace(/\s+/g, ' ') || '', offer: [...m.querySelectorAll('[data-on-click^="openOffer("],[data-state-action-v121^="offer:"]')].some(seen), write: [...m.querySelectorAll('.next-step-v58 button, .wbar-v164 button')].filter(b => seen(b) && /Написать покупателю|Чат с покупателем|Связаться/.test(b.innerText)).length }; }); };
       for (const [name, who] of [['гость', null], ['продавец', other]]) {
         const { st, p } = await open(who, name === 'гость' ? PHONE : WIDE);
         await p.evaluate(() => navigate('catalog')); await p.waitForSelector(`#catalogRequests [data-wish-id="${live}"]`);
@@ -51,8 +51,8 @@ async function run(engine) {
         check(`${name}, карточка: торги со ставками — покупатель выбирает, «Предложить» нет`, /Покупатель выбирает/.test(c.bids?.text) && !c.bids.offer && !/Ищет предложения/.test(c.bids.text), c.bids);
         check(`${name}, карточка без торгов не изменилась`, !/Торги|торги/.test(c.plain?.text) && c.plain.offer, c.plain);
         let v = await page(p, live); check(`${name}, желание: идут торги — есть лучшая цена и кнопка предложения`, /Идут торги/.test(v.panel) && v.offer, v);
-        v = await page(p, none); check(`${name}, желание: торги без ставок — статус и кнопка те же, что на карточке`, /Торги завершены/.test(v.status) && /Ставок не было/.test(v.status + v.panel) && !v.offer && v.write, v);
-        v = await page(p, bids); check(`${name}, желание: торги со ставками — покупатель выбирает`, /выбирает/.test(v.status) && !v.offer && v.write, v);
+        v = await page(p, none); check(`${name}, желание: торги без ставок — статус тот же, что на карточке, «Связаться» одна (п. 801)`, /Торги завершены/.test(v.status) && /Ставок не было/.test(v.status + v.panel) && !v.offer && v.write === 1, v);
+        v = await page(p, bids); check(`${name}, желание: торги со ставками — покупатель выбирает`, /выбирает/.test(v.status) && !v.offer && v.write === 1, v);
         v = await page(p, plain); check(`${name}, желание без торгов: предложение открыто`, v.offer && !/Торги завершены/.test(v.status + v.panel), v);
         if (who) {
           await p.evaluate(x => { closeModal(); openOffer(x); }, none);
@@ -71,7 +71,7 @@ async function run(engine) {
       await p.locator('#modal .next-step-v58 button', { hasText: 'Создать такое же желание' }).click();
       check('«Создать такое же желание» открывает заполненную форму, ничего не публикуя', await until(p, () => document.querySelector('#modal form [name=title]')?.value === 'Колонка для кухни') && !st.writes.some(w => /requests/.test(w)), st.writes);
       v = await page(p, bids); check('автор: ставки есть — «Выбери предложение»', /Выбери предложение/.test(v.status), v);
-      v = await page(p, live); check('автор: торги идут — состояние прежнее', /Ждём предложений/.test(v.status) && /Идут торги/.test(v.panel), v);
+      v = await page(p, live); check('автор: торги идут — рамка говорит о торгах и сроке (п. 760)', /^Идут торги .*до .*Выбор продавца — после них/.test(v.status) && /Идут торги/.test(v.panel), v);
       S.runAs(buyer, `select public.hochu_request_set_status_v220(${q(none)}, 'closed')`);
       await p.evaluate(() => refreshAll()); await S.settle(p, 600);
       v = await page(p, none); check('закрытое желание: статус — «закрыто», а не торги', /закрыто/i.test(v.status), v);
@@ -210,7 +210,7 @@ async function run(engine) {
       check('продавец подтвердил условия — панель обновилась сама', await until(p, () => /\|true$/.test(document.getElementById('dealFlowPanel')?.dataset.flowAgreed || '')), await panel());
       v = await now(); check('чат при этом не тронут: текст, фокус, выделение, место', v.text === 'Набранный текст' && v.focus && v.sel.join() === '3,8' && Math.abs(v.top - before.top) < 2 && v.node === 'тот же', v);
       check('раскрытая строка сделки осталась раскрытой', await p.evaluate(() => document.querySelector('.is-deal [data-deal-row=history]')?.open));
-      await p.locator('.is-deal [data-action=deal-step][data-step=agree]').click(); await until(p, () => document.getElementById('dealFlowPanel')?.dataset.flowStage === 'agreed');
+      await p.locator('.is-deal [data-action=deal-step][data-step=agree]').click(); await p.locator('.deal-way-v164 [data-way=chat]').click(); /* п. 749: получение не указано — сначала вопрос */ await until(p, () => document.getElementById('dealFlowPanel')?.dataset.flowStage === 'agreed');
       check('своё действие с новой ревизией проходит', (await panel()).stage === 'agreed', await panel());
       /* без живых уведомлений — вместе с общим обновлением состояний */
       step(seller, 'ready'); await p.evaluate(() => gimiStatesV121.refresh());

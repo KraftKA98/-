@@ -52,6 +52,7 @@
   - `node scripts/type-scale-v156.mjs --check`;
   - `node scripts/ci/tests-manifest-v157.mjs check && node scripts/ci/tests-manifest-v157.mjs waits`;
   - `node scripts/consent-revisions-v157.mjs --check`;
+  - изменился вид или текст документа — `node build-docs.mjs` пересобирает и PDF; отставший PDF ловит `docs_pdf_v164_test.mjs` (аудит 164.3.117, п. 798);
   - `node scripts/ci/arch-budget-v157.mjs` — счётчики обёрток, опросов, наблюдателей, пустых catch, `onclick`, `!important`, неподключённых модулей могут только уменьшаться.
 - Задача «Анализ» в CI:
   - `npx eslint .` — только правила-ошибки (сравнение с собой, дубли ключей, недостижимый код, имя нигде не объявлено и т. п.);

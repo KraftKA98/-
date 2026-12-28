@@ -70,14 +70,14 @@ async function selection(browser) {
   // старое предложение без единицы
   await openSummary(p, wA, oLegacy);
   // ГИММИ 158 (AUDIT-145): неизвестное не повторяется в строках — «—», итог «известная часть + доставка», один блок «Уточни в чате».
-  check('старое предложение (количество 3): цена за всё количество, доставка «—», итог — известная часть + доставка', /3 шт\. · цена за всё количество/.test(await row(p, 'quantity')) && /—$/.test(await row(p, 'shipping')) && /\+ стоимость доставки/.test(await row(p, 'total')), [await row(p, 'quantity'), await row(p, 'total')]);
-  check('неуточнённые расходы названы в одном блоке «Уточни в чате»', /Уточни в чате: .*стоимость доставки/.test(await txt(p, M + ' [data-summary-ask-v158]')) && await p.locator(M + ' .notice').count() === 1);
+  check('старое предложение (количество 3): цена за всё количество, строки доставки нет, итог — известная часть + доставка', /3 шт\. · цена за всё количество/.test(await row(p, 'quantity')) && !(await row(p, 'shipping')) && /\+ стоимость доставки/.test(await row(p, 'total')), [await row(p, 'quantity'), await row(p, 'total')]);
+  check('неуточнённые расходы названы одной строкой «Продавец не указал» (п. 746)', /Продавец не указал: .*стоимость доставки/.test(await txt(p, M + ' [data-summary-ask-v158]')) && await p.locator(M + ' .notice').count() === 1);
   await closeAll(p);
   const wOld = seedWish(buyer, 'Ремонт телефона ' + n, { category: 'Услуги', budget: 5000 }), oOld = seedOffer(s2, wOld, 3000, 'Сделаю за вечер');
   const oOpen = seedOffer(s1, wOld, 1200, T(['Единица цены: за час', 'Цена за единицу, ₽: 1200'], 'Работаю по часам'));
   await p.evaluate(() => refreshAll()); await S.settle(p, 1500, 500);
   await openSummary(p, wOld, oOld);
-  check('старое предложение без единицы: в блоке «Уточни в чате» — за что названа цена и кнопка «Спросить продавца»', /—$/.test(await row(p, 'quantity')) && /за что названа цена/.test(await txt(p, M + ' [data-summary-ask-v158]')) && await p.locator(M + ' [data-summary-ask-v158] [data-action="offer-ask-v158"]').count() === 1, await row(p, 'quantity'));
+  check('старое предложение без единицы: в строке «Продавец не указал» — за что названа цена и кнопка «Спросить»', !(await row(p, 'quantity')) && /за что названа цена/.test(await txt(p, M + ' [data-summary-ask-v158]')) && await p.locator(M + ' [data-summary-ask-v158] [data-action="offer-ask-v158"]').count() === 1, await row(p, 'quantity'));
   check('в «Что дальше» предложено перейти к уточнению', /Уточни недостающее в чате/.test(await txt(p, M + ' [data-summary-next-v122]')));
   await shot(p, '1-legacy');
   await openSummary(p, wOld, oOpen);
@@ -180,7 +180,7 @@ async function dealTerms(browser) {
   await sp.fill(F + ' [name=price_unit]', '0'); await press(sp, F + ' [data-terms-send-v122]', 900);
   check('нулевая цена не отправляется: причина показана у поля, запись не создана', /больше нуля/.test(await txt(sp, F)) && one(`select count(*) from gimi_v122_private.term_changes where deal_id = ${q(D.deal)}`) === '0', await txt(sp, F));
   await sp.fill(F + ' [name=price_unit]', '19000,50'); await S.settle(sp, 1500, 100);
-  check('предпросмотр: 19 000,50 × 3 шт. из сделки = 57 001,50 ₽', /Базовая стоимость: 57 001,50 ₽/.test(await txt(sp, F + ' [data-terms-preview-v122]')) && /Количество по сделке: 3 шт\./.test(await txt(sp, F)), await txt(sp, F + ' [data-terms-preview-v122]'));
+  check('предпросмотр: 19 000,50 × 3 шт. из сделки = 57 001,50 ₽', /Цена: 57 001,50 ₽/.test(await txt(sp, F + ' [data-terms-preview-v122]')) && /Количество по сделке: 3 шт\./.test(await txt(sp, F)), await txt(sp, F + ' [data-terms-preview-v122]'));
   await sp.selectOption(F + ' [name=terms_delivery]', 'Доставка'); await S.settle(sp, 1500, 100);
   await sp.selectOption(F + ' [name=terms_shipping]', 'fixed'); await S.settle(sp, 1500, 100);
   await sp.fill(F + ' [name=price_shipping]', '700'); await sp.fill(F + ' [name=terms_comment]', 'Уточнили цену за штуку и доставку');

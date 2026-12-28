@@ -10,7 +10,7 @@ const calm = () => admin('delete from gimi_launch_private.rate_windows; delete f
 const F = '.overlay.show #modal form';
 const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
 const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png` }); } };
-const open = async (page, id) => { await page.evaluate(id => { closeModal(); openOffer(id); }, id); await page.waitForSelector(F + ' [data-unit-form-v122]'); await S.settle(page, 3000, 400); };
+const open = async (page, id) => { await page.evaluate(id => { closeModal(); openOffer(id); }, id); await page.waitForSelector(F + ' [data-unit-form-v122]', { state: 'attached' }); await S.settle(page, 3000, 400); };
 /* Кнопка видна целиком прямо сейчас, без прокрутки */
 const seen = page => page.evaluate(f => { const b = [...document.querySelectorAll(f + ' [type=submit]')].pop(), r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { name: b.innerText.replace(/\s/g, ' '), top: r.top, bottom: r.bottom, screen: innerHeight, hit: !!at && b.contains(at) }; }, F);
 const said = page => page.evaluate(() => document.getElementById('unitTotalV122').innerText.replace(/\s/g, ' '));

@@ -29,7 +29,7 @@ const txt = (page, sel) => page.evaluate(s => (document.querySelector(s)?.innerT
 const all = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s)].map(x => (x.textContent || '').replace(/[\u00a0\u202f]/g, ' ').trim()), sel);
 const closeAll = page => page.evaluate(() => { if (document.querySelector('.overlay.show')) closeModal(); });
 const openWish = async (page, id) => { await closeAll(page); await page.evaluate(id => showRequest(id), id); await S.settle(page, 2300, 500); };
-const openForm = async (page, wish) => { await closeAll(page); await page.evaluate(id => openOffer(id), wish); await page.waitForSelector(M + ' [data-unit-form-v122]', { timeout: 8000 }); await S.settle(page, 1500, 500); };
+const openForm = async (page, wish) => { await closeAll(page); await page.evaluate(id => openOffer(id), wish); await page.waitForSelector(M + ' [data-unit-form-v122]', { state: 'attached', timeout: 8000 }); await S.settle(page, 1500, 500); };
 const fill = async (page, name, value) => { const el = page.locator(`${M} form [name=${name}]`).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.fill(value); await S.settle(page, 1500, 100); };
 const total = page => txt(page, M + ' [data-unit-total-v122]');
 const send = async (page, wait = 3500) => { await press(page, M + ' form[data-on-submit*="sendOffer"] button[type=submit], ' + M + ' form[data-on-submit*="sendOffer"] button.btn.block:not([type=button])', wait); };

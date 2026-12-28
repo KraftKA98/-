@@ -41,7 +41,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('«Найти ещё покупателей» ведёт в каталог той же категории', await p.evaluate(() => mode === 'catalog' && catalogFilterV2321.category === 'Бытовая техника'));
     await p.evaluate(() => navigate('inbox'));
     check('после перехода карточка-итог не висит', !(await p.$('#inbox .offer-sent-v157')));
-    check('у покупателя без предложений — подсказка «Написать продавцу»', await p.waitForFunction(() => /Написать продавцу/.test(document.getElementById('inbox').innerText), null, { timeout: 8000 }).then(() => true, () => false));
+    check('п. 754: личных чатов нет — раздел открыт на «По предложениям»', await p.waitForFunction(() => document.getElementById('offerTabV237').classList.contains('active') && document.querySelectorAll('#chatList .inbox-list-v158 > *').length === 2, null, { timeout: 8000 }).then(() => true, () => false), await p.evaluate(() => document.getElementById('inbox').innerText.slice(0, 300)));
+    await p.click('#dmTabV237');
+    check('п. 754: в пустой вкладке — кнопка к перепискам по предложениям', await p.waitForFunction(() => /Личных переписок пока нет/.test(document.getElementById('inbox').innerText) && /Открыть переписки по предложениям: 2/.test(document.querySelector('#inbox [data-action="inbox-mode"]')?.innerText || ''), null, { timeout: 8000 }).then(() => true, () => false));
     // UX-12: кнопки повтора на странице сделки обрабатываются даже до открытия «Моих покупок».
     check('действия повтора зарегистрированы заранее', await p.evaluate(() => !window.demandPageV151 && typeof gimmiCore.actions === 'object'));
     await p.evaluate(id => { deals.push({ id: '00000000-0000-4000-8000-0000000000d1', request_id: id, status: 'completed' }); const b = document.createElement('button'); b.dataset.action = 'deal-repeat-v157'; b.dataset.deal = '00000000-0000-4000-8000-0000000000d1'; b.id = 'dealRepeatProbeV157'; document.body.append(b); }, rid);
