@@ -42,6 +42,16 @@
     for (const el of back) if (el.closest('.more-v72') && !el.contains(document.activeElement)) (q('.request-price-v49') || q('.wish-side-v157'))?.after(el);
   }
 
+  /* Телефон, предложения есть: они важнее бюджета и стоят раньше него, поэтому «Редактировать» — в строке категории, под названием. */
+  function edit(r) {
+    const btn = q('.wedit-v164'),
+      place = q('.wish-side-v157>p.muted.small:not(.views-v143)'),
+      icons = q('.request-price-v49 .quick-card-actions-v45');
+    if (!btn || !place || !icons) return;
+    const up = phone.matches && open(r) && list(r).length > 0 && gimmiTradePhase(r) !== 'active'; // торги идут — правка закрыта, на видное место её не выносим
+    if (up !== (btn.parentElement === place)) up ? place.prepend(btn) : icons.prepend(btn);
+  }
+
   /* ---------- п. 778 ---------- */
   const TIPS = { budget: 'Поднять бюджет', details: 'Добавить подробности', absent: 'Разрешить аналоги', location: 'Указать другие города', terms: 'Смягчить условия', clarify: 'Уточнить описание', reach: 'Поделиться желанием' };
   const promised = new Map();
@@ -55,7 +65,7 @@
       quiet = !own.length && !busy && Date.now() - Date.parse(r.created_at) > 864e5 && auctionState(r) === 'none',
       rec = (d.recommendations || []).find(x => TIPS[x.key]),
       key = rec?.key || ((r.image_paths || []).length ? 'reach' : 'photo'),
-      live = [n && `Открыли: ${C.plural(n, 'продавец', 'продавца', 'продавцов')}`, busy && `готовят ответ: ${busy}`].filter(Boolean).join(' · ');
+      live = !own.length && [n && `Открыли: ${C.plural(n, 'продавец', 'продавца', 'продавцов')}`, busy && `готовят ответ: ${busy}`].filter(Boolean).join(' · ');
     return String(H`${live ? H`<p class="small wlive-v164">${live}</p>` : ''}${quiet ? H`<button type="button" class="btn ghost" data-action="own-tip" data-id="${r.id}" data-tip="${key}">${TIPS[key] || 'Добавить фото-пример'}</button>` : ''}`);
   }
   const auctionState = r => (cachedAuction(r.id)?.status === 'none' ? 'none' : gimmiTradePhase(r));
@@ -75,7 +85,7 @@
     }
     const fresh = window.gimmiFreshOffers?.(r.id) || 0,
       ask = own.length > 1 ? window.gimmiCompareUnknown(r, own) : '',
-      html = String(H`<button type="button" class="btn" data-state-action-v121="offers:${r.id}"><span>Предложения · ${own.length}</span>${fresh ? H`<small>Новых · ${fresh}</small>` : ''}</button>
+      html = String(H`<button type="button" class="btn" data-state-action-v121="offers:${r.id}">Предложения ${own.length}${fresh ? H`<small>Новых · ${fresh}</small>` : ''}</button>
         ${own.length > 1 ? H`<button type="button" class="btn ghost" data-action="own-compare" data-id="${r.id}">Сравнить</button>` : ''}
         ${ask ? H`<button type="button" class="btn ghost" data-action="cmp-ask-all" data-request="${r.id}" data-ask="${ask}" data-all>Спросить всех</button>` : ''}`);
     if (node.dataset.sig !== html) {
@@ -92,6 +102,7 @@
     const r = shown();
     if (!r) return;
     tuck(r);
+    edit(r);
     bar(r);
   }
   window.gimmiOwnWish = {
@@ -108,12 +119,13 @@
   C.style(
     'wish-own-v164',
     `.wown-v164{display:none}
-.wlive-v164{margin:0;font-weight:600}
 @media (max-width:1023.98px){
-.modal .wown-v164{order:99;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin:12px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
-.wown-v164>.btn{flex:1 1 auto;min-width:0;min-height:48px;margin:0;padding:4px 10px;font-size:var(--fs-14);line-height:1.2;white-space:nowrap}
-.wown-v164>.btn small{display:block;font-size:var(--fs-13)}
-.modal:has(.wown-v164){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#modal p:has(>.wedit-v164){position:relative;min-height:44px;margin-block:0;padding:10px 156px 10px 0}
+p>.wedit-v164{position:absolute;right:0;top:0;margin:0;padding:0 14px;font-size:var(--fs-14)}
+.modal .wown-v164{order:99;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;gap:6px;margin:12px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
+.wown-v164>.btn{flex:1 1 0;min-height:48px;margin:0;padding:4px 6px;font-size:var(--fs-13);line-height:1.2;white-space:normal}
+.wown-v164>.btn small{display:block}
+.modal:has(.wown-v164){scroll-padding-bottom:110px}
 .modal:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=file])):focus) .wown-v164{display:none}
 }`,
     'screens'

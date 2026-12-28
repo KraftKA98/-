@@ -102,9 +102,9 @@ const look = page => page.evaluate(() => {
       const st = await enter(browser, A), page = st.page;
       await openDeal(page, ds.agreed.d);
       check('карточка «сейчас»: чей шаг и одна фраза, полоска с подписью текущего этапа и следующего, «Получил», «Чат» и «Дата»',
-        await see(page, /^\s*Продавец готовит заказ Шаг продавца Этап 2 из 6: Условия согласованы · дальше — подготовка Продавец ещё не отметил передачу\. Если всё уже у тебя, ждать отметку не нужно\. Получил — завершить сделку Чат Дата\s*$/, '.overlay.show .deal-next-v36')
+        await see(page, /^\s*Продавец готовит заказ Шаг продавца Этап 2 из 6: Цена согласована, доставку решите в чате · дальше — подготовка Продавец ещё не отметил передачу\. Если всё уже у тебя, ждать отметку не нужно\. Получил — завершить сделку Чат Дата\s*$/, '.overlay.show .deal-next-v36')
         && await page.evaluate(() => document.querySelectorAll('.overlay.show .g-deal-steps li').length === 6 && document.querySelectorAll('.overlay.show .g-deal-steps li.done').length === 1
-          && !document.querySelector('.overlay.show .g-deal-steps').hasAttribute('role') && document.querySelector('.overlay.show .g-deal-stage').textContent.startsWith('Этап 2 из 6: Условия согласованы') && document.querySelector('.overlay.show .g-deal-stage .sr-only').offsetWidth === 1), await text(page, '.overlay.show .deal-next-v36'));
+          && !document.querySelector('.overlay.show .g-deal-steps').hasAttribute('role') && document.querySelector('.overlay.show .g-deal-stage').textContent.startsWith('Этап 2 из 6: Цена согласована') && document.querySelector('.overlay.show .g-deal-stage .sr-only').offsetWidth === 1), await text(page, '.overlay.show .deal-next-v36'));
       await D.rows(page); await S.settle(page, 4000, 400);
       const inside = await page.evaluate(() => {
         const row = name => document.querySelector(`.overlay.show [data-deal-row="${name}"]`), t = name => row(name).innerText.replace(/\s+/g, ' ');

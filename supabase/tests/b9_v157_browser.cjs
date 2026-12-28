@@ -23,7 +23,8 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     let p = await st.open();
     await p.waitForFunction(() => !!user); await p.evaluate(() => refreshAll());
     await p.evaluate(id => showRequest(id), rid);
-    await p.waitForSelector('[data-action="trade-edit"]', { timeout: 15000 });
+    await p.waitForSelector('.more-v72 [data-action="trade-edit"]', { state: 'attached', timeout: 15000 }); // п. 750: пока не пользуются — в «Ещё действия»
+    await p.click('.more-v72 > summary');
     await p.click('[data-action="trade-edit"]');
     await p.fill('[data-trade-form] [name=model]', 'iPhone 12');
     await p.fill('[data-trade-form] [name=memory]', '128 ГБ');

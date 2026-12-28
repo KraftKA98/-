@@ -212,7 +212,7 @@ async function clean(tag, st, page) {
       const order = await page.$$eval('#catalogRequests > .wcard-v152', c => c.map(x => x.dataset.wishId));
       const want = [...ids].sort((a, b) => server_cards[b].priority - server_cards[a].priority || ids.indexOf(b)-ids.indexOf(a));
       check('порядок «Сначала высокий шанс» совпадает с оценками сервера', JSON.stringify(order.filter(id => ids.includes(id))) === JSON.stringify(want), [order, want]);
-      check('заголовок ленты: без процентов, число желаний — в строке фильтров (без повтора)', /3 желания/.test(await text(page, '#catalogFilterSummary')) && !/\d+ желани/.test(await text(page, '#catalogFeedHeadV152')) && /Без предложений среди загруженных/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
+      check('заголовок ленты: без процентов, число желаний — в строке фильтров (без повтора)', /3 желания/.test(await text(page, '#catalogFilterSummary')) && !/\d+ желани/.test(await text(page, '#catalogFeedHeadV152')) && /Пока никто не ответил/.test(await text(page, '#catalogFeedHeadV152')), await text(page, '#catalogFeedHeadV152'));
       const cols = await page.evaluate(() => getComputedStyle(document.getElementById('catalogRequests')).gridTemplateColumns.split(' ').length);
       check('на компьютере списком — одно желание в строке (аудит 116, п. 696)', cols === 1, cols);
       await shot(page, '4-seller-feed-1280');

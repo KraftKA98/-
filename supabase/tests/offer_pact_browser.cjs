@@ -101,7 +101,7 @@ const FACE = '.overlay.show .g-room-face';
 
     console.log('Торги без ставок (п. 658)');
     const T = wish('Насос для колодца'), T2 = wish('Кактус в горшке'), stage = id => admin(`select (ends_at <= clock_timestamp())::text from hochu_auction_private.auctions where request_id = ${q(id)}`);
-    await fresh(a, T); await a.waitForSelector('#modal [data-on-click^="openAuctionSetup"]'); await a.click('#modal [data-on-click^="openAuctionSetup"]');
+    await fresh(a, T); await a.waitForSelector('#modal .more-v72 [data-on-click^="openAuctionSetup"]', { state: 'attached' }); await a.click('#modal .more-v72 > summary'); await a.click('#modal .more-v72 [data-on-click^="openAuctionSetup"]'); // п. 750
     check('658: в окне включения сказано про «один раз»', await see(a, /Торги запускаются один раз; после них новые предложения не принимаются/), await text(a)); await shot(a, 'auction-setup-390');
     for (const id of [T, T2]) S.runAs(A, `select public.hochu_auction_start_v244(${q(id)}, 24, 100)`);
     calm(); S.runAs(B, `insert into public.offers (request_id, seller_id, price, description) values (${q(T2)}, ${q(B.id)}, 20000, 'Отдам кактус с горшком') returning id`);

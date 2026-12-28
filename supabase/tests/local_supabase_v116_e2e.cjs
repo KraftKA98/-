@@ -216,7 +216,7 @@ async function deal(browser, ctx) {
   const early = await rpc(zt, 'hochu_review_seller_v8', { p_deal_id: dealId, p_rating: 1, p_comment: 'Не покупал' });
   check('отзыв по чужой сделке не принят', early.status >= 400 && sql('select count(*) from public.seller_reviews where deal_id = ' + q(dealId)) === '0', early);
   await b.waitForSelector(D.FINISH + ' input[name=rating]', { state: 'attached' }); await shot(b, pre + '-12-rate');
-  await b.locator(D.FINISH + ' .stars-v158 label').first().click(); await b.locator(D.FINISH + ' [data-finish-tag]').first().click(); await b.fill(D.FINISH + ' [name=comment]', 'Диван как на фото, спасибо!'); await b.locator(D.FINISH + ' [type=submit]').dblclick();
+  await b.locator(D.FINISH + ' .stars-v158 label').last().click(); await b.locator(D.FINISH + ' [data-finish-tag]').first().click(); await b.fill(D.FINISH + ' [name=comment]', 'Диван как на фото, спасибо!'); await b.locator(D.FINISH + ' [type=submit]').dblclick();
   const review = await rows(`select rating || ':' || comment from public.seller_reviews where deal_id = ${q(dealId)}`, /./);
   check('отзыв сохранён один раз: пять звёзд, метка и слова', /^5:.*Диван как на фото/.test(review) && sql('select count(*) from public.seller_reviews where deal_id = ' + q(dealId)) === '1', { review, text: await b.evaluate(() => document.querySelector('dialog.g-deal-finish')?.innerText) });
   const rid = sql(`select id from public.seller_reviews where deal_id = ${q(dealId)}`), reply = await rpc(stt, 'gimmi_review_reply', { p_review: rid, p_body: 'Спасибо, приходите ещё!' }), notMine = await rpc(zt, 'gimmi_review_reply', { p_review: rid, p_body: 'Чужой ответ' });

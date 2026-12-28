@@ -26,7 +26,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
         check('1440: «Профиль» отмечен в меню', r.current === 'profile', r.current);
         check('1440: меню не наезжает на колонку', !r.overlap);
         await page.evaluate(() => navigate('activity')); await page.waitForFunction(() => mode === 'activity');
-        check('1440: в «Моих делах» отметка «Профиль» снята', !(await page.evaluate(() => document.querySelector('#workNav [aria-current=page]'))));
+        check('1440: в «Моих делах» отмечен один пункт, и это не «Профиль» (п. 763)', await page.evaluate(() => { const c = [...document.querySelectorAll('#workNav [aria-current=page]')]; return c.length === 1 && !/Профиль/.test(c[0].textContent); }));
       } else {
         check('390: бокового меню нет', !r.nav);
         check('390: разделы видны в колонке профиля', r.inner);

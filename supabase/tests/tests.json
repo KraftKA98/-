@@ -379,7 +379,8 @@
     "personal_rows_v164_browser.cjs",
     "buyer_side_browser.cjs",
     "wish_size_v164_browser.cjs",
-    "my_rows_browser.cjs"
+    "my_rows_browser.cjs",
+    "audit117_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

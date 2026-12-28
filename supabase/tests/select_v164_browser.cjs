@@ -40,15 +40,15 @@ const wait = async (fn, ms = 10000) => { const end = Date.now() + ms; for (;;) {
     check('подробности свёрнуты, полная сводка не давит', await page.evaluate(() => { const d = document.querySelector('.summary-all-v164'); return !!d && !d.open && !document.querySelector('.summary-now-v122'); }));
     await shot(page, 'select-line');
     await page.click('.summary-all-v164 > summary');
-    check('«Все условия» раскрываются: цена, срок, получение, что дальше', await page.evaluate(() => /Базовая стоимость/.test(document.querySelector('.summary-all-v164').innerText) && /Что будет дальше/.test(document.querySelector('.summary-all-v164').innerText)));
+    check('«Все условия» раскрываются: цена, срок, получение, что дальше', await page.evaluate(() => /Цена/.test(document.querySelector('.summary-all-v164').innerText) && /Что будет дальше/.test(document.querySelector('.summary-all-v164').innerText)));
     check('окно без горизонтальной прокрутки', await fits(page));
     const buttons = () => page.evaluate(() => [...document.querySelectorAll('.overlay.show .summary-actions-v122 .btn')].filter(b => b.offsetParent).map(b => b.innerText.trim()));
     check('два действия: выбрать или уточнить', (await buttons()).join('|') === 'Выбрать продавца|Уточнить в чате', await buttons());
     await page.evaluate(id => { closeModal(); selectOffer(id); }, o1b);
     await loaded(page);
     t = await text(page);
-    check('условия не уточнены: полная сводка «Проверь условия перед выбором» и блок «Уточни в чате»', /Проверь условия перед выбором/.test(t) && /Уточни в чате:/.test(t) && !(await page.evaluate(() => !!document.querySelector('.summary-all-v164'))), t);
-    check('«Спросить продавца» — в самой сводке, второй такой же кнопки нет', (await buttons()).join('|') === 'Выбрать продавца' && /Спросить продавца/.test(t), await buttons());
+    check('условия не уточнены: полная сводка «Проверь условия перед выбором» и одна строка о неуказанном (п. 746)', /Проверь условия перед выбором/.test(t) && /Продавец не указал: [^.]*способ получения\./.test(t) && !/—/.test(t.split('Продавец не указал')[0].replace('Проверь', '')) && !(await page.evaluate(() => [...document.querySelectorAll('.summary-all-v164 > summary')].some(x => x.textContent === 'Все условия'))), t);
+    check('«Спросить» — в самой сводке, второй такой же кнопки нет', (await buttons()).join('|') === 'Выбрать продавца' && /способ получения\. Спросить/.test(t), await buttons());
     check('открытое окно ничего не выбирает', !dealOf(w1));
     await page.evaluate(id => { closeModal(); selectOffer(id); }, o1);
     await loaded(page);

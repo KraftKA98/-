@@ -190,7 +190,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
         await page.waitForFunction(() => /Идут торги/.test(document.querySelector('#modal .auction-panel')?.textContent || '') && document.querySelector('#modal .wact-v164 .g-tips'));
         await S.settle(page, 1500);
         const trade = await panel(page);
-        check('идут торги: в панели одно главное действие, кнопка торгов осталась в своём блоке', trade.buttons.filter(t => /^Предложить/.test(t)).join() === 'Предложить вариант' && await page.evaluate(() => /Предложить/.test(document.querySelector('#modal .auction-panel').textContent)), trade.buttons);
+        check('идут торги: главное действие одно на странице — «Предложить цену» (п. 762)', trade.buttons.filter(t => /^Предложить/.test(t)).join() === 'Предложить цену' && await page.evaluate(() => !/Предложить/.test(document.querySelector('#modal .auction-panel').textContent)), trade.buttons);
         await open(page, WN);
         const none = await panel(page);
         check('предложений нет: строки «Уже предложили» нет, рисунок вместо фото не показан', !none.count && !none.photo && none.price && none.act, none);

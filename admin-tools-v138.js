@@ -81,7 +81,8 @@ function renderAdminPanel() {
     control = adminSection === 'control156';
   /* Новый аудит, п. 418: раздел CONTROL — свой экран: название раздела в заголовке, срок и сразу цифры. Входящие и вкладки
      модерации остаются на экране «Модерация»; сюда они не выводятся, обратно ведёт ссылка «Модерация» в заголовке раздела. */
-  gimmiCore.style('adminControlV164', `.admin-control-v164>.row,.admin-control-v164>p{display:none}
+  gimmiCore.style('adminControlV164', `@media (min-width:900px){.page-back-row-v50:has(button:not([hidden]))~#main>#admin.page.active>.row>h2{padding-left:64px}}
+.admin-control-v164>.row,.admin-control-v164>p{display:none}
 .admin-inbox-v158>summary{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;cursor:pointer;list-style:none}
 .admin-inbox-v158>summary::-webkit-details-marker{display:none}.admin-inbox-v158>summary>span{color:var(--g-warn-ink);font-size:14px;text-align:right}
 .admin-inbox-v158>summary::after{content:"›";color:var(--g-muted-2)}.admin-inbox-v158[open]>summary::after{rotate:90deg}
