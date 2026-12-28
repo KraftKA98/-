@@ -371,7 +371,7 @@ async function reasons(browser) {
   await closeMenu(b);
   for (let i = 0; i < 5; i += 1) admin(`insert into hochu_calls_private.calls (id, caller_id, callee_id, kind, context_id, state, caller_token, created_at, ended_at) values (gen_random_uuid(), ${q(buyer.id)}, ${q(seller.id)}, 'offer', ${q(A.offer)}, 'ended', gen_random_uuid(), clock_timestamp() - interval '${i + 1} minutes', clock_timestamp())`);
   await openMenu(b, key);
-  check('лимит звонков: причина и время, когда можно повторить', !await can(b, 'call') && /Слишком много звонков/.test(await row(b, 'call')) && /Повторить можно после \d{2}:\d{2}/.test(await row(b, 'call')) && await can(b, 'message'), await menuText(b));
+  check('лимит звонков: причина и время, когда можно повторить', !await can(b, 'call') && /Слишком много звонков/.test(await row(b, 'call')) && /Повторить можно после (\d{1,2} [а-я]+, )?\d{2}:\d{2}/.test(await row(b, 'call')) && await can(b, 'message'), await menuText(b));
   check('меню с причиной и временем помещается', fitOk(await fits(b)), await fits(b));
   await closeMenu(b);
   forgetCalls(buyer);
