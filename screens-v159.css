@@ -280,12 +280,10 @@
   .page-back-row-v50:has(button:not([hidden])){position:relative;z-index:1;height:0;padding-block:0}
   .page-back-row-v50>button{position:absolute;top:8px;left:16px}
   .page-back-row-v50:has(button:not([hidden]))~#main>.page.active :is(.page>h2:first-child,.page>.row:first-child>h2){padding-left:52px}
-  .page-back-row-v50:has(button:not([hidden]))~#main #adminControlV156 .c164-head{padding-left:52px}
   #catalog>.row.between{min-height:44px} /* кнопка «Группа» появляется — вкладки под ней не двигаются */
   @media(min-width:900px){
     :is(#matches,#profile,#activity,#inbox,#saved-sellers,#my-auctions).page{padding-top:20px}
     .page-back-row-v50>button{top:14px;left:24px}
-    .page-back-row-v50:has(button:not([hidden]))~#main>#admin.page.active>.row>h2{padding-left:64px}
   }
   /* Аудит 164.3.117, п. 772: планшет — заголовок и поле слева, примеры плотной стопкой справа, дальше сразу лента. */
   @media(min-width:720px) and (max-width:1023px){

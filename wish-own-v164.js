@@ -126,7 +126,6 @@ p>.wedit-v164{position:absolute;right:0;top:0;margin:0;padding:0 14px;font-size:
 .modal .wown-v164{order:99;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin:12px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
 .wown-v164>.btn{flex:1 1 auto;min-width:0;min-height:48px;margin:0;padding:4px 8px;font-size:var(--fs-14);line-height:1.2;white-space:nowrap}
 .wown-v164>.btn small{display:block;font-size:var(--fs-13)}
-@media (max-width:379.98px){.wown-v164{gap:6px}.wown-v164>.btn{flex:1 1 0;min-width:min-content;padding:4px 6px;font-size:var(--fs-13);white-space:normal}}
 .modal:has(.wown-v164){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .modal:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=file])):focus) .wown-v164{display:none}
 }`,
