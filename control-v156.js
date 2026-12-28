@@ -592,7 +592,9 @@
       const open = list.filter(x => !x.closed_at), done = list.length - open.length;
       box.innerHTML = list.length ? `<section class="c156-card"><h3>Отозвали согласие${open.length ? ' · ' + num(open.length) : ''}</h3>
         <p class="c156-note">Открытые желания этих людей на паузе. Реши до срока, что делать с данными, и запиши решение.</p>
-        ${open.map(x => `<form class="c156-row" data-c156-form="revoked" data-id="${E(x.user_id)}"><p><b>${E(x.name || 'Без имени')}</b> · отозвано ${day(x.revoked_at)} · <span class="c156-chip ${x.days <= 7 ? 'err' : ''}">${x.days < 0 ? 'срок вышел' : 'решить до'} ${day(x.decide_by)}</span> · желаний на паузе: ${num(x.paused)}</p><label class="fieldlabel">Что решено<input class="field" name="note" minlength="4" maxlength="500" required></label><button type="submit" class="btn">Решено</button></form>`).join('') || '<p>Открытых записей нет.</p>'}
+        ${open.map(x => `<form class="c156-row" data-c156-form="revoked" data-id="${E(x.user_id)}"><p><b>${E(x.name || 'Без имени')}</b> · отозвано ${day(x.revoked_at)} ·
+          <span class="c156-chip ${x.days <= 7 ? 'err' : ''}">${x.days < 0 ? 'срок вышел' : 'решить до'} ${day(x.decide_by)}</span> · желаний на паузе: ${num(x.paused)}</p>
+          <label class="fieldlabel">Что решено<input class="field" name="note" minlength="4" maxlength="500" required></label><button type="submit" class="btn">Решено</button></form>`).join('') || '<p>Открытых записей нет.</p>'}
         ${done ? `<p class="c156-note">Решено: ${num(done)}</p>` : ''}</section>` : '';
       if (params.p_done) say('Решение записано');
     } catch (err) {

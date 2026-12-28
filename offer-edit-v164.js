@@ -133,7 +133,9 @@
     if (!why) {
       const r = requests.find(x => x.id === offers.find(o => o.id === id)?.request_id);
       const reason = (key, text) => H`<button type="button" class="btn block" data-action="offer-off" data-offer="${id}" data-why="${key}">${text}</button>`;
-      return modal({ title: 'Снять предложение?', body: String(H`<p>${r?.title}</p><p class="small muted">Покупатель не сможет его выбрать и получит уведомление. Переписка останется. Вернуть предложение можно, пока желание открыто.</p>${reason('sold', 'Товар уже продан')}${reason('changed', 'Передумал')}`) });
+      return modal({ title: 'Снять предложение?', body: String(H`<p>${r?.title}</p>
+        <p class="small muted">Покупатель не сможет его выбрать и получит уведомление. Переписка останется. Вернуть предложение можно, пока желание открыто.</p>
+        ${reason('sold', 'Товар уже продан')}${reason('changed', 'Передумал')}`) });
     }
     const same = C.same();
     button.disabled = true;

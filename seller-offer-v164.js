@@ -17,9 +17,10 @@
   function tools(o, cls = 'mini-link') {
     const r = requests.find(x => x.id === o.request_id);
     if (!user || o.seller_id !== user.id || r?.status !== 'open' || r.is_hidden || C.dealOf(r.id) || !auctionSelectionAllowed(r.id)) return '';
-    const off = tradeOfferMetaV55.get(o.id)?.again?.reason ? '' : H` <button type="button" class="${cls}" data-action="offer-off" data-offer="${o.id}">Снять предложение</button>`; // п. 759
-    if (meta(o)?.used >= 5) return String(H`<span class="small muted">Пять правок сделаны. О другом договорись в переписке.</span>${off}`);
-    return String(H`<button type="button" class="${cls}" data-action="offer-edit" data-offer="${o.id}">Изменить предложение</button>${off}`);
+    const button = (action, text) => H`<button type="button" class="${cls}" data-action="${action}" data-offer="${o.id}">${text}</button>`;
+    const off = !tradeOfferMetaV55.get(o.id)?.again?.reason && button('offer-off', 'Снять предложение') || ''; // п. 759
+    if (meta(o)?.used >= 5) return String(H`<span class="small muted">Пять правок сделаны. О другом договорись в переписке.</span> ${off}`);
+    return String(H`${button('offer-edit', 'Изменить предложение')} ${off}`);
   }
   const edit = fn => C.lazy('offer-edit-v164.js', () => window.gimmiOfferEdit).then(fn).catch(e => toast(C.humanError(e)));
   C.actions.on('offer-edit', el => edit(m => m.open(el.dataset.offer, !!el.closest('.chat-modal'), el.dataset.field)));
