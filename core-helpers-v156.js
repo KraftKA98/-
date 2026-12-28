@@ -304,6 +304,14 @@
      п. 719: min — короче нельзя, окно просит дописать и текст не стирает; send(текст) — окно ждёт ответа сервера: закрывается
      после успеха и отдаёт ответ, а при сбое показывает ошибку на месте. */
   let askCount = 0;
+  /* Повторный аудит, п. 15: второе касание двойного нажатия не достаётся окну, которое только что открылось, и форме под окном,
+     которое только что закрылось: раньше оно отвечало «Оставить как есть» или возвращало желание к правке. */
+  function noEcho() {
+    const end = performance.now() + 400;
+    const stop = e => { if (e.timeStamp <= end && (e.detail > 1 || e.pointerType === 'touch')) { e.preventDefault(); e.stopImmediatePropagation(); } };
+    W.addEventListener('click', stop, true);
+    setTimeout(() => W.removeEventListener('click', stop, true), 450);
+  }
   function ask(o = {}) {
     const d = document.createElement('dialog'), asText = o.input !== false, id = 'gAsk' + (++askCount);
     d.className = 'g-ask';
@@ -317,6 +325,7 @@
     const field = d.querySelector('input,textarea');
     if (field) { field.value = String(o.value ?? ''); field.readOnly = !!o.readonly; field.setAttribute('aria-label', o.title || 'Ответ'); }
     document.body.append(d);
+    noEcho();
     d.showModal();
     if (field) { field.focus(); if (!o.send) field.select(); }   // свой неотправленный текст не выделяем: клавиша стёрла бы его
     let job = null, sent = null;
@@ -348,6 +357,7 @@
     }
     return new Promise(done => d.addEventListener('close', () => {
       const ok = d.returnValue === 'ok';
+      noEcho();
       d.remove();
       done(o.send ? job || sent : asText ? (ok ? field.value : null) : ok);
     }, { once: true }));

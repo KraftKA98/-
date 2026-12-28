@@ -408,7 +408,7 @@
     "image_core_v116_test.mjs": "нужен аргумент с файлом",
     "image_function_local_v116_test.mjs": "нужен локальный Supabase CLI с Docker (supabase status)",
     "infra_v151_perf.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
-    "local_supabase_v116_e2e.cjs": "рабочий проект (защищён prod-guard)",
+    "local_supabase_v116_e2e.cjs": "нужен локальный Supabase в Docker (вход, почта, хранилище); вся сделка от регистрации до отзыва и жалобы, 48+ проверок, два прохода",
     "meet_v102_browser.cjs": "долгий (5–6 мин): оплата аванса в тестовом режиме и вся встреча целиком; под окно-билет переписан (новый аудит, п. 423). Главное проверяет groups_v164_browser.cjs в CI",
     "phone_auth_v114_browser.cjs": "рабочий проект (защищён prod-guard)",
     "photo_auth_v147_browser.cjs": "нужен рабочий проект",
@@ -430,5 +430,5 @@
     "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js",
     "export_edge_v164_test.mjs": "запускает серверную функцию gimi-data-export-v144 в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno"
   },
-  "waitsMax": 195
+  "waitsMax": 176
 }
