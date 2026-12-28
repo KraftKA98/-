@@ -109,6 +109,7 @@ ${tabs('hub')}
 <header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p>
 <div class="hub-card"><p><strong>На информационном ресурсе применяются рекомендательные технологии</strong></p><div class="hub-actions"><a class="read" href="./recommendations.html">Как работают рекомендации →</a></div></div></header>
 ${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}
+${cfg.hub.owner ? `<section class="hub-group" id="owner"><h2>${esc(cfg.hub.owner.title)}</h2><div class="hub-card"><p>${cfg.hub.owner.html}</p></div></section>` : ''}
 ${cfg.hub.help ? `<section class="hub-group"><h2>${esc(cfg.hub.help.title)}</h2><div class="hub-card"><p>${cfg.hub.help.html}</p></div></section>` : ''}
 ${cookies()}
 <button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>
