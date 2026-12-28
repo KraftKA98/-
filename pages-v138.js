@@ -18,9 +18,9 @@ function resetPagesV138(keep){
   auctionFeedSequence++;
   auctionFeedLoading=false;
   auctionFeedError='';
+  if(keep){for(const id of auctionFeedSeen.keys())auctionFeedSeen.set(id,0);return} // ответ о торгах помним, но перечитаем: карточки не гаснут и не рисуются заново
   auctionFeedSeen.clear();
   auctionFeedUnsure.clear();
-  if(keep)return;
   auctionFeedSummaries.clear();
   auctionFeedLatest.clear();
   feedV164.set([]);

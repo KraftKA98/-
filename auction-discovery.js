@@ -12,14 +12,17 @@ function auctionPublicIds() {
   const result = new Set();
   if (typeof mode === 'undefined' || !['home', 'catalog', 'sellers', 'matches'].includes(mode) || document.visibilityState === 'hidden')
     return [];
+  /* Главная гостя открывается одним запросом (AUD-013), вошедшего — без лишних: пока её не листают, о торгах спрашиваем только видимые карточки, остальные и сцена
+     говорят нейтрально — без «будь первым». С первым движением — сразу все. */
+  const ahead = mode !== 'home' || scrollY > 0;
   /* витрина продавцам и «Спрос» в кабинете тоже зовут предложить — о торгах спрашивают вместе с лентой (аудит 117, п. 5) */
   for (const node of document.querySelectorAll('.page.active :is([data-wish-id],[data-s-wish-v100],.demand-v164 .g-wish[data-id])')) {
     const rect = node.getBoundingClientRect(), id = node.dataset.wishId || node.dataset.sWishV100 || node.dataset.id;
     /* Аудит 117, п. 5: о торгах спрашиваем сразу по всем показанным карточкам, а перечитываем — только те, что рядом с экраном */
-    if (rect.height && (!auctionFeedSeen.has(id) || (rect.bottom >= -100 && rect.top <= innerHeight + 100))) result.add(id);
+    if (rect.height && ((ahead && !auctionFeedSeen.has(id)) || (rect.bottom >= -100 && rect.top <= innerHeight + 100))) result.add(id);
   }
   const stage = document.querySelector('[data-live-v95]')?.dataset.liveWish; // желание на сцене главной
-  if (stage) result.add(stage);
+  if (stage && ahead) result.add(stage);
   for (const [id, summary] of auctionFeedSummaries) if (auctionFeedPhase(summary) === 'active') result.add(id);
   return [...result];
 }
@@ -165,7 +168,8 @@ async function loadAuctionFeed(force = false) {
   auctionFeedError = '';
   renderAuctionFeedControls('home');
   renderAuctionFeedControls('catalog');
-  let changed = false;
+  let changed = false,
+    known = false; // о карточке узнали впервые, торгов нет: меняются только слова на месте
   try {
     for (let i = 0; i < ids.length; i += 200) {
       const batch = ids.slice(i, i + 200),
@@ -187,7 +191,7 @@ async function loadAuctionFeed(force = false) {
         const updated = auctionFeedSummaries.get(id);
         if (['status', 'best_price', 'offer_count', 'min_step', 'ends_at'].some(k => previous?.[k] !== updated?.[k]))
           changed = true;
-        if (!auctionFeedSeen.has(id) || auctionFeedUnsure.has(id)) changed = true;
+        if (!auctionFeedSeen.has(id) || auctionFeedUnsure.has(id)) known = true;
         auctionFeedUnsure.delete(id);
         auctionFeedSeen.set(id, Date.now());
       }
@@ -202,8 +206,11 @@ async function loadAuctionFeed(force = false) {
     if (sequence === auctionFeedSequence) {
       auctionFeedLoading = false;
       gimmiCore.again('auction', () => void loadAuctionFeed(true));
-      if (changed) redrawAuctionFeeds();
+      /* сначала — слова и кнопки на прежних карточках, потом лента целиком: в ней заново рисуются только карточки с торгами */
+      if (known) gimmiCard.paint('row');
+      if (changed) requestAnimationFrame(redrawAuctionFeeds);
       else {
+        if (known) document.dispatchEvent(new Event('gimmi:auctions'));
         renderAuctionFeedControls('home');
         renderAuctionFeedControls('catalog');
       }

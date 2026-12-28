@@ -34,7 +34,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
   await part('ответ о торгах ещё не пришёл', async () => {
     const { st, p } = await open(null, PHONE, 'slow');
     await p.waitForSelector(`#homeRequests [data-wish-id="${none}"]`);
-    check('запрос о торгах ушёл', await until(p, () => auctionFeedLoading) && st.held.length > 0, st.held.length);
+    await S.settle(p, 600); check('пока главную не листают, о торгах не спрашиваем: открытие одним запросом', !st.held.length, st.held.length);
+    await p.evaluate(() => scrollTo(0, 40));
+    for (let i = 0; i < 300 && !st.held.length; i++) await p.evaluate(() => new Promise(requestAnimationFrame));
+    check('первое движение — запрос о торгах ушёл', st.held.length > 0, st.held.length);
     check('число предложений уже известно', await until(p, id => wishActivityV32.has(id), none));
     await S.settle(p, 600);
     for (const [name, id] of [['торги завершены', none], ['идут торги', live], ['без торгов', plain]]) { const c = await card(p, id); check(`главная, ${name}: «Будь первым» не показано`, c && !/первым/i.test(c.text), c); }

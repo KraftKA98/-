@@ -36,6 +36,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const s = await open(who, 390), p = s.page, stage = hours => p.evaluate(async h => {
         const row = { ...requests[0], id: crypto.randomUUID(), buyer_id: crypto.randomUUID(), status: 'open', is_hidden: false, expired_at: null, expires_at: h ? new Date(Date.now() + h * 36e5).toISOString() : null };
         requests.splice(0, requests.length, row);
+        auctionFeedSeen.set(row.id, Date.now()); // о торгах ответили: их нет (до ответа сцена нейтральна — это проверяет trade_state)
         if (user) offers.push({ id: crypto.randomUUID(), request_id: row.id, seller_id: user.id, price: 1, status: 'pending' });
         document.getElementById('homeRequests').append(document.createElement('i'));
         const card = document.querySelector('.fc-o2-v64'), was = card.textContent; card.textContent = '';

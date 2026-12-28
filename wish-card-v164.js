@@ -57,10 +57,10 @@
   }
   /* Новый аудит, п. 402: число предложений — одна метка словами слева сверху; предложений нет — «Будь первым»
      (на своём или закрытом желании без предложений метки нет). Аудит 117, п. 5: торги важнее числа — «Торги завершены»
-     или «Идут торги»; пока о торгах не ответили, первым никого не зовём. */
+     или «Идут торги»; пока о торгах не ответили — «Пока без предложений», первым никого не зовём. */
   const tradeMark = r => ({ ended: 'Торги завершены', active: 'Идут торги' })[r.status === 'open' && !dealOf(r) && !r.is_hidden && !call('requestLifetimeExpired', r) ? W.gimmiTradePhase?.(r) : ''];
-  const offersMark = (n, first, trade) => (trade ? `<span class="wmark-v164">${trade}</span>` : n || first
-    ? `<span class="wmark-v164${n ? '' : ' is-first'}">${n ? (n > 99 ? '99+ предложений' : W.gimmiCore.plural(n, 'предложение', 'предложения', 'предложений')) : 'Будь первым'}</span>` : '');
+  const offersMark = (n, first, trade, wait) => (trade ? `<span class="wmark-v164">${trade}</span>` : n || first
+    ? `<span class="wmark-v164${n ? '' : ' is-first'}">${n ? (n > 99 ? '99+ предложений' : W.gimmiCore.plural(n, 'предложение', 'предложения', 'предложений')) : wait ? 'Пока без предложений' : 'Будь первым'}</span>` : '');
 
   /* Всё, что может измениться после показа. Шаблон вставляет эти части сразу; проход сверяет их отпечаток (key). */
   function parts(r, view) {
@@ -74,8 +74,9 @@
       updates: news ? `<div class="upd-v124 upd-activity-v124" data-upd-wish-v124="${esc(r.id)}">${news}</div>` : '',
       corp: ask('corp', r) || '', group: ask('group', r) || '', keep: ask('standing', r.id) || ''
     };
-    p.offers = n == null ? '' : offersMark(n, !mine && p.open && W.gimmiTradePhase?.(r) === 'none', tradeMark(r));
-    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, p.keep, sources.has('art')].join('|'));
+    const trade = W.gimmiTradePhase?.(r); // место метки занято сразу: ответ о торгах меняет слова, а не высоту карточки
+    p.offers = n == null ? '' : offersMark(n, !mine && p.open && ['none', 'wait'].includes(trade), tradeMark(r), trade === 'wait');
+    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, p.keep, sources.has('art'), trade === 'wait'].join('|'));
     return p;
   }
   /* Этап и «чей шаг» — на самой карточке, для уголков рамки (ГИММИ 160): так стили не пересчитываются через :has(). */
@@ -155,10 +156,11 @@
     put(card, '[data-corp-card-v145]', p.corp, node => card.querySelector('h3')?.after(node));
     put(card, '[data-standing]', p.keep, node => (card.querySelector('[data-corp-card-v145]') || card.querySelector('h3'))?.after(node)); // п. 520
     put(card, '[data-sv151-plaque]', p.group, node => card.querySelector('.wish-meta')?.after(node));
+    if (view !== 'row') put(card, '.respond149', call('sellerButtonsV149', r), node => card.querySelector('.wish-footer')?.after(node)); // «Предложить» — когда о торгах уже ответили
     put(card, '.wmark-v164', p.offers, node => card.append(node));
     /* п. 523: узел приведён к новым данным на месте — запоминаем разметку, которую дала бы лента сейчас, чтобы следующая
-       перерисовка ленты (into) узнала его и не создавала заново. */
-    if (card.cardSrc) card.cardSrc = html(r, view);
+       перерисовка ленты (into) узнала его и не создавала заново. Метку торгов рисует сама лента, такую карточку не запоминаем. */
+    if (card.cardSrc && !card.querySelector('.feed-auction-badge') && !call('auctionFeedBadgeMarkup', r)) card.cardSrc = html(r, view);
   }
   let queued = false;
   const deep = new Set();

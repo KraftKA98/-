@@ -63,7 +63,7 @@ async function looks(browser, who, name, show) {
       check('на желании — то же', await see(bp, /Сделка отменена Есть ещё 2 предложения/, '.overlay.show #requestOffers .chosen-top-v157'), await text(bp, '.overlay.show #requestOffers'));
       await shot(bp, '450-wish-390');
       await bp.click('.overlay.show [data-action="deal-again"]');
-      check('желание открыто снова, предложения на месте, выбирать можно', await until(bp, () => /Активна/.test(document.querySelector('.overlay.show #modal')?.innerText || '') && !document.querySelector('.overlay.show .chosen-top-v157') && !!document.querySelector('.overlay.show #requestOffers [data-offer]')) && admin(`select status from public.requests where id = ${q(w)}`) === 'open', await text(bp));
+      check('желание открыто снова, предложения на месте, выбирать можно', await until(bp, () => /Выбери предложение/.test(document.querySelector('.overlay.show #modal')?.innerText || '') && !document.querySelector('.overlay.show .chosen-top-v157') && !!document.querySelector('.overlay.show #requestOffers [data-offer]')) && admin(`select status from public.requests where id = ${q(w)}`) === 'open', await text(bp));
       await shot(bp, '450-open-390');
       drain();
       /* Продавцы отвечают из уведомления. */
