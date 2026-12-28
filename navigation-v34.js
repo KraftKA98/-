@@ -40,7 +40,19 @@ function setDealRoleV34(value) {
   activityPageV34 = 0;
   renderActivity();
 }
+/* п. 751: срок вышел, а предложения есть — вопрос «Всё ещё ищешь?» ждёт ответа автора, в архив такое желание не прячем. */
+function wishAsksV164(r) {
+  return (
+    !!user &&
+    r.buyer_id === user.id &&
+    !r.is_hidden &&
+    (r.status === 'open' ? requestLifetimeExpired(r) : !!r.expired_at) &&
+    !gimmiCore.dealOf(r.id) &&
+    offers.some(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback)
+  );
+}
 function archiveWishV34(r) {
+  if (wishAsksV164(r)) return false;
   return !!(
     r.status === 'closed' ||
     (r.is_hidden && !window.gimmiSafetyV151?.reviewing?.(r.id)) ||
@@ -175,7 +187,7 @@ function renderActivityListV34() {
     return;
   }
   if (activityMode === 'requests') {
-    const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34);
+    const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34).sort((a, b) => wishAsksV164(b) - wishAsksV164(a)); // те, что ждут ответа, — первыми
     /* Аудит 116, п. 689: строками, как «Предложения». */
     const head = activityArchiveV34 ? '<p class="small muted">Закрытые, скрытые и потерявшие актуальность желания. Сделки доступны в разделе «Сделки».</p>' : '',
       tail = ownPage153?.buyer === user.id && ownPage153.more ? '<button class="btn ghost block" data-on-click="olderRequests153(this)">Загрузить более ранние желания</button>' : '';

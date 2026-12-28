@@ -462,10 +462,14 @@
   }
   const still = () =>
     document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.gimmiFreshOffers = id => (room?.freshFor === id ? room.fresh.filter(x => !tradeOfferMetaV55.get(x)?.feedback).length : 0);
   function celebrate(r, all) {
     // Новые считаем один раз на открытие желания; строки потом перерисовываются (догрузились сообщения) —
     // подсветку возвращаем, а анимацию продолжаем с того же места (отрицательная задержка), а не запускаем заново.
-    if (room.freshFor !== r.id) Object.assign(room, { freshFor: r.id, fresh: arrivals(r, all), freshAt: performance.now(), freshPlayed: false });
+    if (room.freshFor !== r.id) {
+      Object.assign(room, { freshFor: r.id, fresh: arrivals(r, all), freshAt: performance.now(), freshPlayed: false });
+      document.dispatchEvent(new Event('gimmi:own')); // п. 779: «Новых · 1» в полосе внизу
+    }
     const fresh = room.fresh.filter(id => !tradeOfferMetaV55.get(id)?.feedback);
     if (!fresh.length || !room.rows) return;
     const spent = performance.now() - room.freshAt;
@@ -662,10 +666,11 @@
 
   function footMarkup(r, o) {
     const off = sellerOff(o),
-      pick = r.status === 'open' && !r.is_hidden && !off && !declined(o); // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
+      late = !!r.expired_at || (r.status === 'open' && !requestIsCurrent(r)), // п. 744: срок вышел — сначала «Да, ищу», потом выбор
+      pick = r.status === 'open' && !r.is_hidden && !off && !declined(o) && !late; // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
-      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}${late && !off && !declined(o) ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
   }
 
   /* ---- Лента предложений (новый аудит, п. 429). На телефоне слайды стоят в ряд, сдвиг вбок — родная прокрутка браузера

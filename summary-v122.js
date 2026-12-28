@@ -175,10 +175,10 @@
       [
         'base',
         i.open
-          ? 'Базовая стоимость — ставка'
+          ? 'Цена — ставка'
           : i.estimated
-            ? 'Базовая стоимость — предполагаемая'
-            : 'Базовая стоимость',
+            ? 'Цена — предполагаемая'
+            : 'Цена',
         i.open
           ? `${safe(U.rub(i.rateKop))} за час<small>сумма не определена: часы не согласованы</small>`
           : `${safe(U.rub(i.baseKop))}${v.known && i.unit !== 'job' && !(i.count === 1) ? `<small>${safe(U.calcText(i))}</small>` : v.known ? `<small>${safe(i.label)}</small>` : ''}`
@@ -223,7 +223,7 @@
     return {
       view: v,
       ask,
-      html: `<dl class="summary-list-v122">${rows.map(([key, label, value]) => `<div data-sum-row-v122="${key}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`
+      html: `<dl class="summary-list-v122">${rows.filter(row => row[2] !== dash).map(([key, label, value]) => `<div data-sum-row-v122="${key}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`
     };
   }
   /* У версии из памяти страницы (local) сведений о наличии нет — берём их из серверной версии, чтобы не показывать мнимое отличие. */
@@ -260,7 +260,7 @@
       if (x !== 'количество часов' && x !== 'стоимость доставки' && !list.includes(x)) list.push(x);
     if (!list.length) return '';
     const words = list.length > 1 ? list.slice(0, -1).join(', ') + ' и ' + list[list.length - 1] : list[0];
-    return `<p class="notice small ask-note-v158" data-summary-ask-v158><b>Уточни в чате:</b> ${safe(words)}.${v.clear ? '' : ' Продавец не указал, за что названа сумма — за штуку, комплект, час или всю работу.'} Выбрать продавца можно и сейчас — остальное согласуешь с ним в сделке. <button type="button" class="mini-link" data-action="offer-ask-v158" data-offer="${safe(offerId)}">Спросить продавца</button></p>`;
+    return `<p class="notice small ask-note-v158" data-summary-ask-v158>Продавец не указал: ${safe(words)}. <button type="button" class="mini-link" data-action="offer-ask-v158" data-offer="${safe(offerId)}">Спросить</button></p>`;
   };
   const alertBox = (host, text, extra = '') => {
     if (!host) return;
@@ -380,8 +380,8 @@
       ${built.html}
       ${ask}
       ${status}
-      <div class="summary-now-v122" data-summary-now-v122><b>Что подтверждается сейчас</b><p>Ты выбираешь этого продавца и условия из этой сводки. Желание закроется для новых предложений; остальные продавцы увидят, что выбрано другое предложение.</p><p class="small muted">Оплата и получение этим шагом не подтверждаются.${loose ? ' Неуточнённые условия остаются открытыми — их нужно согласовать до передачи.' : ''}</p></div>
-      ${next}
+      <p class="small muted" data-summary-now-v122>Желание закроется для новых предложений. Оплата и получение этим шагом не подтверждаются.</p>
+      <details class="summary-all-v164"><summary>Что будет дальше</summary>${next.replace('<b>Что будет дальше</b>', '')}</details>
       ${load}`;
     return { html, plain, ask: !!ask };
   }
@@ -804,7 +804,7 @@
         : ''
       : plan.open
         ? 'Итоговая сумма не определена: часы не согласованы. Покупатель увидит ставку за час.'
-        : `Базовая стоимость: ${U.rub(plan.priceKop)}${unit === 'hour' ? ' — предполагаемая сумма' : ''}. Доставка и дополнительные услуги показываются отдельно.`;
+        : `Цена: ${U.rub(plan.priceKop)}${unit === 'hour' ? ' — предполагаемая сумма' : ''}. Доставка и дополнительные услуги показываются отдельно.`;
     if (preview.textContent !== text) preview.textContent = text;
     preview.classList.toggle('bad', !!plan.error && !!text);
   }
@@ -1084,13 +1084,82 @@
     !s.open ||
     s.stage !== 'selected' ||
     !!(s.role === 'buyer' ? s.buyer_agreed : s.seller_agreed);
-  async function agreeNow(state, button) {
+  /* 164.3.118 (п. 749): способ получения не назван — перед подтверждением один короткий вопрос прямо в карточке сделки.
+     Ответ продавца становится предложением условий (покупатель его принимает), ответ покупателя — сообщением в переписке;
+     «Договоримся в чате» — одно нажатие. Способ известен — вопроса нет. */
+  const noWay = s => isGoods(s.category) && U.shipping(s.description).state === 'unset';
+  let asked = null; // { state, button }
+  function askWay(state, button) {
+    asked = { state, button };
+    const host = button.closest('.deal-next-v36') || button.parentElement,
+      way = (name, text) =>
+        `<button type="button" class="btn ghost block" data-action="deal-way" data-way="${name}">${text}</button>`;
+    host.querySelector('.deal-way-v164')?.remove();
+    button.insertAdjacentHTML(
+      'afterend',
+      `<form class="deal-way-v164" data-action-submit="deal-way-cost" novalidate><b tabindex="-1">Как передадите товар?</b>${way('pickup', 'Самовывоз')}${way('ship', 'Доставка')}
+        <div class="deal-way-cost-v164" hidden><label class="field"><span>Сколько стоит доставка, ₽</span><input name="cost" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="0 — бесплатно"></label><button class="btn block">Подтвердить условия</button></div>${way('chat', 'Договоримся в чате')}</form>`
+    );
+    button.hidden = true;
+    host.querySelector('.deal-way-v164 b').focus({ preventScroll: true });
+    host.querySelector('.deal-way-v164').scrollIntoView({ block: 'nearest' });
+  }
+  gimmiCore.actions.on('deal-way', el => {
+    if (!asked) return;
+    if (el.dataset.way !== 'ship') return void agreeNow(asked.state, el, { way: el.dataset.way });
+    const box = el.closest('form').querySelector('.deal-way-cost-v164');
+    box.hidden = false;
+    box.querySelector('input').focus();
+  });
+  gimmiCore.actions.on('deal-way-cost', (form, event) => {
+    event.preventDefault();
+    if (!asked) return;
+    const field = form.elements.cost,
+      text = field.value.replace(/\s/g, '');
+    if (!/^\d{1,10}$/.test(text) || Number(text) > 1e9) return fieldErrorV54(field, 'Целое число рублей; бесплатно — 0');
+    void agreeNow(asked.state, form.querySelector('.deal-way-cost-v164 .btn'), { way: 'ship', cost: Number(text) });
+  });
+  /* Условия уже подтверждены: передать второй стороне способ получения. Возвращает текст сообщения. */
+  async function sendWay(state, { way, cost }) {
+    if (way === 'chat') return 'Цена согласована, доставку решите в чате.';
+    try {
+      if (state.role === 'seller') {
+        const terms =
+          way === 'pickup'
+            ? { delivery: 'Самовывоз' }
+            : { delivery: 'Доставка', shipping: cost ? 'fixed' : 'free', ...(cost ? { shipping_cost: String(cost) } : {}) };
+        const now = dealStates.get(state.deal_id) || state;
+        keep(
+          await call('gimi_deal_terms_v122', 'propose', {
+            deal_id: state.deal_id,
+            revision: now.revision,
+            key: crypto.randomUUID(),
+            terms,
+            comment: ''
+          })
+        );
+        return 'Условия подтверждены. Способ получения отправлен покупателю — он его примет или отклонит.';
+      }
+      const body =
+        way === 'pickup' ? 'Получение: заберу самовывозом.' : 'Получение: доставка' + (cost ? ' за ' + U.rub(cost * 100) : ', бесплатно') + '.';
+      const { error } = await db.from('messages').insert({ offer_id: state.offer_id, sender_id: me(), body });
+      if (error) throw error;
+      return 'Условия подтверждены. Продавцу написали: «' + body + '»';
+    } catch (e) {
+      gimmiCore.report('deal_way', 'summary-v122', e);
+      return 'Условия подтверждены, но способ получения не отправился — напиши о нём в чате.';
+    }
+  }
+  async function agreeNow(state, button, way) {
     const mark = stamp();
     if (button) button.disabled = true;
     try {
       keep(await call('gimi_deal_terms_v122', 'agree', { deal_id: state.deal_id, revision: state.revision, flow_revision: state.flow_revision }));
       if (!current(mark)) return;
-      say('Условия подтверждены.');
+      const text = way ? await sendWay(state, way) : 'Условия подтверждены.';
+      asked = null;
+      if (!current(mark)) return;
+      say(text);
       return reopenDeal(state.deal_id);
     } catch (problem) {
       if (!current(mark)) return;
@@ -1175,7 +1244,8 @@
         state => {
           if (button?.isConnected) button.disabled = false;
           if (me() !== actor) return;
-          return needsReview(state) ? openAgree(state) : agreeNow(state, button);
+          if (needsReview(state)) return openAgree(state);
+          return button?.isConnected && noWay(state) ? askWay(state, button) : agreeNow(state, button);
         },
         error => {
           if (button?.isConnected) button.disabled = false;

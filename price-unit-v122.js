@@ -437,7 +437,7 @@
       ['Количество', countText(a, before.quantity ?? quantity), countText(b, after.quantity ?? quantity)],
       ['Расчёт цены', calcText(a), calcText(b)],
       [
-        'Базовая стоимость',
+        'Цена',
         a.open ? 'ставка ' + minorText(a.rateKop) + ' за час' : minorText(a.baseKop),
         b.open ? 'ставка ' + minorText(b.rateKop) + ' за час' : minorText(b.baseKop)
       ],
@@ -768,6 +768,18 @@
       }
     };
   }
+
+  /* Аудит 164.3.117, п. 753: цену успели снизить. Допустимую подставляем вслух и сразу пересчитываем кнопку и подсказку —
+     сумма на них и в поле одна. Цена за штуку или час считается от общей: её человек правит сам. */
+  gimmiCore.hooks.on('auction:form', ({ form, state, refused }) => {
+    if (!refused) return;
+    const price = form.elements.price, max = Number(state.max_next_price), say = form.querySelector('[data-submit-feedback-v52]');
+    const plan = form.querySelector('[data-unit-form-v122]') ? readPlan(form, requests.find(r => r.id === form.dataset.unitRequestV122) || null) : null;
+    const whole = !plan || plan.priceKop === plan.rateKop, sum = minorText(Math.round(max * 100));
+    if (whole) price.value = max;
+    if (say) say.textContent = `Цену успели снизить: теперь она должна быть не выше ${sum}${whole ? `. Подставили ${sum} — проверь и подтверди.` : ' за всё. Исправь свою цену.'}`;
+    price.dispatchEvent(new Event('input', { bubbles: true }));
+  }, { module: 'price-unit-v122' });
 
   /* ---------- Форма желания ---------- */
   const noteBlocked = (category, intent) => {

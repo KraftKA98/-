@@ -45,6 +45,8 @@
       try {
         const res = await db.rpc('gimmi_public_profile_v157', { p_user_id: other });
         name = res?.data?.display_name || '';
+        /* п. 757: у того, кто сам ничего не продавал, открытой страницы нет — имя берём там же, где список чатов */
+        if (!name) name = ((await db.rpc('gimmi_offer_threads_v158')).data || []).find(t => t.offer_id === id)?.other_name || '';
       } catch (e) {
         name = '';
         gimmiCore.report('chat-head', 'chat-head-v157', e);
@@ -203,7 +205,9 @@
       const wish = (typeof requests !== 'undefined' ? requests : []).find(r => r.id === o.request_id);
       const sellerSide = t.my_role ? t.my_role === 'seller' : o.seller_id === me;
       const role = sellerSide ? 'покупатель' : 'продавец',
-        name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец');
+        name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец'),
+        other = sellerSide ? wish?.buyer_id : o.seller_id;
+      if (other && t.other_name) names.set(other, name); // п. 757: шапка чата возьмёт готовое имя
       const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
       const last = t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : 'Сообщений пока нет';
       const fresh = window.gimmiTasks?.chats(id) || 0; // новый аудит, п. 454: непрочитанное — строка выделена и с числом

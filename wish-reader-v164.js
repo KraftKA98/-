@@ -63,6 +63,8 @@ ${S}.same-box-v108>p.muted,${R} .decline-row-v151>div>span{display:none}
 ${R} .decline-v151{padding:8px 14px}
 ${S}.wbar-v164{order:99;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;margin:12px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
 ${S}.wbar-v164[hidden]{display:none}
+/* п. 801: торги кончились — на телефоне «Связаться» одна, в полосе внизу; рамка только говорит, что случилось */
+${R}:has(.wbar-v164:not([hidden])) .next-step-v58[data-state-v121=wish_auction_over] .state-action-v121{display:none}
 ${R}:has(.wbar-v164:not([hidden])){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 ${S}.wbar-v164>.btn{flex:1;min-width:0;margin:0;padding-inline:8px;white-space:nowrap}
 ${S}.wbar-v164 .quick-card-actions-v45{flex:none;margin:0}

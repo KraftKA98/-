@@ -380,9 +380,8 @@
   function paintHead() {
     const rows = S.rows,
       others = rows.filter(r => r.buyer_id !== me());
-    const known = others.map(r => info(r.id)).filter(Boolean);
-    const zero = known.filter(x => Number(x.offers) === 0).length;
-    const sub = !rows.length ? '' : zero ? 'Без предложений среди загруженных · ' + zero : '';
+    const zero = others.filter(r => Number(info(r.id)?.offers) === 0 && !auctionOverV164(r)).length; // п. 761: где торги кончились, ответить уже нельзя
+    const sub = !rows.length ? '' : zero ? 'Пока никто не ответил: ' + zero : '';
     const html =
       `<h3>Лента желаний</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}`;
     if (head.dataset.sig !== html) {

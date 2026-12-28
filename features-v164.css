@@ -592,6 +592,7 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .summary-diff-v122 thead th{font-size:var(--fs-14);color:var(--c-gray-47);background:var(--g-bg)}
 .summary-diff-v122 del{color:var(--c-red-38);text-decoration:line-through;text-decoration-color:rgba(122,23,18,.5)}
 .summary-diff-v122 ins{color:var(--c-green-41);text-decoration:none;font-weight:750}
+.deal-way-v164{display:grid;gap:8px;margin:10px 0 0}.deal-way-v164 b{font-size:16px;font-weight:600;outline:0}.deal-way-cost-v164:not([hidden]){display:grid;gap:8px}
 .summary-line-v164{margin:6px 0;font-size:16px}
 .summary-line-v164 b{font-size:22px;color:var(--g-green-deep)}
 .summary-all-v164{margin:10px 0;border-top:1px solid var(--g-line);padding-top:4px}
@@ -605,6 +606,10 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
 .similar-art-v164{flex:none;width:36px;height:36px;color:var(--g-green)}
 .similar-art-v164 svg{width:100%;height:100%}
 .summary-actions-v122{display:grid;gap:8px;min-width:0}
+/* п. 746: «Выбрать продавца» всегда на виду — у нижнего края окна */
+[data-summary-actions-v122]{display:flex;flex-wrap:wrap;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;margin:12px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
+[data-summary-actions-v122]>.qa-error{flex:1 0 100%}[data-summary-actions-v122]>.btn{flex:1 1 0;width:auto;margin:0}
+.modal:has([data-summary-actions-v122]){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .summary-actions-v122 .btn{margin:0}
 .summary-actions-v122 .btn{min-height:48px}
 .summary-error-v122{margin:8px 0;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-danger-soft);color:var(--c-red-38);font-weight:600;line-height:1.4;overflow-wrap:anywhere}
@@ -641,6 +646,9 @@ p.muted>.unit-near-v122{margin-left:0;font-size:inherit;color:inherit;display:in
   .offer-brief-v59{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(0,.85fr)}
   .offer-brief-v59>div:nth-child(2){grid-template-columns:minmax(0,1fr)}
   .offer-brief-v59 .offer-quick-v51{grid-column:1;grid-row:auto;align-self:start;justify-self:start}
+  /* Аудит 164.3.117, п. 755: своё предложение в правой панели желания — друг под другом: столбики там по 98 точек */
+  .wish-reader-v158 .offer-brief-v59{grid-template-columns:minmax(0,1fr)}
+  .wish-reader-v158 .offer-brief-v59>div:nth-child(2) strong{white-space:nowrap}
 }
 /* v129: длинные слова в узких ячейках таблицы «было → стало» переносятся по слогам, а не рвутся посреди слова. */
 
@@ -1354,7 +1362,8 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .modal.wish-owner-v158>*,.modal.wish-owner-v158 .wish-side-v157>*,.modal.wish-owner-v158 .wish-main-v157>*{flex-shrink:0;order:5}
   .modal.wish-owner-v158>.modalhead{order:0}
   .modal.wish-owner-v158 .wish-side-v157>.next-step-v58{order:1}
-  .modal.wish-owner-v158 .wish-side-v157>p.muted.small:not(.views-v143){order:2}
+  .modal.wish-owner-v158>.published-v158{order:0}
+  .modal.wish-owner-v158 .wish-side-v157>:is(.request-price-v49,p.muted.small:not(.views-v143)){order:2}
   .modal.wish-owner-v158 .wish-main-v157>.wish-offers-v132{order:3}
   .modal.wish-owner-v158 .wish-main-v157>.request-questions{order:4}
 }
@@ -1411,6 +1420,20 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .published-v158{display:grid;gap:6px;margin:0 0 12px;padding:14px;border-radius:var(--g-radius-md,14px);background:var(--mint,var(--g-soft));border:1px solid var(--line)}
 .published-v158 strong{font-size:16px}
 .published-v158 p{margin:0}
+/* п. 748: пока карточка «Желание опубликовано» открыта, то же самое ниже не повторяем */
+.modal:has(>.published-v158) :is(.next-step-v58[data-state-v121=wish_wait_offers],.wish-activity-v32,.request-price-v49 [data-on-click^=shareWish],[data-share-bottom-v141],[data-invites-v164]){display:none}
+/* п. 774: длинное название желания */
+@media (max-width:1023.98px){
+  .modalhead.is-long-v164{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;margin-bottom:10px}
+  .modalhead.is-long-v164>.back-arrow-v50{grid-area:1/1}
+  .modalhead.is-long-v164>.close{grid-area:1/3}
+  .modalhead.is-long-v164>h2{grid-area:2/1/auto/-1;font-size:var(--fs-18);line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .modalhead.is-long-v164.is-open-v164>h2{display:block;overflow:visible}
+  .modalhead.is-long-v164>.title-more-v164{grid-area:1/2;justify-self:end;margin:0}
+  .modalhead.is-long-v164>.connection-v57{grid-column:1/-1}
+}
+@media (min-width:1024px){.title-more-v164{display:none}}
+@media (min-width:1024px){.modal.wish-2col-v157:has(>.published-v158){grid-template-areas:"head head" "note note" "main side"}.modal>.published-v158{grid-area:note}}
 .published-acts-v158{display:flex;flex-wrap:wrap;gap:8px}
 .published-acts-v158 .btn{min-height:44px;margin:0}
 
@@ -1530,3 +1553,4 @@ label.growth-check{min-height:44px;align-items:center}
 .inbox-row-v158.is-unread .inbox-last-v158{color:var(--ink);font-weight:600}
 .inbox-row-v158>.attention-count-v97{flex:none;align-self:center}
 .inbox-wish-v158,.inbox-last-v158{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.request-price-v49 .quick-card-actions-v45{flex-wrap:wrap;max-width:100%}

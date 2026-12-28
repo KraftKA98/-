@@ -24,6 +24,11 @@ function auctionSelectionAllowed(id) {
     !state || ['none', 'ended'].includes(state.status) || (state.status === 'active' && auctionRemaining(state) === 0)
   );
 }
+/* п. 744: почему выбрать пока нельзя — по состоянию, а не всегда «торги» */
+function auctionWaitV164(id) {
+  const request = requests.find(r => r.id === id);
+  return request && (request.expired_at || !requestIsCurrent(request)) ? 'Срок желания вышел' : 'Выбор после окончания торгов';
+}
 function auctionStore(state, owner = user?.id) {
   if (!state || !['none', 'active', 'ended', 'closed', 'selected'].includes(state.status) || !state.request_id)
     throw Error('Не удалось проверить состояние торгов');
@@ -60,7 +65,7 @@ async function auctionRead(id) {
 function auctionError(error) {
   return ['PGRST202', '42883'].includes(error.code)
     ? 'Обнови страницу: сервер торгов пока недоступен.'
-    : error.message || 'Не удалось загрузить торги';
+    : gimmiCore.humanError(error.message || 'Не удалось загрузить торги');
 }
 function auctionPanelMarkup(request) {
   return request
@@ -101,7 +106,9 @@ function auctionPanelContent(request, state) {
       label = state.status !== 'ended' ? title : told ? 'Итоги торгов' : 'Торги завершены';
     return `<details class="auction-summary-v132"><summary><span>${label}</span>${state.best_price == null ? '' : `<strong>${money(state.best_price)}</strong>`}</summary><p class="small muted">${state.best_price == null ? 'Ставок не было.' : 'Лучшая ставка без учёта доставки.'}${date ? ` · Срок торгов: до ${esc(date)}` : ''}</p>${!mine && state.own_price != null ? `<p>Твоя ставка: ${money(state.own_price)}</p>` : ''}${mine && state.status !== 'selected' && state.best_price != null ? '<p class="small">Продавца выбираешь ты. Лучшая ставка не назначает победителя автоматически.</p>' : ''}<button class="btn ghost block" type="button" data-on-click="loadAuctionPanel('${request.id}')">Обновить статус торгов</button></details>`;
   }
-  return `<h3>${uiIcon('hourglass')}${title}</h3><p><b>${state.best_price == null ? 'Ставок пока нет' : 'Лучшая цена: ' + money(state.best_price)}</b></p><p class="small muted">Шаг снижения: ${money(state.min_step)} · предложений: ${Number(state.offer_count) || 0}<br>До ${gimmiCore.when(state.ends_at, 1)}</p>${active ? `<p class="auction-clock" data-auction-clock="${request.id}">${auctionTimeText(auctionRemaining(state))}</p>` : ''}${!mine && state.own_price != null ? `<p>Твоя цена: ${money(state.own_price)} · ${state.is_leader ? 'Сейчас лучшая' : 'Есть цена ниже'}</p>` : ''}${active && state.can_bid ? `<p class="small">Следующая цена — не выше ${money(state.max_next_price)}. Сравнивается цена предложения; доставка учитывается отдельно.</p><button class="btn block" data-auction-bid="${request.id}" data-on-click="${state.own_offer_id ? `openAuctionBid('${state.own_offer_id}')` : `openOffer('${request.id}')`}">${state.own_offer_id ? 'Снизить свою цену' : 'Предложить цену'}</button>` : ''}${active && !mine && Number(state.max_next_price) < 1 ? '<p class="small muted">Достигнут минимальный уровень цены. Новую ставку сделать нельзя.</p>' : ''}${mine && active ? '<p class="small muted">Выбор продавца откроется после окончания торгов. Условия желания и шаг зафиксированы; торги можно завершить досрочно.</p>' : ''}${mine && !active && state.status !== 'selected' ? '<p class="small muted">Сравни доставку, гарантию и рейтинг. Самая низкая цена не выбирается автоматически.</p>' : ''}<button class="btn ghost block" style="margin-top:8px" data-on-click="loadAuctionPanel('${request.id}')">Обновить торги</button>`;
+  /* п. 762: срок один раз (рамка состояния его уже назвала — здесь прячем), секунды — в последний час; первая ставка — кнопкой рамки */
+  const left = auctionRemaining(state);
+  return `<h3>${uiIcon('hourglass')}${title}<button type="button" class="card-icon-v45 auction-again-v164" aria-label="Обновить торги" title="Обновить торги" data-on-click="loadAuctionPanel('${request.id}')">${uiIcon('refresh')}</button></h3><p><b>${state.best_price == null ? 'Ставок пока нет' : 'Лучшая цена: ' + money(state.best_price)}</b></p><p class="small muted">Шаг — ${money(state.min_step)}${Number(state.offer_count) ? ` · предложений: ${Number(state.offer_count)}` : ''}</p>${left > 36e5 ? `<p class="small muted auction-till-v164">До ${gimmiCore.when(state.ends_at, 1)}</p>` : `<p class="auction-clock" data-auction-clock="${request.id}">${auctionTimeText(left)}</p>`}${!mine && state.own_price != null ? `<p>Твоя цена: ${money(state.own_price)} · ${state.is_leader ? 'Сейчас лучшая' : 'Есть цена ниже'}</p>` : ''}${state.can_bid ? `<p class="small">Следующая цена — не выше ${money(state.max_next_price)}. Сравнивается цена предложения; доставка учитывается отдельно.</p>${state.own_offer_id ? `<button class="btn block" data-auction-bid="${request.id}" data-on-click="openAuctionBid('${state.own_offer_id}')">Снизить свою цену</button>` : ''}` : ''}${!mine && Number(state.max_next_price) < 1 ? '<p class="small muted">Достигнут минимальный уровень цены. Новую ставку сделать нельзя.</p>' : ''}${mine ? '<p class="small muted">Выбор продавца откроется после окончания торгов. Условия желания и шаг зафиксированы; торги можно завершить досрочно.</p>' : ''}`;
 }
 function updateAuctionControls(id) {
   const state = cachedAuction(id);
@@ -111,7 +118,7 @@ function updateAuctionControls(id) {
   for (const button of document.querySelectorAll('[data-auction-select]'))
     if (button.dataset.auctionSelect === id) {
       button.disabled = !auctionSelectionAllowed(id);
-      button.title = button.disabled ? 'Выбор после окончания торгов' : '';
+      button.title = button.disabled ? auctionWaitV164(id) : '';
     }
   for (const button of document.querySelectorAll('[data-auction-edit]'))
     if (button.dataset.auctionEdit === id) {
@@ -339,8 +346,7 @@ async function loadAuctionOfferForm(id, form, refused) {
     if (active) {
       form.elements.price.max = state.max_next_price;
       form.elements.price.step = '0.01';
-      if (refused) form.elements.price.value = state.max_next_price; // п. 660: цену успели снизить
-      gimmiCore.hooks.run('auction:form', { form, state });
+      gimmiCore.hooks.run('auction:form', { form, state, refused }); // п. 753: опоздавшую цену подставляет и объясняет price-unit-v122.js
     }
   } catch (error) {
     host.hidden = false;

@@ -109,6 +109,11 @@ gimmiCore.hooks.on('request:published', async ({ id, request, held: told = null 
     box.className = 'published-v158';
     box.dataset.publishedV158 = '';
     box.setAttribute('role', 'status');
+    /* п. 748: карточка — сразу под заголовком; раскладка страницы её не переносит (wish-desktop-v157.js) */
+    const put = node => {
+      const head = modalBox.querySelector(':scope > .modalhead');
+      head ? head.after(node) : modalBox.prepend(node);
+    };
     const pushAsk =
       typeof Notification !== 'undefined' &&
       Notification.permission === 'default' &&
@@ -118,14 +123,14 @@ gimmiCore.hooks.on('request:published', async ({ id, request, held: told = null 
       box.innerHTML = gimmiCore.html`<strong>Желание сохранено и ждёт проверки</strong>
       <p class="small muted">Продавцы увидят его после проверки модератором — обычно до суток. Мы пришлём уведомление.</p>
       <div class="published-acts-v158"><button type="button" class="btn ghost" data-action="published-close-v158">Понятно</button></div>`;
-      modalBox.prepend(box);
+      put(box);
       return;
     }
     // Новый аудит, п. 511: заголовок не обещает продавцов — сколько их узнает о желании, ниже скажет reach-v164.js.
     box.innerHTML = gimmiCore.html`<strong>Желание опубликовано</strong>
       <p class="small muted">Оно в каталоге. Предложения придут сюда и в «Уведомления». Сравнить их и написать продавцу можно в этом окне.</p>
       <div class="published-acts-v158">${pushAsk ? gimmiCore.html`<button type="button" class="btn" data-action="published-push-v158">Включить уведомления</button>` : ''}<button type="button" class="btn ghost" data-action="published-share-v158" data-id="${id}">Поделиться</button><button type="button" class="btn ghost" data-action="invite-seller-v158" data-id="${id}">Позвать продавца</button><button type="button" class="btn ghost" data-action="published-close-v158">Понятно</button></div>`;
-    modalBox.prepend(box);
+    put(box);
   } catch (e) {
     gimmiCore.report('published', 'fixes-v158', e);
   }

@@ -293,6 +293,8 @@
     }
     if (want.own && (!uid() || (owner && owner !== uid()))) return;
     const was = moved; // переходы ниже — наши, не человека
+    /* п. 743: у «Совместной покупки» свой адрес; ссылка на желание и на каталог — это вкладка «Желания», что бы ни помнила вкладка браузера */
+    if ((want.page || 'catalog') === 'catalog' && (want.page || want.kind === 'request') && !catalogKindChosenV164 && catalogKindV60 === 'crowd') setCatalogKindV60('wishes');
     if (want.page && want.page !== mode && (want.page === 'crowd' || $(want.page)?.classList.contains('page'))) {
       if (want.tab) { activityFocusV164 = true; activityMode = want.tab; }
       if (want.filters) Object.assign(catalogFilterV2321, { category: '', city: '', brand: '', model: '', min: '', max: '', sort: 'new' }, want.filters);
@@ -318,7 +320,9 @@
     const early = () => !!$('modal')?.querySelector('[data-wish-early]');
     const act = event => { if (event.isTrusted) acted = true; };
     const left = () => { moved = true; if (window.gimmiWishEarly) gimmiWishEarly.closed = true; }; // и быстрое окно поверх нового экрана не нужно
-    const page = () => { if (starting && acted && (crowdTabV164() ? 'crowd' : mode) !== (want?.page || (want?.kind === 'request' ? 'catalog' : 'home'))) left(); };
+    /* п. 743: «Совместная покупка», которую вспомнила вкладка браузера, — не переход человека */
+    const now = () => (crowdTabV164() && (catalogKindChosenV164 || want?.page === 'crowd') ? 'crowd' : mode);
+    const page = () => { if (starting && acted && now() !== (want?.page || (want?.kind === 'request' ? 'catalog' : 'home'))) left(); };
     const view = () => { if (starting && acted && !early() && windowKey() !== (want?.kind ? want.kind + ':' + want.id : '')) left(); };
     for (const name of ['click', 'keydown']) addEventListener(name, act, true);
     const off = [gimmiCore.hooks.on('navigate:after', page, { module: 'route-v164' }), gimmiCore.hooks.on('modal:opened', view, { module: 'route-v164' })];
@@ -326,6 +330,16 @@
     if (navigator.userActivation?.hasBeenActive) { acted = true; if (mode !== 'home') page(); if (overlayOpen()) view(); }
     return () => { for (const name of ['click', 'keydown']) removeEventListener(name, act, true); for (const stop of off) stop(); };
   }
+  /* п. 743: быстрое окно желания не остаётся с серыми полосками навсегда — говорим, что не вышло, и даём повторить */
+  function stuck() {
+    const head = overlayOpen() && $('modal').querySelector('[data-wish-early]'), box = head && $('modal').querySelector('.wish-early-v164');
+    if (box) box.innerHTML = gimmiCore.html`<p>${starting ? 'Загружается дольше обычного.' : 'Не загрузилось.'}</p><button type="button" class="btn block" data-action="wish-early-retry" data-id="${head.dataset.wishEarly}">Повторить</button>`;
+  }
+  gimmiCore.actions.on('wish-early-retry', el => {
+    if (starting) return location.reload();
+    if (window.gimmiWishEarly) gimmiWishEarly.closed = false;
+    return openWish(el.dataset.id);
+  });
   async function start(entry) {
     const state = history.state?.[KEY], saved = load();
     owner = String(saved?.u || ''); // чей путь записан в этой вкладке
@@ -333,6 +347,7 @@
     else if (state) { idx = state.i; stack = Array.from({ length: idx + 1 }, () => 'page:home'); floor = idx; stack[idx] = state.k || 'page:home'; }
     else history.replaceState({ ...(history.state || {}), [KEY]: { i: 0, k: 'page:home' } }, '');
     const want = parse(entry || location.href), stop = follow(want);
+    const slow = setTimeout(stuck, 10000);
     await ready();
     try {
       if (owner && owner !== uid()) forget(); // в этой вкладке работал другой аккаунт: его места забыты
@@ -343,8 +358,10 @@
       gimmiCore.report('route-restore', 'route-v164', error);
     }
     stop();
+    clearTimeout(slow);
     owner = uid();
     starting = false;
+    stuck();
     /* запись после обновления страницы остаётся на своём месте; чужие параметры входа (их снимают свои модули) не трогаем */
     const foreign = [...new URLSearchParams(location.search).keys()].some(name => !OWNED.includes(name));
     if ((idx > 0 && !moved) || (here() === stack[idx] && !foreign)) settle();

@@ -298,7 +298,7 @@ function showRequest(id){
  const mine=r.buyer_id===user?.id,star=favorites.has(id),deal=gimmiCore.dealOf(id);
  const status=deal?(deal.status==='completed'?'Сделка завершена':deal.status==='cancelled'?'Сделка отменена':'Продавец выбран'):(requestLifetimeExpired(r)?'Срок актуальности истёк':r.status==='open'?'Активна':'Закрыта');
  const dealButton=mine&&deal?`<button class="btn ghost" data-on-click="showDeal('${deal.id}')">🤝 ${deal.status==='completed'?'Детали сделки':'Управление сделкой'}</button>`:'';
- modal({title:esc(r.title),body:`${nextMarkupV58(r)}${workspace.passport(r)}<p class="muted small">${esc(r.category)} · <i class="ic-pin-v65" aria-hidden="true"></i>${esc(r.city)} · ${status}</p><div class="request-price-v49"><div class="price">${money(r.budget)}</div>${requestFavoriteIconsV49(r)}</div>${requestPhotosMarkup(r)}${buyerIdentityMarkupV50(r)}${requestLifetimePanel(r)}${reviveV149(r)}${auctionPanelMarkup(r)}${requestDetailsMarkupV51(r)}${wishActivityMarkupV32(r)}${mine?wishToolsMarkupV33(r):''}${mine&&!deal?'<button class="btn block wish-next-v51" data-on-click="scrollToOffersV51()">Смотреть предложения продавцов</button>':''}${requestActionIconsV49(r,deal)}${mine?`<button class="purchase-settings-v50" data-on-click="openBuyerQualification('${r.id}')"><span class="purchase-settings-icon-v50" aria-hidden="true">${uiIcon('calendar','only')}</span><span><strong>Срок покупки и согласия</strong><small>Дата покупки и разрешения для подбора</small></span><span aria-hidden="true">›</span></button>`:''}<div id="sponsoredRequestOffer"></div><section class="wish-offers-v132" aria-label="Предложения продавцов"><h2>Предложения продавцов</h2><div id="requestOffers">Загрузка…</div></section>${requestQuestionsMarkup(r.id)}${!mine?`<footer class="request-report-footer-v5101"><button type="button" class="btn warn block" data-on-click="openReport('request','${r.id}')">${uiIcon('flag')}Пожаловаться</button></footer>`:''}`});loadBuyerIdentityV50(r.buyer_id,$('modal').querySelector('[data-buyer-identity-v50]'));loadRequestOffers(id);loadAuctionPanel(id);loadRequestQuestions(id);queueRequestPhotos();scheduleWishActivityV32();if(user)socialRpc('seen',{id}).catch(()=>{});loadSponsoredOffer(id,$('sponsoredRequestOffer'))
+ modal({title:esc(r.title),body:`${nextMarkupV58(r)}${workspace.passport(r)}<p class="muted small">${esc(r.category)} · <i class="ic-pin-v65" aria-hidden="true"></i>${esc(r.city)} · ${status}</p><div class="request-price-v49"><div class="price">${money(r.budget)}</div>${requestFavoriteIconsV49(r)}</div>${requestPhotosMarkup(r)}${mine?'':buyerIdentityMarkupV50(r)}${requestLifetimePanel(r)}${reviveV149(r)}${auctionPanelMarkup(r)}${requestDetailsMarkupV51(r)}${wishActivityMarkupV32(r)}${mine?wishToolsMarkupV33(r):''}${mine&&!deal?'<button class="btn block wish-next-v51" data-on-click="scrollToOffersV51()">Смотреть предложения продавцов</button>':''}${requestActionIconsV49(r,deal)}${mine?`<button class="purchase-settings-v50" data-on-click="openBuyerQualification('${r.id}')"><span class="purchase-settings-icon-v50" aria-hidden="true">${uiIcon('calendar','only')}</span><span><strong>Срок покупки и согласия</strong><small>Дата покупки и разрешения для подбора</small></span><span aria-hidden="true">›</span></button>`:''}<div id="sponsoredRequestOffer"></div><section class="wish-offers-v132" aria-label="${offersTitleV164(r)}"><h2>${offersTitleV164(r)}</h2><div id="requestOffers">Загрузка…</div></section>${requestQuestionsMarkup(r.id)}${!mine?`<footer class="request-report-footer-v5101"><button type="button" class="btn warn block" data-on-click="openReport('request','${r.id}')">${uiIcon('flag')}Пожаловаться</button></footer>`:''}`});loadBuyerIdentityV50(r.buyer_id,$('modal').querySelector('[data-buyer-identity-v50]'));loadRequestOffers(id);loadAuctionPanel(id);loadRequestQuestions(id);queueRequestPhotos();scheduleWishActivityV32();if(user)socialRpc('seen',{id}).catch(()=>{});loadSponsoredOffer(id,$('sponsoredRequestOffer'))
  gimmiCore.hooks.run('request:shown',{id,request:r});
 }
 async function toggleStatus(id,status){
@@ -341,7 +341,9 @@ async function sendOffer(e,id){
 }
 /* Аудит 164.3.109, п. 2: гостевой вид обеих вкладок — один; после входа остаёшься в той же вкладке. */
 const inboxGuestV164=text=>`<div class="empty"><p>${text}</p><button type="button" class="btn" data-on-click="openAuth()">Войти</button></div>`;
-function renderInbox(){if(!user){$('chatList').innerHTML=inboxGuestV164('Войди, чтобы открыть переписку по предложениям.');return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" data-on-click="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):'<div class="empty">Чаты появятся, когда продавец отправит предложение.</div>';gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
+/* п. 755: продавцу в чужом желании видно только своё */
+const offersTitleV164=r=>user&&r.buyer_id!==user.id&&offers.some(o=>o.request_id===r.id&&o.seller_id===user.id)?'Твоё предложение':'Предложения продавцов';
+function renderInbox(){if(!user){$('chatList').innerHTML=inboxGuestV164('Войди, чтобы открыть переписку по предложениям.');return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" data-on-click="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):`<div class="empty"><p>Чаты появятся, когда продавец отправит предложение.</p>${directInboxV237.length?`<button type="button" class="btn ghost" data-on-click="switchInboxV237('direct')">Открыть личные переписки: ${directInboxV237.length}</button>`:''}</div>`;gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
 async function loadInbox(){if(user&&!refreshV164.recent())await refreshAll();else renderInbox()}
 
 // v17.3: статус берётся из выбранной сделки, а не из несуществующего поля offers.status.
@@ -457,7 +459,16 @@ function contactSellerV236(id){
 }
 // v23.7.1: личные диалоги, отдельно от переписки по предложениям.
 let inboxModeV237='direct',directInboxV237=[],dmPollTimerV237=null,dmInboxBusyV237=false,dmMessagesBusyV237=false,dmLastChatV237=null;
-function switchInboxV237(mode){
+/* п. 754: раздел открывается там, где есть непрочитанное, иначе — где выбрал человек, иначе — где есть переписки */
+let inboxChosenV164='';
+function switchInboxV237(mode){inboxChosenV164=user?.id||'guest';showInboxV164(mode)}
+function inboxTabV164(){
+ const dm=directInboxV237.some(c=>Number(c.unread_count)>0),deal=!!window.gimmiTasks?.chats();
+ if(dm!==deal)return dm?'direct':'offers';
+ if(inboxChosenV164===(user?.id||'guest')||!user)return inboxModeV237;
+ return !directInboxV237.length&&offers.length?'offers':'direct';
+}
+function showInboxV164(mode){
  inboxModeV237=mode==='offers'?'offers':'direct';
  $('dmTabV237')?.classList.toggle('active',inboxModeV237==='direct');
  $('offerTabV237')?.classList.toggle('active',inboxModeV237==='offers');
@@ -467,7 +478,7 @@ function switchInboxV237(mode){
  if(inboxModeV237==='direct')loadDirectInboxV237();else loadInbox();
 }
 async function loadInboxV237(){
- switchInboxV237(inboxModeV237);
+ showInboxV164(inboxTabV164());
 }
 async function startDirectSellerV237(other){
  if(!requireAuth())return;
@@ -490,7 +501,7 @@ function renderDirectInboxV238(){
   /* п. 631: строка как в мессенджере — человек, время, последнее сообщение и число непрочитанных (вид общий с «По предложениям»). */
   const name=c.other_name||'Пользователь';
   return `<button type="button" class="inbox-row-v158${unread?' is-unread':''}" data-id="${esc(c.chat_id)}" data-on-click="openDirectChatV237(this.dataset.id)"><span class="inbox-av-v158" aria-hidden="true">${esc(name.trim().charAt(0).toUpperCase()||'?')}${presenceMarkupV41(c.other_user_id,true)}</span><span class="inbox-body-v158"><span class="inbox-top-v158"><b>${esc(name)}</b>${c.other_team?'<span class="g-badge">Команда ГИММИ</span>':''}${c.last_message_at?`<time datetime="${esc(c.last_message_at)}">${gimmiCore.stamp(c.last_message_at)}</time>`:''}</span><span class="inbox-last-v158 dm-inbox-preview">${esc(String(c.last_message||'Начни переписку').slice(0,160))}</span></span>${unread?`<span class="attention-count-v97" aria-label="непрочитанных: ${unread}">${unread>99?'99+':unread}</span>`:''}</button>`;
- }).join(''):q?'<div class="empty">По твоему запросу чаты не найдены.</div>':(typeof offers!=='undefined'&&offers.some(o=>o.seller_id===user?.id)?'<div class="empty">Личных переписок пока нет. Покупатели напишут сюда, если откроют твой профиль. Переписка по твоим предложениям — во вкладке «По предложениям».</div>':'<div class="empty">Личных переписок пока нет. Открой профиль продавца и нажми «Написать продавцу».</div>');
+ }).join(''):q?'<div class="empty">По твоему запросу чаты не найдены.</div>':(typeof offers!=='undefined'&&offers.length?`<div class="empty"><p>Личных переписок пока нет.</p><button type="button" class="btn ghost" data-on-click="switchInboxV237('offers')">Открыть переписки по предложениям: ${offers.length}</button></div>`:'<div class="empty">Личных переписок пока нет. Открой профиль продавца и нажми «Написать продавцу».</div>');
  gimmiCore.hooks.run('inbox:drawn',{});
 }
 function updateDirectBadgeV238(){

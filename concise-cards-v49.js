@@ -3,7 +3,9 @@ function iconActionV49(label, action, glyph, attrs = '') {
 }
 function requestFavoriteIconsV49(r) {
   const saved = favorites.has(r.id);
-  return `<div class="quick-card-actions-v45">${iconActionV49(saved ? 'Убрать из избранного' : 'В избранное', `toggleFavorite('${r.id}')`, saved ? '♥' : '♡', `aria-pressed="${saved}"`)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" data-on-click="shareWish('${r.id}')">${shareIconV45()}</button></div>`;
+  /* п. 750: у автора — «Редактировать» рядом с бюджетом; своё сердечко — только если желание уже в избранном */
+  const mine = r.buyer_id === user?.id;
+  return `<div class="quick-card-actions-v45">${mine && editableWish(r) ? `<button type="button" class="btn ghost wedit-v164" data-on-click="openRequestEditor('${r.id}')" data-auction-edit="${r.id}">${uiIcon('edit')}Редактировать</button>` : ''}${mine && !saved ? '' : iconActionV49(saved ? 'Убрать из избранного' : 'В избранное', `toggleFavorite('${r.id}')`, saved ? '♥' : '♡', `aria-pressed="${saved}"`)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" data-on-click="shareWish('${r.id}')">${shareIconV45()}</button></div>`;
 }
 function requestActionIconsV49(r, deal) {
   const mine = r.buyer_id === user?.id;
@@ -25,7 +27,7 @@ function requestActionIconsV49(r, deal) {
       '🤝',
       'data-main-action-v51'
     );
-  if (editableWish(r))
+  if (!mine && editableWish(r))
     actions += textActionV50('Редактировать', `openRequestEditor('${r.id}')`, '✎', `data-auction-edit="${r.id}"`);
   if (mine && !deal && !(r.status === 'closed' && r.expired_at))
     actions += textActionV50(

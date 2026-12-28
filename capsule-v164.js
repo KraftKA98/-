@@ -29,9 +29,10 @@
       '.g-cap-steps .ok{opacity:.9}.g-cap-steps .me{border-color:var(--c-sand-76);opacity:1;font-weight:600}' +
       '.g-cap-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g-cap-acts button{min-height:48px;padding:0 8px;border:1px solid var(--g-sage);border-radius:var(--g-radius-md,14px);background:none;font-weight:600;cursor:pointer}' +
       '.g-cap-acts .g-cap-go,.g-cap-acts>:last-child:nth-child(even){grid-column:1/-1}.g-cap-acts .g-cap-go{max-width:none}' +
-      /* место под капсулу в конце страницы и над сообщениями: ничего не закрывает и ничего не двигает */
-      'html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}' +
-      '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}.g-cap.is-small:not(.is-away){translate:336px 0}html[data-deal-capsule] :is(.toast,.push-offer-v72){bottom:104px}}' +
+      /* место под капсулу в конце страницы и над сообщениями: ничего не закрывает и ничего не двигает;
+         в открытом окне капсулы не видно — сообщение стоит ниже и не ложится на главную кнопку (п. 773) */
+      'html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule]:not(:has(.overlay.show)) :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}' +
+      '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}.g-cap.is-small:not(.is-away){translate:336px 0}html[data-deal-capsule]:not(:has(.overlay.show)) :is(.toast,.push-offer-v72){bottom:104px}}' +
       '@media(max-width:350px){.g-cap-mini{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding-left:10px}.g-cap-mark{width:28px;height:28px}.g-cap .g-cap-go{padding:0 10px}}' +
       'html[data-motion-v64=off] .g-cap{transition:none}@media(prefers-reduced-motion:reduce){.g-cap{transition:none}}', 'screens');
 

@@ -95,8 +95,11 @@
 
   /* Аудит 116, п. 657: отправлять нечего — самовывоз или назначена встреча. Способ получения приходит с сервера (card.delivery), а пока его нет в
      ответе — из согласованных условий сделки. Способ не указан и встречи нет — всё как при доставке. */
+  const wayOf = s => s.card?.delivery ?? offerTerms({ description: deals.find(d => d.id === s.deal_id)?.offer_description }).delivery;
+  /* п. 749: цену подтвердили, а как передать товар — ещё не решено: не называем это «условия согласованы». */
+  const priceOnly = s => !s.service && s.stage === 'agreed' && !wayOf(s) && !(s.card?.date?.agreed_at && s.card.date.place);
   function meets(s) {
-    const c = s.card || {}, way = c.delivery ?? offerTerms({ description: deals.find(d => d.id === s.deal_id)?.offer_description }).delivery;
+    const c = s.card || {}, way = wayOf(s);
     return !s.service && (way === 'Самовывоз' || !!(c.date?.agreed_at && (c.date.place || way !== 'Доставка')));
   }
 
@@ -107,7 +110,7 @@
     const i = order.indexOf(s.stage);
     if (i < 0) return '';
     return H`<ol class="g-deal-steps" aria-hidden="true">${names.map((n, k) => H.raw(k < i ? '<li class="done"></li>' : k === i ? '<li aria-current="step"></li>' : '<li></li>'))}</ol>
-      <p class="g-deal-stage"><span class="sr-only">Этап ${i + 1} из ${names.length}: </span><b>${dealStageLabels[s.stage]}</b>${i < names.length - 1 ? H` <span>· дальше — ${names[i + 1].toLowerCase()}</span>` : ''}</p>`;
+      <p class="g-deal-stage"><span class="sr-only">Этап ${i + 1} из ${names.length}: </span><b>${priceOnly(s) ? 'Цена согласована, доставку решите в чате' : dealStageLabels[s.stage]}</b>${i < names.length - 1 ? H` <span>· дальше — ${names[i + 1].toLowerCase()}</span>` : ''}</p>`;
   }
   /* Чей шаг — пока состояние сделки (clarity-v121) не пришло или не показывается. */
   function turn(s) {
@@ -151,7 +154,7 @@
       return `<button type="button" class="btn block" ${MAIN} data-action="deal-review" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Оставить отзыв продавцу</button>`;
     if (s.is_buyer && s.stage === 'cancelled' && s.can_review && !review)
       return `<p class="small muted">Сделка не состоялась. Расскажи, что произошло: отзыв с пометкой «Сделка не состоялась» увидят другие покупатели, а продавец сможет ответить.</p><button type="button" class="btn block" ${MAIN} data-action="review-failed" data-deal="${gimmiCore.esc(s.deal_id)}">${uiIcon('star')}Рассказать, что пошло не так</button>`;
-    if (!OVER.includes(s.stage)) return '<p class="small muted">Ждём вторую сторону. Если нужно — напиши в чат.</p>';
+    if (!OVER.includes(s.stage)) return ''; // п. 752: чей шаг и кого ждём, говорит строка состояния (clarity-v121)
     return '';
   }
 
@@ -180,7 +183,7 @@
         <div class="g-deal-quick"><button type="button" class="btn ghost" data-action="deal-chat" data-offer="${s.offer_id}">Чат</button>${
           live ? H`<button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">${uiIconRaw('calendar')}Дата</button>` : ''}</div>
       </section><!--deal-team-->
-      ${row(s, 'terms', 'Условия', agreed || (over ? '' : 'согласованы'), H`<!--deal-terms--><p class="small muted">Оплата проводится напрямую между участниками: сайт деньги не принимает и не возвращает.</p>
+      ${row(s, 'terms', 'Условия', agreed || (over ? '' : priceOnly(s) ? 'цена согласована' : 'согласованы'), H`<!--deal-terms--><p class="small muted">Оплата проводится напрямую между участниками: сайт деньги не принимает и не возвращает.</p>
         ${s.offer_id ? H`<button type="button" class="btn ghost block" data-action="deal-terms-history" data-offer="${s.offer_id}">История условий и цены</button>` : ''}`)}
       ${s.contact ? '' : row(s, 'handover', 'Передача', when, H.raw(handoverCardV55(s)))}
       ${row(s, 'docs', 'Чеки и гарантия', '', H`<section class="dm-dealdocs-v151" data-deal-docs-v151="${s.deal_id}"><p class="small muted">Загрузка…</p></section>`)}

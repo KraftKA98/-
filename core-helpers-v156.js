@@ -279,7 +279,7 @@
     if (k === 'deal_completed') return 4;
     if (/^(wish_closed|wish_hidden|deal_cancelled|crowd_)/.test(k)) return 0;
     if (k === 'wish_chosen' || k.startsWith('deal_')) return 3;
-    if (k === 'wish_choose' || k === 'offer_decide' || k === 'offer_answer') return 2;
+    if (k === 'wish_choose' || k.startsWith('offer_')) return 2; // п. 760: предложение отправлено — шаг «Предложения»
     return 1;
   }
   function report(code, module, error) {

@@ -24,7 +24,7 @@
     return s && !s.unavailable ? Math.max(0, Number(s.offer_count) || 0) : null;
   };
   const SMART = {
-    zero: ['Без конкуренции', row => offerCount(row) === 0],
+    zero: ['Без конкуренции', row => offerCount(row) === 0 && !auctionOverV164(row)],
     urgent: ['Срочные', row => urgentV149(row)],
     day: ['За сутки', row => Date.now() - Date.parse(row.created_at) < 864e5],
     big: ['От 100 000 ₽', row => Number(row.budget) >= 100000]

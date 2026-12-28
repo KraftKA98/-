@@ -39,14 +39,14 @@
         if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
         if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договорись в переписке, затем подтверди условия в сделке.', chat, 'act');
         if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open);
-        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, 'Условия подтверждены. Осталось подтверждение второй стороны.', chat);
+        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, buyer ? 'Ждём, когда продавец подтвердит условия.' : 'Ждём, когда покупатель подтвердит условия.', chat);
         return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear');
       }
       case 'agreed':
         if (d.availability === 'expected' && d.overdue) return make('deal_arrival_overdue', 'Срок поступления требует уточнения', buyer ? 'seller' : 'you', buyer ? 'Ожидаемая дата поступления прошла. Спроси продавца о новом сроке.' : 'Ожидаемая дата поступления прошла. Сообщи покупателю новый срок.', chat);
         if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметь в сделке, когда заказ будет готов.'), buyer ? chat : open);
         if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметь начало работы', 'you', 'Условия согласованы. Отметь в сделке, когда начнёте работу.', open);
-        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', 'Условия согласованы. Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовь заказ к передаче', 'you', 'Условия согласованы. Отметь в сделке, когда заказ готов или отправлен.', open);
+        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', (ctx.deliveryUnknown ? 'Цена согласована, доставку решите в чате. ' : 'Условия согласованы. ') + 'Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовь заказ к передаче', 'you', (ctx.deliveryUnknown ? 'Цена согласована, доставку решите в чате. ' : 'Условия согласованы. ') + 'Отметь в сделке, когда заказ готов или отправлен.', open);
       case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получи заказ, проверь его и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Заказ отмечен как готовый. Покупатель подтвердит получение.', chat);
       case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверь заказ и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Отправка отмечена. Покупатель подтвердит получение.', chat);
       case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat) : make('deal_work_you', 'Отметь выполнение работы', 'you', 'Когда работа будет готова, отметь это в сделке.', open);
@@ -199,6 +199,22 @@
     if (ended) return make('wish_auction_over', 'Торги завершены', ended.best_price == null ? 'none' : 'buyer', (ended.best_price == null ? 'Ставок не было.' : 'Покупатель выбирает продавца.') + ' Новые предложения не принимаются.', { kind: 'write', id: r.id, label: 'Написать покупателю' });
     return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Войди, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
   }
+  /* Аудит 164.3.117, п. 760: страница желания, пока идут торги. Рамка говорит о торгах и сроке, перебитому продавцу — что есть цена
+     ниже. Свою цену и лидера сервер отдаёт только на странице, поэтому в карточках лент — прежняя метка «Идут торги». */
+  function tradeState(r, s) {
+    const over = s.key === 'wish_auction_over' && safe(() => auctionOverV164(r), null);
+    if (over) return over.best_price == null ? s : { ...s, stage: 2 };
+    if (!['wish_open', 'wish_wait_offers', 'wish_choose', 'offer_wait_buyer'].includes(s.key) || safe(() => gimmiTradePhase(r), '') !== 'active') return s;
+    const t = { ...auctionFeedSummaries.get(r.id), ...cachedAuction(r.id) }, best = t.best_price == null ? null : Number(t.best_price), count = list('offers').filter(o => o.request_id === r.id && !declined(o)).length;
+    const till = 'до ' + gimmiCore.until(t.ends_at), price = best == null ? 'Ставок пока нет.' : 'Лучшая цена — ' + money(best) + '.', trade = { trade: true, stage: best == null && !count ? 1 : 2 };
+    if (s.key === 'offer_wait_buyer') {
+      if (t.own_price == null) return { ...s, ...trade };
+      if (t.is_leader) return { ...make('offer_trade_best', 'Твоя цена лучшая', 'none', `Идут торги, ${till}. Покупатель выберет продавца после них.`, s.action, 'wait'), ...trade };
+      return { ...make('offer_trade_low', 'Есть цена ниже', 'you', `Идут торги, ${till}. ${price}`, t.can_bid ? { kind: 'lower', id: t.own_offer_id, label: 'Снизить цену' } : s.action), ...trade };
+    }
+    if (r.buyer_id === me()) return { ...make('wish_trade', 'Идут торги', 'sellers', `Идут торги, ${till}. ${price} Выбор продавца — после них.`, s.action), ...trade };
+    return { ...make('wish_trade', 'Идут торги', 'none', `Идут торги, ${till}. ${price}`, { ...s.action, label: 'Предложить цену' }, 'open'), ...trade };
+  }
   function crowdState(c) {
     const active = c.status === 'open' && new Date(c.ends_at) > new Date() && !c.done, member = !!(c.joined || c.creator);
     const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1), got = members + ' из ' + target;
@@ -253,6 +269,7 @@
     if (kind === 'lifetime') return call('openRequestLifetime', id);
     if (kind === 'renew') return gimiCloseV117.renew(requestOf(id), source); // код кабинета: своё желание видит только вошедший
     if (kind === 'bought') return call('toggleStatus', id, 'closed');
+    if (kind === 'lower') return call('openAuctionBid', id);
     if (kind === 'invite') return call('inviteCrowdV44', id);
     if (kind === 'support') return call('openSupportV30');
     if (kind === 'mywishes') return safe(() => { activityMode = 'requests'; renderActivity(); return true; }, false);
@@ -313,18 +330,21 @@
     const modalNode = overlay(), key = viewKey(); if (!modalNode || !key.startsWith('request:')) return;
     const block = modalNode.querySelector('aside.next-step-v58'); if (!block) return;
     const r = requestOf(key.slice(8)); if (!r) return;
-    const s = wishState(r); if (!s) return;
-    const mine = r.buyer_id === me(), a = s.action;
+    let s = wishState(r); if (!s) return;
+    s = tradeState(r, s);
+    if (!s.more && ['wish_wait_offers', 'wish_choose', 'wish_trade'].includes(s.key)) s.more = safe(() => gimmiOwnWish.line(r), '') || null; // п. 778; у гостя кода кабинета нет
+    const mine = r.buyer_id === me(), a = s.action, second = s.more?.kind ? s.more : null; // вторая кнопка («Уже купил»); добавка расширения к рамке — разметка (п. 461)
     /* Аудит 116, п. 734: о торгах сервер ещё не ответил — не обещаем, что предложения принимаются. */
     if (!mine && s.key === 'wish_open' && !cachedAuction(r.id) && !auctionFeedSeen.has(r.id)) Object.assign(s, { label: 'Проверяем торги…', whoText: '', hint: '' });
-    fillBlock(block, s, s.more); // more — добавка расширения к рамке (п. 461: вопрос продавца и поле ответа)
+    fillBlock(block, s, second ? '' : s.more); // п. 742: кнопку как разметку не печатаем
     frameSteps(block, s);
+    block.toggleAttribute('data-trade-v164', !!s.trade); // срок торгов уже в рамке: панель торгов его не повторяет (п. 762)
     const slot = block.querySelector('.state-action-v121');
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
     const find = sel => modalNode.querySelector(sel + '[data-adopted-v121]') || modalNode.querySelector(sel); // сначала прежняя: на компьютере блок торгов стоит раньше панели действий (п. 688)
     if (a && a.kind === 'offers') { existing = find('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') existing = find('button[data-on-click^="openOffer("]');
+    else if (a && a.kind === 'offer') { existing = find('button[data-on-click^="openOffer("]'); if (existing && s.trade && existing.textContent !== a.label) existing.textContent = a.label; }
     else if (a && a.kind === 'write') existing = find('button[data-on-click^="openBuyerChatV50("]');
     else if (a && a.kind === 'deal') existing = find('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
@@ -336,7 +356,7 @@
       if (!low) { const box = document.createElement('div'); box.className = 'share-bottom-v141'; box.dataset.shareBottomV141 = ''; box.innerHTML = actionHtml(a, true); block.parentElement.append(box); }
     } else {
       if (low) low.remove();
-      if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, false) + actionHtml(s.more, true));
+      if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, false) + actionHtml(second, true));
     }
     if (existing && own) own.remove();
     /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */
@@ -352,7 +372,7 @@
      текущий отмечен aria-current, золотая точка — если сейчас твой шаг. У закрытого и скрытого желания пути нет. */
   const FRAME_STEPS = ['Желание', 'Предложения', 'Продавец', 'Сделка'];
   function frameSteps(block, s) {
-    const stage = gimmiCore.stageOf(s.key), you = s.who === 'you' ? '1' : '0';
+    const stage = s.stage || gimmiCore.stageOf(s.key), you = s.who === 'you' ? '1' : '0';
     if (block.dataset.stageV160 !== String(stage)) block.dataset.stageV160 = String(stage);
     if (!block.classList.contains('g-frame')) block.classList.add('g-frame');
     let path = block.previousElementSibling; if (path && !path.matches('ol.g-steps')) path = null;
@@ -447,7 +467,8 @@
     panel.dataset.seenV121 = shown;
     const s = dealState(row, ctx), blocked = dealBlocked(row, ctx);
     if (!block) { block = document.createElement('section'); block.className = 'deal-state-v121'; next.prepend(block); }
-    const why = s.why ? whyHtml(s.why, s.action) : blocked ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="dealWhyV121">${html(blocked.label)}</button>${whyHtml('Пока недоступно: ' + blocked.reason.charAt(0).toLowerCase() + blocked.reason.slice(1) + '.', blocked.next, 'dealWhyV121')}</div>` : '';
+    /* п. 752: пока ждём вторую сторону, серой кнопки нет — одна строка ожидания и «Написать»; кнопка появится, когда её можно нажать. */
+    const why = s.why ? whyHtml(s.why, s.action) : blocked ? actionHtml({ kind: 'chat', id: row.offer_id, label: row.role === 'buyer' ? 'Написать продавцу' : 'Написать покупателю' }) : '';
     fillBlock(block, { ...s, action: null }, why);
   }
 
@@ -582,8 +603,9 @@
   root.gimmiCore.hooks.on('refresh:done', () => { booted = true; if (me()) { stale(); void load(true); } }, { order: 120, module: 'clarity-v121' });
 
   /* Аудит 116, п. 735: состояние желания — вместе с окном, а не кадром позже: иначе блок сначала пустой и меняет высоту. */
-  root.gimmiCore.hooks.on('request:shown', () => safe(paintWishDetail, null), { order: 10, module: 'clarity-v121' });
+  for (const point of ['request:shown', 'auction:shown']) root.gimmiCore.hooks.on(point, () => safe(paintWishDetail, null), { order: 10, module: 'clarity-v121' });
 
+  root.gimmiDeclined = declined; // п. 779: полоса своего желания
   root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
     asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

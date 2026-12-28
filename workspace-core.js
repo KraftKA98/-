@@ -11,7 +11,7 @@ async function workspaceRpc(action, data = {}) {
 function workspaceError(error) {
   return ['PGRST202', '42883', '3F000'].includes(error?.code)
     ? 'Сайт сейчас обновляется. Попробуй через несколько минут.'
-    : error?.message || 'Не удалось выполнить действие';
+    : gimmiCore.humanError(error?.message || 'Не удалось выполнить действие');
 }
 async function workspaceAction(event, work) {
   event?.preventDefault();

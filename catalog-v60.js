@@ -5,7 +5,8 @@ let catalogKindV60 = 'wishes',
   catalogGroupAttemptV60 = 0,
   catalogGroupBusyV60 = false,
   catalogGroupErrorV60 = '',
-  catalogGroupSequenceV60 = 0;
+  catalogGroupSequenceV60 = 0,
+  catalogKindChosenV164 = false; // п. 743: вкладку выбрали сейчас, а не вспомнили из прошлого захода
 function catalogKindKeyV60() {
   return 'gimi_catalog_kind_v60_' + (user?.id || 'guest');
 }
@@ -13,6 +14,7 @@ function setCatalogKindV60(kind) {
   if (!['wishes', 'crowd'].includes(kind)) return;
   rememberPageV36('catalog');
   catalogKindV60 = kind;
+  catalogKindChosenV164 = true;
   try {
     sessionStorage.setItem(catalogKindKeyV60(), kind);
   } catch {
@@ -33,6 +35,7 @@ gimmiCore.hooks.on(
     if (ctx.page !== 'crowd') return;
     ctx.page = 'catalog';
     catalogKindV60 = 'crowd';
+    catalogKindChosenV164 = true;
     catalogJointV163 = 'buy';
     crowdStateV164 = 'open';
     try {

@@ -192,8 +192,8 @@ function enhanceDesignV56(root = document, iconsDone = false) {
   }
   const own = user && refreshV164.own(); // новый аудит, п. 528: пока свои данные не загрузились, числа нет (а не «0»)
   const counts = {
-    Requests: own ? requests.filter(r => r.buyer_id === user.id).length : null,
-    Offers: own ? offers.filter(o => o.seller_id === user.id).length : null,
+    Requests: own ? requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34).length : null,
+    Offers: own ? offers.filter(o => o.seller_id === user.id && archiveOfferV34(o) === activityArchiveV34).length : null, // п. 751: число на вкладке — сколько строк под ней
     Favorites: favorites.size + crowdSavedV45.size
   };
   for (const [key, count] of Object.entries(counts)) {

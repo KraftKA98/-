@@ -118,8 +118,10 @@
     const { data, error } = await db.rpc('gimmi_wish_insight_v151', { p_request: id });
     if (error) throw error;
     cache.set(id, { at: Date.now(), data, who: me() });
+    document.dispatchEvent(new Event('gimmi:states')); // рамка своего желания показывает те же числа (п. 778)
     return data;
   }
+  window.gimmiInsight = { get: id => (cache.get(id)?.who === me() ? cache.get(id).data : null) };
   const pctOf = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
   function funnelMarkup(d) {
     const s = d.stages || {},

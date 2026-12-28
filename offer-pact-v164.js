@@ -92,6 +92,7 @@
     document.querySelector('#modal [data-promise]')?.remove();
     const mine = `data-promise="${C.esc(id)}"`, main = document.querySelector('#modal aside.next-step-v58') || document.querySelector('#modal .request-actions-v49'), untils = (data.list || [data]).map(x => Date.parse(x.until)).filter(Boolean);
     let html = '';
+    if (data.list) gimmiOwnWish.promised(id, untils.length);
     if (data.list) html = (data.list.length || data.checked) && H`<section class="pact-v164" ${H.raw(mine)} role="status">${data.list.map(x => H`<p><b>${x.name || 'Продавец'}</b> ищет для тебя, ответит ${till(x.until)}</p>`)}${data.checked ? none(data.checked, id) : ''}</section>`;
     else if (data.until) html = H`<section class="pact-v164" ${H.raw(mine)}><p><b>Ты обещаешь ответить ${till(data.until)}.</b> Покупатель это видит, за 15 минут напомним.</p><div><button type="button" class="btn ghost" data-action="promise-none" data-id="${id}">Не нашёл</button></div></section>`;
     else if (data.can && !auctionOverV164(r)) html = H`<details class="pact-v164" ${H.raw(mine)}><summary>Нужно проверить? Ответь позже</summary><p class="small muted">Покупатель увидит, что ты ищешь и когда ответишь.</p>${chips('promise-give', `data-id="${C.esc(id)}"`, times())}</details>`;
