@@ -104,7 +104,7 @@ function wishPage(w) {
 function categoryPage(c, wishes) {
   const mine = wishes.filter(w => parentOf(w.category) === c);
   const title = `${c.name}: что хотят купить — желания покупателей | ГИММИ`;
-  const description = cut(`${c.name}: ${mine.length ? `сейчас покупатели ищут — ${mine.slice(0, 4).map(w => w.title).join(', ')}.` : 'опубликуй желание — продавцы сами предложат варианты и цену.'} ${c.subs.slice(0, 6).join(', ')}.`, 250);
+  const description = cut(`${c.name}: ${mine.length ? `сейчас покупатели ищут — ${mine.slice(0, 4).map(w => w.title).join(', ')}.` : 'опубликуй желание — продавцы сами предложат варианты и цену.'} ${c.subs.length ? c.subs.slice(0, 6).join(', ') + '.' : ''}`, 250);
   const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › Категории</p><h1>${esc(c.name)}: что хотят купить</h1><p class="lead">Здесь покупатели пишут, что им нужно и сколько они готовы заплатить. Продавцы отвечают своими вариантами и ценой.</p>
 ${mine.length ? `<ul class="list">${mine.map(w => wishCard(w, '../../')).join('')}</ul>` : `<div class="empty">Желания этого раздела — в каталоге ГИММИ.</div>`}
 <div class="actions"><a class="btn" href="${feed('../../', c)}">Смотреть желания: ${esc(c.name)}</a><a class="btn ghost" href="../../">Написать, что хочу купить</a><a class="btn ghost" href="../../prodavcam/">Я продавец</a></div>
@@ -183,6 +183,20 @@ for (const [kind, title, description, lead] of [
   ['invite', 'У тебя есть такое? Предложи цену', 'Покупатель написал на ГИММИ, что ищет, и ждёт твоего предложения. Отправить его бесплатно.', 'Открываем желание…']
 ]) files.set(`open/${kind}/index.html`, page({ path: `open/${kind}/`, depth: 2, crumb: false, noindex: true, title, description, image: SITE + `icon/og-${kind}.png`,
   body: `<h1>${lead}</h1><p class="lead">Если ГИММИ не откроется — нажми кнопку.</p><div class="actions"><a class="btn" id="openWish" data-kind="${kind}" href="../../">Открыть в ГИММИ</a></div><script src="../../${OPEN_JS}"></script>` }));
+/* Аудит 164.3.117, п. 788: описание страницы гида для поиска — своё, законченной фразой: какой вопрос решает и что сделает человек.
+   Статья без описания здесь (добавили в guide-source.json) получает подзаголовок и две первые фразы целиком. */
+const GUIDE_ABOUT = {
+  start: 'Как купить на ГИММИ: опиши, что нужно, и укажи город и бюджет — продавцы сами пришлют предложения. Останется сравнить условия и выбрать.',
+  wish: 'Как написать желание, чтобы продавцы ответили по делу: понятное название, нужные характеристики, бюджет и город. Три шага с примерами.',
+  budget: 'Как посчитать полную стоимость покупки: доставка, подъём, установка и расходники. Что уточнить у продавца до выбора, чтобы не доплачивать потом.',
+  compare: 'Как сравнить ответы нескольких продавцов: цена, комплектация, состояние, гарантия и срок. На что смотреть, если товары называются одинаково.',
+  safe: 'Как безопасно договориться о покупке: проверить продавца, вести переписку в чате и осмотреть товар при получении. Какие просьбы должны насторожить.',
+  together: 'Как купить вместе и дешевле: найти группу в своём городе, сверить цену и число покупателей и договориться о получении. Участие не обязывает покупать.',
+  seller: 'Как продавцу найти покупателей на ГИММИ: выбери город и раздел, прочитай желания и отправь предложение с ценой. Что написать в первом ответе.',
+  offer: 'Как предложить покупателю похожий товар вместо того, что он ищет: какие отличия назвать сразу и как объяснить цену, чтобы ответ не отклонили.',
+  tools: 'Что есть в кабинете продавца на ГИММИ: подписки на нужные разделы, новые желания, свои предложения и сделки. Как настроить его под свой товар.',
+  company: 'Как компании оформить закупку на ГИММИ: составить список позиций, указать требования к счёту и НДС, загрузить таблицу и сравнить ответы поставщиков.'
+};
 const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));
 /* Новый аудит, п. 614: «Как подключить магазин» — примеры и ошибки из docs-src/shop-api.json; те же примеры выполняет на стенде
    supabase/tests/shop_api_guide_v164_test.mjs, поэтому страница не расходится с базой. Ключей на странице нет — только места для них. */
@@ -233,7 +247,7 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
   const published=steps.length===4?steps.pop():'2026-12-15';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(published)||!Number.isFinite(Date.parse(published)))throw Error('Проверь дату публикации');
   const path='guide/'+id+'/',next=guides[(i+1)%guides.length];
-  files.set(path+'index.html',page({path,depth:2,title:title+' | ГИММИ',description:summary+'. '+steps[0].split('.')[0]+'.',
+  files.set(path+'index.html',page({path,depth:2,title:/ГИММИ/.test(title)?title:title+' | ГИММИ',description:GUIDE_ABOUT[id]||cut(summary+'. '+steps[0],160),
    ld:{'@type':'Article',headline:title,datePublished:published,author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
    body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}${id==='safe'?'<p><a href="../check/">Проверить сообщение: похоже ли оно на обман</a></p>':''}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
 }

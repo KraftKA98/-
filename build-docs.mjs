@@ -48,7 +48,10 @@ function sections(doc) {
   });
   return { source, body, list };
 }
-const fingerprint = (doc, body) => sha(JSON.stringify([doc.title, doc.revisionText, body, css]));
+/* Аудит 164.3.117, п. 798: отпечаток текста и отпечаток оформления — порознь. Разный текст в PDF и на странице останавливает выпуск
+   (docs_pdf_v164_test.mjs в проверках перед публикацией), разное оформление — только предупреждение. */
+const fingerprint = (doc, body) => sha(JSON.stringify([doc.title, doc.revisionText, body]));
+const styleprint = () => sha(css);
 
 function pdfInfo(doc) {
   const file = join(OUT, pdfPath(doc));
@@ -137,7 +140,7 @@ async function makePdfs() {
       const foot = `<div style="width:100%;padding:0 16mm;font:8px sans-serif;color:#555;display:flex;justify-content:space-between"><span>${cfg.draft ? 'ЧЕРНОВИК, НЕ ДЕЙСТВУЕТ · ' : ''}ГИММИ — ${esc(doc.title)}. ${esc(doc.revisionText)}</span><span>стр. <span class="pageNumber"></span> из <span class="totalPages"></span></span></div>`;
       await page.pdf({ path: join(OUT, pdfPath(doc)), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: foot, margin: { top: '16mm', bottom: '18mm', left: '18mm', right: '16mm' }, tagged: true, outline: true });
       await page.close();
-      manifest[doc.slug] = { file: pdfPath(doc), revision: doc.revision, text: fingerprint(doc, sections(doc).body) };
+      manifest[doc.slug] = { file: pdfPath(doc), revision: doc.revision, text: fingerprint(doc, sections(doc).body), style: styleprint() };
       console.log(`PDF: ${pdfPath(doc)}`);
     }
   } finally { await browser.close(); }
@@ -148,12 +151,15 @@ function writePages() {
   for (const doc of cfg.docs) writeFileSync(join(OUT, doc.slug + '.html'), docPage(doc));
   writeFileSync(join(OUT, cfg.hub.file), hubPage());
 }
+const styles = []; // документы, у PDF которых прежнее оформление
 function problems() {
   const out = [];
+  styles.length = 0;
   for (const doc of cfg.docs) {
     const { body } = sections(doc), entry = manifest[doc.slug];
     if (!existsSync(join(OUT, pdfPath(doc)))) out.push(`${doc.slug}: нет файла ${pdfPath(doc)} — запустите node build-docs.mjs --pdf`);
-    else if (!entry || entry.file !== pdfPath(doc) || entry.text !== fingerprint(doc, body)) out.push(`${doc.slug}: PDF собран из другого текста или оформления — запустите node build-docs.mjs --pdf`);
+    else if (!entry || entry.file !== pdfPath(doc) || entry.text !== fingerprint(doc, body)) out.push(`${doc.slug}: PDF собран из другого текста — запустите node build-docs.mjs --pdf`);
+    else if (entry.style !== styleprint()) styles.push(doc.slug);
     if (!existsSync(join(OUT, doc.slug + '.html')) || readFileSync(join(OUT, doc.slug + '.html'), 'utf8') !== docPage(doc)) out.push(`${doc.slug}: страница ${doc.slug}.html не соответствует тексту в docs-src — запустите node build-docs.mjs`);
   }
   if (!existsSync(join(OUT, cfg.hub.file)) || readFileSync(join(OUT, cfg.hub.file), 'utf8') !== hubPage()) out.push(`оглавление ${cfg.hub.file} устарело — запустите node build-docs.mjs`);
@@ -162,6 +168,7 @@ function problems() {
 
 if (args.has('--check')) {
   const list = problems();
+  if (styles.length) console.warn('Предупреждение: у PDF прежнее оформление (текст тот же): ' + styles.join(', '));
   if (list.length) { console.error(list.join('\n')); process.exit(1); }
   console.log('Документы: страницы и PDF соответствуют тексту в docs-src.');
 } else {
