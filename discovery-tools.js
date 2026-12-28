@@ -110,6 +110,7 @@ async function openDiscovery(similarTo = null) {
           .join('')
       : '<p class="empty">Подходящих желаний пока нет. Попробуй расширить настройки.</p>';
     queueRequestPhotos();
+    scheduleAuctionFeedLoad(); // «Предложить» появится, когда узнаем о торгах
   } catch (e) {
     if (user?.id === actor && host.isConnected) host.textContent = workspaceError(e);
   }

@@ -10,8 +10,10 @@ let auctionFeedTimer = null,
   auctionFeedSequence = 0;
 function auctionPublicIds() {
   const result = new Set();
-  if (typeof mode === 'undefined' || !['home', 'catalog', 'sellers', 'matches'].includes(mode) || document.visibilityState === 'hidden')
-    return [];
+  if (typeof mode === 'undefined' || document.visibilityState === 'hidden') return [];
+  /* окно с карточками («Подходящие желания») спрашивает о своих само — иначе «Предложить» в нём не появится */
+  for (const card of document.querySelectorAll('.overlay.show .wish-card[data-wish-id]')) result.add(card.dataset.wishId);
+  if (!['home', 'catalog', 'sellers', 'matches'].includes(mode)) return [...result];
   /* Главная гостя открывается одним запросом (AUD-013), вошедшего — без лишних: пока её не листают, о торгах спрашиваем только видимые карточки, остальные и сцена
      говорят нейтрально — без «будь первым». С первым движением — сразу все. */
   const ahead = mode !== 'home' || scrollY > 0;
