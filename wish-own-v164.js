@@ -119,7 +119,6 @@
   C.style(
     'wish-own-v164',
     `.wown-v164{display:none}
-.wlive-v164{font-weight:600}
 @media (max-width:1023.98px){
 #modal p:has(>.wedit-v164){position:relative;min-height:44px;margin-block:0;padding:10px 156px 10px 0}
 p>.wedit-v164{position:absolute;right:0;top:0;margin:0;padding:0 14px;font-size:var(--fs-14)}
