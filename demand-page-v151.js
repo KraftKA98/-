@@ -61,7 +61,7 @@
     }
     const stamp = (state.stamp = stampNow());
     try {
-      const data = await rpc('gimmi_demand_overview_v151');
+      const [data] = await Promise.all([rpc('gimmi_demand_overview_v151'), gimmiCore.lazy('rows-v164.js', () => window.gimmiRows)]);
       if (!stillMine(stamp) || !root.isConnected) return;
       state.data = data;
       paint();
@@ -134,10 +134,11 @@
     }
     const byMonth = Object.fromEntries(months.map(m => [m.month, m]));
     const max = Math.max(1, ...months.map(m => Number(m.total)));
-    const label = k => new Date(k + '-15T12:00:00').toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '');
+    const label = k => new Date(k + '-15T12:00:00').toLocaleDateString('ru-RU', { month: 'short' }).slice(0, 3);
     const full = k => gimmiCore.month(k + '-15T12:00:00');
     const catMax = Math.max(1, ...cats.map(c => Number(c.total)));
-    return `<section class="dm-spend-v151" aria-labelledby="dmSpendTitleV151"><h2 id="dmSpendTitleV151">Расходы</h2><p class="small muted">Только завершённые сделки, по цене сделки, без доставки.</p>
+    /* Аудит 116, п. 691: на телефоне график свёрнут в строку — до самих покупок один экран; на широком экране раскрыт. */
+    return `<details class="dm-spend-v151"${innerWidth > 640 ? ' open' : ''}><summary role="heading" aria-level="2">Расходы по месяцам</summary><p class="small muted">Только завершённые сделки, по цене сделки, без доставки.</p>
       <div class="dm-chart-v151" role="img" aria-label="Расходы по месяцам за последний год">${list
         .map(k => {
           const m = byMonth[k],
@@ -161,7 +162,7 @@
         .reverse()
         .map(m => `<tr><td>${esc(full(m.month))}</td><td>${m.count}</td><td>${rub(m.total)}</td></tr>`)
         .join('')}</tbody></table></details>
-    </section>`;
+    </details>`;
   }
 
   /* ---------- Карточка покупки ---------- */
@@ -220,26 +221,33 @@
           : ''
       }</div>`;
   }
+  /* Аудит 116, п. 691: покупка — строкой того же вида, что личные списки; гарантия, чеки и действия — по нажатию.
+     Гарантия, которая кончается за 30 дней, видна в самой строке. */
+  const brief = at => { const d = new Date(at); return at ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).replace(/\.| г/g, '') : ''; };
+  const more = new Set(); // какие покупки раскрыты: после загрузки чека раздел рисуется заново
+  function row(key, { title, category, facts, note, sum, side, body }) {
+    const g = window.gimmiRows;
+    return `<details class="dm-card-v151 g-line-group"${key}><summary class="g-line g-line-open">${g.pic(category, title)}<span class="g-line-text"><b role="heading" aria-level="3">${esc(title)}</b><small>${esc(g.dot(facts))}</small>${note ? `<small class="is-you">${esc(note)}</small>` : ''}</span><span class="g-line-sum">${sum ? `<b>${sum}</b>` : ''}<small>${esc(side)}</small></span></summary><div class="dm-more-v165">${body}</div></details>`;
+  }
   function cardMarkup(p) {
-    const [st, cls] = STATUS[p.status] || [p.status, ''];
-    const when = p.completed_at || p.selected_at;
-    return `<article class="dm-card-v151" data-dm-deal="${p.deal_id}">
-      <div class="dm-cardhead-v151"><div><h3>${esc(p.title)}</h3><p class="dm-meta-v151">${esc(p.seller_name)} · ${esc(day(when))}${p.city ? ' · ' + esc(p.city) : ''}</p></div><span class="dm-status-v151 ${cls}">${esc(st)}</span></div>
-      <div class="dm-price-v151"><b>${p.offer_price != null ? rub(p.offer_price) : '—'}</b>${Number(p.quantity) > 1 ? `<span>${p.quantity} шт.</span>` : ''}${savingsMarkup(p)}<span class="dm-cat-v151">${esc(p.category)}</span></div>
+    const left = p.status !== 'cancelled' && p.warranty?.ends_on ? Number(p.warranty.days_left) : -1;
+    return row(` data-dm-deal="${p.deal_id}"${more.has(p.deal_id) ? ' open' : ''}`, {
+      title: p.title, category: p.category, facts: [p.seller_name, brief(p.completed_at || p.selected_at)],
+      note: left >= 0 && left <= 30 ? `Гарантия: ${left ? 'осталось ' + gimmiCore.plural(left, 'день', 'дня', 'дней') : 'последний день'}` : '',
+      sum: p.offer_price != null ? rub(p.offer_price) : '—', side: (STATUS[p.status] || [p.status])[0],
+      body: `<div class="dm-price-v151">${Number(p.quantity) > 1 ? `<span>${p.quantity} шт.</span>` : ''}${savingsMarkup(p)}<span>${esc(day(p.completed_at || p.selected_at))} · ${esc(p.category)}${p.city ? ' · ' + esc(p.city) : ''}</span></div>
       ${savingsNote(p)}
       ${p.status === 'cancelled' ? '' : warrantyMarkup(p)}
       <div data-dm-wedit="${p.deal_id}" hidden></div>
       ${docsMarkup(p.documents, { canUpload: p.status !== 'cancelled', role: 'buyer', dealId: p.deal_id })}
-      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>
-    </article>`;
+      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>` });
   }
-  function fulfilledMarkup(f) {
-    return `<article class="dm-card-v151 dm-ful-v151"><div class="dm-cardhead-v151"><div><h3>${esc(f.title)}</h3><p class="dm-meta-v151">${esc(HOW[f.how] || 'Исполнено')} · ${esc(day(f.closed_at))}${f.city ? ' · ' + esc(f.city) : ''}</p></div><span class="dm-status-v151 done">Исполнено</span></div>
-      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat-req="${f.request_id}">↻ Повторить желание</button></footer></article>`;
-  }
+  const fulfilledMarkup = f => row('', { title: f.title, category: f.category, facts: [HOW[f.how] || 'Исполнено', brief(f.closed_at), f.city], sum: '', side: 'Исполнено',
+    body: `<footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat-req="${f.request_id}">↻ Повторить желание</button></footer>` });
 
   /* ---------- Действия ---------- */
   function bind(root) {
+    for (const d of root.querySelectorAll('[data-dm-deal]')) d.addEventListener('toggle', () => (d.open ? more.add(d.dataset.dmDeal) : more.delete(d.dataset.dmDeal)));
     root.querySelectorAll('[data-dm-tab]').forEach(b =>
       b.addEventListener('click', () => {
         state.tab = b.dataset.dmTab;

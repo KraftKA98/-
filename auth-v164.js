@@ -20,6 +20,7 @@
 <div class="auth-new-v65"><p>Придумай пароль не короче 10 символов — мы пришлём письмо для подтверждения почты.</p>
 ${consent('consent_terms', `Принимаю ${page('terms', 'пользовательское соглашение')} и ${page('rules', 'правила площадки')}; мне исполнилось 18 лет`)}
 ${consent('consent', `Даю согласие на обработку моих персональных данных на условиях ${page('consent', 'Согласия')}`)}
+<p class="field-error-v158" id="authConsentErrorV165" role="alert" hidden></p>
 <p class="auth-policy-v157">Как мы обрабатываем данные — ${page('privacy', 'Политика обработки персональных данных')}</p>
 <button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
 </form>
@@ -67,7 +68,10 @@ ${consent('consent', `Даю согласие на обработку моих �
     const dialog = document.getElementById('modal'),
       form = dialog.querySelector('form.auth-form-v65');
     form.addEventListener('submit', window.authSubmit);
-    form.addEventListener('input', () => fail(form, ''));
+    form.addEventListener('input', event => {
+      if (event.target.type === 'checkbox') return void agreed(form, false);
+      fail(form, '');
+    });
     form.addEventListener('click', event => {
       const tab = event.target.closest('[data-auth-tab-v77]');
       if (tab) select(form, tab.dataset.authTabV77);
@@ -77,12 +81,20 @@ ${consent('consent', `Даю согласие на обработку моих �
 
   /* Регистрация: отметки согласий и пароль из известных утечек. Наружу уходят первые пять знаков хэша, а не пароль;
      если сервис проверки недоступен, регистрация продолжается. Возвращает false, если отправлять нельзя. */
-  function agreed(form) {
-    const missing = [form.elements.consent_terms, form.elements.consent].find(field => field && !field.checked);
-    if (!missing) return true;
-    toast(missing.name === 'consent' ? 'Отметь согласие на обработку персональных данных' : 'Прими соглашение и правила площадки');
-    missing.focus();
-    return false;
+  /* Аудит 116, п. 651: пропущенные отметки выделены сразу обе, причина — под ними, а не подсказкой поверх кнопки.
+     mark = false — человек ставит отметки: снимаем выделение, новых замечаний не делаем. */
+  function agreed(form, mark = true) {
+    const note = form.querySelector('#authConsentErrorV165'),
+      missing = [form.elements.consent_terms, form.elements.consent].filter(field => {
+        const wrong = !field.checked && (mark || field.hasAttribute('aria-invalid'));
+        field.toggleAttribute('aria-invalid', wrong);
+        if (wrong) field.setAttribute('aria-invalid', 'true');
+        return wrong;
+      });
+    note.hidden = !missing.length;
+    if (missing.length) note.textContent = missing[1] ? 'Поставь обе отметки: без них аккаунт не создать.' : missing[0].name === 'consent' ? 'Отметь согласие на обработку персональных данных.' : 'Прими соглашение и правила площадки.';
+    if (mark) missing[0]?.focus();
+    return !missing.length;
   }
   async function passwordAllowed(form, email, password) {
     const stamp = accountStampV29(),
@@ -103,9 +115,9 @@ ${consent('consent', `Даю согласие на обработку моих �
 
   /* Новый аудит, п. 557: окна «Проверь почту» и восстановления пароля — в файле по требованию (security-v164.js). */
   const security = () => gimmiCore.lazy('security-v164.js', () => window.gimmiSecurity);
-  const mailWindow = (email, sent, notes) =>
+  const mailWindow = (email, sent, notes, signed) =>
     security().then(
-      windows => windows.mail(email, sent, notes),
+      windows => windows.mail(email, sent, notes, signed),
       error => {
         gimmiCore.report('auth_mail_window', 'auth-v164', error);
         modal({ title: 'Проверь почту', body: `<p>Подтверди почту: открой ссылку из письма, которое мы отправили.</p>${notes.join('')}` });
@@ -149,10 +161,13 @@ ${consent('consent', `Даю согласие на обработку моих �
       form.removeAttribute('aria-busy');
     }
     await gimmiCore.hooks.runAsync('auth:done', step);
-    if (step.waitingMail) await mailWindow(email, true, step.notes);
+    if (step.waitingMail) await mailWindow(email, true, step.notes, true);
   };
 
-  gimmiCore.actions.on('auth-forgot', () => security().then(windows => windows.recover(), error => toast(gimmiCore.humanError(error))));
+  gimmiCore.actions.on('auth-forgot', button => {
+    const email = button.parentElement.querySelector('.auth-form-v65 [name=email]')?.value.trim(); // п. 651: почта уже введена
+    security().then(windows => windows.recover(email), error => toast(gimmiCore.humanError(error)));
+  });
   gimmiCore.actions.on('password-eye-v158', eye => {
     const input = eye.parentElement?.querySelector('input');
     if (!input) return;

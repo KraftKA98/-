@@ -214,7 +214,6 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 .home-cats .cat{flex:0 0 104px;flex-direction:column;justify-content:flex-start;gap:0;min-height:112px;padding:14px 8px 12px;border-radius:var(--g-radius-lg,20px);font-size:13px;line-height:1.25;white-space:normal;scroll-snap-align:start;text-align:center}
 .home-cats .cat span{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 9px;font-size:22px;line-height:1}
 .btn:not([data-icon]) .action-icon[data-line-v56="grid"]{display:none}
-.page>.btn.block+.btn.block{margin-top:8px}
 
 /* ---------- Компьютер ---------- */
 @media(min-width:900px){
@@ -249,8 +248,9 @@ html[data-motion-v64="off"] .stage-inner-v64{transform:none}
 .auth-form-v65 .btn.block{margin-top:6px}
 .auth-new-v65{margin-top:18px;padding:16px;border-radius:var(--g-radius-lg,20px);background:rgba(227,234,215,.5);border:1px solid rgba(47,74,58,.07)}
 .auth-new-v65 p{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--c-green-38)}
-.auth-consent-v65{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--c-green-43);cursor:pointer}
+.auth-consent-v65{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;align-content:center;min-height:44px;margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--c-green-43);cursor:pointer}
 .auth-consent-v65 input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--g-green)}
+.auth-consent-v65 [aria-invalid]{outline:2px solid var(--g-danger);outline-offset:1px}
 .auth-consent-v65 a{color:var(--forest);font-weight:600}
 .auth-forgot-v65{display:block;margin:16px auto 0;background:none}
 .guest-v65{padding:24px 20px;border-radius:var(--g-radius-lg,20px);background:var(--paper);border:1px solid rgba(27,34,29,.07);box-shadow:var(--shadow-1)}
@@ -548,7 +548,7 @@ html[data-theme-v78="dark"] .qr154 svg,html[data-theme-v78="dark"] .mfa-qr-v144{
    закреплены у нижнего края окна, пока человек листает форму или карточку. */
 
 /* ---------- Быстрый выбор суммы ---------- */
-.quick-v91{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 12px;padding-bottom:2px}
+.quick-v91{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
 .quick-v91::-webkit-scrollbar{display:none}
 .quick-v91 button{flex:none;min-height:44px;padding:6px 12px;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-mist);color:var(--c-green-43);font-weight:600;font-size:14px;white-space:nowrap}
 .quick-v91 button:active{transform:scale(.96)}

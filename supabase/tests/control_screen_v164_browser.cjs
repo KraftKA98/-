@@ -105,6 +105,28 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('418: посещения и регистрации — отдельной строкой', /новых браузеров/.test(fun.visits) && /регистраций/.test(fun.visits) && /посещений/.test(fun.visits), fun.visits);
     check('418: таблица на телефоне — строками «название — число»', fun.th === 'Желания' && /Желания/.test(fun.before) && fun.tdDisplay !== 'table-cell' && fun.thead === 'none', fun);
 
+    /* ---------- аудит 116, п. 682: недели строками-показателями ---------- */
+    const cellsOf = root => p.evaluate(sel => { // таблица (её видно на компьютере) и повёрнутый вид — одни и те же числа
+      return [...document.querySelectorAll(sel + ' table[data-turn]')].map(t => {
+        const heads = [...t.querySelectorAll('th')].map(x => x.textContent), rows = [...t.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+        if (t.dataset.turn === 'desc') rows.reverse();
+        const box = t.parentElement.nextElementSibling, lines = [...box.querySelectorAll('details')];
+        return { weeks: rows.length, names: lines.map(d => d.querySelector('span').textContent).join() === heads.slice(1).join(), same: lines.every((d, k) => [...d.querySelectorAll('dd')].map(x => x.textContent).join('|') === rows.map(r => r[k + 1]).join('|') && d.querySelector('summary b').textContent === rows[rows.length - 1][k + 1]), bars: lines.every(d => d.querySelectorAll('.c165-bars i').length === rows.length), going: box.querySelectorAll('.is-going').length, n: lines.length, high: Math.round(box.getBoundingClientRect().height), hidden: getComputedStyle(t).display === 'none', low: Math.min(...lines.map(d => d.querySelector('summary').getBoundingClientRect().height)), top: box.querySelector('.c165-top').textContent };
+      });
+    }, root);
+    for (const [k, per] of [['funnel', 'эта неделя'], ['market', 'эта неделя'], ['money', 'этот месяц']]) {
+      await go(k);
+      const t = (await cellsOf('#adminControlV156'))[0];
+      check(`682: «${k}» на телефоне — строка на показатель, числа те же, что в таблице, последний срок пунктиром, всё на одном экране`, !!t && t.names && t.same && t.bars && t.hidden && t.going === t.n && t.high <= 700 && t.low >= 44 && t.top.endsWith(per), t);
+      await p.evaluate(() => document.querySelector('#adminControlV156 .c165-turn').scrollIntoView({ block: 'center' })); await shot(p, '682-390-' + k);
+    }
+    await go('funnel');
+    const wishes = p.locator('#adminControlV156 .c165-turn details').nth(2); await wishes.locator('summary').click();
+    check('682: нажатие раскрывает точные числа по восьми неделям', await wishes.locator('dd').count() === 8 && await wishes.locator('dd').last().isVisible() && /ещё идёт/.test(await wishes.locator('dt').last().textContent()), await wishes.innerText());
+    const tall = await p.evaluate(() => [...document.querySelectorAll('#adminControlV156 .c165-turn details')].filter(d => /%/.test(d.querySelector('dl').textContent)).map(d => [...d.querySelectorAll('i')].map((i, k) => [parseFloat(i.style.height), parseFloat(d.querySelectorAll('dd')[k].textContent) || 0])));
+    check('682: проценты — в шкале от 0 до 100', tall.length >= 3 && tall.flat().every(([h, v]) => Math.abs(h - Math.max(7, v)) <= 1), tall);
+    await wishes.locator('summary').click();
+
     /* ---------- 412: одно число в трёх разделах ---------- */
     const speed = async k => { await go(k); return p.evaluate(() => { const pickStat = t => { const s = [...document.querySelectorAll('#adminControlV156 .c156-stat')].find(x => x.querySelector('span').textContent === t && /за \d+ недел/.test(x.querySelector('small')?.textContent || '')); return s ? s.querySelector('b').textContent + ' | ' + s.querySelector('small').textContent : ''; }; return { first: pickStat('Первое предложение'), waiting: pickStat('Желаний ждут ответа'), text: document.querySelector('#adminControlV156 [data-c156-body]').innerText }; }); };
     const sp = { funnel: await speed('funnel'), sellers: await speed('sellers'), market: await speed('market') };
@@ -172,7 +194,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('#adminControlV156 [data-action="admin-section-v158"]');
     await p.waitForSelector('#adminInboxV158', { timeout: 15000 }).catch(() => null);
     check('418: «Модерация» возвращает панель с входящими, вкладками и шапкой', await p.evaluate(() => !!document.getElementById('adminInboxV158') && !!document.getElementById('adminReportsSection') && getComputedStyle(document.querySelector('#admin > .row')).display !== 'none' && !document.getElementById('adminControlV156')));
-    await p.locator('#adminContent button', { hasText: 'Метрики и система' }).first().click();
+    await p.selectOption('#admin .admin-pick-v165', 'control156'); // аудит 116, п. 672: на телефоне разделы — в заголовке
     await p.waitForSelector('#adminControlV156 [data-c156-pick]', { timeout: 15000 }).catch(() => null);
     check('418: вкладка «Метрики и система» снова открывает экран раздела — того же, что смотрели', await p.evaluate(() => document.querySelector('#adminControlV156 [data-c156-pick]')?.value === 'concierge' && !document.getElementById('adminInboxV158')));
     await p.evaluate(() => navigate('profile')); await S.settle(p, 800);
@@ -196,6 +218,34 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForSelector('#adminControlV156 .c164-step', { timeout: 15000 }).catch(() => null);
     check('компьютер: вкладка открывает раздел, таблица остаётся таблицей', await p.evaluate(() => document.querySelector('#adminControlV156 [data-c156-pick]').value === 'funnel' && getComputedStyle(document.querySelector('#adminControlV156 table tbody td')).display === 'table-cell'));
     await shot(p, 'control-1280-funnel');
+    check('682: на компьютере таблица прежняя, повёрнутого вида нет', await p.evaluate(() => getComputedStyle(document.querySelector('#adminControlV156 .c165-turn')).display === 'none'));
+    /* ---------- аудит 116, п. 667: строка человека помещается; п. 680: после действия она новая ---------- */
+    for (const w of [1024, 1280, 1440, 1920]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.evaluate(() => showControlV156('users')); await p.waitForSelector('#adminControlV156 .c157-urow', { timeout: 15000 }); await S.settle(p, 2000, 200);
+      const fit = await p.evaluate(() => { const rows = [...document.querySelectorAll('#adminControlV156 .c157-urow')], one = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top / 4))).size === 1; }; return { n: rows.length, out: rows.filter(r => [...r.querySelectorAll('.btn,summary')].some(b => b.checkVisibility({ contentVisibilityAuto: true }) && !b.closest('.c156-more:not([open])>:not(summary)') && b.getBoundingClientRect().right > r.getBoundingClientRect().right - 8)).length, broken: rows.filter(r => !one(r.children[2]) || ![...r.querySelectorAll('.c165-act span')].every(one) || !one(r.querySelector('.c157-uid'))).length, over: rows.filter(r => { const c = [...r.children].slice(0, 5).map(x => x.getBoundingClientRect()); return c.some((x, i) => i && x.top < c[i - 1].bottom && x.bottom > c[i - 1].top && x.left < c[i - 1].right - 1) || [...r.children].some(x => x.scrollWidth > x.clientWidth + 1 && !x.matches('.c157-uname')); }).length, width: Math.round(document.querySelector('#admin').getBoundingClientRect().width) }; });
+      check(`667, ${w}: кнопки внутри карточки, дата и активность не переносятся, колонки не налезают`, fit.n >= 3 && !fit.out && !fit.broken && !fit.over && fit.width >= Math.min(1200, w - 64) - 2, fit);
+      await shot(p, '667-' + w);
+    }
+    await p.setViewportSize({ width: 1280, height: 900 });
+    await p.fill('#c156q', 'Тест csb' + n); await p.click('#adminControlV156 [data-c156-form=search] [type=submit]');
+    const row1 = `#adminControlV156 [data-c156-user="${buyer.id}"]`; await p.waitForFunction(() => document.querySelectorAll('#adminControlV156 .c157-urow').length === 1);
+    await p.click(row1 + ' [data-c156-act=card]'); await p.waitForSelector(row1 + ' [data-c156-card] .c156-grid');
+    const menu = async name => { await p.evaluate(s => { document.querySelector(s + ' .c156-more').open = true; }, row1); await p.locator(row1 + ' .c156-more button', { hasText: name }).click(); };
+    const now = async (chip, item) => p.waitForFunction(([s, c, i]) => { const r = document.querySelector(s); return r && r.children[1].innerText.includes(c) && r.querySelector('.c156-more').textContent.includes(i); }, [row1, chip, item], { timeout: 12000 }).then(() => true, () => false);
+    const state = () => p.evaluate(s => ({ row: document.querySelector(s)?.children[1].innerText, menu: document.querySelector(s)?.querySelector('.c156-more').textContent, q: document.querySelector('#c156q')?.value, card: !!document.querySelector(s + ' [data-c156-card] .c156-grid') }), row1);
+    await menu('Назначить модератором');
+    check('680: в вопросе названо имя', /Назначить модератором: .*csb/.test(await p.innerText('dialog.g-ask')), await p.innerText('dialog.g-ask'));
+    await shot(p, '680-ask'); await p.click('dialog.g-ask button[value=ok]');
+    check('680: назначен — метка и меню новые без нового поиска', await now('Модератор', 'Снять модератора'), await state());
+    await menu('Снять модератора'); await p.click('dialog.g-ask button[value=ok]');
+    check('680: снят — метка и меню прежние', await now('Пользователь', 'Назначить модератором'), await state());
+    const limit = async () => { await p.waitForSelector('[data-moderate-v164="user"]'); await p.selectOption('[data-moderate-v164] [name=rule]', { index: 1 }); await p.fill('[data-moderate-v164] [name=reason]', 'Проверка списка после меры'); await p.click('[data-moderate-v164] [type=submit]'); };
+    await menu('Ограничить'); await limit();
+    check('680: ограничен — «Ограничен» и «Разблокировать» сразу', await now('Ограничен', 'Разблокировать') && one(`select count(*) from public.hochu_suspensions where user_id=${q(buyer.id)}`) === '1', await state());
+    await p.evaluate(() => closeModal()); await menu('Разблокировать'); await p.click('dialog.g-ask button[value=ok]');
+    check('680: ограничение снято — «Активен» и «Ограничить» сразу', await now('Активен', 'Ограничить') && one(`select count(*) from public.hochu_suspensions where user_id=${q(buyer.id)}`) === '0', await state());
+    await p.waitForSelector(row1 + ' [data-c156-card] .c156-grid').catch(() => null);
+    const kept = await state(); check('680: поиск и открытая карточка остались', kept.q === 'Тест csb' + n && kept.card, kept);
     check('нет ошибок страницы и запросов (компьютер)', !st.errors.length && !st.pageErrors.length, [st.errors, st.pageErrors]);
     await st.ctx.close();
 

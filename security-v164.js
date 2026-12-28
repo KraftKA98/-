@@ -76,7 +76,7 @@
   };
 
   /* ── «Проверь почту» (п. 557) ── */
-  let mailTo = '', timer = 0;
+  let mailTo = '', signedV165 = false, timer = 0;
   function countdown(seconds) {
     clearTimeout(timer);
     const until = Date.now() + seconds * 1000;
@@ -90,8 +90,10 @@
     };
     tick();
   }
-  function mail(email, sent = true, notes = []) {
+  /* signed — человек только что сам поставил обе отметки согласия и отправил эту форму регистрации (п. 651). */
+  function mail(email, sent = true, notes = [], signed = false) {
     mailTo = String(email || '').trim();
+    signedV165 = signed;
     void remember(mailTo);
     modal({
       title: 'Проверь почту',
@@ -128,7 +130,12 @@ ${notes.join('')}
   actions.on('sec-other-mail', () => {
     openAuth();
     el('[data-auth-tab-v77="signup"]')?.click();
-    el('[name=email]')?.focus();
+    const field = el('[name=email]');
+    if (!field) return;
+    /* Аудит 116, п. 651: прежний адрес на месте, курсор в конце; пароль — снова; отметки — только те, что человек сам поставил. */
+    field.value = mailTo;
+    if (signedV165) for (const name of ['consent_terms', 'consent']) el(`[name=${name}]`).checked = true;
+    field.focus();
   });
   actions.on('sec-login', () => {
     const keep = el('[data-sec="mail"]') ? mailTo : '';
@@ -171,14 +178,15 @@ ${notes.join('')}
   });
 
   /* ── Восстановление пароля ── */
-  function recover() {
+  function recover(email = '') {
     if (!db) return toast('Подключение недоступно');
+    if (!email && el('[data-sec="mail"]')) email = mailTo;
     modal({
       title: 'Восстановление пароля',
       body: `<div class="g-sec" data-sec="recover"><p class="small muted">Введи почту, указанную при регистрации, — пришлём ссылку для нового пароля.</p>
 <form data-action-submit="sec-recover">
 <label class="fieldlabel" for="secRecoverMailV164">Электронная почта</label>
-<input class="field" id="secRecoverMailV164" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+<input class="field" id="secRecoverMailV164" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required value="${esc(email)}">
 <p class="field-error-v158" role="alert" hidden></p>${gimmiCore.pdNote()}
 <button class="btn block" type="submit">Отправить письмо</button></form></div>`
     });

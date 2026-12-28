@@ -264,6 +264,11 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
           await page.fill('.seller-form-v101 [name=name]', 'Велосити Пермь'); await page.locator('.seller-form-v101 [value=business]').check({ force: true }); await page.click('.seller-form-v101 [type=submit]');
           check('504: имя, город и тип продавца меняются из «Все инструменты»', await until(page, () => profile.seller_type === 'business' && profile.display_name === 'Велосити Пермь') && one(`select seller_type from public.profiles where id=${q(boss.id)}`) === 'business');
         }
+        /* Аудит 116, п. 665: «Мой магазин» — список: слева название, справа состояние из того же ответа сервера */
+        await page.evaluate(() => { closeModal(); return openBusinessHub(); }); await until(page, () => !!document.querySelector('.desk-store-v164'));
+        const list = await page.evaluate(() => { const m = document.getElementById('modal'), r = [...m.querySelectorAll('.g-set-row')], at = f => m.querySelector(`[data-fn=${f}] .g-set-state`)?.textContent; return { low: r.filter(x => x.getBoundingClientRect().height < 44).length, n: r.length, buttons: m.querySelectorAll('.desk-store-v164 .btn').length, goods: at('openShopCatalog'), store: at('openStorefrontSettings'), team: at('openShopTeam'), plan: at('openBusinessPlans'), site: m.querySelector('a.g-set-row[href="https://shop.example/"][target=_blank]')?.innerText.replace(/\s+/g, ' ').trim(), cut: r.filter(x => x.scrollWidth > x.clientWidth + 1).length }; });
+        check(`665, ${w}: строки не ниже 44, состояние товаров, витрины и команды верное, сайт — в новой вкладке`, list.n >= 17 && !list.low && !list.cut && !list.buttons && list.goods === '2 товара' && list.store === 'нет' && list.team === '1 человек' && list.plan === 'твой: Для бизнеса' && list.site === 'Сайт магазина новая вкладка', list);
+        await shot(page, `665-${w}`);
         check(`504, ${w}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors); await st.close?.();
       }
       const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: helper, context: phone }), page = await st.open('');
@@ -387,6 +392,19 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
           check('612: после входа открылась переписка с этим магазином', await until(again, () => !!document.querySelector('#modal.chat-modal #directMessagesV237')) && one(`select count(*) from public.hochu_direct_chats_v237 where ${q(boss.id)} in (user_low,user_high) and ${q(buyer.id)} in (user_low,user_high)`) === '1', await modalText(again)); await shot(again, '612-chat');
         }
         check(`612, ${w}: ошибок страницы нет`, !guest.pageErrors.length, guest.pageErrors); await guest.close?.();
+      }
+      /* Аудит 116, п. 662: товар — строка; 1, 7 и 20 товаров на 320, 390 и 1280 */
+      let have = 2;
+      for (const n of [1, 7, 20]) {
+        if (n === 1) admin(`update hochu_growth_private.products set stock=0 where shop_id=${q(shop)} and sku='a2'`);
+        else { goods(shop, Array.from({ length: n - have }, (_, i) => ['b' + (have + i), i % 3 ? 'Велосипед городской складной с корзиной, багажником и крыльями ' + i : 'Фара ' + i, i % 2 ? 1250000 : 990])); have = n; admin(`update hochu_growth_private.products set stock=3 where shop_id=${q(shop)}`); }
+        for (const w of [320, 390, 1280]) {
+          const guest = await S.openBrowser(browser, { origin: ORIGIN, desktop: w > 700, context: w > 700 ? { viewport: { width: w, height: 800 } } : { ...phone, viewport: { width: w, height: 700 } } }), g = await guest.open('?store=' + slug);
+          await until(g, () => !!document.querySelector('.store-goods-v164 li'));
+          const look = await g.evaluate(() => { const box = e => e.getBoundingClientRect(), li = [...document.querySelectorAll('.store-goods-v164 li')], cta = [...document.querySelectorAll('.store-cta-v164>*')].map(box); return { n: li.length, high: Math.max(...li.map(x => x.offsetHeight)), want: Math.min(...li.map(x => x.querySelector('[data-action=store-want]').offsetHeight)), links: li.filter(x => /^https:\/\/shop\.example\//.test(x.querySelector('a.mini-link')?.href)).length, hit: li.filter(x => box(x.querySelector('strong')).right > box(x.querySelector('.btn')).left).length, cut: li.filter(x => x.scrollWidth > x.clientWidth + 1).length, columns: new Set(li.map(x => box(x).left)).size, head: cta.length === 2 && Math.abs(cta[0].top - cta[1].top) < 1 && cta[0].height < 56, wide: document.getElementById('modal').scrollWidth <= document.getElementById('modal').clientWidth }; });
+          check(`662, ${w}, товаров ${n}: строка до 120, «Хочу такой» от 44, цена не под кнопкой, ссылки на месте, «Написать» и «Сайт» в ряд`, look.n === n && look.high <= 120 && look.want >= 44 && look.links === n && !look.hit && !look.cut && look.head && look.wide && look.columns === (w > 700 && n > 1 ? 2 : 1), look);
+          if (n === 7) await shot(g, '662-' + w); await guest.close?.();
+        }
       }
       await page.uncheck('#modal [name=enabled]'); await page.click('#modal form [type=submit]'); await until(page, () => /Витрина закрыта/.test(document.getElementById('modal').textContent));
       const guest = await S.openBrowser(browser, { origin: ORIGIN, context: phone }), g = await guest.open('?store=' + slug);

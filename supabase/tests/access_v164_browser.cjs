@@ -92,6 +92,11 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     const shape = text.replace(fresh, '@').replace(/через \d+ с/, '');
     await p.click(M + '[data-action="sec-other-mail"]');
     check('«Указать другой адрес» возвращает к регистрации', await p.evaluate(() => document.querySelector('#modal form.auth-form-v65')?.dataset.authV77 === 'signup'));
+    // Аудит 116, п. 651: опечатку правят на месте — адрес и свои отметки вернулись, пароль нужен снова.
+    const back = await p.evaluate(() => { const f = document.querySelector('#modal form.auth-form-v65'), e = f.elements; return { email: e.email.value, password: e.password.value, ticks: e.consent_terms.checked && e.consent.checked, focus: document.activeElement === e.email }; });
+    check('651: прежний адрес и отметки на месте, пароль пуст, курсор в поле почты', back.email === fresh && back.password === '' && back.ticks && back.focus, { back, fresh });
+    await p.keyboard.type('x');
+    check('651: курсор в конце адреса', await p.inputValue(M + '[name=email]') === fresh + 'x', await p.inputValue(M + '[name=email]'));
     // Занятый адрес: то же окно, письма нет — по окну нельзя узнать, есть ли аккаунт.
     const sent = S.auth.mail.length;
     await signUp(p, taken.email);
@@ -192,8 +197,9 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     const who = person('reset');
     const elsewhere = S.login(who);
     const { st, p } = await start();
-    await p.evaluate(() => openAuth()); await p.click(M + '[data-action="auth-forgot"]');
+    await p.evaluate(() => openAuth()); await p.fill(M + '[name=email]', who.email); await p.click(M + '[data-action="auth-forgot"]');
     await waitTitle(p, /Восстановление пароля/);
+    check('651: почта из формы входа уже подставлена', await p.inputValue(M + '[name=email]') === who.email, await p.inputValue(M + '[name=email]'));
     await p.fill(M + '[name=email]', who.email); await p.click(M + 'form[data-action-submit="sec-recover"] [type=submit]');
     await waitTitle(p, /Проверь почту/);
     check('«Не помню пароль»: письмо запрошено, ответ не говорит, есть ли аккаунт', mail('recovery', who) === 1 && /Если аккаунт с такой почтой есть/.test(await modalText(p)), await modalText(p));

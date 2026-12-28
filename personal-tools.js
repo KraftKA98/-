@@ -106,8 +106,8 @@ function openRequestDrafts() {
       rows
         .map(
           d =>
-            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${esc([d.data.category, gimmiCore.when(d.updated_at)].filter(Boolean).join(' · '))}</p><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
-              <button class="btn gray" data-on-click="socialDo(this,'draft_delete',{id:'${d.id}'},()=>openRequestDrafts())">Удалить</button></article>`
+            `<article class="card"><b>${esc(d.data.title || 'Без названия')}</b><p class="small muted">${d.data.category ? esc(d.data.category) + ' · ' : ''}${gimmiCore.when(d.updated_at)}</p><div class="workspace-grid"><button class="btn ghost" data-restore-draft="${d.id}">Продолжить</button>
+              <button class="btn gray" data-on-click="socialDo(this,'draft_delete',{id:'${d.id}'},()=>openRequestDrafts())">Удалить</button></div></article>`
         )
         .join('') || '<p class="empty">Новых незавершённых желаний пока нет</p>'
   ).then(view => {
@@ -132,12 +132,13 @@ function openRequestDrafts() {
   });
 }
 function openViewHistory() {
+  let list;
   return growthView(
     'История просмотров',
-    () => socialRpc('history'),
+    async () => (list = await gimmiCore.lazy('rows-v164.js', () => window.gimmiRows)) && socialRpc('history'),
     rows =>
-      `<p class="small muted">Последние 200 желаний только для твоего аккаунта. Закрытые или скрытые желания не раскрываются через историю.</p><button class="btn gray block" data-on-click="socialDo(this,'history_clear',{},()=>openViewHistory())">Очистить историю</button>${rows.map(r => `<article class="card"><b>${esc(r.title)}</b><p class="small muted">${gimmiCore.when(r.seen_at)}</p>${r.available ? `<button class="btn ghost" data-on-click="growthOpenRequest('${r.request_id}')">Открыть снова</button>` : ''}</article>`).join('') || '<p class="empty">История пуста</p>'}`
-  );
+      `<p class="small muted">Последние 200 желаний, видишь только ты. Закрытые и скрытые желания остаются без названия.</p>${rows.length ? '<button class="btn gray block" data-on-click="socialDo(this,\'history_clear\',{},()=>openViewHistory())">Очистить историю</button><div data-history></div>' : '<p class="empty">История пуста</p>'}`
+  ).then(view => view?.data.length && list.history(view.host.querySelector('[data-history]'), [...view.data]));
 }
 async function socialToggleFavorite(id, open = true) {
   if (!user) {

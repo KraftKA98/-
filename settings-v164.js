@@ -32,6 +32,7 @@
     mfa: () => call('gimi_mfa_status_v144'),
     push: () => pushPrefs(),
     mail: () => window.gimmiMailV157.rpc('get'),
+    presence: () => toolsRpcV41('presence_settings'),
     device
   };
   /* Строки. Переключатель: on(данные) → да/нет, save(да/нет, данные), none(данные) → почему переключать нечего.
@@ -48,13 +49,15 @@
     cookies: () => window.gimmiCookies?.open(),
     check: () => openConnectionCheckV62(), status: () => openLaunchStatusV62(), exit: () => signOut('ask')
   };
+  const presence = async visible => { await toolsRpcV41('presence_save', { visible }); presenceAtV41 = 0; refreshPresenceV41(); };
   const GO = name => `data-action="set-go" data-go="${name}"`;
   const GROUPS = [
     ['Что видят другие', [
       { id: 'profile', label: 'Имя, город и фото профиля', attrs: GO('profile'), value: () => profile?.display_name || '' },
-      { id: 'phone-show', label: 'Показывать номер собеседникам', from: 'phone', none: p => (p?.phone ? '' : 'номер не указан'), on: p => p.hidden === false,
+      { id: 'phone-show', label: 'Показывать номер собеседникам', from: 'phone', none: p => (p?.phone ? '' : 'номер не указан'), on: p => p.hidden === false, hint: 'Увидят участники твоих переписок. Показанный номер обратно не забрать.',
         save: (on, p) => phoneRpcV39('save', { phone: p.phone, hidden: !on }).then(next => Object.assign(p, next)) },
       { id: 'phone', label: 'Контактный номер', from: 'phone', attrs: GO('contact'), value: p => p?.phone || 'не указан' },
+      { id: 'presence', label: 'Показывать «В сети»', from: 'presence', on: p => p?.visible === true, save: presence, hint: 'И время последней активности. Меняется с задержкой до минуты.' },
       { id: 'photo-guests', label: 'Фото профиля видят гости', from: 'publicity', attrs: 'data-publicity-open-v157', value: p => yes(p?.photo_guests) },
       { id: 'seo', label: 'Мои желания видны поисковикам', from: 'publicity', attrs: 'data-publicity-open-v157', value: p => yes(p?.seo) },
       { id: 'social', label: 'Социальный профиль и интересы', attrs: GO('social') },
@@ -62,7 +65,8 @@
       { id: 'blocked', label: 'Чёрный список', attrs: GO('blocked') }
     ]],
     ['Уведомления и связь', [
-      { id: 'calls', label: 'Принимать звонки через сайт', from: 'calls', on: p => p?.incoming !== false, save: on => gimmiCallsEntry.rpc('preferences', { incoming: on }) },
+      { id: 'calls', label: 'Принимать звонки через сайт', from: 'calls', on: p => p?.incoming !== false, save: on => gimmiCallsEntry.rpc('preferences', { incoming: on }),
+        hint: 'Сайт закрыт — придёт уведомление, если оно включено и сейчас не тихие часы. Чёрный список позвонить не сможет.' },
       { id: 'calls-known', label: 'Звонки только от тех, кому я отвечал, и по предложениям', from: 'calls', on: p => p?.known !== false, save: on => gimmiCallsEntry.rpc('preferences', { known: on }) }, // новый аудит, п. 571
       { id: 'device', label: 'Уведомления на этом устройстве', from: 'device', attrs: GO('notices'), value: v => v },
       { id: 'quiet', label: 'Тихие часы с 22:00 до 08:00', from: 'push', on: p => p?.quiet !== false, save: on => pushPrefs(on) },
@@ -92,31 +96,24 @@
       { id: 'delete', label: 'Удалить аккаунт', attrs: 'data-on-click="openAccountDeletionV31()"', danger: true }
     ]]
   ];
+  /* Аудит 116, п. 690: окно «Связь и приватность» — эти же строки, под названием одна строка пояснения. */
+  const CONTACTS = [['Телефон', ['phone', 'phone-show', 'phone-check']], ['Звонки и присутствие', ['calls', 'calls-known', 'presence']]];
   const rows = () => GROUPS.flatMap(g => g[1]).filter(r => !r.hide?.());
   const WAIT = '<span class="g-skel g-set-wait"></span>';
   const SWITCH = 'type="checkbox" role="switch" class="g-set-switch" data-action-change="set-toggle"';
 
+  /* Строка списка, переключатель и ошибка под строкой (.g-set-…) — общий вид в late-v164.css: по нему же собраны «Мой магазин» и «Связь и приватность». */
   gimmiCore.style('settings-v164',
     '.g-set h3{margin:var(--g-space-5,20px) 0 var(--g-space-2,8px);font-size:var(--fs-14);font-weight:600;color:var(--g-muted)}' +
-    '.g-set-list{border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-surface);overflow:hidden}' +
-    '.g-set-row{display:flex;align-items:center;justify-content:space-between;gap:var(--g-space-3,12px);box-sizing:border-box;width:100%;min-height:52px;' +
-    'padding:10px var(--g-space-4,16px);border:0;border-top:1px solid var(--g-line);background:none;color:var(--g-ink);font-size:var(--fs-16);text-align:left;cursor:pointer}' +
-    '.g-set-list>:first-child{border-top:0}.g-set-row.is-danger .g-set-name{color:var(--g-danger)}' +
-    '.g-set-name{flex:1 1 0;min-width:0}.g-set-state{flex:0 1 auto;display:flex;justify-content:flex-end;align-items:center;min-height:28px;max-width:55%;' +
-    'color:var(--g-muted);font-size:var(--fs-14);text-align:right;overflow-wrap:anywhere}.g-set-late{flex:0 0 38%;max-width:38%}' +
-    'button.g-set-row::after{content:"›";flex:none;color:var(--g-muted-2)}.g-set-wait{display:block;width:48px;height:28px}' +
-    '.g-set-switch{appearance:none;flex:none;box-sizing:border-box;width:48px;height:28px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:var(--g-radius-pill,999px);background:var(--g-line);position:relative;cursor:pointer;transition:background-color .15s}' +
-    '.g-set-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--g-surface);box-shadow:var(--g-shadow-1);transition:transform .15s}' +
-    '.g-set-switch:checked{background:var(--g-pine)}.g-set-switch:checked::after{transform:translateX(20px)}.g-set-switch:disabled{opacity:.6}' +
-    '.g-set-switch:focus-visible,.g-set-row:focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}' +
-    '.g-set-error{margin:0;padding:8px var(--g-space-4,16px);border-top:1px solid var(--g-line);color:var(--g-danger);font-size:var(--fs-14)}' +
-    '.g-set-foot{margin-top:var(--g-space-4,16px);color:var(--g-muted);font-size:var(--fs-13)}@media(hover:hover){.g-set-row:not(label):hover{background:var(--g-soft)}}', 'screens');
+    '.g-set-late{flex:0 0 38%;max-width:38%}.g-set-wait{display:block;width:48px;height:28px}' +
+    '.g-set-edit{display:grid;gap:8px;padding:4px var(--g-space-4,16px) 14px}.g-set-edit[hidden]{display:none}.g-set-edit>.small{margin:0}[data-contacts-v165] .g-set-late{flex:0 1 auto;max-width:50%}' +
+    '.g-set-foot{margin-top:var(--g-space-4,16px);color:var(--g-muted);font-size:var(--fs-13)}', 'screens');
 
-  function rowMarkup(r) {
+  function rowMarkup(r, full) {
     /* Состояние, которое придёт позже, занимает правый столбец постоянной ширины: название слева не переносится заново. */
     const late = r.from ? ' g-set-late' : '';
     if (r.save) /* да/нет: переключатель на месте */
-      return H`<label class="g-set-row" data-set="${r.id}"><span class="g-set-name">${r.label}</span><span class="g-set-state${late}">${r.from
+      return H`<label class="g-set-row" data-set="${r.id}"><span class="g-set-name">${r.label}${full && r.hint ? H`<small>${r.hint}</small>` : ''}</span><span class="g-set-state${late}">${r.from
         ? H.raw(WAIT + '<input ' + SWITCH + ' hidden disabled>') : H.raw('<input ' + SWITCH + (r.on() ? ' checked>' : '>'))}</span></label>`;
     return H`<button type="button" class="g-set-row${r.danger ? ' is-danger' : ''}" data-set="${r.id}" ${H.raw(r.attrs)}><span class="g-set-name">${r.label}</span>
       <span class="g-set-state${late}">${r.from ? H.raw(WAIT) : r.value?.() || ''}</span></button>`;
@@ -126,7 +123,7 @@
     const version = appVersionV156();
     return String(H`<section class="g-set" data-workspace-private>${GROUPS.map(([title, list]) => {
       const shown = list.filter(r => !r.hide?.());
-      return shown.length ? H`<section class="g-set-group" aria-label="${title}"><h3>${title}</h3><div class="g-set-list">${shown.map(rowMarkup)}</div></section>` : '';
+      return shown.length ? H`<section class="g-set-group" aria-label="${title}"><h3>${title}</h3><div class="g-set-list">${shown.map(r => rowMarkup(r))}</div></section>` : '';
     })}<p class="g-set-foot" data-last-login-v164>${login}«Выйти» спросит, где закрыть вход: только здесь или на всех устройствах. Если не заходить 30 дней, сайт попросит войти заново.</p>
       <p class="g-set-foot version-v56" data-about-v156>${version ? 'ГИММИ · версия ' + version : 'ГИММИ'}</p></section>`);
   }
@@ -142,11 +139,11 @@
     if (box) { state.querySelector('.g-set-wait')?.remove(); box.checked = !!r.on(value); box.hidden = false; box.disabled = false; }
     else state.textContent = r.value?.(value) || '';
   }
-  function load() {
+  function load(all = rows()) {
     const mine = ++token, actor = user.id;
     data = {};
-    for (const name of new Set(rows().map(r => r.from).filter(Boolean))) {
-      const list = rows().filter(r => r.from === name);
+    for (const name of new Set(all.map(r => r.from).filter(Boolean))) {
+      const list = all.filter(r => r.from === name);
       Promise.resolve().then(SOURCES[name]).then(value => {
         if (mine !== token || user?.id !== actor) return;
         data[name] = value;
@@ -178,5 +175,41 @@
     modal({ title: 'Настройки', body: markup() });
     load();
   }
-  window.gimmiSettings = { draw, rows: () => rows().map(r => r.id) };
+  /* «Связь и приватность»: номер меняется здесь же, под своей строкой. Видимость номера при этом остаётся прежней. */
+  function contacts(host) {
+    const list = CONTACTS.map(([title, ids]) => [title, ids.map(id => rows().find(r => r.id === id))]);
+    host.innerHTML = String(H`${list.map(([title, items]) => H`<section class="g-set-group" aria-label="${title}"><h3>${title}</h3><div class="g-set-list">${items.map(r => rowMarkup(r, true))}</div></section>`)}
+      <p class="g-set-foot" data-crm-note-v157>Продавец может сохранить твоё имя и номер в своей учётной системе (CRM). <a class="mini-link" href="./terms.html" target="_blank" rel="noopener">Подробнее — Соглашение, п. 9.8.1</a></p>${gimmiCore.pdNote()}`);
+    const row = host.querySelector('[data-set="phone"]');
+    row.dataset.action = 'set-phone';
+    row.setAttribute('aria-expanded', 'false');
+    row.insertAdjacentHTML('afterend', String(H`<form class="g-set-edit" data-action-submit="set-phone-save" hidden><label class="fieldlabel" for="setPhoneV165">Телефон для обычных звонков</label>
+      <input class="field" id="setPhoneV165" type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="+79991234567"><p class="small muted">Номер для входа не меняется. Пустое поле уберёт номер.</p>
+      <p class="g-set-error" role="alert" hidden></p><button class="btn block" type="submit">Сохранить номер</button></form>`));
+    load(list.flatMap(x => x[1]));
+  }
+  gimmiCore.actions.on('set-phone', row => {
+    const form = row.nextElementSibling;
+    if (!data.phone) return;
+    form.hidden = !form.hidden;
+    row.setAttribute('aria-expanded', String(!form.hidden));
+    if (form.hidden) return;
+    form.elements.phone.value = data.phone.phone || '';
+    form.elements.phone.focus();
+  });
+  gimmiCore.actions.on('set-phone-save', async (form, event) => {
+    event.preventDefault();
+    const button = form.querySelector('[type=submit]'), alert = form.querySelector('[role=alert]'), host = form.closest('[data-contacts-v165]'), actor = user?.id;
+    if (button.disabled || !data.phone) return;
+    button.disabled = true; alert.hidden = true;
+    try {
+      await phoneRpcV39('save', { phone: form.elements.phone.value, hidden: data.phone.hidden !== false });
+      if (user?.id !== actor) return;
+      toast('Номер сохранён');
+      if (host.isConnected) contacts(host);
+    } catch (e) {
+      alert.textContent = 'Не сохранилось: ' + gimmiCore.humanError(e); alert.hidden = false;
+    } finally { button.disabled = false; }
+  });
+  window.gimmiSettings = { draw, contacts, rows: () => rows().map(r => r.id) };
 })();

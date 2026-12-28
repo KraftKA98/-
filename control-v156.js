@@ -78,7 +78,7 @@
 .c156-row .btn{min-height:40px;padding:8px 14px}
 .c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
 .c157-uhead{display:none}.c157-urow .c157-uname{display:grid;gap:2px}.c157-uid{font-size:13px;word-break:break-all}.c157-urow>[data-c156-card]{grid-column:1/-1}
-@media (min-width:900px){.c157-uhead,.c157-urow{display:grid;grid-template-columns:minmax(220px,2.2fr) 1.1fr .8fr 1.6fr auto;gap:12px;align-items:center}.c157-uhead{padding:6px 14px;font-size:13px;font-weight:750;color:var(--g-muted,#5f6b60);border-bottom:1px solid var(--g-line,#dce4da)}.c157-urow{margin:0;border-radius:0;border-width:0 0 1px}.c157-urow .c156-row{margin:0}}
+@media (min-width:900px){.c157-uhead,.c157-urow{display:grid;grid-template-columns:minmax(0,1fr) 206px 72px 128px 226px;gap:12px;align-items:center}.c157-uhead{padding:6px 14px;font-size:13px;font-weight:750;color:var(--g-muted,#5f6b60);border-bottom:1px solid var(--g-line,#dce4da)}.c157-urow{margin:0;border-radius:0;border-width:0 0 1px}.c157-urow .c156-row{margin:0}}
 .c157-use{margin:8px 0}.c157-bar{height:8px;border-radius:999px;background:var(--moss,#e3ead7);overflow:hidden;margin-top:4px}.c157-bar i{display:block;height:100%;background:var(--forest,#2f6b4f)}.c157-tips{flex:1 1 100%}.c157-tips summary{cursor:pointer}
 .c156-chip{display:inline-block;font-size:13px;font-weight:750;padding:3px 9px;border-radius:999px;background:var(--moss,#e3ead7);color:var(--forest,#2f4a3a)}
 .c156-chip.off{background:var(--milk-2,#ece8dc);color:var(--muted,#6f6a5f)}.c156-chip.err{background:#f6e1da;color:#8a3420}
@@ -115,6 +115,26 @@
 .c164-wish-more[hidden]{display:none}
 .c164-filter select{flex:1 1 140px;min-width:0}
 @media (min-width:1024px){.c156-tabs{display:flex}}
+.c165-act span+span::before{content:" · "}
+@media (min-width:900px){
+/* Аудит 116, п. 667: CONTROL — на ту же ширину, что модерация (п. 636); в строке человека всё на своих местах, кнопки внутри */
+#admin.active:has(.c156){width:min(calc(100% - 64px),1200px);max-width:none}
+.c156-bar,.c156-meter,.c156-note{max-width:820px}
+.c157-urow{gap:6px 12px;padding:12px 14px}
+.c157-urow .c157-uname,.c157-urow .c157-uid{min-width:0;overflow:hidden}
+.c157-urow .c157-uid{white-space:nowrap;text-overflow:ellipsis;word-break:normal}
+.c157-urow .c157-cell:nth-child(2){display:flex;gap:4px;white-space:nowrap}
+.c165-act span{display:block;white-space:nowrap}.c165-act span+span::before{content:none}
+.c157-urow>.c156-row{flex-wrap:nowrap;justify-content:flex-end;position:relative}
+.c157-urow .c156-more>summary{white-space:nowrap}
+.c157-urow .c156-more[open]>.c156-row{position:absolute;z-index:3;right:0;top:100%;display:grid;gap:6px;margin-top:4px;padding:10px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-paper);box-shadow:var(--g-shadow-2)}
+}
+@media (min-width:900px) and (max-width:1199px){
+.c157-uhead,.c157-urow{grid-template-columns:minmax(0,1fr) 110px 72px 122px}
+.c157-uhead>:last-child{display:none}.c157-urow .c157-cell:nth-child(2){flex-direction:column;align-items:flex-start}
+.c157-urow>.c156-row{grid-column:1/-1}
+}
+.c165-turn{display:none}
 @media (max-width:640px){
 .c156 table,.c156 tbody,.c156 tr,.c156 td{display:block}
 .c156 thead{display:none}
@@ -123,6 +143,22 @@
 .c156 td::before{content:attr(data-th);flex:none;max-width:60%;color:var(--g-muted);text-align:left}
 .c156 td:first-child{font-weight:750;text-align:left}
 .c156 td:first-child::before{content:none}
+.c156 :is(table[data-turn],table[data-fold]){display:none}
+.c165-turn{display:block}
+.c165-top{display:flex;justify-content:flex-end;gap:12px;margin:0;padding-bottom:6px;font-size:13px;color:var(--g-muted)}
+.c165-top span:last-child,.c165-turn summary b{width:78px;text-align:right}
+.c165-turn details{border-top:1px solid var(--g-line)}
+.c156 .c165-turn summary{display:grid;grid-template-columns:minmax(0,1fr) 112px 78px;gap:10px;align-items:center;min-height:46px;font-size:14px;font-weight:400;list-style:none}
+.c156 .is-fold summary{grid-template-columns:minmax(0,1fr) 78px 78px;overflow-wrap:anywhere}
+.c165-turn summary::-webkit-details-marker{display:none}
+.c165-turn summary b{font-size:16px;overflow-wrap:anywhere}
+.c165-bars{display:flex;align-items:flex-end;gap:3px;height:28px}
+.c165-bars.is-many{gap:1px}
+.c165-bars i{flex:1;box-sizing:border-box;border-radius:2px 2px 0 0;background:var(--g-sage)}
+.c165-bars .is-going{border:1px dashed var(--g-green);border-bottom:0;background:none}
+.c165-turn dl{margin:0;padding:0 0 10px;font-size:14px}
+.c165-turn dl div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.c165-turn dt{color:var(--g-muted)}.c165-turn dd{margin:0}
 }
 `,
     'screens'
@@ -216,7 +252,45 @@
         [...tr.children].forEach((td, i) => {
           if (td.colSpan === 1 && heads[i]) td.dataset.th = heads[i];
         });
+      if (table.dataset.turn) turn(table, heads);
+      if (table.dataset.fold) fold(table, heads);
     }
+  }
+  /* Аудит 116, п. 682: на телефоне таблица по неделям повёрнута: строка — показатель, в ней столбики по неделям и число за последнюю;
+     нажатие раскрывает точные числа — те же ячейки, что в таблице на компьютере. Неделя, которая ещё идёт, — пунктиром. */
+  const weigh = text => {
+    const n = parseFloat(text.replace(/\s/g, '').replace(',', '.')) || 0;
+    return n * (/^[\d,.\s]+ч/.test(text) ? 60 : /^[\d,.\s]+дн/.test(text) ? 1440 : 1);
+  };
+  const weeksOf = (list, key, unit) => { // порядок строк и подпись последнего срока
+    const at = x => String(x?.[key] || ''), newest = at(list[0]) > at(list[list.length - 1]) ? list[0] : list[list.length - 1];
+    const going = unit === 'неделя' ? Date.parse(at(newest)) + 7 * 864e5 > Date.now() : at(newest) === new Date().toISOString().slice(0, 7);
+    return `data-turn="${newest === list[0] && list.length > 1 ? 'desc' : 'asc'}" data-going="${going ? (unit === 'неделя' ? 'эта неделя' : 'этот месяц') : ''}"`;
+  };
+  function turn(table, heads) {
+    const rows = [...table.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+    if (!rows.length) return;
+    if (table.dataset.turn === 'desc') rows.reverse();
+    const last = rows[rows.length - 1], going = table.dataset.going;
+    const lines = heads.slice(1).map((name, k) => {
+      const cells = rows.map(r => r[k + 1] || '—'), sizes = cells.map(weigh);
+      const top = cells.some(c => /^[\d,.]+%$/.test(c)) ? 100 : Math.max(1, ...sizes);
+      const bars = sizes.map((n, i) => `<i${i === rows.length - 1 && going ? ' class="is-going"' : ''} style="height:${Math.max(7, Math.round((n * 100) / top))}%"></i>`).join('');
+      return `<details><summary><span>${E(name)}</span><span class="c165-bars${rows.length > 13 ? ' is-many' : ''}" aria-hidden="true">${bars}</span><b>${E(last[k + 1])}</b></summary>
+        <dl>${rows.map((r, i) => `<div><dt>${E(r[0])}${i === rows.length - 1 && going ? ' · ещё идёт' : ''}</dt><dd>${E(cells[i])}</dd></div>`).join('')}</dl></details>`;
+    });
+    const wrap = table.parentElement;
+    wrap.insertAdjacentHTML('afterend', `<div class="c165-turn"><p class="c165-top"><span>${E(rows[0][0])} — ${E(last[0])}</span><span>${going || E(last[0])}</span></p>${lines.join('')}
+      <p class="c156-note">У каждой строки свой масштаб: строки между собой не сравнивай. Проценты — от 0 до 100.${going ? ' Пунктир — срок ещё не закончился.' : ''} Нажми на строку — точные числа.</p></div>`);
+  }
+  /* п. 682: источники на телефоне — строкой: открыли сайт и оставили желания; остальные шаги — по нажатию. */
+  function fold(table, heads) {
+    const at = [heads.indexOf('Сайт'), heads.indexOf('Желание')];
+    const lines = [...table.querySelectorAll('tbody tr')].map(tr => {
+      const c = [...tr.children].map(td => E(td.textContent.trim()));
+      return `<details><summary><span>${c[0]}</span><b>${c[at[0]]}</b><b>${c[at[1]]}</b></summary><dl>${c.slice(1).map((v, i) => `<div><dt>${E(heads[i + 1])}</dt><dd>${v}</dd></div>`).join('')}</dl></details>`;
+    });
+    table.parentElement.insertAdjacentHTML('afterend', `<div class="c165-turn is-fold"><p class="c165-top"><span>Сайт</span><span>Желание</span></p>${lines.join('')}</div>`);
   }
   const body = root => root.querySelector('[data-c156-body]');
   async function load(root, sec, opts) {
@@ -323,7 +397,7 @@
       «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}.
       «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное.
       Повторный покупатель — уже публиковал желание раньше. Только суммы, без личных данных.</p>
-      <section class="c156-card"><h3>По неделям публикации желания</h3><div class="c156-wrap"><table><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <section class="c156-card"><h3>По неделям публикации желания</h3><div class="c156-wrap"><table ${weeksOf(d.cohorts || [], 'week', 'неделя')}><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
 
   /* ---------- 164.3.76 (аудит, п. 272): рост ---------- */
@@ -350,8 +424,8 @@
       )
       .join('');
   };
-  const stepTable = (rows, first, cell) =>
-    `<div class="c156-wrap"><table><thead><tr><th>${first}</th>${STEPS.map(x => `<th>${x[2]}</th>`).join('')}<th>Ушли сразу</th></tr></thead><tbody>${rows
+  const stepTable = (rows, first, cell, attrs = '') =>
+    `<div class="c156-wrap"><table ${attrs}><thead><tr><th>${first}</th>${STEPS.map(x => `<th>${x[2]}</th>`).join('')}<th>Ушли сразу</th></tr></thead><tbody>${rows
       .map(
         r =>
           `<tr><td class="wrap">${cell(r)}</td>${STEPS.map(x => `<td>${num(r.steps?.[x[0]])}</td>`).join('')}<td>${left(r.steps?.open, r.steps?.look)}</td></tr>`
@@ -427,8 +501,8 @@
       <section class="c156-card" aria-label="Шаги на сайте"><h3>Шаги на сайте</h3>${bars(list)}
       <p class="c156-note">Каждый шаг — один раз за открытие сайта${d.since ? `, считается с ${day(d.since)}` : ''}.
       Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
-      ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week))}</section>` : ''}
-      ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source))}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
+      ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week), weeksOf(d.by_week, 'week', 'неделя'))}</section>` : ''}
+      ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source), 'data-fold="1"')}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
       ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
       <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
       ${
@@ -512,11 +586,11 @@
      карточкой на телефоне (одна разметка, раскладка — стилями .c157-urow). */
   function userCard(u, manage) {
     const role = u.is_owner ? 'Владелец' : u.is_admin ? 'Модератор' : 'Пользователь';
-    return `<article class="c156-user c157-urow" data-c156-user="${E(u.id)}"><div class="c157-cell c157-uname"><b>${E(u.display_name)}</b><small class="muted">${E(u.city || '')}${u.city ? ' · ' : ''}${E(u.phone || 'телефон не указан')}${u.phone_confirmed ? ' ✓' : ''} · ${E(u.email || 'почта не указана')}</small><small class="muted c157-uid">${E(u.id)}</small></div>
+    return `<article class="c156-user c157-urow" data-c156-user="${E(u.id)}"><div class="c157-cell c157-uname"><b>${E(u.display_name)}</b><small class="muted">${E(u.city || '')}${u.city ? ' · ' : ''}${E(u.phone || 'телефон не указан')}${u.phone_confirmed ? ' ✓' : ''} · ${E(u.email || 'почта не указана')}</small><small class="muted c157-uid" title="${E(u.id)}">${E(u.id)}</small></div>
       <div class="c157-cell"><span class="c156-chip ${u.is_owner || u.is_admin ? '' : 'off'}">${role}</span><span class="c156-chip ${u.is_suspended ? 'err' : ''}">${u.is_suspended ? 'Ограничен' : 'Активен'}</span></div>
       <div class="c157-cell small">с ${day(u.created_at)}</div>
-      <div class="c157-cell small">Желаний: ${num(u.requests_count)} · Предложений: ${num(u.offers_count)} · Сделок: ${num(u.deals_count)}</div>
-      <div class="c156-row c157-cell"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button><button type="button" class="btn ghost" data-c156-act="mfa-reset" data-id="${E(u.id)}">Снять вход с кодом…</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
+      <div class="c157-cell small c165-act"><span>Желаний: ${num(u.requests_count)}</span><span>Предложений: ${num(u.offers_count)}</span><span>Сделок: ${num(u.deals_count)}</span></div>
+      <div class="c156-row c157-cell"><button type="button" class="btn ghost" data-c156-act="card" data-id="${E(u.id)}">Карточка</button>${manage && !u.is_owner && typeof ownerToggleSuspension === 'function' ? `<details class="c156-more"><summary>⋯ Действия</summary><div class="c156-row"><button type="button" class="btn ghost c156-danger" data-c156-act="suspend" data-id="${E(u.id)}" data-on="${u.is_suspended ? 1 : 0}">${u.is_suspended ? 'Разблокировать' : 'Ограничить'}</button><button type="button" class="btn gray" data-c156-act="moder" data-id="${E(u.id)}" data-name="${E(u.display_name)}" data-on="${u.is_admin ? 1 : 0}">${u.is_admin ? 'Снять модератора' : 'Назначить модератором'}</button><button type="button" class="btn ghost" data-c156-act="mfa-reset" data-id="${E(u.id)}">Снять вход с кодом…</button></div></details>` : ''}</div><div data-c156-card></div></article>`;
   }
   async function search(root, more) {
     const box = root.querySelector('[data-c156-users]');
@@ -543,6 +617,27 @@
     } catch (err) {
       if (alive(s, box))
         box.innerHTML = `<div class="notice" role="alert">${E(err?.message || 'Поиск не удался')}</div>`;
+    }
+  }
+  /* Аудит 116, п. 680: после «Ограничить», «Разблокировать» и смены прав перечитываем эту же строку: метка и меню — новые,
+     поиск, место в списке и открытая карточка остаются. */
+  async function again(root, id) {
+    const row = root.querySelector(`[data-c156-user="${CSS.escape(id)}"]`),
+      st = userState.get(root),
+      s = stamp();
+    if (!row || !st) return;
+    try {
+      const fresh = (await people('search', { q: id, limit: 1 })).items?.[0];
+      if (!fresh || !alive(s, row)) return;
+      st.items = st.items.map(u => (u.id === id ? fresh : u));
+      const opened = row.querySelector('[data-c156-card]').childElementCount;
+      row.insertAdjacentHTML('afterend', userCard(fresh, st.manage));
+      const next = row.nextElementSibling;
+      row.remove();
+      if (opened) next.querySelector('[data-c156-act=card]').click();
+    } catch (err) {
+      gimmiCore.report('user-again', 'control-v156', err);
+      void search(root, false);
     }
   }
   const STATUS = {
@@ -607,9 +702,9 @@
     }
     if (kind === 'wish' && typeof adminViewRequest === 'function') return adminViewRequest(id);
     if (kind === 'suspend' && typeof ownerToggleSuspension === 'function')
-      return ownerToggleSuspension(id, a.dataset.on === '1');
+      return ownerToggleSuspension(id, a.dataset.on === '1', () => again(root, id));
     if (kind === 'moder' && typeof ownerToggleModerator === 'function')
-      return ownerToggleModerator(id, a.dataset.on === '1');
+      return ownerToggleModerator(id, a.dataset.on === '1', { name: a.dataset.name, done: () => again(root, id) });
     if (kind === 'photo-status') return load(root, 'photos', { status: a.dataset.status });
     if (kind === 'review') {
       a.disabled = true;
@@ -1200,7 +1295,7 @@
     return `<section class="c156-card"><h3>Главный показатель: желания с предложением за 24 часа</h3>
       <div class="c156-grid">${stat(`${num(last.answered_24h)} из ${num(last.wishes)}`, 'Желаний с предложением за сутки', 'за эту неделю')}${stat(mins(last.median_first_min), 'Первое предложение', 'за эту неделю')}${f.wishes == null ? '' : firstStats(f, per)}</div>
       <p class="c156-note">Неделя — с понедельника по Екатеринбургу. Скрытые желания и предложения самому себе не считаются.</p>
-      <div class="c156-wrap"><table><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="c156-wrap"><table ${weeksOf(weeks, 'week', 'неделя')}><thead><tr>${heads.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 164.3.13 (аудит, п. 242): доход и затраты на одного активного пользователя по месяцам. */
   const cost164 = v => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽');
@@ -1217,7 +1312,7 @@
           `<tr><td>${E(m.month)}</td><td>${num(m.active)}</td><td>${num(m.paying)}</td><td>${cost164(m.revenue_rub)}</td><td>${num(m.ai_calls)} · ${cost164(m.ai_rub)}</td><td>${cost164(m.infra_rub)}</td><td>${cost164(m.cost_rub)}</td><td>${cost164(m.revenue_per_active)}</td><td>${cost164(m.cost_per_active)}</td></tr>`
       )
       .join('');
-    return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table"><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
+    return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table" ${weeksOf(list, 'month', 'месяц')}><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
     <form class="c156-card" data-c156-form="money"><h3>Затраты за месяц</h3><div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${E(cur.month || '')}" max="${E(cur.month || '')}"></label><label>Серверы и сервисы, ₽<input class="field" type="number" name="infra" min="0" step="1" inputmode="decimal" value="${E(cur.infra_rub ?? 0)}"></label><label>Цена одного обращения к ИИ, ₽<input class="field" name="ai" inputmode="decimal" maxlength="10" value="${E(cur.ai_call_rub ?? 0)}"></label></div><button class="btn" type="submit">Сохранить</button></form>`;
   }
 

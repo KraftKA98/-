@@ -116,6 +116,7 @@ const FORMER = { 'Редактировать профиль': '[data-go="profile
     check('«Анимации» переключаются на месте', await page.evaluate(m => document.documentElement.dataset.motionV64 !== m, motion));
     await sw('motion').click();
 
+    const phoneRow = () => page.evaluate(() => phoneRpcV39('settings'));
     /* Строки открывают прежние окна */
     await page.locator(M + '[data-mfa-open-v144]').click();
     check('«Двухфакторная защита» открывает прежнее окно', await page.waitForSelector('#mfaPanelV144').then(() => true, () => false));
@@ -124,7 +125,25 @@ const FORMER = { 'Редактировать профиль': '[data-go="profile
     check('«Что видно без входа» открывает прежнее окно согласия', await page.waitForSelector('#modal [data-publicity-form-v157]').then(() => true, () => false));
     await openSettings();
     await page.locator(M + '[data-go="contact"]').click();
-    check('«Контактный номер» открывает прежнее окно «Связь и приватность»', await page.waitForSelector('#communicationPhoneV40').then(() => true, () => false));
+    /* Аудит 116, п. 690: то же окно, но строки — те же, что в «Настройках»: слова, вид и состояние совпадают в обоих местах */
+    const C = '#modal [data-contacts-v165] ';
+    check('«Контактный номер» открывает окно «Связь и приватность»', await page.waitForSelector(C + '[data-set="presence"] .g-set-switch:not([hidden]):not(:disabled)').then(() => true, () => false));
+    const lines = root => page.evaluate(r => { const o = {}; for (const id of ['phone', 'phone-show', 'phone-check', 'calls', 'calls-known', 'presence']) { const e = document.querySelector(r + '[data-set="' + id + '"]'), b = e?.querySelector('.g-set-switch'); o[id] = e ? [e.querySelector('.g-set-name').firstChild.textContent.trim(), b ? b.checked : e.querySelector('.g-set-state').textContent.trim()].join(' = ') : null; } return o; }, root);
+    const inner = await lines(C), text = await page.innerText('#modal');
+    check('690: в окне шесть строк и ни одной старой галочки или кнопки «Сохранить»', Object.values(inner).every(Boolean) && !(await page.$('#communicationPhoneV40, #communicationVisibilityV40')) && await page.locator(C + 'input[type=checkbox]:not(.g-set-switch)').count() === 0 && await page.locator(C + 'button[type=submit]:visible').count() === 0, inner);
+    check('690: о числе звонков, связи и CRM сказано один раз', (text.match(/CRM/g) || []).length <= 1 && (text.match(/тихие часы/g) || []).length <= 1, text.slice(0, 900));
+    await openSettings(); await filled();
+    const outer = await lines(M);
+    check('690: названия и состояния в «Настройках» и в «Связь и приватность» совпадают', JSON.stringify(inner) === JSON.stringify(outer), { inner, outer });
+    await page.locator(M + '[data-go="contact"]').click(); await page.waitForSelector(C + '[data-set="phone-show"] .g-set-switch:not([hidden]):not(:disabled)');
+    const shown = (await phoneRow()).hidden;
+    await page.locator(C + '[data-set="phone"]').click(); await page.fill('#setPhoneV165', '+7 900 123-45-67'); await shot('contacts-390-edit'); await page.locator(C + 'form [type=submit]').click();
+    const wrote = await page.waitForFunction(() => phoneRpcV39('settings').then(p => /9001234567$/.test(String(p.phone).replace(/\D/g, '')))).then(() => true, () => false);
+    check('690: номер изменён, видимость прежняя, строка показывает новый', wrote && (await phoneRow()).hidden === shown && await page.waitForFunction(c => /45.?67/.test(document.querySelector(c + '[data-set="phone"] .g-set-state').textContent), C).then(() => true, () => false), [await phoneRow(), await lines(C)]);
+    await page.locator(C + '[data-set="phone-show"] .g-set-switch').click();
+    await page.waitForFunction(h => phoneRpcV39('settings').then(p => p.hidden !== h), shown);
+    await openSettings(); await filled();
+    check('690: переключили там — здесь то же положение', (await state('phone-show')).on === !(await phoneRow()).hidden && (await phoneRow()).hidden === !shown, [await state('phone-show'), await phoneRow()]);
     await openSettings();
     await page.locator(M + '[data-go="profile"]').click();
     check('«Имя, город и фото профиля» открывает редактирование профиля', await page.waitForSelector('#modal form [name=name]').then(() => true, () => false));

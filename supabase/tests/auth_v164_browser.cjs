@@ -61,9 +61,14 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       const mail = 'new' + n + '@example.test'; await p.fill(email, mail); await p.fill(password, LEAKED);
       const create = p.locator(M + 'button[value=signup]');
       await create.click();
-      check('без согласий регистрации нет: сначала соглашение', /Прими соглашение/.test(await toastText(p)) && await p.evaluate(() => document.activeElement.name === 'consent_terms') && posts(st, '/auth/v1/signup') === 0, await toastText(p));
-      await p.check(M + '[name=consent_terms]'); await create.click();
-      check('затем — согласие на обработку данных', /Отметь согласие/.test(await toastText(p)) && await p.evaluate(() => document.activeElement.name === 'consent'), await toastText(p));
+      // Аудит 116, п. 651: обе пропущенные отметки выделены сразу, причина под ними, подсказки поверх кнопки нет.
+      const marks = () => p.evaluate(() => { const f = document.querySelector('#modal form'), n = f.querySelector('#authConsentErrorV165'), b = f.querySelector('button[value=signup]').getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { red: [...f.querySelectorAll('input[type=checkbox][aria-invalid=true]')].map(x => x.name).join(), note: n.hidden ? '' : n.textContent, focus: document.activeElement.name, free: b.bottom <= innerHeight ? !!hit?.closest('button[value=signup]') : true, toast: document.querySelector('.toast.show')?.textContent || '' }; });
+      let seen = await marks();
+      check('651: без согласий регистрации нет, выделены обе отметки, причина под ними, кнопка не закрыта', seen.red === 'consent_terms,consent' && /Поставь обе/.test(seen.note) && seen.focus === 'consent_terms' && seen.free && !/соглашение|согласие/i.test(seen.toast) && posts(st, '/auth/v1/signup') === 0, seen);
+      await p.check(M + '[name=consent_terms]'); seen = await marks();
+      check('651: поставил одну — выделена только вторая, названа она', seen.red === 'consent' && /Отметь согласие/.test(seen.note), seen);
+      await create.click(); seen = await marks();
+      check('затем — согласие на обработку данных', seen.red === 'consent' && seen.focus === 'consent' && posts(st, '/auth/v1/signup') === 0, seen);
       await p.check(M + '[name=consent]'); await create.click();
       await p.waitForFunction(() => /утечк/.test(document.querySelector('#modal .field-error-v158')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
       check('пароль из утечек не принят, причина под полем, запрос проверки один', /встречался в утечках/.test(await text(p, M + '.field-error-v158')) && st.ranges === 1 && posts(st, '/auth/v1/signup') === 0, { note: await text(p, M + '.field-error-v158'), ranges: st.ranges });
