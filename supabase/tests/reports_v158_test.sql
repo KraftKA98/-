@@ -64,9 +64,8 @@ begin
   if not ok then raise exception 'FAIL пользователь скрыл желание'; end if;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  -- Сайту функция закрыта (аудит 164.3.117, п. 780), поэтому без роли вошедшего: проверяем само действие.
   perform public.gimmi_report_hide_close_v158(rep, 'Нарушение правил размещения');
-  reset role;
   if not (select is_hidden from public.requests where id = r) then raise exception 'FAIL желание не скрыто'; end if;
   if (select status from public.hochu_reports where id = rep) <> 'resolved' then raise exception 'FAIL жалоба не закрыта'; end if;
   if has_function_privilege('anon', 'public.gimmi_report_hide_close_v158(uuid,text)', 'execute') then raise exception 'FAIL anon может скрывать'; end if;

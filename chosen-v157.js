@@ -28,9 +28,9 @@
       if (a.answer) return H`<p class="small muted">${mine ? 'Ты подтвердил цену' : 'Продавец подтвердил цену'} ${day}</p>`;
       const no = a.answer === false; // п. 759: с причиной — продавец снял предложение сам
       const off = a.reason && `${mine ? 'Ты снял' : 'Продавец снял'} предложение: ${a.reason === 'sold' ? 'товар продан' : 'передумал'}. Выбрать его нельзя.`;
-      if (!mine) return H`<p class="small${off ? '' : ' muted'}">${off || (no ? 'Продавец ответил: предложение уже не в силе' : 'Спросили продавца, в силе ли цена')}</p>`;
+      if (!mine) return H`<p class="small${off ? '' : ' muted'}">${off || (no ? 'Продавец ответил: уже не в силе' : 'Спросили продавца, в силе ли цена')}</p>`;
       const button = (ok, text) => H`<button type="button" class="mini-link" data-action="price-answer" data-offer="${o.id}" data-ok="${ok}">${text}</button>`;
-      return H`<p class="small">${off || (no ? 'Ты ответил, что предложение уже не в силе.' : 'Покупатель снова выбирает. Твоя цена ещё в силе?')}</p>${
+      return H`<p class="small">${off || (no ? 'Ты ответил: уже не в силе.' : 'Покупатель снова выбирает. Твоя цена ещё в силе?')}</p>${
         button('1', off ? 'Вернуть предложение' : no ? 'Цена снова в силе' : 'Да, цена в силе')} ${no ? '' : button('', 'Уже нет')}`;
     }
   };
@@ -52,7 +52,7 @@
     const { offer, ok, notice } = el.dataset;
     await gimmiCore.rpc('gimmi_offer_price_answer', { p_offer_id: offer, p_ok: !!ok }, { retry: 0, module: 'chosen-v157' });
     if (user?.id !== actor) return;
-    toast(ok ? 'Покупатель увидит, что цена в силе' : 'Покупатель увидит, что предложение уже не в силе');
+    toast('Покупатель увидит, что ' + (ok ? 'цена в силе' : 'предложение уже не в силе'));
     const o = offers.find(x => x.id === offer);
     if (o) void hydrateTradeOffersV55([o]).then(() => document.dispatchEvent(new Event('gimmi:states')));
     if (!notice) return;

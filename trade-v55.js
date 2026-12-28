@@ -62,8 +62,7 @@ function offerUnavailableV55(o) {
     expires = o.valid_until || m?.valid_until;
   if (expires && Date.parse(expires) <= Date.now()) return 'Срок цены истёк. Уточни новое предложение в чате';
   if (m?.feedback) return 'Предложение отклонено. Сначала верни его на рассмотрение';
-  if (m?.again?.reason) return 'Продавец снял предложение';
-  if (m?.again?.answer === false) return 'Продавец ответил, что предложение уже не в силе';
+  if (m?.again?.answer === false) return m.again.reason ? 'Продавец снял предложение' : 'Продавец ответил, что предложение уже не в силе';
   return '';
 }
 function offerStatusMarkupV55(o) {

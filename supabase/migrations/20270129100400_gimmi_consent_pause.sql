@@ -10,7 +10,7 @@ create table gimmi_v157_private.revoke_cases (
   revoked_at timestamptz not null default now(),
   decide_by timestamptz not null default now() + interval '30 days',
   closed_at timestamptz,
-  closed_by uuid references auth.users(id) on delete set null,
+  reviewed_by uuid references auth.users(id) on delete set null,
   note text check (char_length(note) <= 500),
   reminded_at timestamptz
 );
@@ -31,7 +31,7 @@ returns void language plpgsql security definer set search_path = '' as $function
 begin
   if not gimmi_v157_private.gimmi_consent_off(p_user) then return; end if;
   insert into gimmi_v157_private.revoke_cases as c (user_id) values (p_user)
-  on conflict (user_id) do update set revoked_at = now(), decide_by = now() + interval '30 days', closed_at = null, closed_by = null, note = null, reminded_at = null
+  on conflict (user_id) do update set revoked_at = now(), decide_by = now() + interval '30 days', closed_at = null, reviewed_by = null, note = null, reminded_at = null
     where c.closed_at is not null;
   perform gimmi_market.pause_author(p_user, false);
 end $function$;
@@ -58,7 +58,7 @@ begin
   end if;
   if p_done is not null then
     if char_length(btrim(coalesce(p_note, ''))) < 4 then raise exception 'Напиши, что решено' using errcode = '22023'; end if;
-    update gimmi_v157_private.revoke_cases set closed_at = now(), closed_by = v_uid, note = left(btrim(p_note), 500) where user_id = p_done and closed_at is null;
+    update gimmi_v157_private.revoke_cases set closed_at = now(), reviewed_by = v_uid, note = left(btrim(p_note), 500) where user_id = p_done and closed_at is null;
     if not found then raise exception 'Эта запись уже закрыта' using errcode = '55000'; end if;
   end if;
   return coalesce((select jsonb_agg(jsonb_build_object('user_id', c.user_id, 'name', p.display_name, 'revoked_at', c.revoked_at, 'decide_by', c.decide_by,
