@@ -97,6 +97,7 @@
   gimmiCore.style(
     'c164css',
     `.c164-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-width:0}
+.page-back-row-v50:has(button:not([hidden]))~#main .c164-head{padding-left:52px}
 .c164-pick{font:inherit;font-size:22px;font-weight:750;color:inherit;background:none;border:0;padding:0;min-height:44px;min-width:0;max-width:100%;cursor:pointer}
 .c164-pick option{font-size:16px;font-weight:400;color:var(--g-text);background:var(--g-paper)}
 .c156-tabs{display:none}

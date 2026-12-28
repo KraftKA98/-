@@ -1315,10 +1315,3 @@ form:has([data-budget-total]:not(:empty)) [name=budget]~.money-hint-v121:not(.ba
 .stars-v158:has(input:checked) label{color:var(--c-sand-76);-webkit-text-stroke-color:var(--c-sand-54)}
 .stars-v158 label:has(input:checked)~label{color:transparent;-webkit-text-stroke-color:var(--g-muted)}
 .stars-v158 label:has(input:focus-visible){outline:2px solid var(--green,var(--c-green-49));outline-offset:2px}
-/* Аудит 164.3.117, п. 775: стрелка «Назад» не ложится на заголовок в CONTROL и «Панели модерации» */
-.page-back-row-v50:has(button:not([hidden]))~#main #adminControlV156 .c164-head{padding-left:52px}
-@media (min-width:900px){.page-back-row-v50:has(button:not([hidden]))~#main #admin.active>.row>h2{padding-left:64px}}
-/* п. 779: узкий телефон — три кнопки полосы в одну строку, подписи в две */
-@media (max-width:379.98px){.modal .wown-v164{gap:6px}.modal .wown-v164>.btn{flex:1 1 0;min-width:min-content;padding:4px 6px;font-size:var(--fs-13);white-space:normal}}
-.wown-v164>.btn small{display:block;font-size:var(--fs-13)}
-@media (max-width:1023.98px){.modal:has(.wown-v164){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}}
