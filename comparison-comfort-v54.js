@@ -39,9 +39,8 @@ function differingComparisonRowsV54(rows) {
   );
 }
 /* п. 779: чего не указал ни один продавец — для «Спросить всех» в полосе своего желания */
-function comparisonUnknownV164(r, all) {
-  return comparisonRowsV54(r, all).filter(row => row.values.every(unknownValueV157)).map(row => row.label.toLocaleLowerCase('ru')).join(', ');
-}
+gimmiCore.compareUnknown = (r, all) =>
+  comparisonRowsV54(r, all).filter(row => row.values.every(unknownValueV157)).map(row => row.label.toLocaleLowerCase('ru')).join(', ');
 comparisonOverviewV53 = function (r, selected) {
   const state = comparisonSettingsForV54(r.id),
     known = comparisonRowsV54(r, selected),
@@ -273,7 +272,7 @@ gimmiCore.actions.on('cmp-prio', el => {
 gimmiCore.actions.on('cmp-ask-all', async el => {
   const r = requests.find(x => x.id === el.dataset.request);
   if (!r || !user) return;
-  const list = offers.filter(o => o.request_id === r.id && ('all' in el.dataset ? !gimmiDeclined(o) : comparisonOfferIds.has(o.id)));
+  const list = offers.filter(o => o.request_id === r.id && ('all' in el.dataset ? !window.gimmiDeclined?.(o) : comparisonOfferIds.has(o.id)));
   const body = 'Подскажи, пожалуйста: ' + el.dataset.ask + '?';
   if (!list.length || !confirm(`Отправить вопрос «${body}» продавцам: ${list.length}?`) || !approveMessageText(body))
     return;

@@ -1306,3 +1306,12 @@ details.frow-v164[open]{padding-bottom:12px}
 .size-v164{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 12px}.size-v164>*{margin:0}.size-v164>.fieldset{flex:1 1 170px;min-width:0}.size-v164>.field{width:auto}
 /* Аудит 116, п. 656: итог «5 000 ₽ × 4 шт. = 20 000 ₽ за всё» уже словами — «Сумма: 5 000 ₽» рядом не повторяем */
 form:has([data-budget-total]:not(:empty)) [name=budget]~.money-hint-v121:not(.bad){display:none}
+/* AUDIT-029: оценка отзыва — пять звёзд по 44 px, без значения по умолчанию. Порядок в разметке 5…1, на экране 1…5. */
+.review-stars-v158{border:0;padding:0;margin:0 0 12px}
+.stars-v158{display:flex;gap:4px}
+/* п. 768: звёзды стоят по порядку от 1 до 5; пустая — с видимым контуром */
+.stars-v158 label{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--g-radius-md,14px);cursor:pointer;font-size:28px;line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--g-muted)}
+.stars-v158 input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.stars-v158:has(input:checked) label{color:var(--c-sand-76);-webkit-text-stroke-color:var(--c-sand-54)}
+.stars-v158 label:has(input:checked)~label{color:transparent;-webkit-text-stroke-color:var(--g-muted)}
+.stars-v158 label:has(input:focus-visible){outline:2px solid var(--green,var(--c-green-49));outline-offset:2px}

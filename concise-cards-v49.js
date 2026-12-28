@@ -5,7 +5,8 @@ function requestFavoriteIconsV49(r) {
   const saved = favorites.has(r.id);
   /* п. 750: у автора — «Редактировать» рядом с бюджетом; своё сердечко — только если желание уже в избранном */
   const mine = r.buyer_id === user?.id;
-  return `<div class="quick-card-actions-v45">${mine && editableWish(r) ? `<button type="button" class="btn ghost wedit-v164" data-on-click="openRequestEditor('${r.id}')" data-auction-edit="${r.id}">${uiIcon('edit')}Редактировать</button>` : ''}${mine && !saved ? '' : iconActionV49(saved ? 'Убрать из избранного' : 'В избранное', `toggleFavorite('${r.id}')`, saved ? '♥' : '♡', `aria-pressed="${saved}"`)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" data-on-click="shareWish('${r.id}')">${shareIconV45()}</button></div>`;
+  return `<div class="quick-card-actions-v45">${mine && editableWish(r) ? `<button type="button" class="btn ghost wedit-v164" data-action="wish-edit" data-id="${r.id}" data-auction-edit="${r.id}">${uiIcon('edit')}Редактировать</button>` : ''}
+    ${mine && !saved ? '' : iconActionV49(saved ? 'Убрать из избранного' : 'В избранное', `toggleFavorite('${r.id}')`, saved ? '♥' : '♡', `aria-pressed="${saved}"`)}<button type="button" class="card-icon-v45" aria-label="Поделиться желанием" title="Поделиться желанием" data-on-click="shareWish('${r.id}')">${shareIconV45()}</button></div>`;
 }
 function requestActionIconsV49(r, deal) {
   const mine = r.buyer_id === user?.id;
@@ -140,3 +141,4 @@ async function loadEditingSharingV50(form, box, id) {
     status.querySelector('button').onclick = () => loadEditingSharingV50(form, box, id);
   }
 }
+gimmiCore.actions.on('wish-edit', el => openRequestEditor(el.dataset.id));

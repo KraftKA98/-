@@ -54,39 +54,35 @@
   const words = (saved, rows) =>
     rows.map(r => r.options.find(o => o[0] === saved[r.key]) && (r.key === 'sure' ? 'гарантия ' : r.key === 'ship' && saved.ship !== 'pickup' ? 'доставка ' : '') +
       r.options.find(o => o[0] === saved[r.key])[1].toLowerCase()).filter(Boolean).join(' · ');
-  gimmiCore.hooks.on(
-    'offer:opened',
-    ({ id }) => {
-      const form = document.querySelector('#modal form[data-on-submit*="sendOffer"]'),
-        r = requests.find(x => x.id === id);
-      if (!form || !r || !field(form, 'handover_days') || form.querySelector('.offer-quick-v164')) return;
-      const rows = ROWS.filter(row => row.need(r.category)),
-        saved = gimmiCore.drafts.read(KEY + user.id),
-        again = saved ? words(saved, rows) : '';
-      const box = document.createElement('div');
-      box.className = 'offer-quick-v164';
-      box.innerHTML = String(H`${rows.map(row => H`<div role="group" aria-label="${row.title}"><span>${row.title}</span>${row.options.map(([value, text]) =>
-        H`<button type="button" class="chip" data-action="offer-quick" data-quick="${row.key}:${value}" aria-pressed="false">${text}</button>`)}</div>${row.key === 'ship' ? H`<label hidden>Сколько, ₽ <input class="field" inputmode="numeric" maxlength="10" placeholder="можно решить в чате"></label>` : ''}`)}
-        ${again ? H`<button type="button" class="mini-link" data-action="offer-quick-last">Как в прошлый раз: ${again}</button>` : ''}`);
-      (form.querySelector('[data-unit-form-v122]') || form.querySelector('.offer-price-v164')).after(box); // после быстрых цен и состава комплекта
-      const price = box.querySelector('label input');
-      price?.addEventListener('input', event => {
-        event.stopPropagation(); // не поле формы предложения: значение уходит в «Стоимость доставки»
-        const text = price.value.replace(/\D/g, '');
-        if (price.value !== text) price.value = text;
-        set(form, 'shipping', text ? 'Фиксированная стоимость' : 'По договорённости');
-        set(form, 'shipping_cost', text);
-      });
-      form.addEventListener('change', () => paint(form));
-      form.addEventListener('input', () => paint(form));
-      form.addEventListener('submit', () => {
-        const now = read(form);
-        if (Object.values(now).some(Boolean)) gimmiCore.drafts.write(KEY + user.id, now);
-      });
-      paint(form);
-    },
-    { order: 150, module: 'offer-quick-v164' } // после единицы цены (price-unit-v122, 140)
-  );
+  window.gimmiOfferQuick = id => {
+    const form = document.querySelector('#modal form[data-on-submit*="sendOffer"]'),
+      r = requests.find(x => x.id === id);
+    if (!form || !r || !field(form, 'handover_days') || form.querySelector('.offer-quick-v164')) return;
+    const rows = ROWS.filter(row => row.need(r.category)),
+      saved = gimmiCore.drafts.read(KEY + user.id),
+      again = saved ? words(saved, rows) : '';
+    const box = document.createElement('div');
+    box.className = 'offer-quick-v164';
+    box.innerHTML = String(H`${rows.map(row => H`<div role="group" aria-label="${row.title}"><span>${row.title}</span>${row.options.map(([value, text]) =>
+      H`<button type="button" class="chip" data-action="offer-quick" data-quick="${row.key}:${value}" aria-pressed="false">${text}</button>`)}</div>${row.key === 'ship' ? H`<label hidden>Сколько, ₽ <input class="field" inputmode="numeric" maxlength="10" placeholder="можно решить в чате"></label>` : ''}`)}
+      ${again ? H`<button type="button" class="mini-link" data-action="offer-quick-last">Как в прошлый раз: ${again}</button>` : ''}`);
+    (form.querySelector('[data-unit-form-v122]') || form.querySelector('.offer-price-v164')).after(box); // после быстрых цен и состава комплекта
+    const price = box.querySelector('label input');
+    price?.addEventListener('input', event => {
+      event.stopPropagation(); // не поле формы предложения: значение уходит в «Стоимость доставки»
+      const text = price.value.replace(/\D/g, '');
+      if (price.value !== text) price.value = text;
+      set(form, 'shipping', text ? 'Фиксированная стоимость' : 'По договорённости');
+      set(form, 'shipping_cost', text);
+    });
+    form.addEventListener('change', () => paint(form));
+    form.addEventListener('input', () => paint(form));
+    form.addEventListener('submit', () => {
+      const now = read(form);
+      if (Object.values(now).some(Boolean)) gimmiCore.drafts.write(KEY + user.id, now);
+    });
+    paint(form);
+  };
   gimmiCore.actions.on('offer-quick', el => {
     const [key, value] = el.dataset.quick.split(':'),
       form = el.closest('form');
