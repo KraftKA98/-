@@ -2,7 +2,7 @@ name: Rollback v151
 
 # ГИММИ 151 (CL-056): быстрый возврат сайта к стабильной версии без переписывания истории.
 # Actions → Rollback v151 → Run workflow → target. ГИММИ 158 (AUDIT-069): по умолчанию «previous» — предыдущий тег выпуска
-# release/<версия> (не тот, что сейчас на main). dry_run = true — только показать, что изменится, без коммита (учебный откат).
+# release/<версия>, считая от версии на самом сайте (новый аудит, п. 722): scripts/ci/rollback-target-v164.mjs. dry_run = true — только показать, что изменится, без коммита (учебный откат).
 # В отчёт выводятся миграции базы, которых нет в target: старому сайту они не мешают, но откатывать их — отдельно.
 # Создаёт в main новый commit, у которого содержимое файлов = содержимое target. История сохраняется,
 # откат можно отменить таким же запуском с другим target. База данных этим НЕ откатывается —
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Ветка, тег или commit стабильной версии; previous — предыдущий тег release/*'
+        description: 'Ветка, тег или commit стабильной версии; previous — ближайший тег release/* ниже версии, которая сейчас на сайте'
         required: true
         default: previous
       dry_run:
@@ -42,13 +42,9 @@ jobs:
           TARGET: ${{ inputs.target }}
         run: |
           START=$(date +%s)
-          if [ "$TARGET" = "previous" ]; then
-            HEADTAGS=$(git tag --points-at HEAD 'release/*')
-            TARGET=$(git tag -l 'release/*' --sort=-v:refname | grep -vxF -e "$HEADTAGS" -e '' | head -1)
-            [ -n "$TARGET" ] || { echo "::error::Нет предыдущего тега release/* — укажите target вручную (например, ветку backup/...)"; exit 1; }
-            echo "Предыдущий выпуск: $TARGET"
-          fi
-          git fetch origin "$TARGET" 2>/dev/null || true
+          [ "$TARGET" = "previous" ] || git fetch origin "$TARGET" 2>/dev/null || true
+          # Версия, которая уже на сайте, — ошибка, а не зелёный итог; сайт не ответил — просим указать версию.
+          TARGET=$(node scripts/ci/rollback-target-v164.mjs "$TARGET")
           REV=$(git rev-parse --verify "origin/$TARGET" 2>/dev/null || git rev-parse --verify "$TARGET")
           {
             echo "### Откат сайта к $TARGET (${REV:0:7})"

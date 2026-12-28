@@ -3,7 +3,9 @@
    ('unsafe-inline'), и подставленная в страницу разметка могла выполнить свой код. Теперь это данные:
      <button data-on-click="showRequest('…')">, также data-on-submit, -change, -input, -toggle, -error.
    Строка не выполняется, а разбирается: вызовы функций сайта, строки, числа, объекты, this и event, «()=>следующий вызов».
-   Встроенные функции браузера (eval, setTimeout, open…) и произвольные свойства недоступны. Обработчик ставится на сам
+   Встроенные функции браузера (eval, setTimeout, open…) и произвольные свойства недоступны. Новый аудит, п. 713: из функций
+   сайта — только те, что и правда стоят в его кнопках (список собирает scripts/handler-calls-v164.mjs, сборка вшивает его в
+   страницу), а для событий без нажатия (картинка не загрузилась, блок раскрылся) — только четыре готовые строки. Обработчик ставится на сам
    элемент при первом событии, поэтому this, event.currentTarget и порядок событий такие же, как у обычного onclick.
    Для нового кода — data-action и gimmiCore.actions.on. */
 (() => {
@@ -13,6 +15,10 @@
   const WORDS = { true: true, false: false, null: null, undefined };
   const TOKEN = /\s*(?:('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*)|(=>|===|[(){}[\],:;.-]))/y;
   const cache = new Map();
+  /* Отпечатки разрешённых имён; считает их stamp() в scripts/handler-calls-v164.mjs — менять вместе. */
+  const LIST = new Set((document.querySelector('meta[name=gimmi-calls]')?.content || '').match(/.{4}/g));
+  const listed = name => { let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return LIST.has(h.toString(36).slice(-4).padStart(4, '0')); };
+  const AUTO = ['fallbackPreviewV58(this)', 'this.remove()', 'if(this.open)progress153(this.lastElementChild)', 'if(this.open)showConsent153(this.lastElementChild)'];
 
   function tokens(code) {
     const out = [];
@@ -93,7 +99,9 @@
         else if (Object.hasOwn(env, name) && name !== 'el') at = env[name];
         else {
           at = window[name];
-          if (steps[0]?.prop && typeof at === 'object' && at) { owner = at; at = at[steps[0].prop]; k = 1; }
+          let full = name;
+          if (steps[0]?.prop && typeof at === 'object' && at) { owner = at; full += '.' + steps[0].prop; at = at[steps[0].prop]; k = 1; }
+          if (at !== Number && !listed(full)) throw new ReferenceError('Обработчик: ' + full + ' нет в списке функций для разметки — ' + code.slice(0, 80));
           if (!steps[k]?.args || !(own(at) || at === Number)) throw new ReferenceError('Обработчик: нет функции ' + name + ' — ' + code.slice(0, 80));
         }
         for (; k < steps.length; k++) {
@@ -128,6 +136,7 @@
     const el = event.currentTarget, code = el.getAttribute('data-on-' + event.type);
     /* el.onclick = fn у обычного onclick заменял атрибут — здесь так же. */
     if (!code || typeof el['on' + event.type] === 'function') return;
+    if (/^(error|toggle)$/.test(event.type) && !AUTO.includes(code)) throw new ReferenceError('Обработчик без нажатия не из списка — ' + code.slice(0, 80));
     if (parsed(code)({ el, event }) === false) event.preventDefault();
   }
   function arm(event) {

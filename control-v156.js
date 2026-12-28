@@ -637,11 +637,9 @@
         else {
           const recent = (now.recent || []).map(e => `${e.title} — ${when(e.at)}`).join('; ');
           const text = `Сначала проверь по памятке поддержки, что пишет владелец аккаунта. Он получит уведомление и сможет отменить. ${recent ? `За 30 дней в аккаунте: ${recent}. Если почту или пароль меняли на этой неделе — не снимай, спроси владельца площадки. ` : ''}Запиши, как проверил.`;
-          const note = await gimmiCore.ask({ title: 'Снять вход с кодом через 72 часа?', text, ok: 'Снять через 72 часа' });
-          if (note === null) return;
-          if (note.trim().length < 5) return say('Запиши, как проверил человека');
-          const done = await reset('request', { note });
-          say(`Готово: вход с кодом снимется ${when(done.due_at)}`);
+          const send = note => reset('request', { note });
+          const done = await gimmiCore.ask({ title: 'Снять вход с кодом через 72 часа?', text, ok: 'Снять через 72 часа', min: 5, short: 'Запиши, как проверил человека', send });
+          if (done) say(`Готово: вход с кодом снимется ${when(done.due_at)}`);
         }
       } catch (err) {
         say(gimmiCore.humanError(err));

@@ -236,7 +236,7 @@ async function sendOfferWithPhotosV54(event, id) {
     if (!accountCurrentV29(stamp) || !form.isConnected) return;
     state.sent = true;
     closeModal();
-    await refreshAll();
+    void refreshAll(); // п. 715: ответ есть — «Чаты» и сообщение сразу, список обновится сам
     navigate('inbox');
     /* ГИММИ 158 (AUDIT-085): новая переписка — на вкладке «По предложениям» */ if (
       typeof switchInboxV237 === 'function'

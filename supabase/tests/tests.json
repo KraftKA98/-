@@ -48,6 +48,9 @@
     "wish_art_v164_test.mjs",
     "file_core_test.mjs",
     "late_modal_v164_test.mjs",
+    "migrations_lock_v164_test.mjs",
+    "rollback_target_v164_test.mjs",
+    "vendor_audit_v164_test.mjs",
     "deletion_delay_v164_test.cjs",
     "check_message_v164_test.mjs",
     "cookie_choice_test.mjs"
@@ -345,6 +348,7 @@
     "clock_behind_v164_browser.cjs",
     "chat_again_v164_browser.cjs",
     "late_modal_v164_browser.cjs",
+    "net_faults_v164_browser.cjs",
     "once_v164_browser.cjs",
     "feed_keep_v164_browser.cjs",
     "route_v164_browser.cjs",

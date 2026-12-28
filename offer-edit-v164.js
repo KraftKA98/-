@@ -89,10 +89,11 @@
       if (!same()) return;
       const chat = fromChat.get(form);
       closeModal();
+      toast(res.changed ? 'Предложение изменено. Покупатель увидит, что поменялось' : 'Ничего не изменилось');
+      const here = gimmiCore.same(); // п. 715: сообщение сразу, переписка — если человек никуда не ушёл
       await refreshAll();
       await hydrateTradeOffersV55(offers.filter(x => x.id === o.id));
-      toast(res.changed ? 'Предложение изменено. Покупатель увидит, что поменялось' : 'Ничего не изменилось');
-      if (chat && gimmiCore.same()()) void openChat(o.id);
+      if (chat && here()) void openChat(o.id);
     } catch (e) {
       if (same()) failSubmitV52(form, C.humanError(e));
       if (e.code === '40001') void refreshAll();

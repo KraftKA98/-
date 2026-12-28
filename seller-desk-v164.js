@@ -153,7 +153,8 @@
       const { error } = await db.from('profiles').update({ display_name: name, city: String(data.get('city') || '').trim(), seller_type: data.get('seller_type') === 'business' ? 'business' : 'individual' }).eq('id', actor);
       if (error) throw error;
       if (user?.id !== actor) return;
-      await refreshAll(); toast('Сохранено'); open();
+      const same = gimmiCore.same(); // п. 715
+      toast('Сохранено'); await refreshAll(); if (same()) open();
     } catch (e) { if (form.isConnected) fail('Не удалось сохранить: ' + gimmiCore.humanError(e)); } finally { button.disabled = false; }
   });
   document.addEventListener('gimmi:account', () => { desk = null; });

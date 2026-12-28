@@ -61,6 +61,12 @@ assert.equal(core.ago(back(40 * 1440), { now }), '13.11.2026');
 assert.equal(core.ago(new Date(2025, 10, 2, 9, 5), { now, clock: true }).replace(' г.', ''), '2 ноября 2025, 09:05');
 assert.equal(core.ago('не дата', { now }), '');
 
+// Новый аудит, п. 721: обрыв связи и тайм-аут в разных браузерах — по-русски и без имени ошибки, в том числе внутри фразы.
+for (const text of ['TypeError: Failed to fetch', 'TypeError: Failed to fetch (x.supabase.co)', 'TypeError: NetworkError when attempting to fetch resource.', 'TypeError: Load failed', 'AuthRetryableFetchError: Failed to fetch', 'FetchError: Network request failed'])
+  assert.equal(core.humanText(text), 'Нет связи с сервером — проверь интернет', text);
+assert.equal(core.humanText('TimeoutError: Сервер не ответил'), 'Сервер не ответил');
+assert.equal(core.humanText('Не удалось скрыть: TypeError: Failed to fetch'), 'Не удалось скрыть: Нет связи с сервером — проверь интернет');
+
 // 3. rpc
 const calls = [];
 let plan = [];

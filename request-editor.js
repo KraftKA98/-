@@ -369,7 +369,8 @@ async function submitRequestEditor(event) {
     requests = requests.filter(request => request.id !== saved.id);
     requests.unshift(saved);
     renderAll();
-    await refreshAll(); /* новый аудит, п. 521: обновление уже само прочитает базу после записи — обход здесь убран */
+    /* п. 715: карточка и сообщение — сразу, данные о желании уже есть; всё остальное обновится в фоне и окон не тронет */
+    void refreshAll();
     showRequest(saved.id);
     if (createdNow) {
       published153(saved);

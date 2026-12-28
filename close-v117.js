@@ -177,11 +177,10 @@
       if (!alive()) return;
       outcomes.delete(id);
       closeModal();
-      if (typeof refreshAll === 'function') await refreshAll();
-      if (!alive()) return;
+      const fresh = refreshAll(), same = gimmiCore.same(); // п. 715: сообщение сразу, обновление — в фоне
       if (onlyReason) {
         say(data?.reason_saved ? 'Причина сохранена' : 'Причина не сохранена: желание закрыто не тобой');
-        if (typeof showRequest === 'function') showRequest(id);
+        showRequest(id);
         return;
       }
       say(
@@ -191,7 +190,10 @@
             ? 'Желание закрыто, причина сохранена'
             : 'Желание закрыто'
       );
-      if (data?.deal_id && typeof showDeal === 'function') showDeal(data.deal_id);
+      if (!data?.deal_id) return;
+      await fresh; // сделку сервер завёл только что: её нужно прочитать
+      if (same()) showDeal(data.deal_id);
+      else if (alive()) offerUndoV57('Сделка с продавцом записана', () => showDeal(data.deal_id), 'Открыть');
     } catch (error) {
       if (!alive() || !form.isConnected) return;
       errorBox.hidden = false;

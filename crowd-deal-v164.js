@@ -318,17 +318,15 @@
   }
 
   gimmiCore.actions.on('crowd-close-bid', async el => {
-    const reason = await gimmiCore.ask({
+    const done = await gimmiCore.ask({
       title: `Закрыть предложение ${money(el.dataset.price)} за штуку?`,
       text: 'Предложение уйдёт из группы, идущее по нему подтверждение отменится. Напиши причину (от 5 знаков) — продавец её увидит.',
-      ok: 'Закрыть предложение', danger: true
+      ok: 'Закрыть предложение', danger: true, min: 5,
+      send: reason => rpc('gimmi_crowd_close_bid', { p_bid_id: el.dataset.id, p_reason: reason })
     });
-    if (!reason) return;
-    try {
-      await rpc('gimmi_crowd_close_bid', { p_bid_id: el.dataset.id, p_reason: reason });
-      toast('Предложение закрыто');
-      await reload(el.dataset.campaign);
-    } catch (error) { toast(error.message || 'Не удалось закрыть предложение'); }
+    if (!done) return;
+    toast('Предложение закрыто');
+    try { await reload(el.dataset.campaign); } catch (error) { toast(error.message || 'Не удалось обновить группу'); }
   });
 
   gimmiCore.actions.on('crowd-open-low', async el => {
@@ -338,16 +336,29 @@
 
   gimmiCore.actions.on('crowd-write', el => startDirectSellerV237(el.dataset.id));
 
-  gimmiCore.actions.on('crowd-tell-all', async el => {
-    const body = await gimmiCore.ask({
-      title: 'Написать всем покупателям', text: `Сообщение получат ${buyersWord(Number(el.dataset.count))} — каждый в личном чате с тобой.`,
-      multiline: true, ok: 'Отправить всем'
-    });
-    if (!body) return;
+  /* Новый аудит, п. 719: номер отправки живёт, пока текст не дошёл, — даже если окно закрыли и открыли снова: повтор после
+     потерянного ответа не шлёт всем второе сообщение. База без этого параметра (до обновления) отвечает PGRST202 — тогда без номера. */
+  const tells = {};
+  async function tell(id, body) {
+    const box = (tells[id] ||= {}), args = { p_campaign_id: id, p_body: body };
+    let keyed = true;
+    box.body = body;
     try {
-      const r = await rpc('gimmi_crowd_tell_buyers', { p_campaign_id: el.dataset.id, p_body: body });
-      toast('Отправлено: ' + buyersWord(Number(r?.sent) || 0));
-    } catch (error) { toast(error.message || 'Не удалось отправить'); }
+      const r = await rpc('gimmi_crowd_tell_buyers', { ...args, p_client_key: gimmiCore.once(box, args).client_key }).catch(error => {
+        if (error?.code !== 'PGRST202') throw error;
+        keyed = false;
+        return rpc('gimmi_crowd_tell_buyers', args);
+      });
+      delete tells[id];
+      return r;
+    } catch (error) { throw Error((keyed && gimmiCore.once.lost(error)) || gimmiCore.humanError(error)); }
+  }
+  gimmiCore.actions.on('crowd-tell-all', async el => {
+    const r = await gimmiCore.ask({
+      title: 'Написать всем покупателям', text: `Сообщение получат ${buyersWord(Number(el.dataset.count))} — каждый в личном чате с тобой.`,
+      multiline: true, ok: 'Отправить всем', min: 1, short: 'Напиши сообщение', value: tells[el.dataset.id]?.body, send: body => tell(el.dataset.id, body)
+    });
+    if (r) toast('Отправлено: ' + buyersWord(Number(r.sent) || 0));
   });
 
   /* «Собрать заново» — та же покупка в новой форме (фото добавляют заново); «Собрать ещё одну» — пустая форма. */

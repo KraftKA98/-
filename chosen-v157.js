@@ -37,8 +37,10 @@
     if (!el.dataset.open) await gimmiCore.rpc('hochu_request_set_status_v220', { p_request_id: id, p_status: 'open' }, { retry: 0, module: 'chosen-v157' });
     if (user?.id !== actor) return;
     closeModal();
-    await refreshAll();
-    if (user?.id !== actor) return;
+    /* п. 715: сервер ответил — желание открыто; показываем сразу, остальное обновится в фоне */
+    const r = requests.find(x => x.id === id);
+    if (r) r.status = 'open';
+    void refreshAll();
     showRequest(id);
     scrollToOffersV51();
     if (!el.dataset.open) toast('Желание снова открыто — выбери другого продавца');
