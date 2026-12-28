@@ -145,6 +145,12 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
       const r = await p.evaluate(() => { const box = e => e.getBoundingClientRect(), c = document.querySelector('.g-cookie-choice'), n = document.querySelector('#workNav'); return { shown: !!c && c.checkVisibility(), cookie: c && Math.round(box(c).left), right: c && Math.round(box(c).right), nav: Math.round(box(n).right), page: document.documentElement.clientWidth }; });
       check(`${width}: боковое меню не закрывает текст о cookie`, r.shown && r.cookie >= r.nav && r.right <= r.page, r);
     }
+    await p.setViewportSize({ width: 320, height: 800 });
+    for (const [page, sel] of [['meet', '#meet .meet-filters-v101'], ['inbox', '#dmSearchV238'], ['activity', '#activity .activity-tabs-v34']]) {
+      await p.evaluate(x => navigate(x), page); await p.waitForSelector(sel); await S.settle(p, 4000, 300);
+      const r = await p.evaluate(() => ({ page: document.documentElement.scrollWidth, tabs: [...document.querySelectorAll('.page.active .tab')].filter(t => t.offsetWidth && t.scrollWidth > t.clientWidth + 1).map(t => t.innerText) }));
+      check(`320: «${page}» не шире экрана, вкладки целиком`, r.page <= 320 && !r.tabs.length, r);
+    }
     await p.setViewportSize({ width: 1366, height: 850 });
     const twice = async () => { await p.evaluate(() => { document.getElementById('tsUnder')?.remove(); const b = document.createElement('button'); b.id = 'tsUnder'; b.style.cssText = 'position:fixed;inset:0;z-index:99999'; b.onclick = () => { window.under = (window.under || 0) + 1; if (!document.querySelector('dialog.g-ask')) gimmiCore.ask({ title: 'Как тебя называть?' }).then(v => { window.said = v; }); }; window.said = 'ждём'; window.under = 0; document.body.append(b); });
       const at = await p.evaluate(() => new Promise(done => { const probe = gimmiCore.ask({ title: 'Как тебя называть?' }), d = document.querySelector('dialog.g-ask'), b = d.querySelector('[value=cancel]').getBoundingClientRect(); done([b.x + b.width / 2, b.y + b.height / 2]); d.close('cancel'); void probe; }));
@@ -152,7 +158,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     const [x, y] = await twice();
     await p.mouse.dblclick(x, y);
     check('второе нажатие не отвечает «Отмена» за человека: окно открыто', await p.evaluate(() => !!document.querySelector('dialog.g-ask[open]') && window.said === 'ждём'));
-    await p.fill('dialog.g-ask input', 'Анна'); await p.dblclick('dialog.g-ask [value=ok]');
+    await p.fill('dialog.g-ask input', 'Анна'); await p.dblclick('dialog.g-ask [value=ok]'); await p.waitForFunction(() => window.said !== 'ждём', null, { timeout: 5000 }).catch(() => {}); // ответ приходит следующим шагом после закрытия окна
     check('после ответа второе нажатие не попадает в форму под окном', await p.evaluate(() => window.said === 'Анна' && window.under === 1), await p.evaluate(() => [window.said, window.under]));
     await st.ctx.close();
   });

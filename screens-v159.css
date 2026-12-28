@@ -113,7 +113,7 @@
   #matches .match-controls{margin:0 0 10px}
   #matches>h2{margin:14px 0 8px;font-size:18px}
   /* Подбор по смыслу — свёрнутой строкой */
-  #matches .seller-fold-v164>summary{display:flex;align-items:baseline;gap:6px;min-height:44px;cursor:pointer;list-style:none}
+  #matches .seller-fold-v164>summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none}
   #matches .seller-fold-v164>summary::-webkit-details-marker{display:none}
   #matches .seller-fold-v164>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);align-self:center;opacity:.6}
   #matches .seller-fold-v164[open]>summary::after{transform:rotate(-135deg)}
@@ -271,7 +271,10 @@
     #activity .activity-tabs-v34>.tab{display:flex;grid-column:span 2;gap:4px;justify-content:center;width:100%;min-width:0;height:auto;min-height:48px;padding:7px 3px;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:normal;-webkit-hyphens:manual;hyphens:manual}
     #activity .activity-tabs-v34:has(>.tab:nth-child(5 of :not([hidden])))>.tab:nth-child(-n+2 of :not([hidden])),#activity .activity-tabs-v34:has(>.tab:nth-child(4 of :not([hidden]))):not(:has(>.tab:nth-child(5 of :not([hidden]))))>.tab,#activity .activity-tabs-v34:not(:has(>.tab:nth-child(3 of :not([hidden]))))>.tab{grid-column:span 3}
   }
-  @media (max-width:379px){#activity .activity-tabs-v34>.tab{gap:3px}}
+  @media (max-width:379px){#activity .activity-tabs-v34{gap:3px;padding:4px}#activity .activity-tabs-v34>.tab{gap:2px;padding-inline:1px;letter-spacing:-.01em}}
+  /* Повторный аудит: на 320 px строка «Актуальные / Мои / История» и город не шире экрана; пустой список чатов не вплотную к поиску */
+  @media (max-width:379px){#meet .meet-filters-v101{flex-wrap:wrap}#meet .meet-city-v101{flex-basis:100%;max-width:none}}
+  #inbox #dmSearchWrapV238+#directChatListV237{margin-top:12px}
   /* Марки машин в поиске */
   .car-brand-badge{display:inline-flex}
   /* Главная */
