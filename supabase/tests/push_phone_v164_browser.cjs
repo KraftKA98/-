@@ -191,7 +191,7 @@ const calls = (st, name) => st.log.filter(x => x === 'RPC ' + name).length;
     check('530: адрес и ключ подписки сохранены для служебного сценария', await t.evaluate(async () => { const hit = await (await caches.open('gimmi-push')).match('./push-state'); const j = hit && await hit.json(); const sub = JSON.parse(localStorage.getItem('fake-push')); return !!j && j.endpoint === sub.endpoint && j.auth === sub.auth && /^https:\/\//.test(j.api) && !!j.key; }));
     await t.evaluate(() => signOut());
     await until(t, () => user === null);
-    check('530: после выхода сохранённый адрес стёрт', await until(t, async () => !(await (await caches.open('gimmi-push')).match('./push-state'))));
+    check('530: после выхода сохранённый адрес стёрт', await t.evaluate(async () => { for (let n = 0; n < 60; n++) { if (!(await (await caches.open('gimmi-push')).match('./push-state'))) return true; await new Promise(r => setTimeout(r, 100)); } return false; }));
     check('530: ошибок страницы нет', T.pageErrors.length === 0, T.pageErrors.slice(0, 3));
     await T.ctx.close();
 

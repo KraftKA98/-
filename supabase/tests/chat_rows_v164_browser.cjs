@@ -108,7 +108,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     await p.locator(bubble('Подойдёт')).click({ button: 'right', position: { x: 20, y: 12 } });
     check('правая кнопка открывает те же действия', (await menu(p)).n === 1);
     await p.locator(bubble('Подойдёт') + ' [data-action="msg-copy"]').click();
-    check('«Копировать» кладёт текст в буфер', await until(p, async () => (await navigator.clipboard.readText()) === 'Подойдёт. Гарантия есть?'));
+    check('«Копировать» кладёт текст в буфер', await p.evaluate(async () => { for (let n = 0; n < 60; n++) { if ((await navigator.clipboard.readText()) === 'Подойдёт. Гарантия есть?') return true; await new Promise(r => setTimeout(r, 100)); } return false; }));
     await p.locator(bubble('Подойдёт')).hover(); await p.locator(dots).click(); await p.locator(bubble('Подойдёт') + ' .message-actions-v54 button', { hasText: 'Закрепить' }).click();
     check('«Закрепить» закрепляет сообщение', await until(p, () => /Закреплённые сообщения \(1\)/.test(document.getElementById('chatPinsV54')?.innerText || '')));
     await steady(p, openEither, [[1280, 860]]);
