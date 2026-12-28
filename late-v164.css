@@ -281,16 +281,19 @@ html.mfa-locked-v144 body{overflow:hidden}
 .chip.safety-chip-v151[data-tone=stop]{border-color:var(--c-red-77);background:var(--g-danger-soft);color:var(--c-red-43)}
 /* Пока публикация на проверке, общий статус («Ждём предложений», «Скрыто модератором») неверен — его заменяет блок проверки. */
 article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
-.modal[data-safety-v151] aside.next-step-v58{display:none}
+.modal[data-safety-v151] :is(aside.next-step-v58,.wish-next-v51,.wish-activity-v32,[data-views-v143]){display:none}
+.modal[data-safety-v151] .wish-offers-v132:not(:has([data-offer-id])){display:none}
 .safety-hold-v151{margin:10px 0 12px;padding:12px 14px;border-radius:var(--g-radius-md,14px);border:1px solid var(--c-sand-87);background:var(--c-sand-98);font-size:14px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
 .safety-hold-v151.tone-stop{border-color:var(--c-red-77);background:var(--g-danger-soft)}
 .safety-hold-v151 p{margin:6px 0 0}
 .safety-hold-head-v151{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .safety-reasons-v151{margin:6px 0 0;padding-left:20px}
 .safety-reasons-v151 li{margin:2px 0}
-.safety-reasons-v151 a{color:var(--forest,var(--g-green))}
+.safety-hold-v151 a{color:var(--forest,var(--g-green))}
 .safety-reason-v151{padding:8px 10px;border-radius:var(--g-radius-sm,10px);background:rgba(255,255,255,.65)}
+.safety-hold-v151>.btn{margin-top:12px}
 .safety-appeal-box-v151{margin-top:10px}
+.tone-stop>.safety-appeal-box-v151>summary{display:flex;justify-content:center;min-height:44px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-paper)}
 .safety-appeal-box-v151>summary{display:inline-flex;align-items:center;min-height:40px;cursor:pointer;color:var(--forest,var(--g-green));font-weight:600}
 .safety-appeal-box-v151>summary:focus-visible,.safety-flag-v151 :focus-visible{outline:2px solid var(--forest,var(--g-green));outline-offset:2px;border-radius:var(--g-radius-sm,10px)}
 .safety-hold-v151.in-offer-v151{margin:10px 0 0}
@@ -589,6 +592,9 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .dm-file-v151.busy::after{content:'…'}
 .dm-acts-v151{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .dm-acts-v151 .btn{flex:1 1 auto}
+.dm-invite-v164{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0 0 12px;padding:0 0 0 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-soft);font-size:14px}
+.dm-invite-v164 span{min-width:0;padding:10px 0;overflow-wrap:anywhere}
+.dm-invite-v164 button{flex:none;width:44px;height:44px;border:0;background:none;color:inherit;font:inherit;font-size:18px;cursor:pointer}
 .dm-none-v151{color:var(--muted);margin:4px 0}
 .dm-dealdocs-v151{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 
@@ -984,6 +990,9 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .person-blocks-v157 p{margin:0}
 .person-cats-v157{display:flex;flex-wrap:wrap;gap:6px}
 .person-review-v157{margin:0 0 8px;padding:10px 12px;border-radius:var(--g-radius-md,14px);background:var(--g-milk);font-size:14px}
+.person-side-v164+.person-side-v164,.person-review-v157+.person-side-v164{margin-top:8px}
+.person-blocks-v157 .person-side-v164+.person-review-v157{margin-top:6px}
+.user-name-v48 .profile-reviews-link-v46{margin:8px 0 0}
 .person-review-v157 b{color:var(--c-sand-66);font-weight:750}
 /* CL2-DES-07: закреплённая мини-карточка и быстрые фразы в переписке. */
 .chat-pin-v157{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:44px;margin:4px 0;padding:8px 12px;border:1px solid var(--g-line);border-radius:var(--g-radius-md,14px);background:var(--g-milk);text-align:left;font:inherit;cursor:pointer}

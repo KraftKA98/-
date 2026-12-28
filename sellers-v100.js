@@ -95,10 +95,40 @@
       mergeRowsV138(data.items);
     }).catch(()=>{if(current())entry.failed=true}).finally(()=>{
       entry.busy=false;
-      if(current()&&isOpen())render();
+      if(current()){if(isOpen())render();paintIntro()}
     });
     return entry;
   }
+
+  /* Новый аудит, п. 664: числа для продавца — одним расчётом на странице и в окне «Продавцам»: сколько желаний, в скольких
+     городах и обычный (срединный) бюджет. Сумму не показываем: одно желание на миллиард делает её бессмыслицей.
+     Желаний мало — чисел нет вовсе. На базе без summary.usual бюджет не показывается. */
+  const usual = budgets => { const list = budgets.map(Number).filter(n => n > 0).sort((a, b) => a - b); return list[Math.ceil(list.length / 2) - 1]; };
+  const upTo = n => { const step = 10 ** Math.max(0, String(Math.ceil(n)).length - 2); return ('до ' + gimmiCore.rub(Math.ceil(n / step) * step)).replace(/ /g, '\u00a0'); };
+  function numbers(entry, rows) {
+    const summary = entry?.data?.summary, n = entry?.data?.total ?? rows.length;
+    if (n < STATS_FROM) return [];
+    const cities = summary?.cities ?? new Set(rows.map(row => String(row.city || '').trim()).filter(Boolean)).size,
+      middle = summary ? summary.usual : usual(rows.map(row => row.budget));
+    return [[n, plural(n, 'открытое желание', 'открытых желания', 'открытых желаний')], cities > 0 && [cities, plural(cities, 'город', 'города', 'городов')], middle > 0 && [upTo(middle), 'обычный бюджет']].filter(Boolean);
+  }
+  /* Окно «Продавцам»: числа приходят вместе с ответом сервера, шаги видны сразу. */
+  function paintIntro() {
+    const host = document.querySelector('#modal .seller-stats-v72'), all = host && sellerSection('');
+    if (!host || all?.busy || all?.failed) return;
+    host.replaceChildren(...numbers(all, open()).map(([value, label]) => { const tile = el('div'); tile.append(el('strong', value), el('span', label)); return tile; }));
+  }
+  window.openSellerIntroV72 = () => {
+    modal({
+      title: 'Продавцам',
+      body: `<section class="seller-intro-v72"><p class="lead-v72">Покупатель уже назвал товар, бюджет и город. Тебе остаётся предложить цену.</p>
+<div class="seller-stats-v72"></div>
+<ol class="seller-steps-v72"><li><b>Выбери желание.</b> В ленте видно, что ищут и сколько готовы заплатить.</li><li><b>Предложи свой вариант.</b> Цена, срок и условия — в одной форме.</li><li><b>Договорись в чате.</b> Покупатель сравнивает предложения и выбирает.</li></ol>
+<p class="small muted">Размещение и ответы сейчас бесплатны. Комиссии с продажи нет: оплату ты получаешь напрямую от покупателя.</p>
+<button type="button" class="btn block" data-main-action-v51 data-seller-go-v72="matches">Смотреть желания для меня</button><button type="button" class="btn ghost block" data-seller-go-v72="catalog">Вся лента желаний</button></section>`
+    });
+    paintIntro();
+  };
 
   function render() {
     if (!isOpen()) return;
@@ -124,16 +154,6 @@
     const list=all?.data?.items||open().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     const countAll=all?.data?.total??list.length;
 
-    /* Сводка показывается, только когда желаний достаточно, чтобы цифры убеждали, а не отпугивали. */
-    if (countAll >= STATS_FROM) {
-      const cities = summary?.cities ?? new Set(list.map(row => String(row.city || '').trim()).filter(Boolean)).size;
-      const total = summary?.budget ?? list.reduce((sum, row) => sum + (Number(row.budget) || 0), 0);
-      stats.textContent = countAll + ' ' + plural(countAll, 'открытое желание', 'открытых желания', 'открытых желаний')
-        + (cities > 1 ? ' · ' + cities + ' ' + plural(cities, 'город', 'города', 'городов') : '')
-        + (total > 0 ? ' · общий бюджет ' + total.toLocaleString('ru-RU') + ' ₽' : '');
-      stats.hidden = false;
-    } else stats.hidden = true;
-
     /* Категории — только те, где есть желания, по убыванию числа. */
     const groups = new Map();
     if(summary)for(const [category,n] of Object.entries(summary.categories||{})){
@@ -147,8 +167,12 @@
     chips.hidden = groups.size <= 1;
 
     const selected=state.category?sellerSection(state.category):all;
-    if(loading(selected))return;
+    if(loading(selected)){if(selected.failed)stats.hidden=true;return}
     const shown = selected?.data?.items || (state.category ? list.filter(row => (parent(row) || 'Другое') === state.category) : list);
+    /* Сводка — по выбранной категории; показывается, только когда цифры убеждают, а не отпугивают. */
+    const told = numbers(selected, shown);
+    stats.hidden = !told.length;
+    stats.textContent = told.map(([value, label], i) => (i < 2 ? value + '\u00a0' + label.replace(' ', '\u00a0') : label + ' — ' + value)).join(' · ');
     if (!shown.length) {
       const empty = el('div', null, 's-empty-v100');
       empty.append(el('b', 'Открытых желаний пока нет'), el('span', 'Выбери категории — мы покажем желание, как только покупатель его опубликует.'));

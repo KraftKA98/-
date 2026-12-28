@@ -15,6 +15,11 @@
   /* CL2-UX-12: «Повторить желание» / «Купить снова» на странице завершённой сделки — раздел грузится по нажатию. */
   for (const [name, seller] of [['deal-repeat-v157', false], ['deal-rebuy-v157', true]])
     gimmiCore.actions.on(name, el => load().then(m => m.repeatFromDeal(el, seller)).catch(e => { gimmiCore.report(name, 'demand-v151', e); toast('Не удалось открыть повтор желания'); }));
+  /* Новый аудит, п. 652: приглашение продавцу живёт в черновике — вернулся черновик, вернулась и строка «Позовём первым»;
+     поверх формы с приглашением открыли другой черновик — строка уходит. */
+  gimmiCore.hooks.on('draft:restore', ({ kind, form, fields }) => {
+    if (kind === 'wish' && (fields.rebuy || form.elements.rebuy)) load().then(m => m.invite(form, fields.rebuy)).catch(e => gimmiCore.report('rebuy-draft', 'demand-v151', e));
+  }, { module: 'demand-v151' });
 
   /* ---------- Страница ---------- */
   const home = document.getElementById('home');

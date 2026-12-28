@@ -272,8 +272,7 @@
       b.addEventListener('click', () => {
         const p = state.data.purchases.find(x => x.deal_id === b.dataset.dmRebuy);
         if (!p) return;
-        rebuy = { deal: p.deal_id, seller: p.seller_name, at: Date.now() };
-        repeatWish(p);
+        repeatWish(p, { deal: p.deal_id, seller: p.seller_name });
       })
     );
     root
@@ -493,17 +492,64 @@
     });
     form.elements.ends.focus();
   }
-  /* CL2-UX-12: «Купить снова у продавца» — после публикации повторного желания зовём продавца прошлой сделки первым. */
-  let rebuy = null;
+  /* CL2-UX-12: «Купить снова у продавца» — после публикации повторного желания зовём продавца прошлой сделки первым.
+     Новый аудит, п. 652: приглашение принадлежит форме, которую открыла кнопка, и её черновику (поле rebuy), а не времени:
+     закрыл форму и опубликовал другое желание — никого не зовём. До публикации его видно строкой, крестик её убирает. */
+  let rebuy = null; // { state — состояние этой формы, deal, seller, group }
+  const groupOf = category => (typeof categoryGroup === 'function' && categoryGroup(category)?.[1]) || '';
+  function inviteLine(form) {
+    const row = document.createElement('p'),
+      other = rebuy.group && groupOf(form.elements.category?.value) !== rebuy.group;
+    row.className = 'dm-invite-v164';
+    row.dataset.rebuyLine = '';
+    row.innerHTML = other
+      ? '<span>Раздел другой — прошлого продавца не зовём</span>'
+      : `<span>Позовём первым: <b>${esc(rebuy.seller)}</b></span><button type="button" aria-label="Не звать: ${esc(rebuy.seller)}">×</button>`;
+    row.querySelector('button')?.addEventListener('click', () => {
+      invite(form, '');
+      if (wishPreviewV42?.form === form) wishPreviewV42.fingerprint = previewFingerprintV42(form, wishPreviewV42.state);
+      form.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return row;
+  }
+  function invite(form, value) {
+    form.querySelectorAll('[data-rebuy-line], [name=rebuy]').forEach(node => node.remove());
+    rebuy = null;
+    let data = null;
+    try {
+      data = JSON.parse(value || 'null');
+    } catch (e) {
+      gimmiCore.report('rebuy-field', 'demand-page-v151', e); // испорченный черновик — просто никого не зовём
+    }
+    if (!data?.deal || !data.seller || !form.isConnected) return;
+    rebuy = { ...data, state: requestEditorState };
+    const field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = 'rebuy';
+    field.value = value;
+    form.prepend(field, inviteLine(form));
+    form.dispatchEvent(new Event('input', { bubbles: true })); // черновик запоминает приглашение
+    if (form.dataset.rebuyBound) return;
+    form.dataset.rebuyBound = '1';
+    /* Последний экран перед публикацией: строка — над кнопкой «Подтвердить и опубликовать». */
+    form.addEventListener('submit', () =>
+      setTimeout(() => {
+        // проверку формы запускает обработчик документа — он сработает после этого
+        const at = rebuy && form.elements.rebuy && form.querySelector('.preview-actions-v42');
+        if (at && !at.parentNode.querySelector('[data-rebuy-line]')) at.before(inviteLine(form));
+      })
+    );
+  }
   gimmiCore.hooks.on(
     'request:published',
     async ({ id }) => {
       const r = rebuy;
+      if (r?.state?.id !== id) return;
       rebuy = null;
-      if (!r || Date.now() - r.at > 30 * 60 * 1000) return;
       try {
         const res = await rpc('gimmi_rebuy_v157', { p_deal: r.deal, p_request: id });
         if (res?.ok) toast(`${r.seller} получит уведомление первым`);
+        else if (res?.reason === 'other') toast('Раздел другой — прошлого продавца не позвали');
       } catch (e) {
         gimmiCore.report('rebuy', 'demand-page-v151', e);
         toast('Желание опубликовано, но продавца позвать не удалось');
@@ -516,21 +562,23 @@
     const d = (typeof deals !== 'undefined' ? deals : []).find(x => x.id === el.dataset.deal);
     if (!d) return;
     try {
-      const { data, error } = await db
-        .from('requests')
-        .select('title,category,city,budget,description,quantity')
-        .eq('id', d.request_id)
-        .maybeSingle();
+      const [{ data, error }, seller] = await Promise.all([
+        db
+          .from('requests')
+          .select('title,category,city,budget,description,quantity')
+          .eq('id', d.request_id)
+          .maybeSingle(),
+        withSeller ? publicUserV149(d.seller_id).catch(e => void gimmiCore.report('rebuy-name', 'demand-page-v151', e)) : null
+      ]);
       if (error) throw error;
       if (!data) return toast('Прошлое желание не найдено');
-      if (withSeller) rebuy = { deal: d.id, seller: 'Продавец', at: Date.now() };
-      repeatWish({ ...data, request_description: data.description });
+      repeatWish({ ...data, request_description: data.description }, withSeller && { deal: d.id, seller: seller?.name || 'продавец прошлой сделки' });
     } catch (e) {
       gimmiCore.report('deal-repeat', 'demand-page-v151', e);
       toast('Не удалось открыть повтор желания');
     }
   }
-  function repeatWish(p) {
+  function repeatWish(p, call) {
     if (!p) return;
     let prefill = {
       title: p.title,
@@ -560,7 +608,10 @@
     delete prefill.revision;
     delete prefill.status;
     if (prefill.details) delete prefill.details.deadline; // прошлый срок уже неактуален
+    const before = requestEditorState;
     openRequest(prefill);
+    const form = requestEditorState !== before && document.querySelector('#modal form');
+    if (call && form) invite(form, JSON.stringify({ ...call, group: groupOf(p.category) }));
     toast('Желание заполнено по прошлой покупке — проверь цену и срок');
   }
 
@@ -705,5 +756,5 @@
     await load();
   }
 
-  window.demandPageV151 = { render, dealDocs, repeatFromDeal, _state: state };
+  window.demandPageV151 = { render, dealDocs, repeatFromDeal, invite, _state: state };
 })();

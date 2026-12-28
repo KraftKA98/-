@@ -31,7 +31,7 @@
     const mine = request?.buyer_id === user?.id,
       own = (typeof offers !== 'undefined' ? offers : []).find(o => o.request_id === id && o.seller_id === user?.id);
     if (!t)
-      return mine && request.status === 'open'
+      return mine && request.status === 'open' && !request.is_hidden
         ? H`<section class="tradein-v157"><button type="button" class="btn ghost block" data-action="trade-edit" data-request="${id}">Сдать старый в зачёт</button><div data-trade-slot></div></section>`
         : '';
     const est = own ? t.estimates?.[own.id] : null;
