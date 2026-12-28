@@ -7,6 +7,10 @@
      ни имён, ни телефонов, ни текста поиска и сообщений.
    • Обновил страницу — открывается экран из адреса. Личные экраны (сделка, чат, «Мои дела», профиль) — только тому же аккаунту:
      вышел или вошёл другим — место забыто, записи ниже ведут на главную.
+   • Аудит 116, п. 739: чужое желание, личный экран и профиль частного продавца — с запретом показа в поиске и без подсказки
+     «главный адрес»; на главной, в каталоге, у магазинов и компаний запрета нет.
+   • Аудит 116, п. 717: пока данные грузились, человек сам перешёл в другой раздел или открыл окно — адрес запуска не открываем.
+   • ?wish=…&same=1 (кнопка «Хочу такое же» на странице желания для поиска, п. 740) — желание, а поверх него форма своего.
    • Название вкладки: «Комод в спальню — желание · ГИММИ»; число непрочитанных остаётся впереди (badge-v157.js). */
 (() => {
   'use strict';
@@ -32,10 +36,10 @@
     'my-auctions': 'Мои торги', 'saved-sellers': 'Мои продавцы', admin: 'Модерация', owner: 'Панель владельца' };
   const OPEN_PAGES = ['home', 'catalog', 'sellers', 'crowd', 'social', 'meet'];
   const FILTERS = [['cat', 'category'], ['city', 'city'], ['brand', 'brand'], ['model', 'model'], ['min', 'min'], ['max', 'max'], ['sort', 'sort']];
-  const OWNED = ['go', ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA), ...FILTERS.map(f => f[0]), 'prodavcam'];
+  const OWNED = ['go', 'same', ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA), ...FILTERS.map(f => f[0]), 'prodavcam'];
 
   let idx = 0, stack = ['page:home'], floor = 0, owner = '', deaf = false;
-  let busy = false, silent = false, starting = true, timer = 0, taken = false;
+  let busy = false, silent = false, starting = true, timer = 0, taken = false, moved = false;
   gimmiCore.hooks.on('back:taken', () => { taken = true; setTimeout(() => { taken = false; }); }, { module: 'route-v164' });
   const seen = new Map(), extra = new Map();
 
@@ -50,7 +54,7 @@
 
   /* ---------- Адрес и название ---------- */
   const LAUNCH = ['wish', 'share'];
-  const OWN = new Set(['go', 'tab', 'prodavcam', ...FILTERS.map(f => f[0]), ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA)]);
+  const OWN = new Set(['go', 'same', 'tab', 'prodavcam', ...FILTERS.map(f => f[0]), ...Object.values(WINDOWS).map(w => w.name), ...Object.keys(EXTRA)]);
   function address() {
     const q = new URLSearchParams(), [kind, id] = cut(windowKey()), win = WINDOWS[kind];
     let hash = '';
@@ -84,6 +88,15 @@
     const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h2').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
+    unlisted(['request', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));
+  }
+  /* Запрет показа в поиске: первым его ставит feed-early-v157.js по адресу, дальше — по открытому экрану */
+  function unlisted(on) {
+    const main = $('canonV164'), mark = document.querySelector('meta[name=robots]');
+    if (!main || on === !!mark) return;
+    main.rel = on ? '' : 'canonical';
+    if (on) main.insertAdjacentHTML('afterend', '<meta name="robots" content="noindex">');
+    else mark.remove();
   }
   function parse(href) {
     let url;
@@ -97,7 +110,7 @@
     else if (go && go !== 'home' && $(go)?.classList.contains('page')) want.page = go;
     for (const [kind, win] of Object.entries(WINDOWS)) {
       const id = q.get(win.name);
-      if (id && UUID.test(id) && !want.kind) { want.kind = kind; want.id = id.toLowerCase(); want.own = !!win.own; if (!want.page && win.page) want.page = win.page; }
+      if (id && UUID.test(id) && !want.kind) { want.kind = kind; want.same = q.get('same') === '1'; want.id = id.toLowerCase(); want.own = !!win.own; if (!want.page && win.page) want.page = win.page; }
     }
     for (const name of Object.keys(EXTRA)) if (!want.kind && q.get(name)) { want.kind = name; want.id = q.get(name).slice(0, 120); }
     if (['catalog', 'crowd'].includes(want.page)) {
@@ -189,6 +202,7 @@
   addEventListener('popstate', async event => {
     const from = idx, to = event.state?.[KEY]?.i || 0;
     idx = to;
+    if (!silent && starting) moved = true;
     if (silent) { silent = false; settle(); schedule(); return; }
     /* Аудит 116, п. 649: открыто окно-вопрос (любой <dialog>) — «Назад» отвечает «Отмена», экран под ним и адрес остаются. Пока ответ
        отправляется, окно не закрываем. Лишней записи в истории вопрос не делает: «Вперёд» его снова не откроет. */
@@ -237,7 +251,16 @@
         gimmiCore.report('route-wish', 'route-v164', error); // ниже — окно «желание недоступно» с похожими
       }
     }
-    if (requests.some(item => item.id === id)) return showRequest(id);
+    if (requests.some(item => item.id === id)) {
+      /* п. 734: о торгах быстрое окно уже спросило — страница сразу рисуется верно */
+      const early = window.gimmiWishEarly;
+      if (early?.id === id && early.auction !== undefined) {
+        if (early.auction) rememberAuctionSummary(early.auction);
+        auctionFeedSeen.set(id, Date.now());
+        early.auction = undefined;
+      }
+      return showRequest(id);
+    }
     return openMissingWishV138(id); // закрыто, просрочено или скрыто — окно с похожими желаниями
   }
   const loaded = () => typeof db !== 'undefined' && !!db && requestsReadyV138 && !refreshFlightV601;
@@ -269,20 +292,39 @@
       return switchInboxV237(want.kind === 'offer-chat' ? 'offers' : 'direct');
     }
     if (want.own && (!uid() || (owner && owner !== uid()))) return;
+    const was = moved; // переходы ниже — наши, не человека
     if (want.page && want.page !== mode && (want.page === 'crowd' || $(want.page)?.classList.contains('page'))) {
       if (want.tab) { activityFocusV164 = true; activityMode = want.tab; }
       if (want.filters) Object.assign(catalogFilterV2321, { category: '', city: '', brand: '', model: '', min: '', max: '', sort: 'new' }, want.filters);
       navigate(want.page);
-    } else if (want.kind === 'request' && mode === 'home' && !want.page) navigate('catalog'); // прежние ссылки на желание
+    } else if (want.kind === 'request' && mode === 'home' && !want.page) navigate('catalog', !!$('modal').querySelector('[data-wish-early]')); // прежние ссылки на желание; быстрое окно остаётся (п. 735)
+    moved = was;
     if (!want.kind) return;
     /* продавца, витрину, профиль и совместную покупку по ссылке открывает и прежний код запуска: ждём его шаг */
     await new Promise(resolve => setTimeout(resolve, 60));
+    if (starting && moved) return;
     if (EXTRA[want.kind]) {
       if (!overlayOpen()) await EXTRA[want.kind](want.id);
       if (viewCurrentV50?.modal) extra.set(viewCurrentV50.key, [want.kind, want.id]);
       return;
     }
     if (windowKey() !== want.kind + ':' + want.id) await WINDOWS[want.kind].open(want.id);
+    if (want.same && $('modal').querySelector('[data-same-box-v108]')) gimiSameV108.start(want.id); // у своего и закрытого желания кнопки нет — останется само желание
+  }
+  /* Человек сам ушёл с экрана запуска: был настоящий тап или клавиша, а после — переход или окно, но не то, что в адресе.
+     Переходы самого запуска (раздел из адреса, ярлыки) за действие человека не считаем. */
+  function follow(want) {
+    let acted = false;
+    const early = () => !!$('modal')?.querySelector('[data-wish-early]');
+    const act = event => { if (event.isTrusted) acted = true; };
+    const left = () => { moved = true; if (window.gimmiWishEarly) gimmiWishEarly.closed = true; }; // и быстрое окно поверх нового экрана не нужно
+    const page = () => { if (starting && acted && (crowdTabV164() ? 'crowd' : mode) !== (want?.page || (want?.kind === 'request' ? 'catalog' : 'home'))) left(); };
+    const view = () => { if (starting && acted && !early() && windowKey() !== (want?.kind ? want.kind + ':' + want.id : '')) left(); };
+    for (const name of ['click', 'keydown']) addEventListener(name, act, true);
+    const off = [gimmiCore.hooks.on('navigate:after', page, { module: 'route-v164' }), gimmiCore.hooks.on('modal:opened', view, { module: 'route-v164' })];
+    /* нажал раньше, чем загрузился этот файл */
+    if (navigator.userActivation?.hasBeenActive) { acted = true; if (mode !== 'home') page(); if (overlayOpen()) view(); }
+    return () => { for (const name of ['click', 'keydown']) removeEventListener(name, act, true); for (const stop of off) stop(); };
   }
   async function start(entry) {
     const state = history.state?.[KEY], saved = load();
@@ -290,19 +332,22 @@
     if (state && saved && saved.k.length > state.i) { idx = state.i; stack = saved.k.slice(0, idx + 1); floor = Math.min(Number(saved.f) || 0, idx); }
     else if (state) { idx = state.i; stack = Array.from({ length: idx + 1 }, () => 'page:home'); floor = idx; stack[idx] = state.k || 'page:home'; }
     else history.replaceState({ ...(history.state || {}), [KEY]: { i: 0, k: 'page:home' } }, '');
-    const want = parse(entry || location.href);
+    const want = parse(entry || location.href), stop = follow(want);
     await ready();
     try {
       if (owner && owner !== uid()) forget(); // в этой вкладке работал другой аккаунт: его места забыты
-      await restore(want);
+      /* п. 717: экран выбрал человек. Экран из адреса остаётся на шаг ниже: «Назад» откроет его */
+      if (!moved) await restore(want);
+      else if (want && !state && (!want.own || (uid() && (!owner || owner === uid())))) stack[idx] = WINDOWS[want.kind] ? want.kind + ':' + want.id : 'page:' + (want.page || 'home');
     } catch (error) {
       gimmiCore.report('route-restore', 'route-v164', error);
     }
+    stop();
     owner = uid();
     starting = false;
     /* запись после обновления страницы остаётся на своём месте; чужие параметры входа (их снимают свои модули) не трогаем */
     const foreign = [...new URLSearchParams(location.search).keys()].some(name => !OWNED.includes(name));
-    if (idx > 0 || (here() === stack[idx] && !foreign)) settle();
+    if ((idx > 0 && !moved) || (here() === stack[idx] && !foreign)) settle();
     sync();
   }
 
@@ -316,6 +361,7 @@
   }, { module: 'route-v164' });
   for (const point of ['navigate:after', 'modal:closed', 'catalog:after']) gimmiCore.hooks.on(point, schedule, { order: 900, module: 'route-v164' });
   gimmiCore.dom.on(schedule, { attributes: ['class', 'hidden'] });
+  gimmiCore.hooks.on('seller:shown', schedule, { module: 'route-v164' }); // профиль загрузился: частный продавец или магазин
   /* вышел или вошёл другим: открытые раньше окна и записи ниже — не для этого аккаунта */
   document.addEventListener('gimmi:account', () => {
     if (starting || owner === uid()) return;

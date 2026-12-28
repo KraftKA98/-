@@ -74,4 +74,35 @@ const part = file => readFileSync(file,'utf8').match(/<section id="gimmiCookieCh
 assert.ok(part('docs.html') && part('docs.html') === part('index.src.html'));
 assert.match(readFileSync('docs.html','utf8'),/<button[^>]*data-cookie-settings>Настройки cookie<[\s\S]*cookie-choice\.js/);
 for (const file of ['gimmi-v156.js','metrics-v153.js','extras-v143.js']) assert.match(readFileSync(file,'utf8'),/gimmiCookies\?\.analytics\(\)/);
+
+/* Новый аудит, п. 741: старый сборщик скорости (health-v149.js) — до выбора и после отказа времени не отправляет; сбои — без времени. */
+{
+  const code = readFileSync('health-v149.js','utf8');
+  const run = (steps) => {
+    const h = create(), sent = [], late = [];
+    Object.assign(h,{sent,late,setTimeout:fn=>{late.push(fn);return 1},requestIdleCallback:fn=>fn()});
+    h.eval(`var db={},configured=true,user=null,mode='home',comfortRpcV54=async()=>1,tradeRpcV55=async()=>1,$=()=>document.body,
+      gimmiCore={hooks:{on(){}},actions:{on(){}},report(){}},matchMedia=()=>({matches:true}),marketV149=(a,d)=>(sent.push(d),Promise.resolve());`+code+';window.sample=sampleV149');
+    steps(h); late.forEach(fn=>fn());
+    return sent.map(x=>x.task+':'+x.ms+':'+x.error);
+  };
+  assert.deepEqual(run(w=>{w.sample('catalog',530);w.sample('photo',1500)}),[]);
+  assert.deepEqual(run(w=>{choose(w,'necessary');w.sample('catalog',530);w.sample('photo',1500);w.sample('message',90)}),[]);
+  assert.deepEqual(run(w=>{choose(w,'necessary');w.sample('app',0,true);w.sample('message',900,true)}),['app:0:true','message:0:true']);
+  assert.deepEqual(run(w=>{w.sample('photo',1500);choose(w,'accept');w.sample('photo',700);w.sample('catalog',530)}),['photo:700:false','catalog:530:false']);
+  assert.deepEqual(run(w=>{choose(w,'accept');w.sample('catalog',530);w.gimmiCookies.open();choose(w,'necessary')}),[]);
+}
+/* Новый аудит, п. 736: кнопка «без значка» не меняется вовсе — ни в одном из двух проходов (иначе наблюдатель страницы зовёт их без конца). */
+{
+  assert.equal((readFileSync('index.src.html','utf8').match(/data-icon="none" data-cookie-(necessary|accept)>/g)||[]).length,2);
+  const d = new JSDOM('<button class="btn" data-icon="none">Принять аналитику</button><button class="btn">Смотреть статистику</button>',{runScripts:'outside-only'}).window;
+  d.requestAnimationFrame=()=>1;
+  const text=readFileSync('design-v56.js','utf8'), from=text.indexOf('decorateActionIcons = function'), to=text.indexOf('function enhanceDesignV56');
+  d.eval("const linePathsV56={grid:'M0 0',chart:'M1 1'},lineIconV56=()=>'<svg></svg>',actionNameV56=()=>'chart';var decorateActionIcons;"+text.slice(from,to)+';window.run=decorateActionIcons');
+  const seen=[], watch=new d.MutationObserver(list=>seen.push(...list));
+  watch.observe(d.document.querySelector('[data-icon]'),{childList:true,subtree:true});
+  for(let i=0;i<3;i++) d.run(d.document);
+  assert.equal(watch.takeRecords().length+seen.length,0,'кнопка без значка менялась');
+  assert.equal(d.document.querySelectorAll('.action-icon').length,1);
+}
 console.log('cookie choice: default-deny, decline, opt-in, reopening, reload, withdrawal, expiration and revision OK');

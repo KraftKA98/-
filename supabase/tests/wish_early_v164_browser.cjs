@@ -3,11 +3,17 @@
 //  · основной код загрузился — на том же месте настоящее окно с кнопками; «Назад» ведёт на главную;
 //  · закрыл быстрое окно — настоящее не открывается, адрес очищен;
 //  · закрытое, скрытое и несуществующее желание — быстрого окна нет, работает прежний путь («желание недоступно»);
+//  · аудит 116, п. 735: на смене быстрого окна настоящим окно ни кадра не закрывается, название, фото и цена не сдвигаются, фото
+//    то же по размеру и адресу (без временной ссылки); то же без фото и на компьютере;
+//  · аудит 116, п. 734: желание с завершёнными торгами сразу говорит об этом; ответ о торгах опоздал — «Ищет предложения»
+//    не появляется, меняется только текст, блоки не переставляются;
 //  · вошедший видит своё желание так же; на медленной сети (эмуляция «быстрого 3G») окно появляется не позже 3 с.
 // Запуск: STAND_DB=<база> STAND_PORT=<порт> node supabase/tests/wish_early_v164_browser.cjs [папка для снимков]
 const pw = require('playwright'), path = require('node:path');
 const S = require('./stand.cjs');
 const PORT = Number(process.env.STAND_PORT || process.env.PORT || 9902), ORIGIN = `http://localhost:${PORT}/`, { q } = S, SHOTS = process.argv[2] || '';
+/* торги, которые кончились час назад */
+const AUCTION = id => `set session_replication_role=replica; insert into hochu_auction_private.auctions (request_id, buyer_id, starts_at, ends_at, min_step) select id, buyer_id, now() - interval '2 days', now() - interval '1 hour', 100 from public.requests where id = ${q(id)}; set session_replication_role=origin`;
 let passed = 0, failed = 0;
 const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log((ok ? '  ok  ' : 'FAIL  ') + name + (ok ? '' : ' — ' + JSON.stringify(detail).slice(0, 700))); };
 
@@ -19,17 +25,21 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
       insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status,image_paths) values
         (${q(buyer.id)},'Комод в спальню ${n}','Белый, четыре ящика','Мебель','Казань',18000,now()+interval '20 days','open',array[${q(buyer.id + '/komod.png')}]);
       insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values
+        (${q(buyer.id)},'Полка без фото ${n}','Узкая, белая','Мебель','Казань',4000,now()+interval '20 days','open'),
+        (${q(buyer.id)},'Комод на торгах ${n}','Ширина до 90 см','Мебель','Казань',16000,now()+interval '20 days','open'),
         (${q(buyer.id)},'Закрытое желание ${n}','Уже куплено','Мебель','Казань',5000,now()+interval '20 days','closed');
       insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status,is_hidden) values
         (${q(buyer.id)},'Скрытое желание ${n}','Скрыто модератором','Мебель','Казань',1000,now()+interval '9 days','open',true);
       insert into storage.objects (bucket_id, name, owner) values ('hochu-request-images', ${q(buyer.id + '/komod.png')}, ${q(buyer.id)}) on conflict do nothing;
       set session_replication_role=origin`);
     const one = sql => S.admin(sql).trim().split('\n').pop().trim();
+    const id = title => one(`select id from public.requests where title = ${q(title + ' ' + n)}`), bare = id('Полка без фото'), traded = id('Комод на торгах');
+    S.admin(AUCTION(traded));
     const wish = one(`select id from public.requests where title = ${q('Комод в спальню ' + n)}`), closed = one(`select id from public.requests where title = ${q('Закрытое желание ' + n)}`),
       hidden = one(`select id from public.requests where title = ${q('Скрытое желание ' + n)}`), none = '00000000-0000-4000-8000-000000000001';
 
     /* Страница, у которой основной код сайта придержан, пока тест не отпустит. */
-    async function visit(st, id, { hold = true, theme = 'light', width = 0 } = {}) {
+    async function visit(st, id, { hold = true, theme = 'light', width = 0, before } = {}) {
       const page = await st.ctx.newPage();
       page.setDefaultTimeout(20000);
       page.on('pageerror', e => st.pageErrors.push((e.stack || e.message).split('\n').slice(0, 3).join(' | ').slice(0, 500)));
@@ -38,6 +48,7 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
       let release = () => {};
       const gate = hold ? new Promise(r => { release = r; }) : Promise.resolve();
       await page.route(/\/bundle-[23]-[0-9a-f]+\.js$/, async route => { await gate; await route.continue(); });
+      if (before) await before(page);
       // «load» наступит только после основного кода, а он придержан: ждём начала страницы, остальное — по состоянию экрана
       const done = page.goto(ORIGIN + '?wish=' + id, { waitUntil: 'commit' }).catch(e => check('страница открылась', false, String(e)));
       return { page, release: async () => { release(); await done; } };
@@ -69,6 +80,81 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await v.page.goBack();
     check('«Назад» из желания: главная с чистым адресом, окно закрыто', await v.page.waitForFunction(() => mode === 'home' && !document.querySelector('.overlay.show') && location.search === '').then(() => true, () => false), await v.page.evaluate(() => location.href));
     await v.page.close();
+
+    /* 1а. п. 735, 734: каждый кадр от быстрого окна до настоящего */
+    const watch = page => page.evaluate(() => {
+      const seen = window.__frames = [];
+      const spot = s => { const r = document.querySelector('#modal ' + s)?.getBoundingClientRect(); return r && r.height ? [r.left, r.top, r.width, r.height].map(Math.round) : null; };
+      const step = () => {
+        seen.push({ open: document.getElementById('overlay').classList.contains('show'), early: !!document.querySelector('#modal [data-wish-early]'), h2: spot('h2'), photo: spot('.request-photo-gallery a:not([hidden]) img:not([hidden])'), art: spot('.wart-v164'), price: spot('.price'), text: document.querySelector('#modal .state-chip-v121')?.textContent || '', state: spot('aside.next-step-v58') });
+        requestAnimationFrame(step);
+      };
+      step();
+    });
+    const settled = page => page.evaluate(() => Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => null))).then(() => {}));
+    const near = (a, b, d) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= d);
+    for (const [name, id, width] of [['телефон', wish, 390], ['телефон, без фото', bare, 390], ['компьютер', wish, 1280]]) {
+      const signs = [], photos = [];
+      v = await visit(guest, id, { width });
+      v.page.on('request', r => { if (/object\/sign/.test(r.url())) signs.push(r.url()); });
+      await early(v.page);
+      if (id === wish) await v.page.waitForFunction(() => { const i = document.querySelector('#modal [data-wish-early-photo] img'); return i && !i.hidden && i.naturalWidth > 0; }).catch(() => {});
+      photos.push(await v.page.evaluate(() => document.querySelector('#modal .request-photo-gallery img')?.src || ''));
+      await settled(v.page);
+      await watch(v.page);
+      await v.release();
+      await real(v.page, id);
+      await S.settle(v.page, 4000);
+      photos.push(await v.page.evaluate(() => document.querySelector('#modal .request-photo-gallery img')?.src || ''));
+      const f = await v.page.evaluate(() => window.__frames), a = f[0], z = f[f.length - 1], pic = id === wish ? 'photo' : 'art';
+      check(`${name}: на смене окна оно ни кадра не закрыто`, f.length > 3 && a.early && !z.early && f.every(x => x.open), f.filter(x => !x.open).length);
+      check(`${name}: название, ${id === wish ? 'фото' : 'место рисунка'} и цена стоят, где стояли`, ['h2', ...(width < 1000 || id === wish ? [pic] : [])].every(k => f.every(x => near(x[k], a[k], 2))) && f.every(x => x.price && Math.abs(x.price[1] - a.price[1]) <= 2), [a, f.find(x => !near(x.h2, a.h2, 2) || !near(x[pic], a[pic], 2) || !x.price || Math.abs(x.price[1] - a.price[1]) > 2), z]);
+      if (id === wish) check(`${name}: фото одно и то же по постоянному адресу, временной ссылки не просим`, photos[0] === photos[1] && /\/storage\/v1\/object\/public\/hochu-request-images\//.test(photos[0]) && !signs.length, { photos, signs });
+      if (id === wish && width === 390) check('телефон: фото крупное с первого показа', a.photo && a.photo[2] >= 340 && a.photo[3] >= 180, a);
+      await v.page.close();
+    }
+
+    v = await visit(guest, traded, { width: 390 });
+    await early(v.page);
+    check('торги завершены: быстрое окно говорит об этом сразу', await v.page.evaluate(() => document.querySelector('#modal .state-chip-v121')?.textContent) === 'Торги завершены');
+    await settled(v.page);
+    await watch(v.page);
+    await v.release();
+    await real(v.page, traded);
+    await S.settle(v.page, 4000);
+    let frames = await v.page.evaluate(() => window.__frames);
+    check('торги завершены: «Ищет предложения» не появляется, блок и цена на месте', frames.every(x => x.text === 'Торги завершены') && frames.every(x => x.state && x.price && Math.abs(x.state[1] - frames[0].state[1]) <= 2 && Math.abs(x.price[1] - frames[0].price[1]) <= 6), [...new Set(frames.map(x => x.text + ' ' + x.state + ' ' + x.price))]);
+    await v.page.close();
+
+    /* ответ о торгах опоздал: придержан, пока не откроется настоящее окно */
+    let answer;
+    const held = new Promise(r => { answer = r; });
+    v = await visit(guest, traded, { width: 390, before: p => p.route(/hochu_auction_feed_v245/, async route => { await held; await route.fallback(); }) });
+    check('ответа о торгах нет: быстрое окно всё равно показано', await early(v.page) && await v.page.evaluate(() => !document.querySelector('#modal .state-chip-v121')));
+    await settled(v.page);
+    await watch(v.page);
+    await v.release();
+    await real(v.page, traded);
+    await v.page.waitForFunction(() => document.querySelector('#modal .state-chip-v121')?.textContent).catch(() => {});
+    const waits = await v.page.evaluate(() => document.querySelector('#modal .state-chip-v121')?.textContent);
+    answer();
+    check('ответ пришёл: текст сменился на «Торги завершены»', waits === 'Проверяем торги…' && await v.page.waitForFunction(() => document.querySelector('#modal .state-chip-v121')?.textContent === 'Торги завершены').then(() => true, () => false), waits);
+    await S.settle(v.page, 4000);
+    frames = await v.page.evaluate(() => window.__frames);
+    check('ответ опоздал: «Ищет предложения» не было, фото и цена не сдвинулись', !frames.some(x => /Ищет/.test(x.text)) && frames.every(x => x.price && Math.abs(x.price[1] - frames[0].price[1]) <= 2), [...new Set(frames.map(x => x.text + ' ' + x.state + ' ' + x.price))]);
+    await v.page.close();
+
+    /* п. 736: плашка о необязательных данных — обе кнопки одной высоты, без значков, и при загрузке не прыгает */
+    for (const width of [390, 360]) {
+      const fresh = await S.openBrowser(browser, { origin: ORIGIN, cookieChoice: null }), p = await fresh.ctx.newPage();
+      await p.setViewportSize({ width, height: 844 });
+      await p.goto(ORIGIN, { waitUntil: 'load' });
+      await loaded(p);
+      await S.settle(p, 3000);
+      const b = await p.evaluate(() => [...document.querySelectorAll('[data-icon=none]')].filter(x => x.getBoundingClientRect().height).map(x => ({ h: Math.round(x.getBoundingClientRect().height), icon: !!x.querySelector('.action-icon, svg') })));
+      check(`плашка ${width}: две кнопки одной высоты, без значков`, b.length === 2 && b[0].h === b[1].h && b[0].h >= 44 && b.every(x => !x.icon), b);
+      await fresh.ctx.close();
+    }
 
     /* 2. Закрыл быстрое окно — настоящее не открывается */
     v = await visit(guest, wish);

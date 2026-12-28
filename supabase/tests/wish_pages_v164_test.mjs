@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
 import { cover } from '../../scripts/preview.mjs';
 import { brief, cityKey, cityNames, cityShown, cleanLine, cleanText, commonest, each, prepare, slugCut, tooMany, CITY_MAX, SLUG_MAX } from '../../scripts/wish-pages-v164.mjs';
 
@@ -79,6 +80,31 @@ ok(`город из ста букв: папка не длиннее ${SLUG_MAX} 
 ok('два разных города с одним адресом папки: страница одного собрана, про второй — предупреждение, сборка идёт', cities.includes('orel') && /::warning::Страница города не собрана: адрес category\/city\/orel\/ уже занят другим городом \(желаний: 3\)/.test(b.log) && twins.every(w => pages.includes(w.id)));
 ok('карта сайта: страница города — один раз, пропущенных желаний в ней нет', (s => s.split('category/city/moskva/</loc>').length === 2 && pages.every(id => s.includes(`wish/${id}/`)) && empty.every(w => !s.includes(w.id)))(b.read('sitemap.xml')));
 ok('страницы категорий и справочника собраны как обычно', ['category/index.html', 'category/elektronika/index.html', 'guide/index.html', 'prodavcam/index.html', 'biznesu/index.html', 'open/index.html'].every(f => b.files.includes(f)) && b.read('category/elektronika/index.html').includes('Ноутбук для учёбы'));
+
+// Новый аудит, п. 737: раздел без разрешённых желаний не говорит «желаний нет», а ведёт в каталог с этим разделом
+const tree = {}; vm.runInNewContext(readFileSync(new URL('../../categories.js', import.meta.url), 'utf8') + '\n;globalThis.__t = categoryTree;', tree);
+const sections = b.files.filter(f => /^category\/[^/]+\/index\.html$/.test(f)).map(b.read), cats = [...tree.__t].map(c => c[1]);
+const target = html => new URL(new JSDOM(html).window.document.querySelector('.actions a.btn:not(.ghost)').getAttribute('href'), 'https://s.test/-/category/x/');
+ok('24 раздела: главная кнопка — каталог с этим разделом, рядом прежние две', sections.length === 24 && sections.map(h => target(h).searchParams.get('cat')).sort().join() === cats.sort().join() && sections.every(h => target(h).pathname === '/-/' && target(h).searchParams.get('go') === 'catalog' && /Написать, что хочу купить<\/a>.*Я продавец<\/a>/.test(h)));
+ok('фразы «пока нет открытых желаний» нет ни на одной странице; пустой раздел — честный текст и запрет показа в поиске', b.files.filter(f => f.endsWith('.html')).every(f => !/пока нет открытых желаний/i.test(b.read(f))) && /Желания этого раздела — в каталоге ГИММИ/.test(b.read('category/avto/index.html')) && /name="robots" content="noindex"/.test(b.read('category/avto/index.html')) && !/noindex/.test(b.read('category/elektronika/index.html')));
+ok('общая страница разделов тоже ведёт в каталог', target(b.read('category/index.html')).search === '?go=catalog');
+
+// Новый аудит, п. 740: у кнопок страницы желания разные адреса, в описании последнее поле не слипается с призывом, 404 работает без скриптов
+{
+  const html = b.read(`wish/${usual[0].id}/index.html`), doc = new JSDOM(html).window.document, links = [...doc.querySelectorAll('.wish .actions a')].map(x => x.getAttribute('href'));
+  ok('«Предложить свой вариант» и «Хочу такое же» ведут на разные адреса', links.join() === `../../?wish=${usual[0].id},../../?wish=${usual[0].id}&same=1`, links);
+  ok('описание для поиска: перед призывом точка, и только одна', /Цвет: зелёный\. Предложи свой вариант/.test(doc.querySelector('meta[name=description]').content) && b.files.filter(f => /^wish\/.*html$/.test(f)).every(f => !/[^.!?…] Предложи свой вариант|\.\. Предложи/.test(b.read(f).match(/name="description" content="([^"]*)"/)[1])));
+  const lost = new JSDOM(readFileSync(new URL('../../404.html', import.meta.url), 'utf8')).window.document, base = new URL(JSON.parse(readFileSync(new URL('../../site.config.json', import.meta.url), 'utf8')).site).pathname;
+  ok('404: ссылки в разметке — полный путь сайта из site.config.json', lost.querySelector('#home').getAttribute('href') === base && lost.querySelector('#cats').getAttribute('href') === base + 'category/' && base === '/-/');
+}
+// Новый аудит, п. 738: срок желания вышел раньше, чем обновился сайт, — страница сама прячет текст и просит её не показывать
+{
+  const old = wish('Самокат для сына', 'Казань', { expires_at: '2026-01-01T00:00:00Z' }), live = wish('Самокат для дочки', 'Казань', { expires_at: '2126-01-01T00:00:00Z' }), out = build([...usual, old, live]);
+  const show = w => { const dom = new JSDOM(out.read(`wish/${w.id}/index.html`), { url: `https://s.test/-/wish/${w.id}/`, runScripts: 'outside-only' }); dom.window.eval(readFileSync(new URL('../../open-wish-v164.js', import.meta.url), 'utf8')); return dom.window.document; };
+  const gone = show(old), here = show(live);
+  ok('срок вышел: текста и бюджета нет, noindex стоит, кнопка ведёт к желанию в ГИММИ', !/Самокат|15 0/.test(gone.querySelector('main .card').textContent + gone.title) && gone.querySelector('meta[name=robots]')?.content === 'noindex' && gone.querySelector('.card a.btn').getAttribute('href') === '../../?wish=' + old.id);
+  ok('срок не вышел: страница не меняется', /Самокат для дочки/.test(here.querySelector('.card h1').textContent) && !here.querySelector('meta[name=robots]') && here.querySelectorAll('.card .actions a').length === 2);
+}
 
 // Обычные желания — без предупреждений; повторная сборка ничего не меняет.
 const calm = build(usual);

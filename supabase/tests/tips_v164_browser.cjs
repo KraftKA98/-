@@ -29,7 +29,7 @@ const block = page => page.evaluate(sel => { const s = document.querySelector(se
       page.setDefaultTimeout(20000);
       await page.waitForFunction(([id, signed]) => (!signed || !!user) && typeof requests !== 'undefined' && requests.some(r => r.id === id), [W, !!who]);
       await page.evaluate(id => showRequest(id), W);
-      await page.waitForSelector(M + ' .wish-offers-v132');
+      await page.waitForSelector(M + ' .wish-offers-v132', { state: 'attached' }); // на компьютере пустой раздел чужих предложений скрыт (аудит 116, п. 688)
       return page;
     };
 

@@ -10,7 +10,13 @@
   'use strict';
   const W = window, boot = W.homeBootV156, core = W.gimmiCore;
   /* Новый аудит, п. 600: желание по ссылке ?wish= — быстрым окном (wish-early-v164.js), не дожидаясь остального кода. */
-  if (core && /[?&]wish=[0-9a-f-]{36}(&|$)/i.test(location.search)) core.lazy('wish-early-v164.js').catch(e => core.report('wish-early', 'feed-early-v157', e));
+  if (core && /[?&]wish=[0-9a-f-]{36}(&|$)/i.test(location.search)) {
+    core.preload('wish-reader-v164.js'); // раскладка окна — рядом, а не следом (аудит 116, п. 735)
+    core.lazy('wish-early-v164.js').catch(e => core.report('wish-early', 'feed-early-v157', e));
+  }
+  /* Аудит 116, п. 739: личный адрес — просим поисковики не показывать; закроют окно — route-v164.js вернёт как было. */
+  const main = document.getElementById('canonV164');
+  if (main && /[?&](wish|user|deal|chat|dm)=/.test(location.search)) { main.rel = ''; main.insertAdjacentHTML('afterend', '<meta name="robots" content="noindex">'); }
   /* Аудит 116, п. 733: адрес каталога (ссылка, обновление страницы) — сразу экран каталога, главной не видно ни в одном кадре.
      Временный узел стоит на месте #catalog: заголовок, места под вкладки, поиск и метки, первые карточки из того же стартового
      ответа. С фильтрами в адресе — только каркас: чужих карточек не показываем. Настоящий каталог рисуется скрыто и один раз
