@@ -259,7 +259,7 @@ async function loadActivityDealsV34(host, serial) {
     role = activityRoleV34,
     status = activityArchiveV34 ? 'archive' : 'selected',
     offset = activityPageV34;
-  if (!host.querySelector('[data-action="deal-row"]')) host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
+  if (!host.querySelector('[data-action="my-deal"]')) host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
   try {
     const [s, rows] = await Promise.all([growthRpc('archive', { role, status, offset, search: '' }), gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows)]);
     if (!accountCurrentV29(stamp) || serial !== activitySequenceV34 || !host.isConnected || activityMode !== 'deals')

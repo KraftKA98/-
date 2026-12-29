@@ -136,6 +136,37 @@ const look = page => page.evaluate(() => {
     const DAY = '\\d+ [а-я]+(?: \\d{4} г\\.)?', re = (t, f) => new RegExp(t.replace(/DAY/g, DAY), f); // «27 декабря»; под Новый год — с годом
     const noticeGo = page => page.evaluate(() => [...document.querySelectorAll('.overlay.show button')].find(b => /Открыть (этапы сделки|сделку)/.test(b.textContent))?.click());
 
+    if (part('п. 802. Сделка открывается каждый раз, её строки работают')) {
+      const [A, B] = pair(802), x = deal(A, B, 'Стол письменный', 'agreed');
+      const gone = page => page.evaluate(() => /Сделка недоступна/.test(document.body.innerText));
+      for (const [who, role, desktop] of [[A, 'покупатель', false], [B, 'продавец', true]]) {
+        const st = await enter(browser, who, desktop), page = st.page, row = `#activityContent [data-action="my-deal"][data-id="${x.d}"]`;
+        await page.evaluate(() => { navigate('activity'); setActivityV34('deals'); });
+        let times = 0;
+        for (let i = 0; i < 3; i++) {
+          await page.waitForSelector(row); await page.click(row);
+          if (await until(page, id => document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36') && document.getElementById('dealFlowPanel').dataset.deal === id, x.d)) times++;
+          await page.evaluate(() => closeModal()); await until(page, () => !document.querySelector('.overlay.show'));
+        }
+        check(`${role}: из «Моих дел» сделка открылась три раза подряд`, times === 3, times);
+        await st.ctx.close();
+        /* По ссылке: строки раскрываем, когда всё, что грузится следом (в том числе «Мои дела»), уже пришло. */
+        const by = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, desktop }), p = await by.open('?deal=' + x.d); p.setDefaultTimeout(12000);
+        await p.waitForSelector('.overlay.show #dealFlowPanel .deal-next-v36'); await until(p, () => !!window.gimmiOffers); await S.settle(p, 6000, 600);
+        const bad = [];
+        for (const name of ['terms', 'handover', 'docs', 'history', 'trouble']) {
+          await p.click(`.overlay.show [data-deal-row="${name}"] > summary`);
+          if (!(await until(p, n => document.querySelector(`.overlay.show [data-deal-row="${n}"]`).open, name)) || await gone(p)) bad.push(name);
+        }
+        const docs = await until(p, () => { const b = document.querySelector('.overlay.show [data-deal-docs-v151]'); return !!b.dataset.asked && b.children.length > 0 && !/Загрузка…/.test(b.textContent); });
+        await S.settle(p, 2500, 400);
+        check(`${role}, сделка по ссылке: пять строк раскрылись, «Сделка недоступна» нет, чеки загрузились`, !bad.length && docs && !(await gone(p)), { bad, docs });
+        await shot(p, `802-link-${desktop ? 'seller' : 'buyer'}`);
+        check(`${role}: ошибок на странице нет`, !clean(by).length, clean(by));
+        await by.ctx.close();
+      }
+    }
+
     if (part('п. 468. Дата: два нажатия и одно')) {
       const [A, B] = pair(468);
       const x = deal(A, B, 'Кофемашина рожковая', 'agreed'); drain();
