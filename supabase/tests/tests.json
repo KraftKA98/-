@@ -183,6 +183,7 @@
     "meet_rules_test.mjs",
     "meet_open_test.mjs",
     "crowd_sides_test.mjs",
+    "crowd_exit_test.mjs",
     "meet_v102_test.mjs",
     "numbers_v115_test.mjs",
     "backup_restore_v164_test.mjs",
