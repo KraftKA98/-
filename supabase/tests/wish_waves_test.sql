@@ -148,6 +148,18 @@ begin
     raise exception 'FAIL продавец с PRO из чёрного списка получил оповещение страховочной задачей'; end if;
   if n <> 1 then raise exception 'FAIL в подписи автору учтены продавцы из чёрного списка: %', n; end if;
   raise notice 'ok  п. 591: блокировка в любую сторону — нет уведомления, письма и PRO; другой продавец получил всё';
+  -- Аудит 118, п. 806: «Корпоративный заказ» — своё уведомление, правило то же. Заказ с данными компании получает только y.
+  insert into gimi_v145_private.seller_b2b (user_id, enabled, vat) select unnest(array[x, y, z, p]), true, 'both';
+  insert into public.profiles (id, display_name) values (b, 'Покупатель') on conflict (id) do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform public.gimi_corp_save_v145(w, jsonb_build_object('quantity', 50, 'need_by', current_date + 20, 'company_name', 'ООО Пример', 'inn', '7707083893', 'contact_name', 'Имя Фамилия'));
+  perform set_config('request.jwt.claims', '', true);
+  if exists (select 1 from public.notifications where request_id = w and title ~ 'Корпоративный заказ' and recipient_id in (x, z, p)) then
+    raise exception 'FAIL «Корпоративный заказ» пришёл продавцу из чёрного списка'; end if;
+  select count(*) into n from public.notifications where request_id = w and title ~ 'Корпоративный заказ';
+  if n <> 1 or not exists (select 1 from public.notifications where request_id = w and title ~ 'Корпоративный заказ' and recipient_id = y) then
+    raise exception 'FAIL «Корпоративный заказ» должен получить только незаблокированный продавец, уведомлений %', n; end if;
+  raise notice 'ok  п. 806: «Корпоративный заказ» не приходит при блокировке в любую сторону, остальным приходит';
 end $$;
 
 /* 3. П. 552: PRO-оповещение — в том же задании, одно на желание, по силе совпадения; прочитанное остаётся прочитанным. */
