@@ -8,6 +8,7 @@
 //    окна браузера нет; то же окно просит оценку с готовыми метками;
 //  · аудит 119, п. 817: «Как передать товар» — один вопрос, ответ виден второй стороне, до её согласия подготовки нет;
 //  · аудит 119, п. 818: перенос даты — было, стало, причина; до ответа действует прежняя, после отказа — остаётся;
+//  · аудит 119, пп. 809, 820, 846: сообщение в споре и решение ведут прямо в спор; плашка с решением — до конца сделки; модератору — в очередь;
 //  · п. 482: причина отмены одним нажатием, у сторон свои списки, «Другое» требует слов, кнопка отмены красная.
 // Запуск: STAND_DB=<стенд> node supabase/tests/deal_screen_browser.cjs [папка для снимков]
 const fs = require('fs');
@@ -501,6 +502,58 @@ const look = page => page.evaluate(() => {
       check('818: ошибок на страницах нет', !clean(buy, sel).filter(e => !/уже договорились|400/.test(e)).length, clean(buy, sel));
       await buy.ctx.close(); await sel.ctx.close();
       if (SHOTS) { move(B, 'propose', 5, 'Не успеваю'); for (const scheme of ['light', 'dark']) { const v = await enter(browser, A, true, { context: { viewport: { width: 1280, height: 900 }, colorScheme: scheme } }); await openDeal(v.page, x.d); await shot(v.page, `818-ask-1280-${scheme}`); await v.ctx.close(); } }
+    }
+
+    if (part('пп. 809, 820, 846. Спор: новое сообщение, решение, модератору — сразу')) {
+      const [A, B] = pair(820), [M] = pair(846), [P] = pair(847); admin(`insert into public.hochu_admins (user_id) values (${q(M.id)}) on conflict do nothing`);
+      const x = deal(A, B, 'Стол письменный', 'shipped'), y = deal(A, B, 'Кресло мягкое', 'shipped'), grow = (who, action, data) => { calm(); return S.rpc(who, 'hochu_growth_v26', { p_action: action, p_data: data }); };
+      const id = d => admin(`select id from hochu_growth_private.cases where deal_id = ${q(d)}`), CARD = '.overlay.show #dealFlowPanel [data-deal-verdict]', RULE = 'Продавец заменяет стол или возвращает деньги покупателю. Повреждение видно на снимках упаковки, его признал и сам продавец.';
+      grow(A, 'case_open', { deal_id: x.d, reason: 'Пришёл стол с трещиной' }); drain();
+      const buy = await enter(browser, A), bp = buy.page, sel = await enter(browser, B), sp = sel.page;
+      const bell = async page => { await page.evaluate(async () => { closeModal(); await refreshAll(); openNotifications(); }); return until(page, () => !!document.querySelector('.overlay.show #notificationsList .notif')); };
+      const tap = (page, title) => page.evaluate(t => { for (const d of document.querySelectorAll('.overlay.show .notice-repeats-v62')) d.open = true; const n = [...document.querySelectorAll('.overlay.show .notif')].find(n => n.querySelector('b').textContent === t); n?.querySelector('.notice-row-v164').click(); return n?.innerText.replace(/\s+/g, ' ') || ''; }, title);
+      const caseOpen = page => until(page, () => document.querySelector('.overlay.show .modalhead h2')?.textContent === 'Спор по сделке' && !!document.querySelector('.overlay.show #growthPanel article.card'));
+      /* п. 809 */
+      grow(B, 'case_message', { case_id: id(x.d), body: 'Секретный ответ продавца' }); grow(B, 'case_message', { case_id: id(x.d), body: 'И ещё одно' }); await bell(bp);
+      await shot(bp, '809-bell');
+      let row = await tap(bp, 'Ответ в споре');
+      check('809: в колокольчике «Ответ в споре» с названием, без слов сообщения; нажатие открывает спор', /Стол письменный/.test(row) && /ждёт ответа/i.test(row) && !/Секретный/.test(row) && await caseOpen(bp) && await see(bp, /Секретный ответ продавца/), [row, await text(bp)]);
+      grow(M, 'case_message', { case_id: id(x.d), body: 'Пришли фото упаковки' }); await bell(sp); row = await tap(sp, 'Модератор просит ответить в споре');
+      check('809: просьба модератора — тоже сразу в спор', /ждёт ответа/i.test(row) && await caseOpen(sp), row);
+      /* п. 820 */
+      grow(M, 'case_resolve', { case_id: id(x.d), decision: 'buyer', body: RULE }); drain(); await bell(sp); row = await tap(sp, 'Спор решён в пользу покупателя');
+      check('820: уведомление — итог и начало решения, открывает само решение', /Продавец заменяет стол/.test(row) && await caseOpen(sp) && await see(sp, /Спор решён в пользу покупателя, \d+ [а-я]+ Решение Продавец заменяет стол/), [row, await text(sp)]);
+      await shot(sp, '820-case');
+      for (const [role, page, more] of [['покупатель', bp, 'Получил — завершить сделку'], ['продавец', sp, 'Чат']]) {
+        await openDeal(page, x.d);
+        check(`820, ${role}: плашка с итогом, датой, словами модератора; что можно теперь`, await see(page, /Спор решён в пользу покупателя, \d+ [а-я]+ Продавец заменяет стол.*Решение выполняют сами стороны: ГИММИ деньги не хранит и не возвращает\. Сделку можно завершить, когда решение выполнено, или отменить\. ?Подробнее ?Отменить сделку/, CARD) && (await text(page)).includes(more), await text(page));
+        check(`820, ${role}: стоит над этапами, ничего не выходит за край`, await page.evaluate(c => { const v = document.querySelector(c), r = v.getBoundingClientRect(); return v.nextElementSibling.classList.contains('deal-next-v36') && r.right <= innerWidth && [...v.querySelectorAll('button')].every(b => b.getBoundingClientRect().height >= 44); }, CARD));
+      }
+      check('820: у завершения напоминание — решение ещё не выполнено', await see(bp, /По спору есть решение\. Завершай сделку, когда оно выполнено\. ?Получил — завершить сделку/, '.overlay.show .deal-next-v36'), await text(bp, '.overlay.show .deal-next-v36'));
+      await shot(bp, '820-buyer'); await D.rows(bp, 'history');
+      check('820: отметка в «Истории»', await see(bp, /Спор решён в пользу покупателя, \d+ [а-я]+ Модератор/, '.overlay.show [data-deal-row="history"]'), await text(bp, '.overlay.show [data-deal-row="history"]'));
+      await bp.click(CARD + ' [data-action="deal-case"]'); check('820: «Подробнее» — спор', await caseOpen(bp));
+      await openDeal(bp, x.d); await bp.click('.overlay.show .deal-next-v36 [data-step="received"]'); await bp.waitForSelector(D.FINISH);
+      check('820: окно завершения напоминает о решении', /По спору есть решение — завершай, когда оно выполнено/.test(await text(bp, D.FINISH)), await text(bp, D.FINISH));
+      await D.slide(bp); await until(bp, () => /Как всё прошло/.test(document.querySelector('dialog.g-deal-finish')?.innerText || '')); await D.later(bp); await openDeal(bp, x.d);
+      check('820: сделку завершили — плашки нет, в истории итог остался', stageOf(x.d) === 'completed:completed' && await bp.evaluate(c => !document.querySelector(c), CARD) && /Спор решён в пользу покупателя/.test(await bp.evaluate(() => document.querySelector('.overlay.show [data-deal-row="history"]').textContent)), await text(bp));
+      grow(A, 'case_open', { deal_id: y.d, reason: 'Нет одной ножки у кресла' }); grow(A, 'case_agree', { case_id: id(y.d), agree: true }); grow(B, 'case_agree', { case_id: id(y.d), agree: true });
+      for (const page of [bp, sp]) { await openDeal(page, y.d); check('820: закрыли по согласию — «Вы договорились»', await see(page, /Вы договорились: спор закрыт, \d+ [а-я]+ Теперь сделку можно завершить или отменить как обычно/, CARD), await text(page)); }
+      check('809, 820: ошибок на страницах нет', !clean(buy, sel).length, clean(buy, sel));
+      await buy.ctx.close(); await sel.ctx.close();
+      /* п. 846 */
+      grow(A, 'case_open', { deal_id: y.d, reason: 'Ножку так и не привезли' });
+      const w = wish(P, 'Пистолет водяной детский'); force(`insert into gimmi_v151_safety.queue (kind, request_id, user_id, status, rules) values ('request', ${q(w)}, ${q(P.id)}, 'rejected', '{test}')`); calm();
+      S.rpc(P, 'gimmi_safety_v151', { p_action: 'appeal', p_data: { target_id: w, text: 'Это игрушка, проверь ещё раз' } }); drain();
+      const mod = await enter(browser, M, true), mp = mod.page; await bell(mp); await shot(mp, '846-bell');
+      row = await tap(mp, 'Споры ждут разбора');
+      check('846: о новом споре — строка с числом, нажатие открывает очередь споров', /Открытых споров: \d+/.test(row) && await see(mp, /Претензии по сделкам.*Кресло мягкое/), [row, await text(mp)]);
+      await bell(mp); row = await tap(mp, 'Обжалования ждут разбора');
+      check('846: об обжаловании — строка, нажатие открывает «Обжалования»', /Обжалований в очереди: \d+/.test(row) && await until(mp, () => { const b = document.querySelector('#adminSafetyV151'); return !!b && b.checkVisibility() && b.querySelector('[data-sa-view-v151="appeals"]')?.getAttribute('aria-selected') === 'true' && /Это игрушка, проверь ещё раз/.test(b.textContent) && b.getBoundingClientRect().top < innerHeight / 2; }), [row, await text(mp, '#adminSafetyV151')]);
+      await shot(mp, '846-appeals');
+      check('846: ошибок на странице нет', !clean(mod).length, clean(mod)); await mod.ctx.close();
+      if (SHOTS) { const z = deal(A, B, 'Стол обеденный', 'shipped'); grow(A, 'case_open', { deal_id: z.d, reason: 'Пришёл стол с трещиной' }); grow(M, 'case_resolve', { case_id: id(z.d), decision: 'buyer', body: RULE });
+        for (const [width, scheme] of [[1280, 'light'], [390, 'dark'], [1280, 'dark']]) { const v = await enter(browser, A, width > 600, { context: width > 600 ? { viewport: { width, height: 900 }, colorScheme: scheme } : { colorScheme: scheme } }); await openDeal(v.page, z.d); await shot(v.page, `820-buyer-${width}-${scheme}`); await v.ctx.close(); } }
     }
 
     if (part('п. 649. «Назад» при открытом вопросе отвечает «Отмена»')) {
