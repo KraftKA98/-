@@ -35,7 +35,7 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     check('вошедший покупатель: CLS ≤ 0,1, уведомление поверх страницы', layout.cls <= consentCLS && layout.position === 'fixed', layout);
     check('старый аккаунт: просим принять, скрыть строку нельзя', /прими новую редакцию/.test(await p.textContent(BAR)) && await p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
     await p.click(BAR + ' [data-consent-open-v157]');
-    const form = p.locator('#modal [data-consent-form-v157]');
+    const form = p.locator('#modal [data-consent-form-v157]'); await form.waitFor({state:'visible'});
     // дату «действует с …» окно называет, пока она впереди; сами даты — из docs-src/docs.json, чтобы новая редакция не ломала проверку
     const asked = ['terms', 'consent'].map(s => DOC[s]), last = k => day(asked.map(d => d[k]).sort().pop()), ahead = asked.some(d => d.effective > new Date().toISOString().slice(0, 10));
     const title = 'Редакция от ' + last('revision') + (ahead ? ', действует с ' + last('effective') : '') + ' Что';
@@ -53,7 +53,7 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     check('Политика: сообщение, принимать не просим', /Политику/.test(await p.textContent(BAR)) && /Принимать ничего не нужно/.test(await p.textContent(BAR)), await p.textContent(BAR));
     await shot(p, 'notice-bar');
     await p.click(BAR + ' [data-consent-open-v157]');
-    const note = p.locator('#modal [data-consent-notice-v164]');
+    const note = p.locator('#modal [data-consent-notice-v164]'); await note.waitFor({state:'visible'});
     check('в окне нет отметок, есть ссылка и даты', await note.locator('input').count() === 0 && await note.locator('a[href="./privacy.html"]').count() === 1 && /20 января 2027.*действует с 1 февраля 2027/.test(await note.textContent()), await note.textContent());
     await shot(p, 'notice');
     await note.locator('[data-consent-seen-v164]').click();
@@ -70,6 +70,7 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     await p.waitForSelector(BAR, { timeout: 15000 });
     check('Запрещённый контент: сообщение без новой галочки', /Запрещённый контент/.test(await p.textContent(BAR)) && /Принимать ничего не нужно/.test(await p.textContent(BAR)));
     await p.click(BAR + ' [data-consent-open-v157]');
+    await p.locator('#modal [data-consent-notice-v164]').waitFor({state:'visible'});
     check('есть ссылка на документ, нет отметок', await p.locator('#modal [data-consent-notice-v164] input').count() === 0 && await p.locator('#modal a[href="./prohibited.html"]').count() === 1);
     await p.click('#modal [data-consent-seen-v164]');
     await p.waitForSelector(BAR, { state: 'detached' }); await S.settle(p, 5000);
@@ -100,7 +101,7 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     ({ st, p } = await enter(old));
     await p.waitForSelector(BAR, { timeout: 15000 });
     await p.click(BAR + ' [data-consent-open-v157]');
-    const f2 = p.locator('#modal [data-consent-form-v157]');
+    const f2 = p.locator('#modal [data-consent-form-v157]'); await f2.waitFor({state:'visible'});
     check('Согласие: одна отметка — о согласии, можно отложить', await f2.locator('input[type=checkbox]').count() === 1 && await f2.locator('[name=consent]').count() === 1 && await f2.locator('[data-consent-later-v157]').count() === 1, await f2.textContent());
     await f2.locator('[name=consent]').check(); await f2.locator('[type=submit]').click();
     await p.waitForSelector(BAR, { state: 'detached' });
