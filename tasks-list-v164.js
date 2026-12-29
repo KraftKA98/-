@@ -73,6 +73,7 @@
     }
     if (x.source === 'call') return { q: 'Пропущенный звонок', sub: x.title, a: 'Перезвонить' };
     if (x.source === 'msg') return { q: 'Новое сообщение', sub: r?.title || 'Переписка по предложению', a: 'Ответить' };
+    if (x.source === 'fix') return { q: 'Желание скрыто — исправь или возрази', sub: r?.title, a: 'Открыть' };
     if (x.wish) return { q: x.label, sub: x.title, a: 'Сравнить' };
     /* «Новое сообщение по сделке» (сотруднику магазина) открывает своя кнопка уведомления */
     if (/^Новое сообщение/.test(n.title)) return { q: n.title, sub: r?.title || n.body, a: n.offer_id && n.title === 'Новое сообщение' ? 'Ответить' : '' };
@@ -136,7 +137,7 @@
   function open(x, el) {
     if (x.source === 'call') return void openAttentionCallV53(x.call.kind, x.call.context_id);
     if (x.source === 'msg') return void openChat(x.id);
-    if (x.wish) return void showRequest(x.wish);
+    if (x.wish || x.source === 'fix') return void showRequest(x.wish || x.id);
     if (x.source === 'notice') {
       const n = x.notice;
       if (n.title === 'Новое сообщение' && n.offer_id && face(x).a) return void goFromNotification(n.offer_id, n.id);

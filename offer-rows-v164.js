@@ -83,7 +83,7 @@
     else if (opened) { loadOfferGallery(opened); void hydrateTradeOffersV55(rows.filter(o => o.id === opened)); }
     if (held && !host.contains(document.activeElement)) host.querySelector(`.offer-row-v164[data-offer="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
   }
-  const sig = () => view.rows.map(o => stateOf(o).join()).join('|');
+  const sig = () => view.rows.map(o => o.price + stateOf(o).join()).join('|');
   const same = v => view === v && v.host.isConnected && activityMode === 'offers' && !!v.host.querySelector('.offer-rows-v164');
   function paint(host, rows, archive, rest) {
     const v = (view = { host, rows, archive, rest });
@@ -105,7 +105,11 @@
         const { data, error } = await db.rpc('hochu_my_auctions_v245', { p_filter: 'all', p_limit: 50, p_offset: from });
         if (error) throw error;
         if (user?.id !== owner) return;
-        for (const x of data.items) auctionStore(x.state, owner);
+        for (const x of data.items) {
+          auctionStore(x.state, owner);
+          const o = offers.find(o => o.id === x.own_offer.id);
+          if (o) o.price = x.own_offer.price;
+        }
         if (!data.has_more) break;
       }
     } catch (e) {
@@ -193,7 +197,7 @@
     const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, sum = auctionFeedSummaries.get(r.id), trade = auctionFeedPhase(sum) === 'active';
     const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
     const group = ask('group', r), what = group && Object.assign(document.createElement('template'), { innerHTML: group }).content.querySelector('.sv151-plaque-text')?.textContent, unit = ask('unit', r)?.label;
-    const more = [ask('hold', r.id)?.label, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'), ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
+    const held = ask('hold', r.id)?.label, more = [held !== s?.label && held, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'), ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
       ask('corp', r) && 'корпоративный заказ', what].filter(Boolean).join(' · ');
     const side = deal ? '' : live ? C.plural(live, 'предложение', 'предложения', 'предложений') : r.status === 'open' ? 'нет ответов' : '';
     return line('wish-row', r.id, yours(s), pic(r), r.title, [(s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения') + (s?.action?.kind === 'again' ? ' · создать такое же' : ''), more], deal?.offer_price ? C.money(deal.offer_price) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
@@ -206,9 +210,16 @@
     host.innerHTML = '<div class="loader">Загружаем твои дела…</div>';
     void Promise.race([feed, new Promise(done => setTimeout(done, 1500))]).then(() => own === v && host.isConnected && activityMode === 'requests' && !gimmiDrafts.view.open && drawWishes());
   }
+  /* Аудит 119, п. 815: скрытое модератором желание, пока его можно исправить, — «Твой шаг»; на проверке — «Ждём модератора». */
+  function wishTurn(r) {
+    const wait = !own.archive && r.is_hidden && gimmiSafetyV151.waits(r.id);
+    if (wait) return { label: wait === 'fix' ? 'Нужно исправить' : gimmiCard.ask('hold', r.id).label, who: wait === 'fix' ? 'you' : 'moderator' };
+    const s = S.wish(r); // состояние сделки ещё не пришло — пусто
+    return s && S.trade(r, s);
+  }
   function drawWishes() {
-    const { host, rows, archive, head, tail } = own, all = rows.map(r => [r, S.trade(r, S.wish(r))]);
-    put(host, head + H`<div class="offer-rows-v164">${archive ? all.map(wishRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), wishRow)}${part(TURN.Requests, all.filter(x => !yours(x[1])), wishRow)}`}</div>${rows.length ? '' : H`<div class="empty">${archive ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`}` + tail);
+    const { host, rows, archive, head, tail } = own, all = rows.map(r => [r, wishTurn(r)]), check = x => x[1]?.who === 'moderator';
+    put(host, head + H`<div class="offer-rows-v164">${archive ? all.map(wishRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), wishRow)}${part('Ждём модератора', all.filter(check), wishRow)}${part(TURN.Requests, all.filter(x => !yours(x[1]) && !check(x)), wishRow)}`}</div>${rows.length ? '' : H`<div class="empty">${archive ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`}` + tail);
   }
   function dealRow([d, s]) {
     const at = d.status === 'selected' && S.row(d.id)?.agreed_at, r = { category: d.category, title: d.title, image_paths: d.photo ? [d.photo] : [] };

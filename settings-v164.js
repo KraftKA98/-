@@ -211,5 +211,9 @@
       alert.textContent = 'Не сохранилось: ' + gimmiCore.humanError(e); alert.hidden = false;
     } finally { button.disabled = false; }
   });
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-export-v144]');
+    if (button) gimmiCore.lazy('export-v144.js', () => window.gimmiExport).then(m => m.download(button)).catch(e => { gimmiCore.report('export', 'settings-v164', e); toast('Не загрузилось. Проверь интернет и нажми ещё раз.'); });
+  });
   window.gimmiSettings = { draw, contacts, rows: () => rows().map(r => r.id) };
 })();

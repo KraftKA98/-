@@ -1,4 +1,4 @@
-// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655; аудит 119, пп. 810, 828) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
+// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655; аудит 119, пп. 810, 814, 815, 822, 827, 828) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
 //   STAND_DB=<стенд> STAND_PORT=… PORT=… node supabase/tests/my_rows_browser.cjs [папка для снимков]     ONLY=653 — один раздел
 const pw = require('playwright');
 const S = require('./stand.cjs');
@@ -102,7 +102,7 @@ const parts = {
     await p.evaluate(() => closeModal());
     S.rpc(B, 'hochu_auction_lower_v244', { p_offer_id: mineOne, p_price: 41000, p_expected_price: 45000 });
     await p.focus(`#activityContent [data-offer="${mineOne}"]`);
-    check('п. 828: снизил — строка сама ушла в «Ждём покупателя»', await p.waitForFunction(() => /^Ждём покупателя · 2 .*Ноутбук рабочий Твоя цена лучшая · торги до завтра, [\d:]+/.test(document.getElementById('activityContent').innerText.replace(/\s+/g, ' ')), null, { timeout: 35000 }).then(() => true, () => false), await text(p, LIST));
+    check('п. 828: снизил — строка сама ушла в «Ждём покупателя»', await p.waitForFunction(() => /^Ждём покупателя · 2 .*Ноутбук рабочий Твоя цена лучшая · торги до завтра, [\d:]+ 41 000 ₽/.test(document.getElementById('activityContent').innerText.replace(/\s+/g, ' ')), null, { timeout: 35000 }).then(() => true, () => false), await text(p, LIST));
     check('п. 828: фокус остался на той же строке', await p.evaluate(id => document.activeElement.dataset.offer === id, mineOne));
     await shot(p, '828-best');
     admin(`set session_replication_role = replica; update hochu_auction_private.auctions set starts_at = now() - interval '25 hours', ends_at = now() - interval '1 hour' where request_id = ${q(w)}`);
@@ -110,6 +110,54 @@ const parts = {
     check('п. 828: торги кончились — «покупатель выбирает»', await see(p, /^Ждём покупателя · 2 .*Ноутбук рабочий Торги завершены · покупатель выбирает/, LIST), await text(p, LIST));
     check('п. 828: без ошибок страницы', !pageErrors.length, pageErrors);
     await ctx.close();
+  },
+
+  /* Аудит 119, п. 815: скрытое модератором желание остаётся в работе, пока его можно исправить. */
+  async 815(browser, n) {
+    const A = S.addUser('fx_a' + n), M = S.addUser('fx_m' + n, { moderator: true }), w = wish(A, 'Кресло-качалка');
+    const judge = hide => admin(`select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: M.id, role: 'authenticated' }))}, false); select gimmi_moderation.apply('request', ${q(w)}, ${hide}, ${hide ? "'forbidden', 'Животное как подарок размещать нельзя'" : 'null, null'})`);
+    judge(true);
+    const { page: p, pageErrors, ctx } = await enter(browser, A);
+    const again = async () => { await p.reload(); await p.waitForFunction(() => typeof user !== 'undefined' && !!user && refreshV164.own() && gimiStatesV121.loaded()); await mine(p); };
+    await mine(p);
+    check('п. 815: «Желания 1», «Твой шаг», «Нужно исправить»', await see(p, /^Твой шаг · 1 Кресло-качалка Нужно исправить Отклонено модератором/, LIST) && await until(p, () => document.querySelector('#tabRequests .tab-count-v56')?.textContent === '1'), await text(p, LIST));
+    check('п. 815: и в «Нужно сделать»', await see(p, /^Нужно сделать 1$/, '#attentionV53') && await text(p, '#tasksNavV164') === '1', await text(p, '#attentionV53'));
+    await p.click('#attentionV53 [data-action="tasks-unfold"]');
+    check('п. 815: дело называет желание', await see(p, /Желание скрыто — исправь или возрази Кресло-качалка Открыть/, '#attentionV53'), await text(p, '#attentionV53'));
+    await shot(p, '815-fix');
+    await p.click('#attentionV53 [data-action="task-answer"]');
+    check('п. 815: открывает желание с «Исправить» и возражением', await see(p, /Исправить и отправить снова.*Не согласен с решением/, '#modal'), await text(p, '#modal'));
+    await p.click('#modal .safety-appeal-box-v151 > summary'); await p.fill('#modal .safety-appeal-v151 textarea', 'Это кресло, а не животное, посмотри ещё раз');
+    await p.click('#modal .safety-appeal-v151 [type=submit]');
+    await until(p, id => gimmiSafetyV151.waits(id) === 'review', w); await p.evaluate(() => closeModal());
+    check('п. 815: возразил — «Ждём модератора», дела нет', await see(p, /^Ждём модератора · 1 Кресло-качалка Обжалование на рассмотрении/, LIST) && await until(p, () => document.getElementById('attentionV53')?.hidden), [await text(p, LIST), await text(p, '#attentionV53')]);
+    await shot(p, '815-review');
+    judge(false); await again();
+    check('п. 815: вернули — «Ждём продавцов»', await see(p, /^Ждём продавцов · 1 Кресло-качалка Ждём предложений/, LIST), await text(p, LIST));
+    judge(true); admin(`set session_replication_role = replica; update gimmi_v151_safety.queue set updated_at = now() - interval '31 days' where request_id = ${q(w)}`); await again();
+    check('п. 815: 30 дней без ответа — в архив, дела нет', await see(p, /Нет желаний в работе/, LIST) && await until(p, () => document.getElementById('attentionV53')?.hidden !== false), await text(p, LIST));
+    await p.evaluate(() => setArchiveV34(true));
+    check('п. 815: в архиве — прежняя подпись', await see(p, /Кресло-качалка Скрыто модератором Отклонено модератором/, LIST), await text(p, LIST));
+    check('п. 815: без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
+  /* Аудит 119, п. 822: желаний в работе нет, а сделка есть — «Мои дела» открываются на ней. */
+  async 822(browser, n) {
+    const A = S.addUser('dl_a' + n), B = S.addUser('dl_b' + n); noNps(A, B); deal(A, B, 'Электронная книга');
+    const tab = p => p.evaluate(() => document.querySelector('.activity-tabs-v34 .active')?.innerText.replace(/\s+/g, ' ')), errors = [];
+    for (const [name, context] of [['390', PHONE], ['1366', { viewport: { width: 1366, height: 800 } }]]) {
+      const { page: p, pageErrors, ctx } = await enter(browser, A, context); await mine(p);
+      check(`п. 822, ${name}: открыта вкладка «Сделки 1» со сделкой`, await see(p, /Электронная книга/, LIST) && await until(p, () => /^Сделки\s*1$/.test(document.querySelector('.activity-tabs-v34 .active')?.innerText)), [await tab(p), await text(p, LIST)]);
+      await shot(p, '822-' + name);
+      await p.click('#tabRequests'); await p.evaluate(() => { navigate('home'); navigate('activity'); });
+      check(`п. 822, ${name}: выбрал «Желания» сам — не переключаем`, await see(p, /Нет желаний в работе/, LIST) && /^Желания/.test(await tab(p)), await tab(p));
+      errors.push(...pageErrors); await ctx.close();
+    }
+    const s = await enter(browser, B); await mine(s.page);
+    check('п. 822: продавец — по-прежнему на «Предложениях», число сделок видно и ему', await until(s.page, () => /^Предложения/.test(document.querySelector('.activity-tabs-v34 .active')?.innerText) && /1$/.test(document.getElementById('tabDeals').innerText)), await tab(s.page));
+    check('п. 822: без ошибок страницы', !errors.length && !s.pageErrors.length, [errors, s.pageErrors]);
+    await s.ctx.close();
   },
 
   async 663(browser, n) {

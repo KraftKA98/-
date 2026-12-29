@@ -1,4 +1,5 @@
-/* Гимми 144: кнопка «Скачать мои данные» — один файл JSON со всеми данными аккаунта. */
+/* Гимми 144: кнопка «Скачать мои данные» — один файл JSON со всеми данными аккаунта. Файл по требованию: зовёт
+   settings-v164.js, кнопка есть только там (аудит 119: место в коде кабинета). */
 (() => {
   'use strict';
   let busy = false;
@@ -24,5 +25,5 @@
     } catch (error) { if (user?.id === actor) toast(error.message || 'Не удалось собрать данные. Попробуй позже.'); }
     finally { busy = false; if (button.isConnected) { button.disabled = false; button.textContent = label; } }
   }
-  document.addEventListener('click', event => { const button = event.target.closest?.('[data-export-v144]'); if (button) void download(button); });
+  window.gimmiExport = { download };
 })();

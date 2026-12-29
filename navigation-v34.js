@@ -52,10 +52,11 @@ function archiveWishV34(r) {
   if (window.gimmiWishAsks(r)) return false;
   return !!(
     r.status === 'closed' ||
-    (r.is_hidden && !window.gimmiSafetyV151?.reviewing?.(r.id)) ||
+    (r.is_hidden && !window.gimmiSafetyV151?.waits(r.id)) ||
     requestLifetimeExpired(r)
   );
 }
+const dealOpenV164 = d => [d.buyer_id, d.seller_id].includes(user.id) && !['completed', 'cancelled'].includes(d.status);
 function archiveOfferV34(o) {
   const r = requests.find(r => r.id === o.request_id),
     d = gimmiCore.dealOf(o.request_id, o.id);
@@ -135,10 +136,15 @@ const activityRowsV164 = (host, serial, show, plain) => {
 };
 function renderActivityListV34() {
   const serial = ++activitySequenceV34;
-  /* п. 663: желаний в работе нет, а предложения есть — это продавец: сразу его предложения. */
+  /* п. 663: желаний в работе нет, а предложения есть — это продавец: сразу его предложения. Аудит 119, п. 822: есть своя
+     покупка (или только сделки) — сразу «Сделки». */
   if (user && activityMode === 'requests' && !activityPickedV164 && !activityFocusV164 && !activityArchiveV34 && refreshV164.own() &&
-    !requests.some(r => r.buyer_id === user.id && !archiveWishV34(r)) && offers.some(o => o.seller_id === user.id && !archiveOfferV34(o)))
-    activityMode = 'offers';
+    !requests.some(r => r.buyer_id === user.id && !archiveWishV34(r))) {
+    const open = deals.filter(dealOpenV164);
+    if (open.some(d => d.buyer_id === user.id)) activityMode = 'deals';
+    else if (offers.some(o => o.seller_id === user.id && !archiveOfferV34(o))) activityMode = 'offers';
+    else if (open.length) activityMode = 'deals';
+  }
   ['Requests', 'Offers', 'Deals', 'Favorites', 'Crowd'].forEach(k => {
     const tab = $('tab' + k);
     if (tab) {
@@ -166,9 +172,7 @@ function renderActivityListV34() {
     return;
   }
   if (activityMode === 'deals' && !activityRolePickedV158 && user) {
-    /* ГИММИ 158 (AUDIT-085): роль по умолчанию — та, где есть сделки в работе */ const mine = (
-      typeof deals !== 'undefined' ? deals : []
-    ).filter(d => !['completed', 'cancelled'].includes(d.status));
+    /* ГИММИ 158 (AUDIT-085): роль по умолчанию — та, где есть сделки в работе */ const mine = deals.filter(dealOpenV164);
     if (!mine.some(d => d.buyer_id === user.id) && mine.some(d => d.seller_id === user.id)) activityRoleV34 = 'seller';
   }
   if (activityMode === 'deals') {

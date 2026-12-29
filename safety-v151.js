@@ -441,7 +441,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
         );
         for (const id of next.keys()) announced.add(id);
         const moved = [...new Set([...mine.keys(), ...next.keys()])].some(
-          id => reviewing(mine.get(id)) !== reviewing(next.get(id))
+          id => waits(mine.get(id)) !== waits(next.get(id))
         );
         mine = next;
         mineLoaded = true;
@@ -449,6 +449,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
         schedule();
         if (moved && typeof mode !== 'undefined' && mode === 'activity' && activityMode === 'requests')
           renderActivityV34();
+        else if (moved) window.gimmiTasks?.recount();
         /* Публикация ушла на проверку: говорим об этом вместо «Опубликовано» (после общего сообщения формы). */
         if (fresh)
           setTimeout(
@@ -579,10 +580,15 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
   else install();
-  function reviewing(item) {
-    return item?.kind === 'request' && ['pending', 'appealed'].includes(item.status);
+  /* Аудит 119, п. 815: чего ждёт скрытое желание. review — решения модератора, fix — автора: исправить, возразить или закрыть
+     (30 дней после решения). Пока ждёт, оно остаётся «в работе»; пусто — в архив. */
+  function waits(item) {
+    if (item?.kind !== 'request') return '';
+    if (item.status !== 'rejected') return 'review';
+    return item.can_fix && Date.now() - Date.parse(item.updated_at) < 2592e6 ? 'fix' : '';
   }
-  api.reviewing = id => reviewing(mine.get(id));
+  api.waits = id => waits(mine.get(id));
+  api.fixes = () => [...mine.keys()].filter(id => waits(mine.get(id)) === 'fix');
   api.canFix = id => !!mine.get(id)?.can_fix; // новый аудит, п. 673: отклонённое желание можно исправить
   api.call = rpc;
   api.loadMine = loadMine;
