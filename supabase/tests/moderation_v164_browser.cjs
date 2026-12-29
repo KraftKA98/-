@@ -71,9 +71,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
     S.runAs(mod2, `select public.hochu_admin_action_v10('resolve_report', ${q(rep)}, '')`);
     await p.click(dismiss); await p.click('dialog.g-ask button[value="ok"]');
     const twice = await p.waitForFunction(() => /Уже рассмотрел другой модератор: принята, \d\d:\d\d/.test(document.getElementById('toast').textContent), null, { timeout: 10000 }).then(() => true, () => false);
-    await p.evaluate(() => { adminReportKindV158 = 'all'; });
     check('жалобу уже решил другой модератор: понятный отказ, решение не изменилось', twice && one(`select status from public.hochu_reports where id=${q(rep)}`) === 'resolved', await p.textContent('#toast'));
-    await p.evaluate(() => renderAdminPanel()); await p.waitForSelector(row);
+    // Аудит 118, п. 847: отбор спрашивает сервер — решённая жалоба видна в «Все последние».
+    await p.click('[data-action="admin-report-kind-v158"][data-kind="all"]'); await p.waitForSelector(row);
     check('у решённой жалобы видны время решения и одна кнопка «Пересмотреть»', /Решение: /.test(await p.innerText(row)) && !(await p.$(dismiss)), await p.innerText(row));
     await p.locator(row).scrollIntoViewIfNeeded(); await shot(p, 'mod-decided');
     await p.click(row + ' [data-action="report-reopen"]'); await p.fill('dialog.g-ask textarea', 'Автор прислал пояснение'); await shot(p, 'mod-reopen'); await p.click('dialog.g-ask button[value="ok"]');

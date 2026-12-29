@@ -185,6 +185,68 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForFunction(() => /Разобрать по одной\s*$/.test(document.querySelector('#adminReportsSection [data-action="report-review"]:not([data-id])')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
     const told = one(`select gimmi_outbox.drain(); select count(*)||' '||max(body) from public.notifications where recipient_id=${q(who.id)} and ref=${q(limited)}`);
     check('804: жалоба закрыта как верная, у заявителя одно сообщение «приняты меры»', one(`select status from public.hochu_reports where id=${q(limited)}`) === 'resolved' && /^1 Жалоба на продавца .*приняты меры/.test(told), told);
+    // Аудит 118, п. 844: жалоба на самого модератора и его собственная — вместо кнопок причина; очередь идёт дальше.
+    const mine = { id: id(), title: 'Желание модератора ' + n };
+    S.admin(`set session_replication_role=replica; insert into public.requests (id,buyer_id,title,description,category,city,budget,expires_at,status) values (${q(mine.id)},${q(mod.id)},${q(mine.title)},'Текст','Спорт','Екатеринбург',20000,now()+interval '30 days','open'); set session_replication_role=origin`);
+    const onMod = report(who, 'request', mine.id, 'spam', 'Реклама'), byMod = report(mod, 'request', wishes[3].id, 'spam', 'Я сам жалуюсь'), usual = report(who, 'request', wishes[4].id, 'spam', 'Обычная');
+    await p.evaluate(() => loadAdminPanel());
+    await p.waitForSelector(`#adminReportsSection [data-action="report-review"][data-id="${usual}"]`, { timeout: 15000 });
+    const cards = await p.evaluate(() => [...document.querySelectorAll('#adminReportsListV164>.card')].map(c => ({ note: c.querySelector('[data-report-own]')?.innerText || '', buttons: [...c.querySelectorAll('button')].map(b => b.innerText.trim()) })));
+    check('844: в списке у жалобы на себя и у своей — причина и нет кнопок решения, у обычной кнопки на месте',
+      cards.length === 3 && cards[0].note.startsWith('Это жалоба на тебя.') && cards[1].note.startsWith('Это твоя жалоба.') && [0, 1].every(i => !cards[i].buttons.some(b => /Разобрать|Скрыть|меры|Нарушения/.test(b))) && !cards[2].note && cards[2].buttons.includes('Разобрать') && cards[2].buttons.includes('Нарушения нет'), cards);
+    await S.settle(p, 500); await shot(p, 'review-390-own-list');
+    await p.click('#adminReportsSection [data-action="report-review"]:not([data-id])');
+    await waitFor(onMod);
+    c = await cur();
+    check('844: в разборе — причина словами и одна кнопка «Дальше»', /Это жалоба на тебя\. Сейчас решить некому: других модераторов нет/.test(c.text) && JSON.stringify(c.buttons) === '["Дальше"]' && c.seen && await p.locator('#modal [data-action="rr-more"], #modal [data-action="rr-later"]').count() === 0, [c.buttons, c.text.slice(0, 300)]);
+    await shot(p, 'review-390-own');
+    await p.click('#modal [data-action="rr-other"]'); await waitFor(byMod);
+    check('844: следующая — своя жалоба, счёт идёт', (await cur()).head === 'Жалоба 2 из 3');
+    await p.click('#modal [data-action="rr-other"]'); await waitFor(usual);
+    await p.click('#modal [data-action="rr-clean"]');
+    await p.waitForFunction(() => /Решит другой модератор или владелец: 2/.test(document.getElementById('modal').innerText), null, { timeout: 15000 }).catch(() => null);
+    check('844: в конце сказано, сколько жалоб решит другой', /Решит другой модератор или владелец: 2 — ты в них участник\. Остальные разобраны\./.test(await p.innerText('#modal')), await p.innerText('#modal'));
+    await p.click('#modal [data-action="rr-close"]');
+    await S.settle(p, 600);
+    check('844: обе остались открытыми, обычная решена', [onMod, byMod, usual].map(x => one(`select status from public.hochu_reports where id=${q(x)}`)).join() === 'new,new,dismissed');
+    S.admin(`delete from public.hochu_reports where id in (${q(onMod)},${q(byMod)})`);
+
+    // Аудит 118, п. 847: 260 открытых жалоб — число одно и то же вверху, на кнопке и в списке; первая — самая старая.
+    S.admin(`set session_replication_role=replica;
+      insert into public.hochu_reports (reporter_id,target_type,target_id,reason,details,status,created_at)
+      select ${q(who.id)}, case when i % 4 = 0 then 'seller' when i % 4 = 1 then 'offer' else 'request' end, gen_random_uuid(), 'spam', 'Очередь номер ' || i, 'new', now() - make_interval(hours => i) from generate_series(1, 260) i;
+      insert into public.hochu_reports (reporter_id,target_type,target_id,reason,details,status,created_at,reviewed_at)
+      select ${q(who.id)}, 'seller', gen_random_uuid(), 'spam', 'Решённая номер ' || i, 'dismissed', now() - make_interval(mins => i), now() from generate_series(1, 120) i;
+      set session_replication_role=origin`);
+    await p.evaluate(() => loadAdminPanel());
+    await p.waitForFunction(() => /Показано 100 из 260/.test(document.querySelector('[data-reports-shown]')?.innerText || ''), null, { timeout: 20000 }).catch(() => null);
+    const listing = () => p.evaluate(() => ({ top: document.querySelector('#adminReportsTopV164')?.innerText || '', inbox: [...document.querySelectorAll('#adminInboxV158 .admin-inbox-row-v158')].map(x => x.textContent).find(x => /Жалобы на желания/.test(x)) || '', shown: document.querySelector('[data-reports-shown]')?.innerText || '',
+      rows: [...document.querySelectorAll('#adminReportsListV164>.card')].map(x => x.innerText.match(/(Очередь|Решённая) номер \d+/)?.[0] || ''), more: !!document.querySelector('[data-action="admin-reports-more"]') }));
+    let l = await listing();
+    check('847: вверху, на кнопке и в списке — 260', /открытых 260/.test(l.top) && /Разобрать по одной · 260/.test(l.top) && /260/.test(l.inbox) && l.shown === 'Показано 100 из 260', [l.top, l.inbox, l.shown]);
+    check('847: первая в списке — самая старая', l.rows[0] === 'Очередь номер 260' && l.rows[99] === 'Очередь номер 161', [l.rows[0], l.rows[99]]);
+    await p.evaluate(() => document.querySelector('#adminReportsSection h2').scrollIntoView()); await S.settle(p, 500); await shot(p, 'review-390-queue');
+    for (const k of [200, 260]) {
+      await p.click('[data-action="admin-reports-more"]');
+      await p.waitForFunction(k => new RegExp('Показано ' + k + ' из 260').test(document.querySelector('[data-reports-shown]')?.innerText || ''), k, { timeout: 15000 }).catch(() => null);
+    }
+    l = await listing();
+    check('847: «Показать ещё» доводит до самой новой, без повторов; кнопка исчезает', l.rows.length === 260 && new Set(l.rows).size === 260 && l.rows[259] === 'Очередь номер 1' && !l.more, [l.rows.length, l.shown]);
+    await shot(p, 'review-390-queue-end');
+    const sellers = Number(one(`select count(*) from public.hochu_reports where target_type = 'seller'`)), chats = Number(one(`select count(*) from public.hochu_reports where target_type not in ('request', 'seller')`));
+    const shownIs = (k, all) => p.waitForFunction(t => document.querySelector('[data-reports-shown]')?.innerText === t, `Показано ${k} из ${all}`, { timeout: 15000 }).then(() => true).catch(() => false);
+    await p.click('[data-action="admin-report-kind-v158"][data-kind="seller"]'); await shownIs(100, sellers);
+    l = await listing();
+    check('847: отбор «Продавцы» — сначала открытые от самой старой, за ними решённые', l.rows[0] === 'Очередь номер 260' && l.rows[64] === 'Очередь номер 4' && l.rows[65] === 'Решённая номер 1' && await p.getAttribute('[data-action="admin-report-kind-v158"][data-kind="seller"]', 'aria-pressed') === 'true', [l.shown, l.rows[0], l.rows[64], l.rows[65]]);
+    await p.click('[data-action="admin-reports-more"]');
+    await shownIs(sellers, sellers);
+    l = await listing();
+    check('847: отбор догружается до конца', l.rows.length === sellers && sellers > 184 && new Set(l.rows.filter(Boolean)).size === 185 && !l.more, [l.rows.length, l.shown]);
+    await p.click('[data-action="admin-report-kind-v158"][data-kind="chat"]');
+    await shownIs(chats, chats);
+    l = await listing();
+    check('847: отбор «Переписка» — от самой старой', l.rows[0] === 'Очередь номер 257', [l.shown, l.rows[0]]);
+    S.admin(`delete from public.hochu_reports where details ~ '^(Очередь|Решённая) номер'`);
     check('нет ошибок страницы', !st.errors?.length, st.errors);
     await st.ctx.close();
 

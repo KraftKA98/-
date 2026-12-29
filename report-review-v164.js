@@ -25,6 +25,7 @@
 .rr-undo-v164 .btn{min-height:40px;padding:6px 14px;flex:none}
 .rr-actions-v164{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--milk-2);border-top:1px solid var(--g-line)}
 .rr-actions-v164 .btn{min-height:52px}
+.rr-actions-v164>.btn:only-of-type{grid-column:1/-1}
 .rr-more-v164{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .rr-more-v164 .mini-link{min-height:40px}`,
     'components'
@@ -103,18 +104,22 @@
     const decided =
       r.status !== 'new'
         ? html`<p class="notice small">По этой жалобе уже есть решение: ${r.status === 'resolved' ? 'принята' : 'отклонена'}.</p>`
-        : m.resolve
-          ? html`<p class="notice small">${m.note}</p>`
-          : '';
+        : r.own
+          ? html`<p class="notice small" data-rr-own>${r.own}</p>`
+          : m.resolve
+            ? html`<p class="notice small">${m.note}</p>`
+            : '';
+    // Аудит 118, п. 844: жалобу на себя и свою решает другой модератор — здесь только причина и «Дальше».
+    const mine = r.status === 'new' && !r.own;
     const buttons =
-      r.status === 'new'
+      mine
         ? html`<button type="button" class="btn gray" data-action="rr-clean">Нарушения нет</button>
           <button type="button" class="btn warn" data-action="rr-measure">${m.label}</button>`
-        : html`<button type="button" class="btn" data-action="rr-next">Дальше</button>`;
+        : html`<button type="button" class="btn" data-action="${r.status === 'new' ? 'rr-other' : 'rr-next'}">Дальше</button>`;
     return html`<div class="rr-v164" data-rr="${r.id}">${undoBar()}${head}${decided}
       <blockquote class="rr-said-v164" data-rr-said>${r.details || 'Жалобщик ничего не дописал.'}</blockquote>${before(r.prev)}${material(d)}${author(d)}
-      <div class="rr-actions-v164">${buttons}<div class="rr-more-v164"><button type="button" class="mini-link" data-action="rr-more">Другие меры и история</button>
-      ${r.status === 'new' ? html`<button type="button" class="mini-link" data-action="rr-later">Отложить</button>` : ''}</div></div></div>`;
+      <div class="rr-actions-v164">${buttons}${r.own ? '' : html`<div class="rr-more-v164"><button type="button" class="mini-link" data-action="rr-more">Другие меры и история</button>
+      ${mine ? html`<button type="button" class="mini-link" data-action="rr-later">Отложить</button>` : ''}</div>`}</div></div>`;
   }
   async function photos(card) {
     const nodes = [...document.querySelectorAll('[data-rr-photo]')];
@@ -131,15 +136,17 @@
   function show(d) {
     q.data = d;
     if (!d.report) {
-      const later = q.later.length;
+      const later = q.later.length,
+        other = q.other.length,
+        rest = d.open - waiting() - later - other;
       modal({
         title: 'Жалобы разобраны',
-        body: String(html`<div class="rr-v164">${undoBar()}<p>${later ? 'Отложено: ' + later + '. ' : ''}${d.open - waiting() - later > 0 ? 'Остальные жалобы сейчас разбирает другой модератор или они появились только что.' : 'Открытых жалоб больше нет.'}</p>
+        body: String(html`<div class="rr-v164">${undoBar()}<p>${later ? 'Отложено: ' + later + '. ' : ''}${other ? 'Решит другой модератор или владелец: ' + other + ' — ты в них участник. ' : ''}${rest > 0 ? 'Остальные жалобы сейчас разбирает другой модератор или они появились только что.' : other ? 'Остальные разобраны.' : 'Открытых жалоб больше нет.'}</p>
           ${later ? html`<button type="button" class="btn block" data-action="rr-again">Показать отложенные</button>` : ''}<button type="button" class="btn gray block" data-action="rr-close">Готово</button></div>`)
       });
       return;
     }
-    const at = q.committed + waiting() + 1;
+    const at = q.committed + waiting() + q.other.length + 1;
     modal({ title: `Жалоба ${at} из ${Math.max(at, q.committed + d.open)}`, body: String(view(d)) });
     void photos(d.card);
   }
@@ -220,11 +227,11 @@
   }
   async function open(o = {}) {
     await gimmiCore.lazy('moderation-v164.js', () => window.gimmiModeration);
-    q = { skip: [], later: [], committed: 0, pending: null, data: null, dirty: false, busy: false, done: o.done };
+    q = { skip: [], later: [], other: [], committed: 0, pending: null, data: null, dirty: false, busy: false, done: o.done };
     gimmiCore.hooks.once('modal:closed', () => void close(), { module: 'report-review-v164' });
     return next(o.report);
   }
-  const current = () => (q?.data?.report?.status === 'new' ? q.data : null);
+  const current = () => (q?.data?.report?.status === 'new' && !q.data.report.own ? q.data : null);
   gimmiCore.actions.on('rr-clean', () => current() && decide('clean', null, 'Нарушения нет'));
   gimmiCore.actions.on('rr-measure', () => {
     const d = current(),
@@ -267,6 +274,13 @@
     const d = current();
     if (!d) return;
     q.later.push(d.report.id);
+    return next();
+  });
+  gimmiCore.actions.on('rr-other', () => {
+    const id = q?.data?.report?.id;
+    if (!id) return;
+    q.other.push(id);
+    q.skip.push(id);
     return next();
   });
   gimmiCore.actions.on('rr-again', () => {
