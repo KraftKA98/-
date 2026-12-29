@@ -121,6 +121,7 @@
   /* Новый аудит, п. 653: предложение, которое покупатель отклонил, не «ждёт решения» и в счёт на кнопке не идёт. Отметки об
      отказе приходят с условиями предложений (hochu_trade_v55 «meta»): для своих желаний спрашиваем те, которых ещё нет. */
   const declined = o => !!safe(() => tradeOfferMetaV55.get(o.id).feedback, false);
+  const removed = o => tradeOfferMetaV55.removed(o.id);
   function judge() {
     const lost = () => list('offers').filter(o => (st.offers.get(o.id) || {}).role === 'buyer' && !tradeOfferMetaV55.has(o.id)), rows = lost(), key = rows.map(o => o.id).join();
     if (key !== st.miss) { st.miss = key; st.tries = 0; }
@@ -157,6 +158,7 @@
     const over = extra('offer', o, st.offers.get(o.id)); if (over) return over;
     if (request && (request.status !== 'open' || request.is_hidden)) return make('wish_closed', 'Желание закрыто', 'none', '', null, request.is_hidden ? 'stop' : 'done');
     const chat = { kind: 'chat', id: o.id, label: 'Открыть переписку' }, card = { kind: 'wish', id: o.request_id, label: 'Открыть предложение' };
+    if (removed(o)) return make('offer_removed', seller ? 'Ты снял предложение' : 'Предложение снято', 'none', 'Выбрать его нельзя. Переписка сохранена.', seller ? { kind: 'restore-offer', id: o.id, label: 'Вернуть предложение' } : chat, 'stop');
     if (declined(o) && !(seller && root.gimmiTasks && gimmiTasks.chats(o.id))) return seller ? make('offer_declined', 'Покупатель отклонил', 'none', 'Другие условия можно предложить в переписке.', chat, 'stop') : make('offer_declined', 'Ты отклонил', 'none', 'Передумаешь — верни предложение на рассмотрение.', null, 'stop');
     if (o.valid_until && Date.parse(o.valid_until) <= Date.now()) return seller ? make('offer_expired', 'Срок предложения истёк', 'you', 'Обнови условия, если предложение ещё в силе.', card) : make('offer_expired', 'Срок предложения истёк', 'seller', 'Уточни у продавца, в силе ли условия.', chat);
     const row = st.offers.get(o.id);
@@ -185,14 +187,17 @@
        У закрытого желания смотрим на отметку сервера expired_at: закрытое самим автором истёкшим не считается. */
     if (r.status === 'open' ? expired(r) : r.expired_at) return mine ? { ...make('wish_expired', 'Срок желания вышел', 'you', 'Всё ещё ищешь?', { kind: 'renew', id: r.id, label: 'Да, ищу' }), more: { kind: 'bought', id: r.id, label: 'Уже купил' } } : make('wish_expired', 'Срок желания вышел', 'buyer', '', null, 'done');
     if (r.status !== 'open') return make('wish_closed', 'Желание закрыто', 'none', mine ? 'История желания сохранена.' : '');
-    const own = list('offers').filter(o => o.request_id === r.id), live = own.filter(o => !declined(o));
+    const own = list('offers').filter(o => o.request_id === r.id), live = own.filter(o => !declined(o) && !removed(o));
     /* Аудит 164.3.109, п. 1: торги кончились — новых предложений не будет (сервер их не примет), и статус это говорит. */
     const ended = safe(() => auctionOverV164(r), null);
     if (mine) {
       if (!own.length && ended && ended.best_price == null) return make('wish_auction_over', 'Торги завершены', 'you', 'Ставок не было. Новые предложения к этому желанию уже не придут: торги запускают один раз.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
       if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
-      if (!live.length && ended) return make('wish_auction_over', 'Торги завершены', 'you', 'Все предложения отклонены, а новые уже не придут: торги запускают один раз. Передумаешь — верни одно из них.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
-      if (!live.length) return make('wish_wait_offers', 'Ждём новых предложений', 'sellers', 'Прежние предложения отклонены. Новые появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
+      if (!live.length) {
+        const off = own.some(removed);
+        if (ended) return make('wish_auction_over', 'Торги завершены', 'you', 'Все предложения ' + (off ? 'сняты или ' : '') + 'отклонены, а новые уже не придут: торги запускают один раз.' + (off ? '' : ' Передумаешь — верни одно из них.'), { kind: 'again', id: r.id, label: 'Создать такое же желание' });
+        return make('wish_wait_offers', 'Ждём новых предложений', 'sellers', off ? 'Продавец снял своё предложение. Позови других продавцов.' : 'Прежние предложения отклонены. Новые появятся в уведомлениях.', off ? { kind: 'call-sellers', id: r.id, label: 'Позвать продавцов' } : { kind: 'share', id: r.id, label: 'Поделиться желанием' });
+      }
       const asked = live.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
       return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + live.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + live.length });
     }
@@ -208,7 +213,7 @@
     const over = s.key === 'wish_auction_over' && safe(() => auctionOverV164(r), null);
     if (over) return over.best_price == null ? s : { ...s, stage: 2 };
     if (!['wish_open', 'wish_wait_offers', 'wish_choose', 'offer_wait_buyer'].includes(s.key) || safe(() => gimmiTradePhase(r), '') !== 'active') return s;
-    const t = { ...auctionFeedSummaries.get(r.id), ...cachedAuction(r.id) }, best = t.best_price == null ? null : Number(t.best_price), count = list('offers').filter(o => o.request_id === r.id && !declined(o)).length;
+    const t = { ...auctionFeedSummaries.get(r.id), ...cachedAuction(r.id) }, best = t.best_price == null ? null : Number(t.best_price), count = list('offers').filter(o => o.request_id === r.id && !declined(o) && !removed(o)).length;
     const till = 'до ' + gimmiCore.until(t.ends_at), price = best == null ? 'Ставок пока нет.' : 'Лучшая цена — ' + money(best) + '.', trade = { trade: true, stage: best == null && !count ? 1 : 2 };
     if (s.key === 'offer_wait_buyer') {
       if (t.own_price == null) return { ...s, ...trade };
@@ -307,7 +312,7 @@
   const setChip = (chip, s) => gimmiCard.setChip(chip, { ...s, aria: chipLabel(s) });
   const chipHtml = s => `<span class="chip state-chip-v121" data-state-v121="${html(s.key)}" data-tone="${html(s.tone)}" aria-label="${html(chipLabel(s))}">${html(s.label)}</span>`;
   const whoHtml = s => (s.whoText && s.key !== 'offer_wait_buyer' ? `<span class="state-who-v121" data-who-v121="${html(s.who)}">${html(s.whoText)}</span>` : '');
-  const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}">${html(a.label)}</button>` : '');
+  const actionHtml = (a, ghost) => (a ? `<button type="button" class="btn ${ghost ? 'ghost ' : ''}block" data-state-action-v121="${html(a.kind)}:${html(a.id)}"${a.kind === 'restore-offer' ? ` data-action="price-answer" data-offer="${html(a.id)}" data-ok="1"` : a.kind === 'call-sellers' ? ` data-nudge-act="call" data-nudge-v156="${html(a.id)}"` : ''}>${html(a.label)}</button>` : '');
   const whyHtml = (reason, next, id) => `<p class="why-v121" role="note"${id ? ` id="${html(id)}"` : ''}><span class="why-text-v121">${html(reason)}</span>${next ? ` <button type="button" class="mini-link why-next-v121" data-state-action-v121="${html(next.kind)}:${html(next.id || '')}">${html(next.label)}</button>` : ''}</p>`;
   /* Блок статуса: подпись, чей шаг, пояснение, место для главного действия. Перерисовывается только при изменении. */
   function fillBlock(block, s, extra) {
@@ -352,6 +357,7 @@
     const find = sel => modalNode.querySelector(sel + '[data-adopted-v121]') || modalNode.querySelector(sel); // сначала прежняя: на компьютере блок торгов стоит раньше панели действий (п. 688)
     if (a && a.kind === 'offers') { existing = find('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
     else if (a && a.kind === 'offer') { existing = find('button[data-on-click^="openOffer("]'); if (existing && existing.textContent.trim() !== a.label) { existing.textContent = a.label; existing.setAttribute('aria-label', a.label); existing.title = a.label; } }
+    else if (a && a.kind === 'restore-offer') { existing = find('button[data-action="price-answer"][data-ok="1"]'); if (existing) { existing.className = 'btn block'; } }
     else if (a && a.kind === 'write') existing = find('button[data-on-click^="openBuyerChatV50("]');
     else if (a && a.kind === 'deal') existing = find('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);

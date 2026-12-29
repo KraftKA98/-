@@ -52,6 +52,13 @@ function openProfileSettingsV36() {
 }
 /* п. 421: из окна колокольчика — в тот же общий список настроек. */
 gimmiCore.actions.on('settings-open', () => openProfileSettingsV36());
+const sellerAbsenceV164 = (action, ...args) => gimmiCore.lazy('seller-absence-v164.js', () => window.gimmiAbsence).then(m => m[action](...args)).catch(e => gimmiCore.report('seller-absence', 'clarity-v36', e));
+gimmiCore.actions.on('seller-absence-open', () => sellerAbsenceV164('open'));
+gimmiCore.hooks.on('notices:settings', ({row}) => {const root=row?.closest('details'); if(root&&!root.querySelector('[data-action="seller-absence-open"]')) root.insertAdjacentHTML('beforeend','<button type="button" class="g-link" data-action="seller-absence-open">Меня не будет до…</button>');});
+gimmiCore.hooks.on('modal:opened', () => {if(user&&/^(offer|direct)-chat:/.test(viewCurrentV50?.key||'')) void sellerAbsenceV164('chat');});
+gimmiCore.hooks.on('seller:answered', () => {if(user) void sellerAbsenceV164('maybeBack');});
+gimmiCore.hooks.on('offer:sent', () => {if(user) void sellerAbsenceV164('maybeBack');});
+
 gimmiCore.hooks.on('notices:settings', ({ row }) => row?.closest('details')?.insertAdjacentHTML('beforeend', '<button type="button" class="g-link" data-action="settings-open">Все настройки</button>'), { module: 'clarity-v36' });
 function simplifyWishFormV36(form) {
   if (form.querySelector('#wishAdvancedV36')) return;

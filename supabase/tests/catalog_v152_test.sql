@@ -123,4 +123,13 @@ do $$ begin
   raise notice 'ok: откат удаляет только функцию';
 end $$;
 
+-- Пустой набор характеристик от старой вкладки не меняет результат каталога.
+select pg_temp.as_anon();
+do $$ declare f jsonb := '{"terms":[],"aliases":[],"categories":[],"city":"","min":"","max":"","sort":"new","smart":[],"band":null,"comp":null,"map":false,"counts":false,"auction":false,"soon":false,"hidden":[],"blocked":[]}'; a jsonb; b jsonb; begin
+  a := public.gimi_catalog_v138(f,0);
+  b := public.gimi_catalog_v138(f||'{"product":{"brands":[],"model":"","details":{},"exact":false,"modelKey":""}}',0);
+  if a is distinct from b then raise exception 'FAIL пустой фильтр товара изменил ответ'; end if;
+  raise notice 'ok пустой фильтр товара';
+end $$;
+reset role;
 rollback;

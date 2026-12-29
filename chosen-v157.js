@@ -31,7 +31,7 @@
       if (!mine) return H`<p class="small${off ? '' : ' muted'}">${off || (no ? 'Продавец ответил: уже не в силе' : 'Спросили продавца, в силе ли цена')}</p>`;
       const button = (ok, text) => H`<button type="button" class="mini-link" data-action="price-answer" data-offer="${o.id}" data-ok="${ok}">${text}</button>`;
       return H`<p class="small">${off || (no ? 'Ты ответил: уже не в силе.' : 'Покупатель снова выбирает. Твоя цена ещё в силе?')}</p>${
-        button('1', off ? 'Вернуть предложение' : no ? 'Цена снова в силе' : 'Да, цена в силе')} ${no ? '' : button('', 'Уже нет')}`;
+        button('1', no ? 'Вернуть предложение' : 'Да, цена в силе')} ${no ? '' : button('', 'Уже нет')}`;
     }
   };
   window.gimmiAgain = again;
@@ -54,7 +54,7 @@
     if (user?.id !== actor) return;
     toast('Покупатель увидит, что ' + (ok ? 'цена в силе' : 'предложение уже не в силе'));
     const o = offers.find(x => x.id === offer);
-    if (o) void hydrateTradeOffersV55([o]).then(() => document.dispatchEvent(new Event('gimmi:states')));
+    if (o) { wishActivityV32.delete(o.request_id); await hydrateTradeOffersV55([o]); document.dispatchEvent(new Event('gimmi:states')); scheduleWishActivityV32(); void loadAuctionPanel(o.request_id); }
     if (!notice) return;
     const { error } = await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', notice).eq('recipient_id', actor);
     if (error) throw error;

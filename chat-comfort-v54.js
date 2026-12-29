@@ -335,6 +335,7 @@ async function sendChatComfortV54(event, kind, id) {
     }
     settlePendingV94(pending);
     reloadChatAfterSendV94(kind, id);
+    gimmiCore.hooks.run('seller:answered', {});
   } catch (e) {
     if (pending) {
       dropPendingV94(s, pending);

@@ -85,6 +85,7 @@ drawDetailedRequestOffers = function (id, target) {
   const host = target || $('requestOffers'),
     sort = offerSortByRequest.get(id) || 'new';
   if (!host) return;
+  if (user) void sellerAbsenceV164('mark',host);
   const select = host.querySelector('select[aria-label="Порядок предложений"]');
   if (select && sort !== 'new')
     select

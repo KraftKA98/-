@@ -170,7 +170,15 @@ do $$ declare v uuid := (select deal from pg_temp.d where n = 17); begin
   insert into hochu_workspace_private.events (deal_id, actor_id, stage, note) values (v, pg_temp.u(15), 'cancelled', 'Вернул товар, договорились');
   perform set_config('session_replication_role', 'origin', true);
 end $$;
+-- 881: same data endpoint the review form reads, before the review is submitted.
+select pg_temp.as_user(11);
+do $$ declare j jsonb := public.hochu_workspace_v25('deal_get',jsonb_build_object('deal_id',(select deal from pg_temp.d where n=11))); begin
+ if j->>'late_cancel' is distinct from 'true' or j->>'review_counts' is distinct from 'true' then raise exception 'FAIL поздняя отмена: %',j; end if;
+end $$;
 select pg_temp.as_user(12);
+do $$ declare j jsonb := public.hochu_workspace_v25('deal_get',jsonb_build_object('deal_id',(select deal from pg_temp.d where n=12))); begin
+ if j->>'late_cancel' is distinct from 'false' or j->>'review_counts' is distinct from 'false' then raise exception 'FAIL ранняя отмена: %',j; end if;
+end $$;
 select public.hochu_review_seller_v8((select deal from pg_temp.d where n = 12), 1, 'Продавец отказался ещё до отправки товара') \g /dev/null
 do $$ declare j jsonb := pg_temp.rep10(); begin
   if (j->>'review_count')::int <> 0 or j->>'average_rating' is not null or (j->>'late_cancel_count')::int <> 0 then
@@ -227,4 +235,51 @@ do $$ declare j jsonb := pg_temp.rep10(); r jsonb; begin
   if (j->>'review_count')::int <> 4 or (j->>'average_rating')::numeric <> 3.0 then raise exception 'FAIL отзывы пары с разницей больше 30 дней: %', j; end if;
   raise notice 'ok failed_reviews_v164: 577 две пятёрки пары считаются одной';
 end $$;
+
+-- 933: lost offer matching is private, not an automatic submission; watch is bounded/idempotent.
+reset role;
+create table pg_temp.reuse_fixture(k text primary key,id uuid);
+grant select on pg_temp.reuse_fixture to authenticated;
+set session_replication_role=replica;
+do $$ declare r uuid; o uuid; win uuid; v uuid; begin
+ insert into public.requests(buyer_id,title,category,city,budget,status,expires_at) values(pg_temp.u(2),'Тестовый чайник 933','Электроника','Екатеринбург',1000,'open',now()+interval '20 days') returning id into r;
+ insert into public.offers(request_id,seller_id,price,description) values(r,pg_temp.u(1),900,'Условия предложения:'||E'\nПолучение товара: Самовывоз\n\nЧайник') returning id into o;
+ insert into public.offers(request_id,seller_id,price,description) values(r,pg_temp.u(10),950,'Чайник') returning id into win;
+ insert into public.deals(request_id,offer_id,buyer_id,seller_id,status) values(r,win,pg_temp.u(2),pg_temp.u(10),'selected');
+ insert into pg_temp.reuse_fixture values('source',o);
+ insert into public.requests(buyer_id,title,category,city,budget,status,expires_at) values(pg_temp.u(3),'Тестовый чайник 933','Электроника','Екатеринбург',1200,'open',now()+interval '20 days') returning id into v;
+ insert into pg_temp.reuse_fixture values('target',v);
+ insert into public.requests(buyer_id,title,category,city,budget,status,expires_at) values(pg_temp.u(4),'Тестовый чайник 933','Электроника','Казань',1200,'open',now()+interval '20 days') returning id into v;
+ insert into pg_temp.reuse_fixture values('wrong_city',v);
+end $$;
+set session_replication_role=origin;
+select pg_temp.as_user(1);
+do $$ declare source uuid=(select id from pg_temp.reuse_fixture where k='source'); wanted uuid=(select id from pg_temp.reuse_fixture where k='target'); j jsonb; begin
+ if not source=any(public.gimmi_reoffer_ready(array[source])) then raise exception 'FAIL проигранное предложение не доступно'; end if;
+ j:=public.gimmi_reoffer('find',source,null);
+ if jsonb_array_length(j->'items')<>1 or j#>>'{items,0,id}'<>wanted::text then raise exception 'FAIL подбор не по городу/товару: %',j; end if;
+ j:=public.gimmi_reoffer('draft',source,wanted);
+ if (j->>'price')::numeric<>900 or j->>'description' not like '%Самовывоз%' then raise exception 'FAIL черновик не сохранил условия: %',j; end if;
+ if exists(select 1 from public.offers where request_id=wanted and seller_id=pg_temp.u(1)) then raise exception 'FAIL отправлено автоматически'; end if;
+ perform public.gimmi_reoffer('watch',source,null); perform public.gimmi_reoffer('watch',source,null);
+end $$;
+reset role;
+do $$ declare source uuid=(select id from pg_temp.reuse_fixture where k='source'); n public.requests%rowtype; begin
+ if not exists(select 1 from gimmi_reoffer.stock where stock.source=(select id from pg_temp.reuse_fixture where k='source') and watch_until between now()+interval '59 days' and now()+interval '60 days') then raise exception 'FAIL подписка не на 60 дней'; end if;
+ select * into n from public.requests where id=(select id from pg_temp.reuse_fixture where k='target');
+ perform gimmi_reoffer.notify(n); perform gimmi_reoffer.notify(n);
+ if (select count(*) from public.notifications x where x.offer_id=source and x.title='Появилось желание для твоей вещи')<>1 then raise exception 'FAIL дубль уведомления'; end if;
+end $$;
+select pg_temp.as_user(9);
+do $$ begin
+ perform public.gimmi_reoffer('find',(select id from pg_temp.reuse_fixture where k='source'),null);
+ raise exception 'FAIL чужое предложение доступно';
+ exception when insufficient_privilege then null;
+end $$;
+select pg_temp.as_user(1);
+select public.gimmi_reoffer('sold',(select id from pg_temp.reuse_fixture where k='source'),null) \g /dev/null
+do $$ begin
+ if cardinality(public.gimmi_reoffer_ready(array[(select id from pg_temp.reuse_fixture where k='source')]))<>0 then raise exception 'FAIL проданное снова предлагается'; end if;
+end $$;
+reset role;
 rollback;

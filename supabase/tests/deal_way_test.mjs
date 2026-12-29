@@ -70,9 +70,15 @@ console.log('3. «Договоримся в чате»');
   const { d } = deal(A, S, 'Ищу лампу'), n = [count(A), count(S)], r = way(A, d, 'chat');
   check('покупатель согласен с ценой, передача — в чате; продавец это видит', r.ok && flow(d) === 'selected true false' && view(S, d).card.way?.way === 'chat' && view(A, d).card.way === null, [r, view(S, d).card.way]);
   check('одно уведомление продавцу', count(S) === n[1] + 1 && last(S) === 'Вторая сторона согласилась с условиями | Как передать товар — решим в чате. Открой сделку, чтобы продолжить.', last(S));
+  const beforeWait = trace(d);
+  for (let i=0; i<30; i++) { const repeat = way(A,d,'chat'); if (!repeat.ok || !json(repeat).repeated) { check('повтор до согласия возвращает уже записанное', false, repeat); break; } }
+  check('30 повторов до согласия не добавляют историю и уведомления', trace(d) === beforeWait);
   const ok = way(S, d, 'chat');
   check('продавец согласен — условия согласованы, способ не назван', ok.ok && flow(d) === 'agreed true true' && view(S, d).card.delivery === null, [ok, flow(d)]);
   check('одно уведомление покупателю', count(A) === n[0] + 1 && last(A) === 'Условия сделки согласованы | Как передать товар — решим в чате. Продавец готовит заказ. Сообщим, когда он будет готов.', last(A));
+  const before = trace(d);
+  for (let i=0; i<30; i++) { const repeat = way(A,d,'chat'); if (!repeat.ok || !json(repeat).repeated) { check('повтор после согласия возвращает уже записанное', false, repeat); break; } }
+  check('30 повторов после согласия не добавляют историю и уведомления', trace(d) === before);
   const z = deal(A, S, 'Ищу торшер'); way(A, z.d, 'chat'); const p = way(S, z.d, 'pickup');
   check('на «в чате» продавец назвал самовывоз — решает покупатель', p.ok && flow(z.d) === 'selected false true' && view(A, z.d).card.way?.way === 'pickup', [p, flow(z.d)]);
   const y = deal(A, S, 'Ищу кресло'); way(A, y.d, 'pickup'); const c = way(S, y.d, 'chat', { change_id: view(S, y.d).card.way.id });
@@ -124,6 +130,16 @@ console.log('6. Одновременные ответы');
   const two = deal(A, S, 'Ищу полку'); calm();
   const ne = await together([A, sql(two.d, 'pickup')], [S, sql(two.d, 'ship', '900')]);
   check('разные разом — записан первый, второй узнаёт о нём', ne.filter(r => r.ok).length === 1 && ne.find(r => !r.ok).err === 'Вторая сторона уже ответила. Посмотри её ответ.' && /^selected (true false|false true)$/.test(flow(two.d)), [ne, flow(two.d)]);
+}
+
+console.log('7a. Общий предел способов передачи');
+{
+  const b = mkUser('limited-buyer'), seller = mkUser('limited-seller'); elder(b,seller);
+  const { d } = deal(b,seller,'Ищу банкетку');
+  admin(`insert into hochu_workspace_private.events (deal_id, actor_id, stage, note) select ${q(d)}, ${q(b)}, 'agreement', 'Как передать товар — решим в чате' from generate_series(1,20)`);
+  same('после 20 ответов новый способ отклонён', d, () => way(b,d,'pickup'), 'Слишком много изменений условий за час. Попробуй позже');
+  admin(`update hochu_workspace_private.events set created_at=clock_timestamp()-interval '2 hours' where deal_id=${q(d)} and actor_id=${q(b)}`);
+  check('после снятия часового предела можно ответить', way(b,d,'pickup').ok);
 }
 
 console.log('7. Права');

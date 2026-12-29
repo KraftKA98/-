@@ -121,6 +121,30 @@
   });
   gimmiCore.hooks.on('request:shown', () => paint());
 
+  /* П. 912: замена существующей фотографии. Запись после того же проверенного upload; сервер решает, разрешена ли замена. */
+  async function replaceOffer({ id, oldPath, file, actor, say, after }) {
+    if (user?.id !== actor) return;
+    if (typeof validateImage === 'function') validateImage(file, 5);
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type] || 'jpg';
+    const path = actor + '/' + id + '/' + crypto.randomUUID() + '.' + ext;
+    say('Загружаем новое фото…');
+    const up = await uploadFileV54(BUCKET.offer, path, file, document.createElement('form'));
+    if (up?.error) throw up.error;
+    if (user?.id !== actor) return;
+    const { data, error } = await db.rpc('gimi_photo_replace_v147', { p_old: oldPath, p_new: path });
+    if (user?.id !== actor) return;
+    if (error || !data?.ok) {
+      await db.storage.from(BUCKET.offer).remove([path]).catch(() => null);
+      throw error || Error('Не удалось заменить фото');
+    }
+    await db.storage.from(BUCKET.offer).remove([oldPath]).catch(() => null);
+    if (user?.id !== actor) return;
+    if (typeof offerImages !== 'undefined') for (const i of offerImages) if (i.path === oldPath) i.path = path;
+    after(path);
+    say('Фото заменено');
+    if (typeof refreshAll === 'function') await refreshAll();
+  }
+
   window.gimmiPhotoLate = {
     /* Запомнить загруженные фото, проверка которых не ответила. */
     keep(kind, id, paths) {
@@ -133,6 +157,7 @@
       void gimmiCore.ask({ title: 'Предложение отправлено', text: 'Фото ещё проверяется, добавим сами.', input: false, ok: 'Повторить фото сейчас', cancel: 'Хорошо' }).then(yes => yes && retry(true));
     },
     retry,
+    replaceOffer,
     paint
   };
 })();

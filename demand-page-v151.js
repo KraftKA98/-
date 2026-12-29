@@ -91,7 +91,8 @@
         <button type="button" role="tab" id="dmTabP" aria-controls="dmPanelV151" aria-selected="${state.tab === 'purchases'}" data-dm-tab="purchases">Покупки <span>${P.length}</span></button>
         <button type="button" role="tab" id="dmTabF" aria-controls="dmPanelV151" aria-selected="${state.tab === 'fulfilled'}" data-dm-tab="fulfilled">Исполненные желания <span>${F.length}</span></button>
       </div>
-      <div id="dmPanelV151" role="tabpanel" aria-labelledby="${state.tab === 'purchases' ? 'dmTabP' : 'dmTabF'}" class="dm-list-v151">${state.tab === 'purchases' ? (P.length ? P.map(cardMarkup).join('') : '<p class="dm-none-v151">Покупок через ГИММИ пока нет — здесь появятся сделки, когда ты выберешь продавца.</p>') : F.length ? F.map(fulfilledMarkup).join('') : '<p class="dm-none-v151">Исполненных желаний пока нет.</p>'}</div>`;
+      <div id="dmPanelV151" role="tabpanel" aria-labelledby="${state.tab === 'purchases' ? 'dmTabP' : 'dmTabF'}" class="dm-list-v151">${state.tab === 'purchases'
+        ? (P.length ? P.map(cardMarkup).join('') : '<p class="dm-none-v151">Покупок через ГИММИ пока нет — здесь появятся сделки, когда ты выберешь продавца.</p>') : F.length ? F.map(fulfilledMarkup).join('') : '<p class="dm-none-v151">Исполненных желаний пока нет.</p>'}</div>`;
     bind(root);
   }
   function emptyMarkup() {
@@ -204,7 +205,7 @@
   function docsMarkup(docs, { canUpload, role, dealId }) {
     const items = (docs || [])
       .map(
-        x => `<li class="dm-doc-v151"><span class="dm-doc-ico-v151 ${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'pdf' : 'img'}" aria-hidden="true">${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'PDF' : 'IMG'}</span>
+        x => x.removed_at ? `<li class="dm-doc-v151"><span class="dm-doc-main-v151"><b>Документ убран</b><small>${esc(day(x.removed_at))}</small></span></li>` : `<li class="dm-doc-v151"><span class="dm-doc-ico-v151 ${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'pdf' : 'img'}" aria-hidden="true">${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'PDF' : 'IMG'}</span>
       <span class="dm-doc-main-v151"><b>${esc(x.title || KIND[x.kind] || 'Документ')}</b><small>${esc(KIND[x.kind] || 'Документ')} · ${x.mine ? 'твой' : x.by === 'seller' ? 'от продавца' : 'от покупателя'} · ${esc(day(x.created_at))}${x.size ? ' · ' + Math.max(1, Math.round(x.size / 1024)) + ' КБ' : ''}</small></span>
       <button type="button" class="dm-mini-v151" data-dm-open="${esc(x.path)}" aria-label="Открыть ${esc(x.title || 'документ')}">Открыть</button>${x.mine ? `<button type="button" class="dm-mini-v151 del" data-dm-del="${x.id}" data-dm-path="${esc(x.path)}" aria-label="Удалить ${esc(x.title || 'документ')}">Удалить</button>` : ''}</li>`
       )
@@ -227,7 +228,8 @@
   const more = new Set(); // какие покупки раскрыты: после загрузки чека раздел рисуется заново
   function row(key, { title, category, facts, note, sum, side, body }) {
     const g = window.gimmiRows;
-    return `<details class="dm-card-v151 g-line-group"${key}><summary class="g-line g-line-open">${g.pic(category, title)}<span class="g-line-text"><b role="heading" aria-level="3">${esc(title)}</b><small>${esc(g.dot(facts))}</small>${note ? `<small class="is-you">${esc(note)}</small>` : ''}</span><span class="g-line-sum">${sum ? `<b>${sum}</b>` : ''}<small>${esc(side)}</small></span></summary><div class="dm-more-v165">${body}</div></details>`;
+    return `<details class="dm-card-v151 g-line-group"${key}><summary class="g-line g-line-open">${g.pic(category, title)}<span class="g-line-text"><b role="heading" aria-level="3">${esc(title)}</b><small>${esc(g.dot(facts))}</small>${note
+      ? `<small class="is-you">${esc(note)}</small>` : ''}</span><span class="g-line-sum">${sum ? `<b>${sum}</b>` : ''}<small>${esc(side)}</small></span></summary><div class="dm-more-v165">${body}</div></details>`;
   }
   function cardMarkup(p) {
     const left = p.status !== 'cancelled' && p.warranty?.ends_on ? Number(p.warranty.days_left) : -1;
@@ -240,7 +242,8 @@
       ${p.status === 'cancelled' ? '' : warrantyMarkup(p)}
       <div data-dm-wedit="${p.deal_id}" hidden></div>
       ${docsMarkup(p.documents, { canUpload: p.status !== 'cancelled', role: 'buyer', dealId: p.deal_id })}
-      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>` });
+      <footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat="${p.deal_id}">↻ Повторить желание</button>${p.status === 'completed' && p.seller_name
+        ? `<button type="button" class="btn ghost" data-dm-rebuy="${p.deal_id}">Купить снова у ${esc(p.seller_name)}</button>` : ''}${p.status === 'completed' ? `<button type="button" class="btn ghost" data-dm-sell="${p.deal_id}">Продать</button>` : ''}<button type="button" class="btn ghost" data-dm-deal-open="${p.deal_id}">Сделка</button></footer>` });
   }
   const fulfilledMarkup = f => row('', { title: f.title, category: f.category, facts: [HOW[f.how] || 'Исполнено', brief(f.closed_at), f.city], sum: '', side: 'Исполнено',
     body: `<footer class="dm-acts-v151"><button type="button" class="btn ghost" data-dm-repeat-req="${f.request_id}">↻ Повторить желание</button></footer>` });

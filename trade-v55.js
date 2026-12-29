@@ -9,6 +9,8 @@ const feedbackLabelsV55 = {
 let tradeStampV55 = null,
   tradeMetaBusyV55 = false;
 const tradeOfferMetaV55 = new Map();
+// Один признак снятия для выбора, переписки и счётчиков.
+tradeOfferMetaV55.removed = id => tradeOfferMetaV55.get(id)?.again?.answer === false;
 async function tradeRpcV55(action, data = {}) {
   const r = await db.rpc('hochu_trade_v55', { p_action: action, p_data: data });
   if (r.error) throw r.error;
@@ -120,6 +122,11 @@ async function hydrateTradeOffersV55(rows = offers) {
   }
 }
 function renderTradeOffersV55() {
+  const chat = document.querySelector('#modal .chat-deal-actions'), id = $('chatMessages')?.dataset.offerId;
+  if (chat?.querySelector('[data-removed-chat-v164],[data-on-click^="selectOfferFromChat("]')) {
+    const o = offers.find(o => o.id === id);
+    if (o && !!chat.querySelector('[data-removed-chat-v164]') !== tradeOfferMetaV55.removed(o.id)) chat.outerHTML = chatDealActions(o, requests.find(r => r.id === o.request_id));
+  }
   for (const host of document.querySelectorAll('[data-trade-status-v55]')) {
     const o = offers.find(o => o.id === host.dataset.tradeStatusV55);
     if (o) host.outerHTML = offerStatusMarkupV55(o);

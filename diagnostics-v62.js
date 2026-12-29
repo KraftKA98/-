@@ -141,7 +141,7 @@ async function fetchDiagnosticsV62(input, init) {
         .json()
         .then(
           body =>
-            (body?.hint === 'mfa_required' || (body?.hint === 'session_ended' && Date.now() - leavingV164 > 5000)) &&
+            (body?.hint === 'mfa_required' || body?.hint === 'consent_revoked' || (body?.hint === 'session_ended' && Date.now() - leavingV164 > 5000)) &&
             document.dispatchEvent(new CustomEvent('gimmi:access', { detail: body.hint })),
           () => false /* ignore: тело ответа не разобрано — значит, это не отказ проверки входа */
         );

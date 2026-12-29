@@ -245,6 +245,7 @@ async function sendOfferWithPhotosV54(event, id) {
     gimmiCore.hooks.run('offer:sent', {
       requestId: id,
       offerId: state.id,
+      reofferSource: form.dataset.reofferSource || null,
       price: Number(form.querySelector('[name=price]')?.value) || null
     });
     const late = state.files.filter(p => p.late).map(p => p.path);

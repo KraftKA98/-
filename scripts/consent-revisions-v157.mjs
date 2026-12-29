@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DOCS = { terms: true, rules: true, consent: true, privacy: true, publicity: false }; // показывать ли новую редакцию
+const DOCS = { terms: true, rules: true, consent: true, privacy: true, publicity: false, "posting-rules": true, prohibited: true, recommendations: true, paid: true }; // показывать ли новую редакцию
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const meta = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).docs;
 
@@ -31,7 +31,7 @@ export function revisions() {
     if (accept && accept > doc.revision) throw Error('acceptFrom позже самой редакции у ' + slug);
     if (doc.effective && !DATE.test(doc.effective)) throw Error('Неверная дата effective у ' + slug);
     const sha256 = createHash('sha256').update(readFileSync(join(ROOT, 'docs-src', slug + '.html'))).digest('hex');
-    rows.push({ doc: slug, title: doc.title, revision: doc.revision, sha256, required: DOCS[slug], accept: accept || null, effective: doc.effective || null });
+    rows.push({ doc: slug, title: doc.title, revision: doc.revision, sha256, required: DOCS[slug] && (slug !== 'paid' || !!doc.effective), accept: accept || null, effective: doc.effective || null });
   }
   return rows;
 }

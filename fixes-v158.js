@@ -6,7 +6,7 @@
     if (!(input instanceof HTMLInputElement) || input.name !== 'rating') return;
     const form = input.closest('[data-review-v158]');
     const button = form?.querySelector('[type=submit]');
-    if (button) button.disabled = false;
+    if (button && !form.dataset.reviewImpactPending) button.disabled = false;
   });
 })();
 

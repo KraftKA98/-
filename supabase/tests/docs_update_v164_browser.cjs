@@ -43,7 +43,7 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     await shot(p, 'accept');
     await form.locator('[name=terms]').check(); await form.locator('[name=consent]').check(); await form.locator('[type=submit]').click();
     await p.waitForSelector(BAR, { state: 'detached' });
-    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === ['consent:accepted', 'privacy:notified', 'rules:accepted', 'terms:accepted'].map(s => s + ':' + DOC[s.split(':')[0]].revision).join(','), log(old));
+    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === ['consent:accepted', 'posting-rules:notified', 'privacy:notified', 'prohibited:notified', 'recommendations:notified', 'rules:accepted', 'terms:accepted'].map(s => s + ':' + DOC[s.split(':')[0]].revision).join(','), log(old));
     errors.push(...st.pageErrors); await st.ctx.close();
 
     /* ---------- изменилась только Политика ---------- */
@@ -62,6 +62,21 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     errors.push(...st.pageErrors); await st.ctx.close();
     ({ st, p } = await enter(old));
     check('второй раз не показываем', await noBar(p));
+    await st.ctx.close();
+
+    /* ---------- п. 918: изменилась только редакция запрещённого контента ---------- */
+    revise('prohibited', '2027-01-21');
+    ({ st, p } = await enter(old));
+    await p.waitForSelector(BAR, { timeout: 15000 });
+    check('Запрещённый контент: сообщение без новой галочки', /Запрещённый контент/.test(await p.textContent(BAR)) && /Принимать ничего не нужно/.test(await p.textContent(BAR)));
+    await p.click(BAR + ' [data-consent-open-v157]');
+    check('есть ссылка на документ, нет отметок', await p.locator('#modal [data-consent-notice-v164] input').count() === 0 && await p.locator('#modal a[href="./prohibited.html"]').count() === 1);
+    await p.click('#modal [data-consent-seen-v164]');
+    await p.waitForSelector(BAR, { state: 'detached' }); await S.settle(p, 5000);
+    check('в журнале уведомлён о запрещённом контенте', /prohibited:notified:2027-01-21/.test(log(old)), log(old));
+    await st.ctx.close();
+    ({ st, p } = await enter(old));
+    check('п. 918: повторно не показываем', await noBar(p));
     await st.ctx.close();
 
     /* ---------- запись не удалась ---------- */

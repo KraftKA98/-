@@ -91,7 +91,7 @@
     modal({
       title: 'Кабинет продавца',
       body: html`<section data-workspace-private class="desk-v164"><nav class="seller-tabs-v157" aria-label="Разделы кабинета продавца"><button type="button" data-action="seller-tab-v157" data-tab="demand" aria-label="Спрос для меня">Спрос</button><button type="button" data-action="seller-tab-v157" data-tab="offers" aria-label="Мои предложения">Предложения</button><button type="button" data-action="seller-tab-v157" data-tab="settings" aria-current="page">Настройки</button></nav>
-        <div class="desk-v164" data-desk-shop>${shopRow(mine)}</div>
+        <button type="button" class="btn ghost block" data-action="seller-absence-open">Меня не будет до…</button><div class="desk-v164" data-desk-shop>${shopRow(mine)}</div>
         <div class="desk-tiles-v164" data-desk-tiles>${tiles(mine)}</div>
         <details class="desk-all-v164"><summary>Все инструменты · ${total}</summary>${html.raw(groups.map(g => g.outerHTML).join(''))}<button type="button" class="btn ghost block" data-action="desk-who">Как тебя видят покупатели: имя, город, кто продаёт</button></details>
         <button type="button" class="desk-soon-v164" data-biz-open-v151><span>Интеграции: 1С, МойСклад, amoCRM, Битрикс24</span><span class="g-badge">Скоро</span></button></section>`.toString()

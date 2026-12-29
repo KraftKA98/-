@@ -383,7 +383,9 @@
       <p class="small muted" data-summary-now-v122>Желание закроется для новых предложений. Оплата и получение этим шагом не подтверждаются.</p>
       <details class="summary-all-v164"><summary>Что будет дальше</summary>${next.replace('<b>Что будет дальше</b>', '')}</details>
       ${load}`;
-    return { html, plain, ask: !!ask };
+    const absence = ctx?.state?.absence;
+    const wait = absence ? `<label class="notice small"><input type="checkbox" data-absence-wait> Продавец ответит ${safe(new Date(absence.return_on + 'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))}. Готов подождать? ${safe(absence.note||'')}</label>` : '';
+    return { html: html + wait, plain, ask: !!ask };
   }
   const listRow = id => {
     const o = list('offers').find(x => x.id === id);
@@ -502,7 +504,9 @@
       if (!ctx.shown || ctx.failed || ctx.was !== seen) return; // условия оказались другими — сначала их нужно увидеть
       const [, r] = listRow(id);
       if (ctx.state.blockers?.length) return;
-      const result = await call('gimi_selection_v122', 'select', { offer_id: id, expected: ctx.shown });
+      const absence = ctx.state?.absence;
+      if (absence && !document.querySelector('#modal [data-absence-wait]')?.checked) return alertBox(error,'Подтверди, что готов подождать продавца.');
+      const result = await call('gimi_selection_v122', 'select', { offer_id: id, expected: ctx.shown, ...(absence ? {wait_token:absence.wait_token} : {}) });
       if (sel !== ctx || !current(ctx.stamp)) return;
       if (result.ok) {
         sel = null;

@@ -120,6 +120,13 @@
       const sold = folded(d) === 'sold', group = line('group', sold ? 'Участники и «Поделиться»' : 'Участники, «Поделиться», выход', [...rest.filter(x => !about.includes(x)), share]);
       const leave = group.querySelector(':scope > [data-on-click^="changeCrowdV200("]');
       if (leave) { delete leave.dataset.onClick; leave.dataset.action = 'crowd-exit'; leave.dataset.id = c.id; } // п. 839: выход — с вопросом
+      // П. 878: набор уже закрыт, но подтверждение ещё открыто. Выход не зависит от срока набора.
+      if (!leave && d.status === 'confirming' && d.is_member && !c.creator && !tally(d).overdue) {
+        const exit = document.createElement('button');
+        exit.type = 'button'; exit.className = 'btn gray block'; exit.textContent = 'Выйти из группы';
+        exit.dataset.action = 'crowd-exit'; exit.dataset.id = c.id;
+        group.append(exit);
+      }
       group.querySelector('summary').after(...group.querySelectorAll(':scope > .crowd-progress-v52'), share);
       terms.classList.add('crowd-line-v164');
       top = document.createElement('section');

@@ -43,6 +43,7 @@
           : Math.round(m / 1440) + ' дн';
   const stamp = () => (typeof accountStampV29 === 'function' ? accountStampV29() : null);
   const alive = (s, el) => (typeof accountCurrentV29 !== 'function' || accountCurrentV29(s)) && (!el || el.isConnected);
+  const maintenance = () => gimmiCore.lazy('maintenance-v164.js', () => window.gimmiMaintenanceV164);
   async function rpc(name, action, data) {
     const { data: d, error } = await db.rpc(name, { p_action: action, p_data: data || {} });
     if (error) throw error;
@@ -316,7 +317,10 @@
           usage(await owner('usage').catch(() => null)) +
           health(await control('health')) +
           ops(await rpc('gimmi_ops_admin', 'state').catch(() => null));
-      else if (sec === 'flags') html = flags(await rpc('gimmi_flags_admin_v156', 'list'));
+      else if (sec === 'flags') {
+        const d = await rpc('gimmi_flags_admin_v156', 'list');
+        html = await (await maintenance()).adminCard(d.can_manage, when) + flags(d);
+      }
       else if (sec === 'concierge') {
         const filter = { city: opts.city || '', category: opts.category || '' };
         html = concierge(await control('concierge', filter), (await owner('niche').catch(() => null))?.niche || '', filter);
@@ -893,6 +897,7 @@
       }
       return;
     }
+    if (kind === 'maintenance') return (await maintenance()).adminAct(a,say,()=>load(root,'flags',{}));
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
       if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
@@ -1386,7 +1391,7 @@
           `<tr><td>${day(c.week)}</td><td>${num(c.users)}</td><td>${num(c.sellers)}</td><td>${ripe(c, 1, c.w1)}</td><td>${ripe(c, 2, c.w2)}</td><td>${ripe(c, 4, c.w4)}</td><td>${c.s_w1 == null ? '—' : ripe(c, 1, c.s_w1) + ' / ' + ripe(c, 4, c.s_w4)}</td></tr>`
       )
       .join('');
-    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. «Рано» — срок ещё не прошёл.${when ? ' ' + E(when) : ''}</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
+    return `<section class="c156-card"><h3>Удержание по неделе регистрации</h3><p class="c156-note">Повторных предложений за 7 дней: ${d?.reoffers_7d == null ? '—' : num(d.reoffers_7d)}.</p><p class="c156-note">Доля людей, которые вернулись и что-то сделали (желание, предложение или сообщение) через 1, 2 и 4 недели после регистрации. «Рано» — срок ещё не прошёл.${when ? ' ' + E(when) : ''}</p>${rows ? `<div class="c156-wrap"><table><thead><tr><th>Неделя</th><th>Новых</th><th>Из них продавцов</th><th>Неделя 1</th><th>Неделя 2</th><th>Неделя 4</th><th>Продавцы: 1 / 4</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="c156-note">За 10 недель регистраций не было</p>'}</section>`;
   }
 
   // Поиск пользователей в панели владельца (вместо загрузки 500 человек в браузер).

@@ -28,7 +28,7 @@
   const revoke = () => typeof user !== 'undefined' && user ? '<p><button type="button" class="btn ghost" data-action="consent-revoke-v164">Отозвать согласие на обработку данных</button></p>' : '';
   gimmiCore.actions.on('consent-revoke-v164', async button => {
     const yes = await gimmiCore.ask({ input: false, danger: true, title: 'Отозвать согласие?', ok: 'Отозвать',
-      text: 'Без согласия мы не можем вести твой аккаунт. После отзыва ты выйдешь из аккаунта, твои открытые желания сразу встанут на паузу, а при следующем входе сайт снова попросит согласие. Примешь его — желания вернутся. Чтобы данные удалили совсем — удали аккаунт в настройках.' });
+      text: 'Без согласия мы не можем вести твой аккаунт. После отзыва ты выйдешь из аккаунта, твои открытые желания, встречи, группы и предложения сразу встанут на паузу, а при следующем входе сайт снова попросит согласие. Примешь его — они вернутся. Чтобы данные удалили совсем — удали аккаунт в настройках.' });
     if (!yes) return;
     button.disabled = true;
     try {
@@ -38,5 +38,82 @@
       await signOut();
     } catch (e) { gimmiCore.report('consent-revoke', 'docs-v164', e); toast('Не удалось отозвать согласие. Повтори позже или напиши в поддержку.'); if (button.isConnected) button.disabled = false; }
   });
+  /* ---------- Распространение персональных данных ---------- */
+  async function openPublicity() {
+    if (!requireAuth()) return;
+    const id = user.id;
+    let state = { photo_guests: false, seo: false };
+    const same = gimmiCore.same('Распространение персональных данных'); // новый аудит, п. 533
+    try { const { data, error } = await db.rpc('gimmi_publicity_v157'); if (error) throw error; if (data) state = data; }
+    catch (error) { same(1); toast(error.message || 'Не удалось загрузить настройки'); return; }
+    if (!same()) return;
+    modal({
+      title: 'Распространение персональных данных',
+      body: `<form class="consent-v157" data-publicity-form-v157>
+<p>Выбери, что разрешаешь показывать всем. Без отметок оба разрешения отключены. Для отзыва сними отметку и сохрани выбор.</p>
+<label class="auth-consent-v65"><input type="checkbox" name="photo"${state.photo_guests ? ' checked' : ''}><span>Разрешаю показывать фото профиля гостям</span></label>
+<label class="auth-consent-v65"><input type="checkbox" name="seo"${state.seo ? ' checked' : ''}><span>Разрешаю страницы моих открытых желаний для поисковиков без имени и фото</span></label>
+<p class="auth-policy-v157"><a href="./publicity.html" target="_blank" rel="noopener">Согласие на распространение, условия и запреты</a>. Отказ не скрывает желание из ленты. Поиск обновляется с задержкой.</p>
+<button class="btn block" type="submit">Сохранить выбор</button>
+</form>`
+    });
+    const form = document.querySelector('#modal [data-publicity-form-v157]');
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (user?.id !== id) return;
+      const button = form.querySelector('[type=submit]');
+      button.disabled = true;
+      try {
+        const { error } = await db.rpc('gimmi_publicity_save', { p_photo_guests: form.elements.photo.checked, p_seo: form.elements.seo.checked, p_revision: '2026-12-20' });
+        if (error) throw error;
+        if (user?.id === id) { closeModal(); toast('Настройки сохранены'); }
+      } catch (error) { toast(error.message || 'Не удалось сохранить'); button.disabled = false; }
+    });
+  }
+  const day = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const link = d => gimmiCore.html`<a href="./${d.doc}.html" target="_blank" rel="noopener">${d.title}</a>`;
+  function notice(notices, seen) {
+      modal({
+        title: 'Мы обновили документы',
+        body: gimmiCore.html`<div class="consent-v157" data-consent-notice-v164><p>Это сообщение для сведения: принимать ничего не нужно. Что изменилось — в начале документа.</p>
+<ul>${gimmiCore.html.raw(notices.map(d => gimmiCore.html`<li>${link(d)} — редакция от ${day(d.revision)}${d.effective && d.effective !== d.revision ? ', действует с ' + day(d.effective) : ''}</li>`).join(''))}</ul>
+<button class="btn block" type="button" data-consent-seen-v164>Понятно</button></div>`.toString()
+      });
+      document.querySelector('#modal [data-consent-seen-v164]')?.addEventListener('click', () => { closeModal(); seen(); });
+  }
+  function consentForm(id, pending, never, notices, revoked, dropBar, setLater) {
+    const need = new Set(pending.map(d => d.doc)), rules = need.has('terms') || need.has('rules');
+    const when = day(pending.map(d => d.revision).sort().pop());
+    const start = day(pending.map(d => d.effective).filter(d => d && d > new Date().toISOString().slice(0, 10)).sort().pop());
+    const also = notices.filter(d => d.doc !== 'privacy');
+    modal({
+      title: revoked ? 'Ты отозвал согласие' : 'Мы обновили документы',
+      body: `<form class="consent-v157" data-consent-form-v157>
+${revoked ? '<p>Чтобы продолжить, прими согласие снова или удали аккаунт в настройках.</p>' : ''}
+<p>Редакция${when ? ' от ' + when : ''}${start ? ', действует с ' + start : ''}${when || start ? '' : '.'} Что изменилось — в начале каждого документа.</p>
+${rules ? '<label class="auth-consent-v65"><input type="checkbox" name="terms" required><span>Принимаю <a href="./terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="./rules.html" target="_blank" rel="noopener">правила площадки</a>; мне исполнилось 18 лет</span></label>' : ''}
+${need.has('consent') ? '<label class="auth-consent-v65"><input type="checkbox" name="consent" required><span>Даю согласие на обработку моих персональных данных на условиях <a href="./consent.html" target="_blank" rel="noopener">Согласия</a></span></label>' : ''}
+<p class="auth-policy-v157">Как мы обрабатываем данные — <a href="./privacy.html" target="_blank" rel="noopener">Политика обработки персональных данных</a>${also.length ? '. Ещё обновили: ' + also.map(link).join(', ') : ''}</p>
+<button class="btn block" type="submit">Принять</button>
+<button class="btn ghost block" type="button" data-consent-later-v157>Напомнить позже</button>
+</form>`
+    });
+    const form = document.querySelector('#modal [data-consent-form-v157]');
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (user?.id !== id) return;
+      const button = form.querySelector('[type=submit]');
+      button.disabled = true;
+      try {
+        const { error } = await db.rpc('gimmi_consent_accept_v157', { p_docs: [...(rules ? ['terms', 'rules'] : []), ...(need.has('consent') ? ['consent'] : [])], p_source: 'prompt' });
+        if (error) throw error;
+        if (user?.id === id) { dropBar(); closeModal(); toast('Спасибо! Документы приняты'); }
+      } catch (error) { toast(error.message || 'Не удалось сохранить. Попробуй ещё раз'); button.disabled = false; }
+    });
+    if (never) form?.querySelector('[data-consent-later-v157]')?.remove();
+    else form?.querySelector('[data-consent-later-v157]')?.addEventListener('click', () => { setLater(id); dropBar(); closeModal(); });
+  }
+
   window.gimmiDocsV164 = box => { const html = GROUPS.map(group).join('') + revoke(); if (box) box.innerHTML = html; return html; };
+  Object.assign(window.gimmiDocsV164, { openPublicity, notice, consentForm });
 })();

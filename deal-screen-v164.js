@@ -659,5 +659,18 @@
     return s ? String(H`<div class="g-deal-thing">${pic(s, s.card || {})}${what(s, s.card || {})}</div>`) : '';
   };
 
-  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale, askWay };
+  function review(id){
+   const d=deals.find(x=>x.id===id);if(!d||d.buyer_id!==user?.id||!['completed','cancelled'].includes(d.status))return;const off=d.status==='cancelled';/* 164.3.79 (п. 289): отзыв о сделке, которая не состоялась */
+   modal({title:off?'Сделка не состоялась':'⭐ Отзыв о продавце',body:`<form data-on-submit="submitReview(event,'${id}')" data-review-v158 ${off?'data-review-impact-pending="1"':''} data-opened="${Date.now()}">${off?'<p class="small muted">Отзыв появится в профиле продавца с пометкой «Сделка не состоялась». Продавец сможет один раз ответить. <span data-review-impact>Уточняем, повлияет ли отзыв на среднюю оценку…</span></p>':''}<fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка — выбери от 1 до 5 звёзд</legend><div class="stars-v158">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" value="${n}" required><span aria-hidden="true">★</span><span class="sr-only">${n} из 5</span></label>`).join('')}</div></fieldset><div class="fieldset"><label class="fieldlabel" for="reviewComment">${off?'Что пошло не так':'Комментарий (необязательно)'}</label><textarea class="field" id="reviewComment" name="comment" ${off?'required minlength="10" ':''}maxlength="1000" placeholder="${off?'Например: продавец отказался, когда я уже выехал за товаром':'Как прошла сделка?'}"></textarea></div><button class="btn block" type="submit" disabled>Опубликовать отзыв</button></form>`});
+   if(off){
+    const node=$('modal').querySelector('[data-review-impact]'),stamp=accountStampV29();
+    workspaceRpc('deal_get',{deal_id:id}).then(s=>{
+     if(!node?.isConnected||!accountCurrentV29(stamp))return;
+     node.textContent=s.late_cancel===true&&s.review_counts===true?'Продавец отменил сделку после отправки, поэтому оценка войдёт в среднюю.':s.late_cancel===false?'Среднюю оценку он не меняет.':s.late_cancel===true?'Продавец отменил сделку после отправки. Отзыв учитывается по правилам проверки оценок.':'Не удалось уточнить влияние отзыва на среднюю оценку. Открой форму ещё раз.';
+     if(typeof s.late_cancel==='boolean'&&typeof s.review_counts==='boolean'){const form=node.closest('form');delete form.dataset.reviewImpactPending;form.querySelector('[type=submit]').disabled=!form.querySelector('[name=rating]:checked')}
+    }).catch(e=>{gimmiCore.report('review-impact','review',e);if(node?.isConnected&&accountCurrentV29(stamp))node.textContent='Не удалось уточнить влияние отзыва на среднюю оценку. Открой форму ещё раз.'});
+   }
+  }
+
+  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale, askWay, review };
 })();

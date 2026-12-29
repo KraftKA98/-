@@ -77,7 +77,7 @@ const tasks = JSON.parse(psql(`select json_agg(json_build_object('name', t.name,
 const byName = Object.fromEntries(tasks.map(t => [t.name, t]));
 ok(`перенесено ${MIGRATED.length} из ${CRON.length} задач pg_cron (gimmi-health-v149 оставлена в cron как сторож)`, MIGRATED.every(j => byName[j.jobname]) && !byName['gimmi-health-v149']);
 // ГИММИ 157.9 (CL2-ADM-07): удаление аккаунтов вызывается только при незавершённой заявке — тело то же, плюс условие where exists.
-const sameBody = j => byName[j.jobname]?.src === j.command || (j.jobname === 'hochu-account-deletion-v31' && /net\.http_post\(url:='https:\/\/vpgzqrwjttyasympoxjm\.supabase\.co\/functions\/v1\/hochu-delete-account-v31'/.test(byName[j.jobname]?.src || '') && /where exists \(select 1 from hochu_deletion_private\.jobs where stage <> 'done'\)/.test(byName[j.jobname]?.src || ''));
+const sameBody = j => byName[j.jobname]?.src === j.command || (j.jobname === 'hochu-account-deletion-v31' && /net\.http_post\(url:='' \|\| gimmi_runtime\.functions_url\(\) \|\| 'hochu-delete-account-v31'/.test(byName[j.jobname]?.src || '') && /where exists \(select 1 from hochu_deletion_private\.jobs where stage <> 'done'\)/.test(byName[j.jobname]?.src || ''));
 ok('у каждой перенесённой задачи тело функции task_<имя>() дословно равно cron.job.command (удаление аккаунтов — с условием «есть заявка», 157.9)', MIGRATED.every(j => sameBody(j) && byName[j.jobname]?.cmd === j.command && byName[j.jobname]?.fn === `gimmi_ops_v151.task_${j.jobname.replace(/-/g, '_')}()`),
   MIGRATED.filter(j => !sameBody(j)).map(j => j.jobname));
 // Мини-разбор cron: минута и час вида «*», «*/n», «n».

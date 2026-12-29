@@ -17,7 +17,7 @@
   };
   const q = sel => box.querySelector(sel),
     open = r => r.status === 'open' && !r.is_hidden && !C.dealOf(r.id),
-    list = r => offers.filter(o => o.request_id === r.id && !window.gimmiDeclined?.(o));
+    list = r => offers.filter(o => o.request_id === r.id && !window.gimmiDeclined?.(o) && !tradeOfferMetaV55.removed(o.id));
 
   /* ---------- п. 750 ---------- */
   function tuck(r) {

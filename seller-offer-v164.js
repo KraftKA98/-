@@ -38,5 +38,6 @@
     if (user && offers.some(o => o.request_id === id && o.seller_id === user.id)) safe(C.lazy('offer-rows-v164.js', () => window.gimmiOfferRows).then(m => m.ownAll()), 'offer-own'); // п. 666
   }, { order: 190, module: 'seller-offer-v164' });
   C.hooks.on('offer:sent', x => safe(C.lazy('offer-sent-v157.js', () => window.gimmiOfferSent).then(m => m.paint(x)), 'offer-sent'));
-  window.gimmiOffers = { changed, tools, hold, pact };
+  const reuseNotices=(rows,host)=>{if(rows.some(n=>n.offer_id))void C.lazy('offer-edit-v164.js',()=>window.gimmiOfferEdit).then(m=>m.reuseNotices(rows,host)).catch(e=>C.report('reoffer-notices','seller-offer-v164',e));};
+  window.gimmiOffers = { changed, tools, hold, pact, reuseNotices };
 })();

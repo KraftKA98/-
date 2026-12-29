@@ -342,12 +342,18 @@
       }
     }
   }
+  // П. 912: предупреждение остаётся, но замена после выбора недоступна.
+  const photoLocked = id => {
+    const offer = typeof offers !== 'undefined' && offers.find(o => o.id === id);
+    const deal = offer && window.gimmiCore?.dealOf(offer.request_id);
+    return Boolean(deal && deal.status !== 'cancelled');
+  };
   function markup(view, id) {
     const actions = [
       view.ask
         ? `<button type="button" class="btn ghost" data-pm-act="${asked.has(id) ? 'chat' : 'ask'}">${asked.has(id) ? 'Открыть чат' : 'Попросить фото'}</button>`
         : '',
-      view.replace ? '<button type="button" class="btn ghost" data-pm-act="replace">Заменить фото</button>' : '',
+      view.replace && !photoLocked(id) ? '<button type="button" class="btn ghost" data-pm-act="replace">Заменить фото</button>' : '',
       view.report ? '<button type="button" class="mini-link" data-pm-act="report">Пожаловаться</button>' : ''
     ].join('');
     return (
@@ -374,45 +380,22 @@
   /* Замена фото продавцом: новое фото проходит ту же загрузку и проверку файла, затем подменяет старое в отклике. */
   function replace(id, oldPath) {
     if (!ready() || !oldPath) return;
-    const input = document.createElement('input');
+    if (photoLocked(id)) { say('После выбора продавца фотографии предложения менять нельзя'); return; }
+    const input = document.createElement('input'), actor = me();
     input.type = 'file';
     input.accept = 'image/jpeg,image/png,image/webp';
-    input.onchange = async () => {
+    input.onchange = () => {
       const file = input.files?.[0];
-      if (!file) return;
-      const actor = me();
-      try {
-        if (typeof validateImage === 'function') validateImage(file, 5);
-        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type] || 'jpg',
-          path = actor + '/' + id + '/' + crypto.randomUUID() + '.' + ext;
-        say('Загружаем новое фото…');
-        const form = document.createElement('form'),
-          up = await uploadFileV54(BUCKET, path, file, form);
-        if (up?.error) throw up.error;
-        const { data, error } = await db.rpc('gimi_photo_replace_v147', { p_old: oldPath, p_new: path });
-        if (error || !data?.ok) {
-          await db.storage
-            .from(BUCKET)
-            .remove([path])
-            .catch(() => null);
-          throw error || Error('Не удалось заменить фото');
-        }
-        await db.storage
-          .from(BUCKET)
-          .remove([oldPath])
-          .catch(() => null);
-        if (typeof offerImages !== 'undefined') for (const i of offerImages) if (i.path === oldPath) i.path = path;
-        cache.delete(oldPath);
-        cache.delete(path);
-        document.getElementById('photoHintV147')?.remove();
-        say('Фото заменено');
-        if (typeof refreshAll === 'function') await refreshAll();
-        schedule();
-      } catch (e) {
-        if (me() === actor) say(e?.message || 'Не удалось заменить фото');
-      }
+      if (!file || me() !== actor) return;
+      void gimmiCore.lazy('photo-late-v164.js', () => window.gimmiPhotoLate).then(m =>
+        m.replaceOffer({ id, oldPath, file, actor, say, after: path => {
+          cache.delete(oldPath); cache.delete(path);
+          document.getElementById('photoHintV147')?.remove();
+          schedule();
+        } })
+      ).catch(e => { if (me() === actor) say(e?.message || 'Не удалось заменить фото'); });
     };
-    input.click();
+    input.click(); // Safari: синхронно с нажатием, без ожидания модуля.
   }
   /* Подсказка продавцу сразу после загрузки. Ничего не блокирует. */
   function hint(path, level) {
@@ -426,7 +409,7 @@
     box.setAttribute('role', 'status');
     box.dataset.photoHintOfferV147 = id;
     box.dataset.pathV147 = path;
-    box.innerHTML = `<p><span class="photo-mark-icon-v147" aria-hidden="true">${view.icon}</span> ${E(view.text)}</p><div class="photo-mark-actions-v147"><button type="button" class="btn" data-pm-act="replace">Заменить фото</button><button type="button" class="btn ghost" data-pm-act="close-hint">Понятно</button></div>`;
+    box.innerHTML = `<p><span class="photo-mark-icon-v147" aria-hidden="true">${view.icon}</span> ${E(view.text)}</p><div class="photo-mark-actions-v147">${photoLocked(id) ? '' : '<button type="button" class="btn" data-pm-act="replace">Заменить фото</button>'}<button type="button" class="btn ghost" data-pm-act="close-hint">Понятно</button></div>`;
     document.body.append(box);
   }
   document.addEventListener('click', event => {

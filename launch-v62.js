@@ -132,7 +132,7 @@ function noticeEntryV164(n, lead = true) {
   const name = lead ? noticeWishV164(n)?.title || n.subject || '' : '', turn = noticeNeedsReplyV36(n);
   /* Название уже стоит строкой выше: в тексте его не повторяем. */
   const own = window.gimmiNoticePast?.state(n) || String(n.body || ''), body = name && own.startsWith(`«${name}»: `) ? own.slice(name.length + 4).replace(/^./, c => c.toUpperCase()) : own;
-  return `<article class="notif${n.read_at ? ' read' : turn ? ' is-turn' : ''}"><button type="button" class="notice-row-v164" data-action="notice-row" data-notice="${esc(n.id)}">${lead ? noticePicV164(n) : ''}<span class="notice-text-v164"><span class="notice-top-v164"><b>${esc(n.title)}</b>${gimmiCore.when(n.created_at)}</span>${name ? `<span class="notice-wish-v164"><span class="notice-title-v164">${esc(name)}</span></span>` : ''}<span class="notice-body-v164 small muted">${esc(body)}</span>${n.read_at ? '' : `<span class="sr-only">${turn ? 'Ждёт твоего ответа' : 'Новое'}</span>`}</span></button><span class="notice-acts-v164">${notificationActionMarkup(n)}</span></article>`;
+  return `<article class="notif${n.read_at ? ' read' : turn ? ' is-turn' : ''}"><button type="button" class="notice-row-v164" data-action="notice-row" data-notice="${esc(n.id)}">${lead ? noticePicV164(n) : ''}<span class="notice-text-v164"><span class="notice-top-v164"><b>${esc(n.title)}</b>${gimmiCore.when(n.created_at)}</span>${name ? `<span class="notice-wish-v164"><span class="notice-title-v164">${esc(name)}</span></span>` : ''}<span class="notice-body-v164 small muted">${esc(body)}</span>${n.read_at ? '' : `<span class="sr-only">${turn ? 'Ждёт твоего ответа' : 'Новое'}</span>`}</span></button><span class="notice-acts-v164">${notificationActionMarkup(n)}${window.gimmiOfferEdit?.reuseNotice(n)||''}</span></article>`;
 }
 function noticeGroupV164(g) {
   const lead = g.rows.find(noticeNeedsReplyV36) || g.rows[0], rest = g.rows.filter(n => n !== lead), fresh = rest.filter(n => !n.read_at).length;
@@ -183,6 +183,7 @@ function renderNotificationsV36() {
       .map(noticeGroupV164)
       .join('') || '<p class="empty">Событий пока нет.</p>'
   }</div>${noticeMoreV138 ? '<button type="button" class="btn ghost block" data-on-click="olderAlertsV138(this)">Показать ещё</button>' : ''}<button class="btn ghost block" data-on-click="openSavedSearches()">Сохранённые поиски</button>`;
+  window.gimmiOffers?.reuseNotices(notifications,host);
 }
 const noticeActionBaseV62 = notificationActionMarkup;
 notificationActionMarkup = function (n) {

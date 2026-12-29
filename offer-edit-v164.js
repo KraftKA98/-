@@ -143,10 +143,98 @@
       await C.rpc('gimmi_offer_withdraw', { p_offer_id: id, p_reason: why }, { retry: 0, module: 'offer-edit-v164' });
       if (same()) closeModal();
       toast('Предложение снято. Покупатель узнает об этом');
-      await hydrateTradeOffersV55(offers.filter(o => o.id === id));
+      const o = offers.find(o => o.id === id);
+      if (o) { wishActivityV32.delete(o.request_id); await hydrateTradeOffersV55([o]); scheduleWishActivityV32(); void loadAuctionPanel(o.request_id); }
       renderTradeOffersV55();
       document.dispatchEvent(new Event('gimmi:states')); // лист предложения и «Мои предложения» — заново
     } finally { button.disabled = false; }
   }
-  window.gimmiOfferEdit = { open, off };
+  // 933: повторное предложение — редкая операция, загружается вместе с редактором.
+  const reuseRpc=(action,id,target=null)=>C.rpc('gimmi_reoffer',{p_action:action,p_offer:id,p_target:target},{retry:0,module:'offer-edit-v164'});
+  const reofferSold = new Set(), reofferReady = new Set(), reuseChecked = new Map();
+  const reuseKey = id => (user?.id || '') + ':' + id;
+  const reuseButton = (id, verified = false) => !id || reofferSold.has(reuseKey(id)) || verified && !reofferReady.has(reuseKey(id)) ? '' :
+    H`<button type="button" class="g-btn g-btn--ghost g-btn--s" data-action="offer-reuse" data-offer="${id}">Вещь ещё есть?</button>`.toString();
+  async function reuseRefresh(ids) {
+    const stamp = accountStampV29(), pending = [...new Set(ids)].filter(id => !reofferSold.has(reuseKey(id)) && (reuseChecked.get(reuseKey(id))||0)<Date.now()-30000).slice(0,100);
+    if (!pending.length) return false;
+    pending.forEach(id=>reuseChecked.set(reuseKey(id),Date.now()));
+    const { data,error } = await db.rpc('gimmi_reoffer_ready',{p_offers:pending});
+    if (error || !accountCurrentV29(stamp)) return false;
+    const allowed=new Set(data||[]);let changed=false;
+    for (const id of pending) { const key=reuseKey(id), was=reofferReady.has(key); if(allowed.has(id))reofferReady.add(key);else reofferReady.delete(key);changed ||= was!==allowed.has(id); }
+    return changed;
+  }
+  function hideReuse(id) {
+    reofferSold.add(reuseKey(id)); reofferReady.delete(reuseKey(id));
+    document.querySelectorAll('[data-action="offer-reuse"][data-offer="'+CSS.escape(id)+'"]').forEach(el=>el.remove());
+  }
+  const reuseCandidate=n=>n.offer_id&&/^(Покупатель выбрал другое предложение|Сделка отменена|Появилось желание для твоей вещи)$/.test(n.title||'');
+  const reuseNotice=n=>reuseCandidate(n)?reuseButton(n.offer_id,true):'';
+  async function reuseNotices(rows,host){
+    if(await reuseRefresh(rows.filter(reuseCandidate).map(n=>n.offer_id))&&host.isConnected)renderNotificationsV36();
+  }
+  C.hooks.on('offer:sent',x=>{if(x.reofferSource)void reuseRpc('record',x.reofferSource,x.offerId).catch(e=>C.report('offer-reuse-record','offer-edit-v164',e));});
+  document.addEventListener('gimmi:account',()=>{reofferReady.clear();reofferSold.clear();reuseChecked.clear();});
+  async function reuseOpen(from) {
+    const id=from.dataset.offer;
+    const stamp=accountStampV29(), data=await reuseRpc('state',id);
+    if(!accountCurrentV29(stamp)||!from.isConnected)return;
+    if(data.state==='sold'){hideReuse(id);return toast('Эта вещь отмечена как проданная');}
+    modal({ title:'Вещь ещё есть?', body: H`<p>Если она осталась у тебя, найдём другие желания. Отправки без твоего подтверждения не будет.</p><div class="row"><button type="button" class="btn" data-action="offer-reuse-find" data-offer="${id}">Да</button><button type="button" class="btn ghost" data-action="offer-reuse-sold" data-offer="${id}">Уже продал</button></div>`.toString() });
+  }
+  async function reuseFind(el) {
+    const id=el.dataset.offer, stamp=accountStampV29(), data=await reuseRpc('find',id);
+    if(!accountCurrentV29(stamp)||!el.isConnected)return;
+    if(data.state==='sold'){hideReuse(id);closeModal();return;}
+    const rows=data.items || [];
+    modal({ title:'Кому ещё подойдёт вещь', body:H`${rows.length?H`<ul class="offer-gaps-v164">${rows.map(r=>H`<li><span><b>${r.title}</b><br><span class="small muted">Похожее название · ${r.city} · до ${C.money(r.budget)}</span></span><button type="button" class="g-btn g-btn--primary g-btn--s" data-action="offer-reuse-draft" data-offer="${id}" data-target="${r.id}">Предложить</button></li>`)}</ul>`:H`<p>Подходящих открытых желаний сейчас нет.</p><button class="btn block" type="button" data-action="offer-reuse-watch" data-offer="${id}">Сказать, когда появятся (60 дней)</button>`}`.toString() });
+  }
+  async function reuseDraft(el) {
+    const id=el.dataset.offer,target=el.dataset.target,stamp=accountStampV29(), actor=user.id;
+    const draft=await reuseRpc('draft',id,target);
+    if(!accountCurrentV29(stamp)||!el.isConnected)return;
+    const {data:r,error}=await db.from('requests').select('*').eq('id',target).maybeSingle();
+    if(error||!r)throw error||Error('Желание недоступно');
+    if(!accountCurrentV29(stamp)||!el.isConnected)return;
+    const paths=draft.photos||[];
+    if(paths.length>5)throw Error('В исходном предложении слишком много фото');
+    const files=await Promise.all(paths.map(async path=>{
+      if(!path.startsWith(actor+'/'+id+'/'))throw Error('Фото недоступно');
+      const {data:blob,error}=await db.storage.from('hochu-offer-images').download(path);
+      if(error||!blob)throw error||Error('Не удалось получить фото');
+      const file=new File([blob],path.split('/').pop(),{type:blob.type});
+      validateImage(file,5);
+      return file;
+    }));
+    if(!accountCurrentV29(stamp)||!el.isConnected)return;
+    if(!requests.some(x=>x.id===target))requests.push(r);
+    openOffer(target);
+    const form=document.querySelector('#modal form[data-recover="offer-'+CSS.escape(target)+'"]');
+    if(!form)return;
+    const f=form.elements,i=gimiPriceUnitV122.parse(draft.price,draft.description),t=offerTerms(draft);
+    const put=(name,value)=>{if(f[name]&&value!=null)f[name].value=String(value);};
+    put('description',String(draft.description||'').startsWith('Условия предложения:\n')?draft.description.split('\n\n').slice(1).join('\n\n'):draft.description);
+    if(i.declared&&!i.error){ put('offer_unit',i.unit);f.offer_unit?.dispatchEvent(new Event('change',{bubbles:true}));put('offer_unit_count',i.count);put('offer_unit_kit',i.kit);put('offer_unit_hours',i.hours);put('offer_extras',i.extras);put('price_extras',i.extrasKop==null?null:i.extrasKop/100); }
+    put('price',i.declared&&!i.error&&i.rateKop!=null?i.rateKop/100:draft.price);
+    for(const key of ['availability','condition','delivery','shipping','shipping_cost','handover','handover_days','warranty','warranty_months']){
+      put('offer_'+key,t[key]);syncOfferTermFields(form);
+    }
+    for(const input of [f.price,f.description,f.offer_unit].filter(Boolean)) input.dispatchEvent(new Event('input',{bubbles:true}));
+    if(files.length){
+      const transfer=new DataTransfer();files.forEach(file=>transfer.items.add(file));
+      f.photos.files=transfer.files;f.photos.dispatchEvent(new Event('change',{bubbles:true}));
+      if(!form.offerMediaV54)chooseOfferPhotosV54(f.photos);
+    }
+    form.dataset.reofferSource=id;
+    const note=document.createElement('p');note.className='small muted';note.textContent='Данные прошлого предложения перенесены. Проверь цену, описание, доставку и фотографии перед отправкой.';
+    form.prepend(note);
+  }
+  const reuseAction=(action,work)=>C.actions.on(action,el=>{el.disabled=true;void work(el).catch(e=>{C.report('offer-reuse','offer-edit-v164',e);toast(C.humanError(e));}).finally(()=>{el.disabled=false;});});
+  reuseAction('offer-reuse',reuseOpen);
+  reuseAction('offer-reuse-find',reuseFind);
+  reuseAction('offer-reuse-draft',reuseDraft);
+  reuseAction('offer-reuse-sold',async el=>{const stamp=accountStampV29();await reuseRpc('sold',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){hideReuse(el.dataset.offer);closeModal();toast('Больше не будем спрашивать об этой вещи');}});
+  reuseAction('offer-reuse-watch',async el=>{const stamp=accountStampV29();await reuseRpc('watch',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){closeModal();toast('Сообщим о подходящих желаниях в течение 60 дней');}});
+  window.gimmiOfferEdit = { open, off, reuseOpen, reuseButton, reuseRefresh, reuseNotice, reuseNotices };
 })();

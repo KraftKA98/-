@@ -751,7 +751,7 @@ ${d.is_author && Number(item.price) && noPay(d) ? '<p class="small muted">Пок
       out = [],
       t = d.terms,
       started = t && new Date(t.starts_at) <= new Date() && !t.deadline_invalid; // п. 840: дальше — только «как прошла»
-    if (d.is_organizer && !started && ['terms_set', 'group_ready', 'booked'].includes(d.status))
+    if (!d.paused && d.is_organizer && !started && ['terms_set', 'group_ready', 'booked'].includes(d.status))
       out.push(
         `<button type="button" class="btn ${t.deadline_invalid ? '' : 'ghost'}" data-meet-form-v101="change" data-id="${id}">${t.deadline_invalid ? 'Исправить срок сбора' : 'Изменить условия'}</button>`
       );
@@ -759,27 +759,27 @@ ${d.is_author && Number(item.price) && noPay(d) ? '<p class="small muted">Пок
       out.push(
         `<button type="button" class="btn ghost" data-meet-form-v101="rename" data-id="${id}">Изменить название</button>`
       );
-    if ((d.is_author || d.is_organizer) && !started && d.status === 'group_ready')
+    if (!d.paused && (d.is_author || d.is_organizer) && !started && d.status === 'group_ready')
       out.push(
         `<button type="button" class="btn" data-meet-act-v101="mark_booked" data-id="${id}" data-ask="Отметить, что площадка действительно забронирована? Участники увидят статус «Площадка подтверждена».">Отметить: площадка подтверждена</button>`
       );
-    if (d.is_organizer && !d.is_author && t && !started && !CLOSED.includes(d.status))
+    if (!d.paused && d.is_organizer && !d.is_author && t && !started && !CLOSED.includes(d.status))
       out.push(
         `<button type="button" class="btn ghost" data-meet-act-v101="withdraw" data-id="${id}" data-proposal="${t.proposal_id}" data-ask="Отозвать условия?${back(d, 'Все внесённые авансы вернутся участникам полностью.')}">Отозвать условия</button>`
       );
-    if ((d.is_author || d.is_organizer) && !started && ['terms_set', 'group_ready'].includes(d.status))
+    if (!d.paused && (d.is_author || d.is_organizer) && !started && ['terms_set', 'group_ready'].includes(d.status))
       out.push(
         `<button type="button" class="btn ghost meet-danger-v101" data-meet-act-v101="no_booking" data-id="${id}" data-ask="Площадка не подтвердила бронь? Встреча закроется.${back(d, 'Все авансы вернутся участникам полностью.')}">Площадка не подтвердила бронь</button>`
       );
-    if (d.author_chat_user)
+    if (!d.paused && d.author_chat_user)
       out.push(
         `<button type="button" class="btn ghost" data-meet-chat-v101="${d.author_chat_user}">Написать автору</button>`
       );
-    if ((d.can_finish ?? d.is_author) && ['group_ready', 'booked'].includes(d.status) && started)
+    if (!d.paused && (d.can_finish ?? d.is_author) && ['group_ready', 'booked'].includes(d.status) && started)
       out.push(
         `<button type="button" class="btn" data-meet-act-v101="mark_done" data-id="${id}">Встреча состоялась</button>${d.can_finish ? `<button type="button" class="btn ghost" data-meet-form-v101="missed" data-id="${id}">Не состоялась</button>` : ''}`
       );
-    if (d.is_author && d.status === 'done')
+    if (!d.paused && d.is_author && d.status === 'done')
       out.push(
         `<button type="button" class="btn" data-main-action-v51 data-meet-act-v101="repeat" data-id="${id}">Собраться снова</button>`
       );

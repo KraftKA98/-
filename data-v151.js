@@ -54,6 +54,7 @@
     hochu_verification_history_v182: { ttl: 30000, tags: ['verification'] },
     /* CL2-FIX-08: читающие функции (STABLE в базе), добавленные после v151. */
     gimmi_flags_v156: { ttl: 300000, tags: ['flags'] },
+    gimmi_maintenance_status: { ttl: 0, tags: ['maintenance'] },
     gimmi_hidden: { ttl: 0, tags: ['hidden'] }, // п. 714: скрытые группы и встречи
     gimmi_account_state: { ttl: 0, tags: ['roles'] }, // новый аудит, п. 420: состояние своего аккаунта
     /* ГИММИ 158 (AUDIT-025): проверка согласий только читает (STABLE) — без кэша, но и без сброса чужого кэша. */
@@ -145,6 +146,7 @@
   const errorListeners = new Set();
   function classify(error, status) {
     const s = Number(status ?? error?.status ?? 0) || 0, code = String(error?.code || ''), text = String(error?.message || error || '');
+    if (error?.hint === 'maintenance') return {kind:'maintenance',retry:false,status:s};
     if (error?.name === 'TimeoutError') return {kind:'timeout',retry:true,status:s};
     if (error?.name === 'AbortError') return { kind: 'abort', retry: false, status: s };
     if (s === 429) return { kind: 'rate', retry: true, status: s };
@@ -575,4 +577,11 @@
     // eslint-disable-next-line no-global-assign
     setAccountV29 = wrapped;
   }
+  // Start the server status and load its optional presentation concurrently.
+  if (typeof document !== 'undefined') document.addEventListener?.('DOMContentLoaded', () => {
+    if (typeof db === 'undefined' || !db) return;
+    const first = Promise.resolve(db.rpc('gimmi_maintenance_status')).catch(error=>({error}));
+    void gimmiCore.lazy('maintenance-v164.js', () => W.gimmiMaintenanceV164).then(
+      module => module.start(first), error => gimmiCore.report('maintenance', 'data', error));
+  }, { once: true });
 })();

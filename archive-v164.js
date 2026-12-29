@@ -169,5 +169,22 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
     });
   }
 
-  window.gimmiArchive = { open, calls };
+  // П. 916: разовый доступ владельца; сервер всегда проверяет основание.
+  async function ownerDealRead(action, data, actor) {
+    if (!actor || user?.id !== actor) throw Error('Аккаунт изменился');
+    let result;
+    const done = await gimmiCore.ask({
+      title: 'Причина просмотра сделки', text: 'Укажи основание просмотра. Дата будет записана в журнале.',
+      min: 5, max: 500, ok: 'Открыть сделку',
+      send: async reason => {
+        if (user?.id !== actor) throw Error('Аккаунт изменился');
+        const reply = await db.rpc('hochu_growth_v26', { p_action: action, p_data: { ...data, reason } });
+        if (reply.error) throw reply.error;
+        result = reply.data;
+      }
+    });
+    if (!done || !result) throw Error('Просмотр отменён');
+    return result;
+  }
+  window.gimmiArchive = { open, calls, ownerDealRead };
 })();

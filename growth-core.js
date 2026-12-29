@@ -1,6 +1,9 @@
 // v26 private feature views. Every async response is bound to its viewer and DOM host.
 async function growthRpc(action, data = {}) {
+  const actor = user?.id;
   const { data: result, error } = await db.rpc('hochu_growth_v26', { p_action: action, p_data: data });
+  if (error?.hint === 'owner_deal_reason')
+    return gimmiCore.lazy('archive-v164.js', () => window.gimmiArchive).then(m => m.ownerDealRead(action, data, actor));
   if (error) throw error;
   return result;
 }

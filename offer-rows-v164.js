@@ -69,7 +69,7 @@
   }
   function row([o, [text, you]]) {
     const r = wishOf(o), open = opened === o.id;
-    return H`<button type="button" class="offer-row-v164${you ? ' is-you' : ''}" data-action="offer-row" data-offer="${o.id}" aria-expanded="${open}">${pic(r)}<span class="offer-text-v164"><strong>${r?.title || 'Желание'}</strong><small>${text}</small></span><span class="offer-sum-v164"><b>${C.money(o.price)}</b></span></button>${open ? H.raw(offerCard(o)) : ''}`;
+    return H`<button type="button" class="offer-row-v164${you ? ' is-you' : ''}" data-action="offer-row" data-offer="${o.id}" aria-expanded="${open}">${pic(r)}<span class="offer-text-v164"><strong>${r?.title || 'Желание'}</strong><small>${text}</small></span><span class="offer-sum-v164"><b>${C.money(o.price)}</b></span></button>${H.raw(window.gimmiOfferEdit?.reuseButton(o.id,true) || '')}${open ? H.raw(offerCard(o)) : ''}`;
   }
   /* fresh — данные пришли заново: карточка рисуется новой. Иначе раскрытая карточка переносится как есть, вместе с набранным. */
   function draw(fresh) {
@@ -91,6 +91,8 @@
   function paint(host, rows, archive, rest) {
     const v = (view = { host, rows, archive, rest });
     draw(true);
+    const candidates=rows;
+    if(candidates.length)void C.lazy('offer-edit-v164.js',()=>window.gimmiOfferEdit).then(m=>m.reuseRefresh(candidates.map(o=>o.id))).then(found=>found&&same(v)&&draw()).catch(e=>C.report('offer-reuse','offer-rows-v164',e));
     /* Срок, просьбы и состояния приходят отдельно: перерисовываем, если что-то изменилось, и не трогаем раскрытую карточку. */
     if (rows.length) Promise.all([hydrateTradeOffersV55(rows), window.gimmiOffers?.pact(), S.loaded() || S.refresh(), archive || myTrades()])
       .then(() => same(v) && sig() !== v.sig && draw())
@@ -211,7 +213,7 @@
   }
   function wishRow([r, s]) {
     const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, sum = auctionFeedSummaries.get(r.id), trade = auctionFeedPhase(sum) === 'active';
-    const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
+    const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback && !tradeOfferMetaV55.removed(o.id)).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
     const group = ask('group', r), what = group && Object.assign(document.createElement('template'), { innerHTML: group }).content.querySelector('.sv151-plaque-text')?.textContent, unit = ask('unit', r)?.label;
     const held = ask('hold', r.id)?.label, more = [held !== s?.label && held, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'),
       ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),

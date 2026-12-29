@@ -66,7 +66,8 @@ function openCaseQueue(offset = 0) {
     'Претензии по сделкам',
     () => growthRpc('case_queue', { status: growthCaseStatus, offset }),
     s =>
-      `<select class="field" data-action-change="case-status"><option value="open" ${growthCaseStatus === 'open' ? 'selected' : ''}>Открытые</option><option value="resolved" ${growthCaseStatus === 'resolved' ? 'selected' : ''}>Рассмотренные</option></select>${s.items.map(c => `<article class="card"><b>${esc(c.title)}</b><p class="qa-text">${esc(c.reason)}</p><button class="btn ghost block" data-on-click="openDealProtection('${c.deal_id}')">Материалы и разбор</button></article>`).join('') || '<p class="empty">Претензий нет</p>'}${growthPager(offset, s.total, 'openCaseQueue')}`
+      `<select class="field" data-action-change="case-status"><option value="open" ${growthCaseStatus === 'open' ? 'selected' : ''}>Открытые</option><option value="resolved" ${growthCaseStatus === 'resolved' ? 'selected' : ''}>Рассмотренные</option></select>${s.items
+        .map(c => `<article class="card"><b>${esc(c.title)}</b><p class="qa-text">${esc(c.reason)}</p><button class="btn ghost block" data-on-click="openDealProtection('${c.deal_id}')">Материалы и разбор</button></article>`).join('') || '<p class="empty">Претензий нет</p>'}${growthPager(offset, s.total, 'openCaseQueue')}`
   ).then(v => v?.data.price_gaps?.length && gimmiCore.lazy('deal-rules-v164.js', () => window.gimmiDealRules).then(r => r.gaps(v)));
 }
 function openBuyerReputation(id) {

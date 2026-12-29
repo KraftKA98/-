@@ -20,10 +20,10 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   -- Статус: у нового — ничего не ждёт, у старого аккаунта — 3 документа с отметкой и Политика в сообщении (п. 205).
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   j := public.gimmi_consent_status_v157();
-  if jsonb_array_length(j -> 'pending') + jsonb_array_length(j -> 'notices') <> 0 then raise exception 'FAIL у нового аккаунта есть непринятые документы: %', j; end if;
+  if jsonb_array_length(j -> 'pending') <> 0 or (select array_agg(x ->> 'doc' order by x ->> 'doc') from jsonb_array_elements(j -> 'notices') x) <> array['posting-rules','prohibited','recommendations'] then raise exception 'FAIL у нового аккаунта: только новые информационные документы %', j; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   j := public.gimmi_consent_status_v157();
-  if jsonb_array_length(j -> 'pending') <> 3 or j -> 'notices' -> 0 ->> 'doc' <> 'privacy' then raise exception 'FAIL старый аккаунт: ожидалось 3 с отметкой и сообщение о Политике: %', j; end if;
+  if jsonb_array_length(j -> 'pending') <> 3 or (select array_agg(x ->> 'doc' order by x ->> 'doc') from jsonb_array_elements(j -> 'notices') x) <> array['posting-rules','privacy','prohibited','recommendations'] then raise exception 'FAIL старый аккаунт: ожидалось 3 с отметкой и 4 информационных: %', j; end if;
   begin perform public.gimmi_consent_accept_v157(array['terms'], 'prompt'); ok := false;
   exception when sqlstate '22023' then ok := true; end;
   if not ok then raise exception 'FAIL принятие без согласия на обработку прошло'; end if;
@@ -32,9 +32,18 @@ do $$ declare a uuid; b uuid; c uuid; r uuid; n int; j jsonb; ok boolean; begin
   if exists (select 1 from gimmi_v157_private.consents where user_id = c and doc = 'publicity') then raise exception 'FAIL распространение принято без переключателей'; end if;
   perform public.gimmi_consent_accept_v157(array['terms', 'consent'], 'prompt');
   select count(*) into n from gimmi_v157_private.consents where user_id = c;
-  if n <> 4 then raise exception 'FAIL повторное принятие продублировало записи: %', n; end if;
+  if n <> 7 then raise exception 'FAIL повторное принятие продублировало записи: %', n; end if;
   raise notice 'ok  окно «Мы обновили документы»: статус, проверка отметок, без дублей';
 
+  -- П. 918: новая редакция только Запрещённого контента не требует принятия; журнал не дублируется.
+  update gimmi_v157_private.doc_revisions set revision = revision + 1 where doc = 'prohibited';
+  j := public.gimmi_consent_status_v157();
+  if jsonb_array_length(j -> 'pending') <> 0 or jsonb_array_length(j -> 'notices') <> 1 or j -> 'notices' -> 0 ->> 'doc' <> 'prohibited' then raise exception 'FAIL запрещённый контент: %', j; end if;
+  perform public.gimmi_consent_seen(array['prohibited']); perform public.gimmi_consent_seen(array['prohibited']);
+  if jsonb_array_length(public.gimmi_consent_status_v157() -> 'notices') <> 0 or
+     (select count(*) from gimmi_v157_private.consents where user_id = c and kind = 'notified' and doc = 'prohibited' and revision = (select revision from gimmi_v157_private.doc_revisions where doc='prohibited')) <> 1
+     or exists (select 1 from gimmi_v157_private.consents where user_id=c and doc='prohibited' and kind='accepted') then raise exception 'FAIL уведомление о запрещённом контенте'; end if;
+  raise notice 'ok  п. 918: только уведомление, одна запись, без повторного показа';
   -- П. 205: изменилась только Политика — отметку не просим, сообщаем; «Понятно» пишет «уведомлён».
   update gimmi_v157_private.doc_revisions set revision = revision + 1 where doc in ('privacy', 'terms');
   j := public.gimmi_consent_status_v157();

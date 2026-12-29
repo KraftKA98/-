@@ -380,7 +380,8 @@ function chatDealActions(o,r){
  const review=d?reviews.find(x=>x.deal_id===d.id):null;
  let actions='';
  if(buyer&&r?.status==='open'&&!d){
-  actions+=`<button class="btn" data-auction-select="${o.request_id}" data-on-click="selectOfferFromChat('${o.id}')">✓ Выбрать продавца</button>`;
+  if(tradeOfferMetaV55.removed(o.id))actions+='<p class="small muted" data-removed-chat-v164>Предложение снято</p>';
+  else actions+=`<button class="btn" data-auction-select="${o.request_id}" data-on-click="selectOfferFromChat('${o.id}')">✓ Выбрать продавца</button>`;
  }
  if(d?.offer_id===o.id){
   if(buyer&&d.status==='completed')actions+=`<button type="button" class="btn ghost block" data-action="deal-repeat-v157" data-deal="${d.id}">↻ Повторить желание</button><button type="button" class="btn ghost block" data-action="deal-rebuy-v157" data-deal="${d.id}">Купить снова у этого продавца</button>`;
@@ -608,12 +609,9 @@ function selectOffer(id){return openSelectionV58(id,false)}
 function selectOfferFromChat(id){return openSelectionV58(id,true)}
 function showDeal(id){return openDealFlow(id)}
 async function completeDeal(id){return openDealFlow(id)}
-function openReview(id){
- const d=deals.find(x=>x.id===id);if(!d||d.buyer_id!==user?.id||!['completed','cancelled'].includes(d.status))return;const off=d.status==='cancelled';/* 164.3.79 (п. 289): отзыв о сделке, которая не состоялась */
- modal({title:off?'Сделка не состоялась':'⭐ Отзыв о продавце',body:`<form data-on-submit="submitReview(event,'${id}')" data-review-v158 data-opened="${Date.now()}">${off?'<p class="small muted">Отзыв появится в профиле продавца с пометкой «Сделка не состоялась». Среднюю оценку он не меняет, продавец сможет один раз ответить.</p>':''}<fieldset class="fieldset review-stars-v158"><legend class="fieldlabel">Оценка — выбери от 1 до 5 звёзд</legend><div class="stars-v158">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" value="${n}" required><span aria-hidden="true">★</span><span class="sr-only">${n} из 5</span></label>`).join('')}</div></fieldset><div class="fieldset"><label class="fieldlabel" for="reviewComment">${off?'Что пошло не так':'Комментарий (необязательно)'}</label><textarea class="field" id="reviewComment" name="comment" ${off?'required minlength="10" ':''}maxlength="1000" placeholder="${off?'Например: продавец отказался, когда я уже выехал за товаром':'Как прошла сделка?'}"></textarea></div><button class="btn block" type="submit" disabled>Опубликовать отзыв</button></form>`});
-}
+function openReview(id){const same=gimmiCore.same();void dealScreenV164().then(m=>same()&&m.review(id)).catch(e=>toast(gimmiCore.humanError(e)))}
 async function submitReview(e,id){
- e.preventDefault();/* ГИММИ 158 (AUDIT-029): касание сразу после открытия окна — это второй тап по кнопке «Оставить отзыв», не отправка. */if(Date.now()-Number(e.target.dataset.opened||0)<600||!new FormData(e.target).get('rating'))return;const f=new FormData(e.target),btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+ e.preventDefault();/* ГИММИ 158 (AUDIT-029): касание сразу после открытия окна — это второй тап по кнопке «Оставить отзыв», не отправка. */if(e.target.dataset.reviewImpactPending||Date.now()-Number(e.target.dataset.opened||0)<600||!new FormData(e.target).get('rating'))return;const f=new FormData(e.target),btn=e.target.querySelector('[type=submit]');btn.disabled=true;
  try{const {error}=await db.rpc('hochu_review_seller_v8',{p_deal_id:id,p_rating:Number(f.get('rating')),p_comment:String(f.get('comment')||'').trim()});if(error)throw error;const same=gimmiCore.same();toast('Спасибо за отзыв!');await refreshAll();if(same())showDeal(id)/* п. 715 */}catch(err){toast(gimmiCore.once.lost(err)||'Ошибка отзыва: '+err.message)/* п. 525 */}finally{btn.disabled=false}
 }
 

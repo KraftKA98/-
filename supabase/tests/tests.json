@@ -3,6 +3,7 @@
   "ci_unit": [
     "final54_ui_test.mjs",
     "docs_pdf_v164_test.mjs",
+    "runtime_addresses_v164_test.mjs",
     "build_v164_test.mjs",
     "backend_url_v164_test.mjs",
     "alice_v146_test.mjs",
@@ -60,7 +61,11 @@
     "cookie_choice_test.mjs"
   ],
   "ci_db_sql": [
+    "final54_db1_test.sql",
+    "maintenance_v164_test.sql",
+    "runtime_addresses_v164_test.sql",
     "catalog_v152_test.sql",
+    "final54_seo_scope_test.sql",
     "control_v156_test.sql",
     "demand_v151_test.sql",
     "diagnostics_v156_test.sql",
@@ -140,6 +145,7 @@
     "upload_limits_test.sql",
     "file_names_avatar_test.sql",
     "wish_waves_test.sql",
+    "seller_absence_test.sql",
     "stars_incremental_test.sql",
     "digest_all_test.sql",
     "control_retention_test.sql",
@@ -158,6 +164,7 @@
     "wish_resubmit_test.sql"
   ],
   "ci_db_node": [
+    "withdraw_final54_test.mjs",
     "roles_v116_test.mjs",
     "biz_v151_dbtest.mjs",
     "ops_v151_dbtest.mjs",
@@ -235,6 +242,7 @@
   ],
   "ci_browser": [
     "final54_layout_browser.cjs",
+    "withdraw_final54_browser.cjs",
     "auth_v164_browser.cjs",
     "access_v164_browser.cjs",
     "alice_entry_v156_browser.cjs",
@@ -295,6 +303,7 @@
     "reports_v158_browser.cjs",
     "seller_start_v158_browser.cjs",
     "seller_desk_v164_browser.cjs",
+    "seller_absence_browser.cjs",
     "card_requests_v158_browser.cjs",
     "ask_v158_browser.cjs",
     "design_v158_browser.cjs",
@@ -310,6 +319,7 @@
     "offer_form_browser.cjs",
     "offer_pact_browser.cjs",
     "offer_mine_browser.cjs",
+    "reoffer_v164_browser.cjs",
     "author_pause_browser.cjs",
     "arrive_v164_browser.cjs",
     "pubframe_v164_browser.cjs",
@@ -418,6 +428,7 @@
     "crm_fake_v164.mjs": "поддельные МойСклад, amoCRM и Битрикс24 для crm_exchange_v164_test.mjs и crm_queue_v164_test.mjs"
   },
   "manual": {
+    "final54_live_scope_perf.sql": "Стенд с 120 000 синтетических предложений; ручное измерение времени и эквивалентности под RLS",
     "alice_v146_live.cjs": "ручной запуск: не проверялся в CL2 или требует особой среды",
     "chat_v137_browser.py": "Python: открывает сайт с рабочим Supabase, только GIMMI_ALLOW_PROD=1",
     "corp_v145_browser.cjs": "нужен рабочий проект (GIMI_BASE)",

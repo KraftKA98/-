@@ -630,6 +630,7 @@
     estimateControls(r, all);
     if (room.view === 'cmp') narrow.matches ? putBars(r, all, marks.cheap) : put(room.cmp, cmpMarkup(r, all, marks.cheap));
     if (room.nav) put(room.nav, navMarkup(r));
+    if (user) void sellerAbsenceV164('mark',room.wrap);
   }
   const later = () => {
     if (room && !room.raf) room.raf = requestAnimationFrame(sync);
@@ -762,11 +763,12 @@
 
   function footMarkup(r, o) {
     const off = sellerOff(o),
+      removed = tradeOfferMetaV55.removed(o.id),
       late = !!r.expired_at || (r.status === 'open' && !requestIsCurrent(r)), // п. 744: срок вышел — сначала «Да, ищу», потом выбор
-      pick = r.status === 'open' && !r.is_hidden && !off && !declined(o) && !late; // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
+      pick = r.status === 'open' && !r.is_hidden && !off && !declined(o) && !late && !removed; // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
-      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать${openHours(o) ? ': ' : ' за '}${displayPrice(o).replace(/\s/g, '\u00a0')}</button>` : ''}${late && !off && !declined(o) ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать${openHours(o) ? ': ' : ' за '}${displayPrice(o).replace(/\s/g, '\u00a0')}</button>` : ''}${removed ? h`<p class="g-room-note">Предложение снято.</p>` : ''}${late && !off && !declined(o) && !removed ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
   }
 
   /* ---- Лента предложений (новый аудит, п. 429). На телефоне слайды стоят в ряд, сдвиг вбок — родная прокрутка браузера
@@ -896,6 +898,7 @@
     }
     const card = list().querySelector(':scope > [data-offer-id="' + CSS.escape(id) + '"]');
     if (card) heavy.querySelector('.g-room-card').replaceChildren(card);
+    if (user) void sellerAbsenceV164('face',heavy,id);
   }
   const allNow = () => offersOf(reqOf(room.rid));
   function look(i) {
