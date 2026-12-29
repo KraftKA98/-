@@ -223,7 +223,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const listing = () => p.evaluate(() => ({ top: document.querySelector('#adminReportsTopV164')?.innerText || '', inbox: [...document.querySelectorAll('#adminInboxV158 .admin-inbox-row-v158')].map(x => x.textContent).find(x => /Жалобы на желания/.test(x)) || '', shown: document.querySelector('[data-reports-shown]')?.innerText || '',
       rows: [...document.querySelectorAll('#adminReportsListV164>.card')].map(x => x.innerText.match(/(Очередь|Решённая) номер \d+/)?.[0] || ''), more: !!document.querySelector('[data-action="admin-reports-more"]') }));
     let l = await listing();
-    check('847: вверху, на кнопке и в списке — 260', /открытых 260/.test(l.top) && /Разобрать по одной · 260/.test(l.top) && /260/.test(l.inbox) && l.shown === 'Показано 100 из 260', [l.top, l.inbox, l.shown]);
+    check('847: вверху, на кнопке и в списке — 260', /Жалобы: 260 открытых/.test(l.top) && /Разобрать по одной · 260/.test(l.top) && /260/.test(l.inbox) && l.shown === 'Показано 100 из 260', [l.top, l.inbox, l.shown]);
     check('847: первая в списке — самая старая', l.rows[0] === 'Очередь номер 260' && l.rows[99] === 'Очередь номер 161', [l.rows[0], l.rows[99]]);
     await p.evaluate(() => document.querySelector('#adminReportsSection h2').scrollIntoView()); await S.settle(p, 500); await shot(p, 'review-390-queue');
     for (const k of [200, 260]) {
