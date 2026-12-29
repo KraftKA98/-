@@ -91,7 +91,11 @@ select t151.err(format('insert into storage.objects (bucket_id, name, owner, own
 select t151.err(format('insert into storage.objects (bucket_id, name, owner, owner_id) values (%L, %L, %L, %L)', 'gimmi-docs-v151', :'fc', :'b', :'b'), 'в отменённую сделку загрузить нельзя', 'row-level security');
 select t151.ok((gimmi_demand_doc_add_v151(:'d1', :'f1', 'receipt', 'Кассовый чек')->>'repeat')::boolean = false, 'документ добавлен в сделку');
 select t151.ok((gimmi_demand_doc_add_v151(:'d1', :'f1', 'receipt', 'Кассовый чек')->>'repeat')::boolean = true, 'повторное добавление не создаёт дубль');
-select t151.err(format('select gimmi_demand_doc_add_v151(%L, %L, %L, %L)', :'d1', :'f1', 'virus', ''), 'неизвестный тип документа отклоняется', '22023');
+-- Аудит 119, п. 860: тип проверяется у нового файла — повтор уже приложенного возвращает прежний ответ до проверки типа.
+insert into storage.objects (bucket_id, name, owner, owner_id) values ('gimmi-docs-v151', :'d1' || '/77777777-7777-4777-8777-777777777777.pdf', :'b', :'b');
+select t151.err(format('select gimmi_demand_doc_add_v151(%L, %L, %L, %L)', :'d1', :'d1' || '/77777777-7777-4777-8777-777777777777.pdf', 'virus', ''), 'неизвестный тип документа отклоняется', '^Неизвестный тип документа$');
+select t151.ok(jsonb_array_length(gimmi_demand_deal_docs_v151(:'d1')->'documents') = 1, 'после отказа в сделке по-прежнему один документ');
+delete from storage.objects where name = :'d1' || '/77777777-7777-4777-8777-777777777777.pdf';
 select t151.err(format('select gimmi_demand_doc_add_v151(%L, %L, %L, %L)', :'d1', :'d1' || '/66666666-6666-4666-8666-666666666666.pdf', 'receipt', ''), 'документ без загруженного файла отклоняется', 'P0002');
 select t151.ok((select count(*) from jsonb_array_elements(gimmi_demand_overview_v151()->'purchases') p, jsonb_array_elements(p->'documents') x where x->>'title' = 'Кассовый чек') = 1, 'чек виден в «Мой спрос» покупателя');
 select t151.ok(gimmi_demand_warranty_set_v151(:'d3', (current_date + 400)) ->> 'ends_on' = (current_date + 400)::text, 'покупатель указывает гарантию вручную');
@@ -147,18 +151,29 @@ select t151.ok(gimmi_v151_demand.warranty_reminders() = 0, 'и снова без
 -- ── Лимит документов на сделку ──
 do $$ declare d uuid := (select d3 from ids); b uuid := (select b from ids); i int; begin
   for i in 1..21 loop
-    insert into storage.objects (bucket_id, name, owner, owner_id) values ('gimmi-docs-v151', d || '/' || gen_random_uuid() || '.png', b, b::text);
-  end loop; end $$;
+    insert into storage.objects (bucket_id, name, owner, owner_id, created_at) values ('gimmi-docs-v151', d || '/' || gen_random_uuid() || '.png', b, b::text, now() - interval '2 hours');
+  end loop; end $$; -- загружены давно: частый залив файлов сервер ограничивает отдельно (не больше 10 за час)
 set role authenticated; select set_config('request.jwt.claims', json_build_object('sub', :'b', 'role', 'authenticated')::text, false) \g /dev/null
-do $$ declare r record; n int := 0; begin
+-- П. 582: предел — 10 документов на участника (раньше было 20 на сделку). Считаем принятые и запоминаем текст отказа.
+do $$ declare r record; n int := 0; refused int := 0; said text; spare text; begin
   for r in select name from storage.objects where bucket_id = 'gimmi-docs-v151' and name like (select d3 from ids)::text || '/%' loop
-    begin perform public.gimmi_demand_doc_add_v151((select d3 from ids), r.name, 'photo', ''); n := n + 1; exception when others then null; end;
+    begin perform public.gimmi_demand_doc_add_v151((select d3 from ids), r.name, 'photo', ''); n := n + 1;
+    exception when check_violation then refused := refused + 1; said := sqlerrm; spare := r.name; end;
   end loop;
-  perform t151.ok(n = 20, '21-й документ к сделке отклоняется (лимит 20)');
+  perform t151.ok(n = 10 and refused = 11 and said = 'Ты приложил 10 документов к этой сделке — это предел. Удали лишний, чтобы добавить новый',
+    '11-й документ участника к сделке отклоняется (предел 10): принято ' || n || ', отказов ' || refused || ', «' || coalesce(said, '') || '»');
+  perform t151.ok(jsonb_array_length(public.gimmi_demand_deal_docs_v151((select d3 from ids))->'documents') = 10, 'после отказов в сделке ровно 10 документов');
+  perform public.gimmi_demand_doc_delete_v151((select (x->>'id')::uuid from jsonb_array_elements(public.gimmi_demand_deal_docs_v151((select d3 from ids))->'documents') x limit 1));
+  perform t151.ok((public.gimmi_demand_doc_add_v151((select d3 from ids), spare, 'photo', '')->>'repeat')::boolean = false, 'удалил лишний — новый документ снова принимается');
 end $$;
 reset role;
 
 -- ── Итог ──
 select case when ok then 'ok    ' else 'FAIL  ' end || name from t151.res order by n;
 select 'Итог: ' || count(*) filter (where ok) || ' пройдено, ' || count(*) filter (where not ok) || ' не пройдено' from t151.res;
+-- Аудит 119, п. 860: непройденное условие останавливает выпуск — прогон смотрит на код выхода.
+do $$ declare failed text; begin
+  select string_agg(name, '; ' order by n) into failed from t151.res where not ok;
+  if failed is not null then raise exception 'demand_v151_test: не пройдено — %', failed; end if;
+end $$;
 drop schema t151 cascade;
