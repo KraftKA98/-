@@ -86,10 +86,10 @@
 .chat-deal-actions{display:grid;gap:8px;margin:10px 0}
 .chat-deal-actions .btn{width:100%}
 /* v21.6: панель сделок и живой таймер */
-.crowd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.crowd-kpi{border:1px solid var(--line);border-radius:var(--g-radius-md);padding:12px 8px;text-align:center}.crowd-kpi strong{display:block;font-size:22px}.crowd-deal-bar>div{height:100%;transition:width var(--motion-slow);background:var(--c-green-61)}.crowd-clock.expired{color:var(--c-rose-52)}.crowd-status{display:inline-block;padding:7px 10px;border-radius:var(--g-radius-lg);background:var(--c-gray-96);font-size:var(--fs-13);font-weight:750}.crowd-status.ok{background:var(--g-soft);color:var(--c-green-52)}.crowd-status.alert{background:var(--c-rose-97);color:var(--c-rose-52)}.crowd-seller-card{border-left:4px solid var(--purple)}
+.crowd-deal-bar>div{height:100%;transition:width var(--motion-slow);background:var(--c-green-61)}.crowd-clock.expired{color:var(--c-rose-52)}.crowd-status{display:inline-block;padding:7px 10px;border-radius:var(--g-radius-lg);background:var(--c-gray-96);font-size:var(--fs-13);font-weight:750}.crowd-status.ok{background:var(--g-soft);color:var(--c-green-52)}.crowd-status.alert{background:var(--c-rose-97);color:var(--c-rose-52)}.crowd-seller-card{border-left:4px solid var(--purple)}
 header,.bottom{border-color:var(--line)}
 .brand b{color:var(--c-green-61)}
-.card,.cat,.tab,.empty,.crowd-kpi{background:var(--g-paper);border-color:var(--line)}
+.card,.cat,.tab,.empty{background:var(--g-paper);border-color:var(--line)}
 .nav.active{color:var(--c-green-51)}
 .chat-offer-summary,.trust-summary,.ai-result,.match-tags .chip{background:var(--g-mist);border-color:var(--g-line);color:var(--c-green-38)}
 .crowd-deal-bar{height:11px;border-radius:var(--g-radius-lg);overflow:hidden;margin:10px 0;background:var(--g-moss)}
