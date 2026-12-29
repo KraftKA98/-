@@ -107,8 +107,19 @@
     const text = [t.lead.replace(/^В течение/, 'за').replace(/, по словам продавца$/, ''), t.rest].filter(Boolean).join(' · ');
     return text.charAt(0).toLowerCase() + text.slice(1);
   };
+  /* Аудит 119, п. 808: наличие коротко — первым в строке условий, рядом с ценой. Дата — срок поступления к продавцу. */
+  function stockOf(o, r) {
+    if (!goodsOf(r)) return '';
+    const avail = window.gimiAvailabilityV119, item = avail?.state(o.id);
+    if (item?.status !== 'expected') return { in_stock: 'в наличии', to_order: 'под заказ' }[item?.status] || { 'В наличии': 'в наличии', 'Под заказ': 'под заказ', 'Ожидается поставка': 'ожидается, дата не названа' }[offerTerms(o).availability] || '';
+    if (item.overdue) return 'ожидается, дату уточни';
+    const from = item.expected_from, to = item.expected_to;
+    return 'ожидается ' + (!to || to === from ? 'с ' : '') + (Date.parse(to || from) - Date.now() < 300 * 864e5 ? avail.period(from, to).replace(/\u00A0\d{4}/g, '') : avail.period(from, to)); // год — только у далёкой даты
+  }
+  /* п. 811: продавец сам отметил, что предлагает другое, — это важнее сверки полей. */
+  const otherOf = o => window.gimiAltV117?.altOf(o) || (o.is_alternative ? { diff: o.alternative_diff || '' } : null);
   const termsLine = (o, r) =>
-    [goodsOf(r) && offerTerms(o).condition, termOf(o)].filter(Boolean).join(' · ') || 'Условия не указаны';
+    [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, termOf(o)].filter(Boolean).join(' · ') || 'Условия не указаны';
   function shipOf(o, r) {
     if (!goodsOf(r)) return '';
     const t = offerTerms(o),
@@ -268,6 +279,7 @@
       ...(goods
         ? [
             ['Состояние', o => terms(o).condition || 'Уточнить', null, 0],
+            ['Наличие', o => { const x = stockOf(o, r); return x ? x[0].toUpperCase() + x.slice(1) : 'Уточнить'; }, null, 0],
             ['Получение', o => (typeof offerDeliveryText === 'function' ? offerDeliveryText(o) : 'Уточнить'), null, 0]
           ]
         : []),
@@ -297,9 +309,9 @@
       [
         'С желанием',
         o => {
-          if (typeof offerFit !== 'function') return '—';
-          const f = offerFit(r, o);
-          return f.mismatch ? 'Есть отличия' : f.unknown ? 'Нужно уточнить' : 'Совпадает';
+          const other = otherOf(o), f = offerFit(r, o);
+          if (other) return h`Другой вариант${other.diff ? h`<br><small>${other.diff}</small>` : ''}`;
+          return f.mismatch ? 'Есть отличия' : f.unknown ? 'Нужно уточнить' : f.price ? 'В бюджете' : 'Совпадает';
         },
         null,
         0
@@ -356,7 +368,7 @@
           photo = room.photos.get(photosOf(o)[0]);
         const about = unavailable(o)
           ? ['уже недоступно']
-          : [goodsOf(r) && offerTerms(o).condition, sum ? shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой') : price, over && 'выше бюджета'].filter(Boolean);
+          : [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, sum ? shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой') : price, over && 'выше бюджета'].filter(Boolean);
         return [
           o.id,
           h`<button type="button" class="g-room-line${win ? ' is-best' : ''}${rank(o) ? ' is-dim' : ''}${over ? ' is-over' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
@@ -1254,6 +1266,7 @@
   });
   // Новый аудит, п. 588: продавец стал недоступен или вернулся — список и лист продавца перерисовываются.
   document.addEventListener('gimmi:states', later);
+  C.hooks.on('availability:loaded', later);
   C.hooks.on('modal:closed', () => {
     waiting = null;
     teardown();

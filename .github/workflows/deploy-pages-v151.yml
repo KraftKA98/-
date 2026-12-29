@@ -96,6 +96,12 @@ jobs:
               go=false
             fi
           fi
+          # Аудит 119, п. 861: отметка «это откат» в version.json — по ней открытые вкладки уходят с неудачной версии на меньший номер.
+          # Ставится при ручном откате и держится, пока на сайте та же версия: публикации по расписанию её не стирают.
+          KEPT=$(curl -fsS --retry 3 --max-time 20 "$SITE?mark=$(date +%s)" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const v=JSON.parse(s);console.log(v.rollback===true?v.version:'')}catch{console.log('')}})" || true)
+          mark=false
+          if [ "$ROLLBACK" = "true" ] || { [ -n "$KEPT" ] && [ "$KEPT" = "$NEW" ]; }; then mark=true; fi
+          echo "mark=$mark" >> "$GITHUB_OUTPUT"
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "Сайт: ${LIVE:-неизвестно} → $NEW, публикация: $go"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -127,8 +133,12 @@ jobs:
           for path in wish open category guide prodavcam biznesu sitemap.xml; do if [ -e "$path" ] || git ls-files --error-unmatch "$path" >/dev/null 2>&1; then git add -A -- "$path"; fi; done
       - name: Содержимое сайта по списку разрешённых файлов
         if: steps.guard.outputs.go == 'true'
+        env:
+          MARK: ${{ steps.guard.outputs.mark }}
         run: |
           node scripts/ci/pages-site-v156.mjs ../site
+          # П. 861: дописываем готовый файл, а не build.mjs: при откате собирает прежний код, он об отметке не знает.
+          if [ "$MARK" = "true" ]; then node -e "const fs=require('fs'),f='../site/version.json';fs.writeFileSync(f,JSON.stringify({...JSON.parse(fs.readFileSync(f,'utf8')),rollback:true})+'\n')"; fi
           # Какой коммит и каким запуском выложен. С 164.3.92 тот же коммит — в version.json.
           printf '{"commit":"%s","version":"%s","deployed":"%s","run":"%s"}\n' "$(git rev-parse HEAD)" "$(node -p "require('./release.json').version")" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > ../site/deploy.json
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

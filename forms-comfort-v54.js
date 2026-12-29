@@ -157,8 +157,6 @@ function enhanceDisabledV54(root = document) {
       continue;
     let reason = button.title || button.dataset.disabledReasonV54;
     if (button.id === 'compareOffersButton') reason = 'Отметь минимум два предложения для сравнения.';
-    if (button.classList.contains('comparison-preferred-v54'))
-      reason = 'Сначала загрузи личную отметку. Если загрузка не удалась, нажми «Повторить» ниже.';
     if (!reason) continue;
     let note = button.nextElementSibling;
     if (!note?.classList.contains('disabled-note-v54')) {

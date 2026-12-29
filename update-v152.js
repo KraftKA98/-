@@ -24,10 +24,11 @@
       try {
       const res = await fetch('./version.json?update-v152=' + Date.now(), { signal: controller.signal, cache: 'no-store', credentials: 'same-origin' });
       if (!res.ok) return;
-      const {assets,build,version} = await res.json();
+      const {assets,build,version,rollback} = await res.json();
       if(!/^[0-9a-f]{16}$/.test(build))return;
-      // ГИММИ 157 (CL2-FIX-01): сборка с меньшим номером версии — это откат публикации, а не обновление. Молчим.
-      if(older(version,document.querySelector('meta[name=gimmi-version]')?.content))return;
+      // ГИММИ 157 (CL2-FIX-01): меньший номер версии не принимаем. Аудит 119, п. 861: кроме намеренного отката — его отмечает
+      // публикация (deploy-pages-v151.yml), и открытые вкладки уходят с неудачной версии так же, как на новую.
+      if(rollback!==true&&older(version,document.querySelector('meta[name=gimmi-version]')?.content))return;
       if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return;
       const fresh=build+':'+names(assets);
       const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;

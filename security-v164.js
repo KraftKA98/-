@@ -90,34 +90,40 @@
     };
     tick();
   }
-  /* signed — человек только что сам поставил обе отметки согласия и отправил эту форму регистрации (п. 651). */
-  function mail(email, sent = true, notes = [], signed = false) {
+  /* Одно окно письма для регистрации и нового пароля (аудит 119, п. 824): адрес целиком — опечатка видна сразу, повтор с ожиданием. */
+  function letter(kind, email, sent, lead, body, other, foot) {
     mailTo = String(email || '').trim();
-    signedV165 = signed;
     void remember(mailTo);
     modal({
       title: 'Проверь почту',
-      body: `<div class="g-sec" data-sec="mail">
-<p>${sent ? 'Подтверди почту: мы отправили письмо со ссылкой на адрес' : 'Почта ещё не подтверждена. Письмо со ссылкой мы отправляли на адрес'}</p>
+      body: `<div class="g-sec" data-sec="${kind}">
+<p>${lead}</p>
 <p class="g-sec-address">${esc(mailTo)}</p>
-<p>Открой письмо и перейди по ссылке — после этого ты войдёшь в ГИММИ.</p>
-${notes.join('')}
+${body}
 <button class="btn block" type="button" data-main-action-v51 data-action="sec-resend">Отправить ещё раз</button>
-<button class="btn ghost block" type="button" data-action="sec-other-mail">Указать другой адрес</button>
+${other}
 <p class="small" role="status" data-sec-status></p>
-<p class="small muted">Письма нет? Загляни в «Спам». Если ты уже регистрировался с этой почтой, письмо не придёт:
-<button type="button" class="mini-link" data-action="sec-login">войди</button> или
-<button type="button" class="mini-link" data-action="auth-forgot">восстанови пароль</button>.</p>
+<p class="small muted">${foot}</p>
 </div>`
     });
     countdown(sent ? WAIT : 0);
+  }
+  /* signed — человек только что сам поставил обе отметки согласия и отправил эту форму регистрации (п. 651). */
+  function mail(email, sent = true, notes = [], signed = false) {
+    signedV165 = signed;
+    letter('mail', email, sent, sent
+      ? 'Подтверди почту: мы отправили письмо со ссылкой на адрес'
+      : 'Почта ещё не подтверждена. Письмо со ссылкой мы отправляли на адрес', `<p>Открой письмо и перейди по ссылке — после этого ты войдёшь в ГИММИ.</p>
+${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="sec-other-mail">Указать другой адрес</button>', `Письма нет? Загляни в «Спам». Если ты уже регистрировался с этой почтой, письмо не придёт:
+<button type="button" class="mini-link" data-action="sec-login">войди</button> или
+<button type="button" class="mini-link" data-action="auth-forgot">восстанови пароль</button>.`);
   }
   actions.on('sec-resend', async button => {
     if (button.disabled) return;
     button.disabled = true;
     let wait = WAIT, text = 'Отправили ещё раз. Письмо приходит за пару минут.';
     try {
-      const { error } = await db.auth.resend({ type: 'signup', email: mailTo });
+      const { error } = el('[data-sec="recover-sent"]') ? await askRecovery(mailTo) : await db.auth.resend({ type: 'signup', email: mailTo });
       if (error) throw error;
     } catch (error) {
       wait = waitOf(error);
@@ -138,7 +144,7 @@ ${notes.join('')}
     field.focus();
   });
   actions.on('sec-login', () => {
-    const keep = el('[data-sec="mail"]') ? mailTo : '';
+    const keep = el('[data-sec="mail"], [data-sec="recover-sent"]') ? mailTo : '';
     openAuth();
     const field = el('[name=email]');
     if (field && keep) {
@@ -191,25 +197,30 @@ ${notes.join('')}
 <button class="btn block" type="submit">Отправить письмо</button></form></div>`
     });
   }
-  async function sendRecovery(email, form) {
-    const stamp = accountStampV29(), url = new URL(location.href);
+  function askRecovery(email) {
+    const url = new URL(location.href);
     url.search = '?recovery=1';
     url.hash = '';
-    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: url.href });
+    return db.auth.resetPasswordForEmail(email, { redirectTo: url.href });
+  }
+  async function sendRecovery(email, form) {
+    const stamp = accountStampV29(), { error } = await askRecovery(email);
     if (!accountCurrentV29(stamp)) return;
     if (error) {
       const text = waitOf(error) ? reason(error) : 'Не удалось отправить письмо. Попробуй позже: возможно, действует ограничение частоты запросов.';
       return form?.isConnected ? say(form, text) : toast(text);
     }
-    void remember(email);
-    modal({
-      title: 'Проверь почту',
-      body: `<div class="g-sec" data-sec="recover-sent"><p>${user
-        ? `Мы отправили ссылку для нового пароля на твою почту <b>${esc(user.email)}</b>.`
-        : 'Если аккаунт с такой почтой есть, на неё придёт письмо со ссылкой для смены пароля.'} Проверь и папку «Спам». Ссылка действует ограниченное время.</p>
-<button class="btn ghost block" type="button" data-action="${user ? 'sec-close' : 'sec-login'}">${user ? 'Понятно' : 'Вернуться ко входу'}</button></div>`
-    });
+    letter('recover-sent', user ? user.email : email, true, user
+      ? 'Мы отправили ссылку для нового пароля на твою почту'
+      : 'Если аккаунт с такой почтой есть, придёт письмо со ссылкой для смены пароля. Адрес', '<p>Открой письмо и перейди по ссылке. Она действует ограниченное время.</p>',
+      user ? '<button class="btn ghost block" type="button" data-action="sec-close">Понятно</button>'
+        : '<button class="btn ghost block" type="button" data-action="sec-recover-mail">Изменить адрес</button>',
+      `Письма нет? Загляни в «Спам».${user ? '' : ' Вспомнил пароль — <button type="button" class="mini-link" data-action="sec-login">вернуться ко входу</button>.'}`);
   }
+  actions.on('sec-recover-mail', () => {
+    recover(mailTo);
+    el('[name=email]')?.focus();
+  });
   actions.on('sec-recover', (form, event) => {
     event.preventDefault();
     const email = String(new FormData(form).get('email') || '').trim();
@@ -533,7 +544,7 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
   const offMarkup = () => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 off">Сейчас выключена</p>
 <p>С ней для входа нужен не только пароль, но и шестизначный код из приложения на твоём телефоне. Даже если пароль узнает посторонний, войти в аккаунт он не сможет.</p>
 <ol class="mfa-steps-v144"><li>Установи на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li>
-<li>Нажми «Включить защиту» и отсканируй QR-код этим приложением.</li><li>Введи первый код из приложения — защита включится.</li></ol>
+<li>Нажми «Включить защиту» и ${matchMedia('(pointer: coarse)').matches ? 'открой ключ в этом приложении' : 'отсканируй QR-код этим приложением'}.</li><li>Введи первый код из приложения — защита включится.</li></ol>
 <button type="button" class="btn block" data-main-action-v51 data-action="sec-mfa-enroll" data-mfa-enroll-v144>Включить защиту</button>
 <p class="small muted">Защита необязательна. Мы особенно советуем её проверенным продавцам и тем, у кого подключён платный тариф.</p>`;
   const onMarkup = (list, reset) => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 on">Включена</p>
@@ -583,18 +594,25 @@ ${codeField('Код из приложения')}<button type="submit" class="btn
         code.make();
         qr = code.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
       } catch { /* ignore: останется ключ текстом */ }
-      const secret = String(data.totp.secret || '').replace(/(.{4})/g, '$1 ').trim();
+      const secret = String(data.totp.secret || '').replace(/(.{4})/g, '$1 ').trim(), uri = String(data.totp.uri || '');
+      /* Аудит 119, п. 825: на телефоне свой экран не отсканировать — ключ передаёт ссылка otpauth:, QR-код нужен другому устройству.
+         Для запасного устройства порядок прежний: его и подключают сканированием. */
+      const here = !spare && matchMedia('(pointer: coarse)').matches && uri.startsWith('otpauth://'),
+        picture = qr ? `<div class="mfa-qr-v144" role="img" aria-label="QR-код для приложения с кодами">${qr}</div>` : '',
+        key = `<p class="mfa-secret-v144"><code>${esc(secret)}</code><button type="button" class="mini-link" data-action="sec-mfa-copy" data-secret="${esc(data.totp.secret)}">Скопировать ключ</button></p>`;
       host.innerHTML = `<h3>${spare ? 'Запасное устройство' : 'Подключение защиты'}</h3>
 ${spare ? '<p class="small">У запасного устройства свой QR-код — прежний к нему не подойдёт. Для входа подойдёт код с любого из устройств.</p>' : ''}
-<p><b>Шаг 1.</b> Открой приложение для кодов${spare ? ' на втором устройстве' : ''} и отсканируй QR-код.</p>
-${qr ? `<div class="mfa-qr-v144" role="img" aria-label="QR-код для приложения с кодами">${qr}</div>` : ''}
-<p class="small">Не получается отсканировать? Выбери в приложении «Ввести ключ вручную» и введи:</p>
-<p class="mfa-secret-v144"><code>${esc(secret)}</code><button type="button" class="mini-link" data-action="sec-mfa-copy" data-secret="${esc(data.totp.secret)}">Скопировать</button></p>
+${here ? `<p><b>Шаг 1.</b> Передай ключ приложению для кодов на этом телефоне.</p>
+<a class="btn g-btn block" data-main-action-v51 data-mfa-app href="${esc(uri)}">Открыть в приложении для кодов</a>
+<p class="small">Ничего не открылось? Скопируй ключ и вставь его в приложение: «Ввести ключ вручную».</p>${key}
+<p class="small">Если включаешь для другого устройства — отсканируй им этот QR-код:</p>${picture}`
+  : `<p><b>Шаг 1.</b> Открой приложение для кодов${spare ? ' на втором устройстве' : ''} и отсканируй QR-код.</p>${picture}
+<p class="small">Не получается отсканировать? Выбери в приложении «Ввести ключ вручную» и введи:</p>${key}`}
 <form data-action-submit="sec-mfa-confirm" data-mfa-confirm-v144="${esc(data.id)}"${spare ? ' data-spare="1"' : ''}>
 <p><b>Шаг 2.</b> Введи шестизначный код, который показывает приложение.</p>${codeField('Код из приложения')}
 <button type="submit" class="btn block">${spare ? 'Подтвердить и добавить' : 'Подтвердить и включить'}</button></form>
 <p class="small muted">Пока код не подтверждён, ${spare ? 'устройство не добавлено' : 'защита не включена'}. Ключ и QR-код никому не показывай.</p>`;
-      host.querySelector('[name=code]')?.focus();
+      host.querySelector(here ? '[data-mfa-app]' : '[name=code]')?.focus(); // на телефоне клавиатура не закрывает кнопку
     } catch (error) {
       toast(mfaText(error));
     }

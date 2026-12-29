@@ -701,7 +701,7 @@
     'catalog-filters-v164',
     '#catalogSortChoicesV2321,.fsort-slot-v157 .corp-filter-v145{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}' +
       '#catalogSortChoicesV2321>.g-chip,.fsort-slot-v157 .corp-filter-btn-v145{flex:1 1 auto;justify-content:center;padding-inline:8px}' +
-      '.cside-v159 .mobile-filter-footer>.btn:last-child,.cside-v159 .filter-coverage-v54{display:none}' +
+      '.cside-v159 .mobile-filter-footer>.btn:not(.ghost),.cside-v159 .filter-coverage-v54{display:none}' +
       '#catalogAppliedFiltersV54>.g-chip{flex:0 1 auto;min-width:0;white-space:normal;text-align:left}',
     'screens'
   );

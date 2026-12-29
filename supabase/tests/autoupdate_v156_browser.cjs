@@ -10,7 +10,7 @@ async function until(page, ok, ms) { const end = Date.now() + ms; while (Date.no
 /* Проверка версии отработала (и ушла при перезагрузке): дальше даём запас на её решение. */
 const checked = (o, n = 1) => () => o.checks() >= n;
 
-async function open(browser, origin, desktop, version) {
+async function open(browser, origin, desktop, version, rollback) {
   const st = await S.openBrowser(browser, { origin, desktop });
   const page = await st.ctx.newPage();
   const errors = []; page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
@@ -19,6 +19,7 @@ async function open(browser, origin, desktop, version) {
   await page.route(/version\.json\?update-v152=/, async route => {
     const res = await route.fetch(); let body = (await res.text()).replace(/bundle-3-[0-9a-f]{10}\.js/g, 'bundle-3-0123456789.js');
     if (version) body = body.replace(/"version":"[^"]*"/, '"version":"' + version + '"');
+    if (rollback) body = JSON.stringify({ ...JSON.parse(body), rollback: true });
     await route.fulfill({ response: res, body }); checks += 1;
   });
   return { st, page, errors, loads: () => loads, checks: () => checks };
@@ -56,7 +57,7 @@ async function open(browser, origin, desktop, version) {
         await o.st.ctx.close();
         console.log('ok  ' + T + ': начал пользоваться — без перезагрузки, плашка');
       }
-      /* 3. ГИММИ 157 (CL2-FIX-01): на сервере сборка с меньшим номером (откат публикации) — ни перезагрузки, ни плашки. */
+      /* 3. ГИММИ 157 (CL2-FIX-01): на сервере сборка с меньшим номером без отметки «это откат» — ни перезагрузки, ни плашки. */
       {
         const o = await open(browser, origin, desktop, '1.0.0');
         await o.page.goto(origin, { waitUntil: 'load' });
@@ -66,6 +67,24 @@ async function open(browser, origin, desktop, version) {
         assert.deepEqual(o.errors, []);
         await o.st.ctx.close();
         console.log('ok  ' + T + ': меньшая версия на сервере — без перезагрузки и плашки');
+      }
+      /* 4. Аудит 119, п. 861: меньший номер с отметкой «это откат» — как обычное обновление. */
+      {
+        const o = await open(browser, origin, desktop, '1.0.0', true);
+        await o.page.goto(origin, { waitUntil: 'load' });
+        await o.page.locator('#wishInputV64').click();
+        await until(o.page, async () => await o.page.locator('#updateV152').count() === 1, 9000);
+        assert.equal(o.loads(), 1, T + ': откат перезагрузил страницу, хотя человек уже начал пользоваться');
+        assert.equal(await o.page.locator('#updateV152').count(), 1, T + ': откат с отметкой — нет плашки «Вышло обновление»');
+        if (process.env.SHOTS) await o.page.screenshot({ path: process.env.SHOTS + '/861-' + (desktop ? 1366 : 390) + '.png' });
+        assert.deepEqual(o.errors, []);
+        await o.st.ctx.close();
+        const c = await open(browser, origin, desktop, '1.0.0', true);
+        await c.page.goto(origin, { waitUntil: 'load' });
+        await until(c.page, async () => c.loads() === 2, 9000); await S.settle(c.page, 3000);
+        assert.equal(c.loads(), 2, T + ': откат с отметкой — ожидалась ровно одна тихая перезагрузка, загрузок ' + c.loads());
+        await c.st.ctx.close();
+        console.log('ok  ' + T + ': откат с отметкой — плашка, а если ничего не трогал — одна тихая перезагрузка');
       }
     }
   } finally { await browser.close(); server.close(); }

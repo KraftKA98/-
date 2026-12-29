@@ -1,4 +1,5 @@
-/* Passwordless deletion: intent -> sign out locally -> fresh login -> explicit final confirmation. */
+/* Файл по требованию — после account-deletion-v31.js (deletion-entry-v164.js).
+   Passwordless deletion: intent -> sign out locally -> fresh login -> explicit final confirmation. */
 (() => {
   'use strict';
   const KEY = 'gimi_delete_intent_v133';
@@ -121,32 +122,21 @@
     if (f.get('confirmation') !== 'УДАЛИТЬ' || f.get('understood') !== 'on') return;
     button.disabled = true;
     try {
-      const result = await deletionInvokeV31({
-        op: 'begin_reauthenticated',
-        id: p.id,
-        token: p.token,
-        confirmation: 'УДАЛИТЬ'
-      });
-      if (user?.id !== p.owner || !form.isConnected) return;
-      if (!result?.accepted || !isUuid(result.id) || !/^[a-f0-9]{64}$/.test(result.token || ''))
-        throw Error('Не удалось получить подтверждение удаления.');
-      deletionReceiptV31 = { id: result.id, token: result.token };
+      /* п. 819: повтор с тем же подтверждением возвращает ту же заявку — потерянный ответ не страшен */
+      const receipt = await gimmiDeletion.begin(
+        { op: 'begin_reauthenticated', id: p.id, token: p.token, confirmation: 'УДАЛИТЬ' },
+        form
+      );
+      if (user?.id !== p.owner) return;
       try {
         for (const key of Object.keys(localStorage)) if (key.includes(p.owner)) localStorage.removeItem(key);
-        localStorage.setItem('hochu_deletion_receipt_v31', JSON.stringify(deletionReceiptV31));
       } catch {
-        /* Receipt remains in memory. */
+        /* ignore: хранилище недоступно — стирать нечего */
       }
       clear();
-      setAccountV29(null);
-      try {
-        await db.auth.signOut({ scope: 'local' });
-      } catch {
-        /* The server may already have revoked it. */
-      }
-      openDeletionProgressV31();
+      await gimmiDeletion.leave(receipt, p.owner);
     } catch (error) {
-      if (form.isConnected) form.querySelector('[role=alert]').textContent = error.message;
+      if (form.isConnected) form.querySelector('[role=alert]').textContent = gimmiCore.humanError(error.message);
     } finally {
       if (button.isConnected) button.disabled = false;
     }

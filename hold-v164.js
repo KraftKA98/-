@@ -39,6 +39,8 @@
       ? 'Желание пока видишь только ты. Его проверит модератор — обычно в течение суток; результат придёт в уведомлениях.'
       : 'Покупатель увидит предложение после проверки модератором. Результат придёт в уведомлениях.';
   }
+  /* Аудит 119, п. 812: желание ждёт проверки — автор исправляет его сразу, решение остаётся за модератором. */
+  const fixable = item => item.can_fix || (item.kind === 'request' && item.status !== 'rejected' && editableWish(requests.find(r => r.id === item.target_id), true));
   function markup(item) {
     const [label, tone] = STATUS[item.status] || STATUS.pending,
       no = item.status === 'rejected',
@@ -47,10 +49,10 @@
 <div class="safety-hold-head-v151"><span class="chip safety-chip-v151" data-tone="${tone}">${label}</span></div>
 <p>${lead(item)}</p>${no && item.reason ? H`<p class="safety-reason-v151"><b>Причина:</b> ${item.reason}</p>` : ''}${file ? H`<p>Правило: <a href="./${file}" target="_blank" rel="noopener">${item.rule.title}</a></p>` : ''}
 ${!no && !item.resent && (item.reasons || []).length ? H`<p class="small muted">Что насторожило проверку:</p>` : ''}${item.resent ? '' : reasons(item)}
-${item.status === 'appealed' && item.appeal_text ? H`<p class="small muted">Твоё обращение: «${item.appeal_text}»</p>` : ''}${item.can_fix ? H`<button type="button" class="btn block" data-main-action-v51 data-action="wish-fix" data-id="${item.target_id}">Исправить и отправить снова</button>` : ''}${appeal(item)}</section>`;
+${item.status === 'appealed' && item.appeal_text ? H`<p class="small muted">Твоё обращение: «${item.appeal_text}»</p>` : ''}${fixable(item) ? H`<button type="button" class="btn block" data-main-action-v51 data-action="wish-fix" data-id="${item.target_id}">${no ? 'Исправить и отправить снова' : 'Исправить'}</button>` : ''}${appeal(item)}</section>`;
   }
   const sigOf = item =>
-    item.status + '|' + (item.reason || '') + '|' + (item.can_appeal ? 1 : 0) + (item.can_fix ? 'f' : '') + '|' + (item.updated_at || '');
+    item.status + '|' + (item.reason || '') + '|' + (item.can_appeal ? 1 : 0) + (fixable(item) ? 'f' : '') + '|' + (item.updated_at || '');
   function paintDetail(mine) {
     const modalNode = document.querySelector('.overlay.show .modal');
     if (!modalNode) return;

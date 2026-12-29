@@ -122,14 +122,14 @@ async function round(browser, cfg, n, mod) {
     calm();
     /* Форма пошаговая: «Проверить желание» → шаги → «Подтвердить и опубликовать» (тот же путь, что у человека). */
     for (let i = 0; i < 7; i++) {
-      const state = await b.page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form [name=title]')?.form; if (!f) return 'gone'; if ((document.getElementById('requestEditorError')?.textContent || '').trim()) return 'error'; const btn = [...f.querySelectorAll('[type=submit]')].filter(x => x.offsetParent).pop() || f.querySelector('[type=submit]'); const confirm = document.querySelector('.overlay.show .modal button[data-on-click^="confirmWishV42"]'); if (confirm && confirm.offsetParent) { confirm.click(); return 'confirm'; } if (btn.disabled) return 'busy'; f.requestSubmit(btn); return 'step'; });
+      const state = await b.page.evaluate(() => { const f = document.querySelector('.overlay.show .modal form [name=title]')?.form; if (!f) return 'gone'; if ((document.querySelector('.overlay.show .modal form [data-submit-feedback-v52]')?.textContent || '').trim()) return 'error'; const btn = [...f.querySelectorAll('[type=submit]')].filter(x => x.offsetParent).pop() || f.querySelector('[type=submit]'); const confirm = document.querySelector('.overlay.show .modal button[data-on-click^="confirmWishV42"]'); if (confirm && confirm.offsetParent) { confirm.click(); return 'confirm'; } if (btn.disabled) return 'busy'; f.requestSubmit(btn); return 'step'; });
       if (state === 'gone' || state === 'error') break;
       await S.settle(b.page, 1500);
     }
   };
   await fill('Куплю патроны 12 калибра');
-  const rejected = await until(b.page, () => /Публикацию нельзя разместить/.test(document.getElementById('requestEditorError')?.textContent || ''), null, 10000);
-  const errText = await b.page.evaluate(() => document.getElementById('requestEditorError')?.textContent || '');
+  const rejected = await until(b.page, () => /Публикацию нельзя разместить/.test(document.querySelector('.overlay.show .modal form [data-submit-feedback-v52]')?.textContent || ''), null, 10000);
+  const errText = await b.page.evaluate(() => document.querySelector('.overlay.show .modal form [data-submit-feedback-v52]')?.textContent || '');
   check('запрещённое: в форме причина отказа и раздел правил', rejected && /раздел \d+/.test(errText), errText);
   check('форма с причиной без горизонтальной прокрутки', await noScroll(b.page));
   if (n === 2) await shot(b.page, 'wish-form-reject-390-dark');
@@ -138,7 +138,7 @@ async function round(browser, cfg, n, mod) {
   await b.page.exposeFunction('safetyToastV151', t => toastText.push(t)).catch(() => {});
   await b.page.evaluate(() => { const base = toast; window.toast = toast = function (t) { window.safetyToastV151(String(t)); return base.apply(this, arguments); }; });
   await fill('Ищу пистолет для коллекции');
-  const held = await until(b.page, () => document.getElementById('requestEditorError')?.offsetParent === null || !document.querySelector('.overlay.show .modal form [name=title]'), null, 12000);
+  const held = await until(b.page, () => !document.querySelector('.overlay.show .modal form [name=title]'), null, 12000);
   for (let i = 0; i < 20 && !toastText.some(t => /на проверку/.test(t)); i++) await S.settle(b.page, 1500, 100);
   const wishId = admin(`select id from public.requests where buyer_id = ${q(d.buyer.id)} and title = 'Ищу пистолет для коллекции'`);
   check('спорное желание сохранено скрытым и ушло в очередь', held && !!wishId && admin(`select is_hidden from public.requests where id = ${q(wishId)}`) === 't' && admin(`select status from gimmi_v151_safety.queue where request_id = ${q(wishId)}`) === 'pending');

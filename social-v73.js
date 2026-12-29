@@ -22,6 +22,7 @@
     if (!response.ok || !result.token_hash) throw new Error(MESSAGES[result.error] || 'Не удалось войти. Попробуй позже');
     const { error } = await db.auth.verifyOtp({ token_hash: result.token_hash, type: 'magiclink' });
     if (error) throw new Error('Не удалось открыть сессию. Попробуй ещё раз');
+    if (result.is_new) gimmiCore.hooks.run('auth:created');
     await window.gimmiConsentAcceptV157?.(provider); /* CL2-LAW-02: отметки формы — в журнал на сервере */
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* хранилище недоступно */ }
     if (document.getElementById('overlay').classList.contains('show')) closeModal();

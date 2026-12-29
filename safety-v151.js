@@ -589,7 +589,6 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
   }
   api.waits = id => waits(mine.get(id));
   api.fixes = () => [...mine.keys()].filter(id => waits(mine.get(id)) === 'fix');
-  api.canFix = id => !!mine.get(id)?.can_fix; // новый аудит, п. 673: отклонённое желание можно исправить
   api.call = rpc;
   api.loadMine = loadMine;
   api.loadRules = loadRules;

@@ -130,7 +130,7 @@ async function openOfferHistoryV54(id, offset = 0) {
     if (data.deal_id) void loadConditionDatesV54(data.deal_id, host, stamp);
   } catch (e) {
     if (host.isConnected && accountCurrentV29(stamp))
-      host.innerHTML = `<p role="alert">${esc(e.message || 'Не удалось загрузить историю')}</p><button class="btn ghost" data-on-click="openOfferHistoryV54('${id}',${offset})">Повторить</button>`;
+      host.innerHTML = `<p role="alert">${esc(gimmiCore.humanError(e.message || 'Не удалось загрузить историю'))}</p><button class="btn ghost" data-on-click="openOfferHistoryV54('${id}',${offset})">Повторить</button>`;
   }
 }
 async function loadConditionDatesV54(dealId, host, stamp) {

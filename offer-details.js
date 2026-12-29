@@ -264,6 +264,7 @@ function offerFit(request, offer) {
   }
   return {
     checks,
+    price: !checks.some(c => /^(Бренд|Модель|Состояние)$/.test(c.label)), // п. 811: сверили только цену и получение — вещь не сравнивали
     mismatch: checks.some(c => c.state === 'mismatch'),
     unknown: checks.some(c => c.state === 'unknown')
   };
@@ -274,7 +275,9 @@ function offerFitMarkup(request, offer) {
       ? 'Есть отличия от желания'
       : fit.unknown
         ? 'Нужно уточнить условия'
-        : 'Совпадает по указанным условиям';
+        : fit.price
+          ? 'В бюджете — остальное сверь по описанию'
+          : 'Совпадает по указанным условиям';
   const icon = { match: '✓', mismatch: '✕', unknown: '?' };
   return `<details class="offer-fit ${fit.mismatch ? 'has-difference' : fit.unknown ? 'has-unknown' : 'has-match'}"><summary>${title}</summary><ul>${fit.checks.map(c => `<li>${icon[c.state]} ${esc(c.label)}: ${c.state === 'unknown' ? 'не указано' : esc(c.actual)}${c.state === 'mismatch' ? ' · нужно ' + esc(c.wanted) : ''}</li>`).join('')}</ul><p class="small muted">Сравнение по заполненным полям. Свободный текст и достоверность условий проверяет покупатель.</p></details>`;
 }

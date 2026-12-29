@@ -119,7 +119,7 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     check('правка — с прежним текстом и кнопкой «Отправить на проверку»', await f.evaluate(() => { const x = document.querySelector('#modal form'); return /^Котёнок к празднику/.test(x.elements.title.value) && /В подарок ребёнку/.test(x.elements.description.value) && [...x.querySelectorAll('button')].some(b => b.textContent.trim() === 'Отправить на проверку') && /До его решения желание видишь только ты/.test(document.getElementById('modal').innerText); }), await text(f, '#modal'));
     await shot(f, 'fix-390');
     await f.evaluate(() => { const x = document.querySelector('#modal form'); x.elements.title.value = 'Ищу котёнка в семью'; x.elements.description.value = 'Есть опыт ухода'; x.requestSubmit(); });
-    check('после сохранения — «На проверке», без кнопки правки', await until(f, s => /На проверке[\s\S]*Исправленное желание ушло на проверку/.test(document.querySelector(s)?.innerText || '') && !document.querySelector(s + ' [data-action="wish-fix"]'), HOLD), [await text(f, '#modal'), row()]);
+    check('после сохранения — «На проверке», кнопка уже просто «Исправить» (аудит 119, п. 812)', await until(f, s => /На проверке[\s\S]*Исправленное желание ушло на проверку/.test(document.querySelector(s)?.innerText || '') && document.querySelector(s + ' [data-action="wish-fix"]')?.textContent === 'Исправить', HOLD), [await text(f, '#modal'), row()]);
     check('в базе скрыто и ждёт решения; продавец не видит', row() === 'true|pending|Ищу котёнка в семью' && seen() === '0', [row(), seen()]);
     await shot(f, 'resent-390');
     const m = await start(mod);

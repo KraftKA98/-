@@ -91,5 +91,15 @@ check('коды причин: шаг и код ответа, тайм-аут, н
 const guest = run(null, `select public.hochu_delete_worker_v31('release', ${q(JSON.stringify({ id: JX.id, error: 'x' }))}::jsonb)`);
 check('очередь удаления закрыта от посетителей', !guest.ok && guest.err === 'permission denied for function hochu_delete_worker_v31' && admin('select count(*) from gimmi_core.deletion_gaps()') === '0', guest);
 admin(`delete from hochu_deletion_private.jobs where id = ${q(JX.id)}; delete from hochu_deletion_private.markers where user_id = ${q(extra)}`);
+/* Аудит 119, п. 819: состояние своего аккаунта — по нему сайт понимает, началось ли удаление, когда ответ потерялся. */
+{
+  const [calm, going, limited] = [mkUser('calm819'), mkUser('going819'), mkUser('limited819')];
+  const state = who => run(who, 'select public.gimmi_account_state()').out;
+  admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(limited)}, 'Нарушение правил')`);
+  const first = begin(going, '1 minute'), second = worker('begin', { user_id: going, token: token() });
+  check('состояние: обычный — без отметки, удаляемый — deleting, ограниченный — не deleting', state(calm) === '{"restricted": false}' && JSON.parse(state(going)).deleting === true && JSON.parse(state(limited)).restricted === true && !('deleting' in JSON.parse(state(limited))), [state(calm), state(going), state(limited)]);
+  check('повторная заявка возвращает ту же, второй нет', second.id === first.id && admin(`select count(*) from hochu_deletion_private.jobs where user_id = ${q(going)}`) === '1', [first, second]);
+  check('гостю состояние не отдаётся', !run(null, 'select public.gimmi_account_state()').ok);
+}
 console.log(`\nОчередь удаления аккаунтов: пройдено ${passed}, не пройдено ${failed}${failed ? ' — ' + fails.join(' | ') : ''}`);
 process.exit(failed ? 1 : 0);

@@ -10,12 +10,12 @@ function clearRequestEditor() {
   requestEditorState = null;
   return true;
 }
-function editableWish(request) {
+function editableWish(request, hidden = false) {
   return (
     !!request &&
     request.buyer_id === user?.id &&
     request.status === 'open' &&
-    !request.is_hidden &&
+    !!request.is_hidden === hidden &&
     (typeof requestIsCurrent !== 'function' || requestIsCurrent(request)) &&
     !gimmiCore.dealOf(request.id)
   );
@@ -82,7 +82,7 @@ function queueRequestPhotos() {
     .catch(() => {});
 }
 function requestPhotoEditorMarkup() {
-  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><label class="fieldset is-block" data-photo-why hidden><span class="fieldlabel">Что важно на этом фото?</span><input class="field" name="detail_photo" maxlength="120" disabled placeholder="Например: форма ножек, цвет можно другой"><span class="small muted">Необязательно. Продавцы увидят это в желании.</span></label><div id="requestPhotoNote" class="notice" role="status" hidden></div><div id="requestEditorError" class="notice" role="alert" hidden></div></section>`;
+  return `<section class="fieldset photo-ask-v81"><span class="fieldlabel">Фото-пример желания</span><p class="photo-ask-lead-v81">Добавь фото или скриншот похожей вещи — продавцу проще понять, что ты ищешь. Без фото на карточке будет рисунок по смыслу.</p><p class="small muted">До 5 фотографий. JPEG, PNG или WebP; большие снимки сожмём сами.</p><label class="btn ghost request-photo-add">＋ Добавить фото или скриншот<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-request-photos data-on-change="addRequestPhotos(this)"></label><div id="requestPhotoDraft" class="request-photo-draft"></div><label class="fieldset is-block" data-photo-why hidden><span class="fieldlabel">Что важно на этом фото?</span><input class="field" name="detail_photo" maxlength="120" disabled placeholder="Например: форма ножек, цвет можно другой"><span class="small muted">Необязательно. Продавцы увидят это в желании.</span></label><div id="requestPhotoNote" class="notice" role="status" hidden></div></section>`;
 }
 function renderRequestPhotoDraft() {
   const host = $('requestPhotoDraft'),
@@ -178,8 +178,8 @@ function openRequestEditor(id = null, prefill = {}) {
   if ((!configured || id) && !requireAuth()) return;
   if (requestEditorState?.busy) return toast('Дождись сохранения');
   const original = id ? requests.find(request => request.id === id) : null;
-  // Новый аудит, п. 673: отклонённое модератором желание автор исправляет, но только вместе с повторной проверкой.
-  const fix = !!original && window.gimmiSafetyV151?.canFix?.(id);
+  // Пп. 673 и 812: скрытое желание — отклонённое или ждущее проверки — автор исправляет сам; оно остаётся скрытым и ждёт модератора.
+  const fix = editableWish(original, true);
   if (id && !fix && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
   const values = original ? requestEditPrefill(original) : prefill;
   let body = requestFormMarkup(values);
@@ -414,17 +414,15 @@ async function submitRequestEditor(event) {
     const message =
       (createdNow ? 'Желание уже опубликовано, но фото не сохранены. Повтори сохранение. ' : '') +
       (error.message || 'Не удалось сохранить');
-    const host = $('requestEditorError');
-    if (host) {
-      host.textContent = message;
-      host.hidden = false;
-    }
-    if (createdNow) {
-      const button = form.querySelector('[type="submit"]');
-      if (button) button.textContent = 'Сохранить изменения';
-    }
-    if (typeof failSubmitV52 === 'function') failSubmitV52(form, message);
-    toast(message);
+    if (createdNow && feedback) feedback.label = 'Сохранить изменения';
+    if (form.isConnected) {
+      failSubmitV52(form, message);
+      /* аудит 119, п. 805: причина стоит у кнопки, пока форму не начали исправлять (или не отправили снова) */
+      form.addEventListener('input', () => {
+        form.querySelector('[data-submit-feedback-v52]')?.remove();
+        if (feedback && !state.busy) feedback.button.textContent = feedback.label;
+      }, { once: true });
+    } else toast(message);
   } finally {
     if (typeof endSubmitV52 === 'function') endSubmitV52(feedback, true);
     state.busy = false;

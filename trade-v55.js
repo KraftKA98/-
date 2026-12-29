@@ -227,7 +227,7 @@ async function openSellerNoteV55(id) {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     host.innerHTML = `<p class="small muted">Видно только тебе.</p><form data-on-submit="saveSellerNoteV55(event,'${id}')"><textarea name="note" class="field" maxlength="1000" aria-label="Личная заметка">${esc(data.note)}</textarea><p class="small muted">Пустая заметка удалит сохранённый текст.</p><button class="btn" type="submit">Сохранить</button><p role="status"></p></form>`;
   } catch (e) {
-    if (accountCurrentV29(stamp) && host.isConnected) host.textContent = e.message;
+    if (accountCurrentV29(stamp) && host.isConnected) host.textContent = gimmiCore.humanError(e.message);
   }
 }
 async function saveSellerNoteV55(e, id) {
@@ -264,7 +264,7 @@ async function openPriceWatchV55(id) {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
     host.innerHTML = `<p class="small muted">Порог — общая цена предложения за всё количество, без доставки. Уведомление появится в колокольчике сайта; покупка не оформляется автоматически.</p><form data-on-submit="savePriceWatchV55(event,'${id}')"><label class="fieldlabel">Сумма, ₽<input class="field" type="number" name="threshold" min="0.01" max="1000000000" step="0.01" required value="${esc(d.threshold || requests.find(r => r.id === id)?.budget || '')}"></label><label><input type="checkbox" name="enabled" ${d.enabled ? 'checked' : ''}> Уведомлять при достижении порога</label><button class="btn block" type="submit">Сохранить порог</button><p role="status"></p></form>`;
   } catch (e) {
-    if (accountCurrentV29(stamp) && host.isConnected) host.textContent = e.message;
+    if (accountCurrentV29(stamp) && host.isConnected) host.textContent = gimmiCore.humanError(e.message);
   }
 }
 async function savePriceWatchV55(e, id) {
@@ -314,7 +314,7 @@ async function openWishStatsV55(id) {
         ''
       )}</div><p class="small muted">Учтены зарегистрированные продавцы и записи сайта. Анонимные просмотры не считаются. Это последовательность действий, а не доказательство причин покупки. Завершение сделки подтверждается отдельно.</p>`;
   } catch (e) {
-    if (accountCurrentV29(stamp) && host.isConnected) host.textContent = e.message;
+    if (accountCurrentV29(stamp) && host.isConnected) host.textContent = gimmiCore.humanError(e.message);
   }
 }
 function handoverCardV55(s) {

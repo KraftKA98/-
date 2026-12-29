@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { cover } from '../../scripts/preview.mjs';
-import { brief, cityKey, cityNames, cityShown, cleanLine, cleanText, commonest, each, prepare, slugCut, tooMany, CITY_MAX, SLUG_MAX } from '../../scripts/wish-pages-v164.mjs';
+import { brief, cityKey, cityNames, cityShown, cleanLine, cleanText, commonest, each, personal, personalWords, prepare, publicLines, slugCut, tooMany, CITY_MAX, SLUG_MAX } from '../../scripts/wish-pages-v164.mjs';
 
 let passed = 0;
 const ok = (name, cond, detail = '') => { assert.ok(cond, name + (detail === '' ? '' : ': ' + JSON.stringify(detail).slice(0, 700))); passed++; console.log('ok   ' + name); };
@@ -85,7 +85,7 @@ ok('страницы категорий и справочника собраны
 const tree = {}; vm.runInNewContext(readFileSync(new URL('../../categories.js', import.meta.url), 'utf8') + '\n;globalThis.__t = categoryTree;', tree);
 const sections = b.files.filter(f => /^category\/[^/]+\/index\.html$/.test(f)).map(b.read), cats = [...tree.__t].map(c => c[1]);
 const target = html => new URL(new JSDOM(html).window.document.querySelector('.actions a.btn:not(.ghost)').getAttribute('href'), 'https://s.test/-/category/x/');
-ok('24 раздела: главная кнопка — каталог с этим разделом, рядом прежние две', sections.length === 24 && sections.map(h => target(h).searchParams.get('cat')).sort().join() === cats.sort().join() && sections.every(h => target(h).pathname === '/-/' && target(h).searchParams.get('go') === 'catalog' && /Написать, что хочу купить<\/a>.*Я продавец<\/a>/.test(h)));
+ok('24 раздела: главная кнопка — каталог с этим разделом, рядом прежние две', sections.length === 24 && sections.map(h => target(h).searchParams.get('cat')).sort().join() === cats.sort().join() && sections.every(h => target(h).pathname === '/-/' && target(h).searchParams.get('go') === 'catalog' && (/<h1>(?:Услуги|Работа):/.test(h) ? /Написать, что мне нужно<\/a>.*Я продавец<\/a>/ : /Написать, что хочу купить<\/a>.*Я продавец<\/a>/).test(h)));
 ok('фразы «пока нет открытых желаний» нет ни на одной странице; пустой раздел — честный текст и запрет показа в поиске', b.files.filter(f => f.endsWith('.html')).every(f => !/пока нет открытых желаний/i.test(b.read(f))) && /Желания этого раздела — в каталоге ГИММИ/.test(b.read('category/avto/index.html')) && /name="robots" content="noindex"/.test(b.read('category/avto/index.html')) && !/noindex/.test(b.read('category/elektronika/index.html')));
 ok('общая страница разделов тоже ведёт в каталог', target(b.read('category/index.html')).search === '?go=catalog');
 
@@ -128,6 +128,78 @@ ok('проверочные желания без отдельной папки �
 const src = readFileSync(new URL('../../build-seo.mjs', import.meta.url), 'utf8');
 ok('сбой чтения желаний из базы и ошибка в справочнике не перехватываются', /if \(!r\.ok\) throw Error\(`Не удалось получить желания/.test(src) && /throw Error\('Проверь статью '/.test(src) && !/Совпали адреса городов/.test(src));
 ok('перед желаниями сборка проверяет себя на обычном желании: сломанный шаблон или обложка — ошибка, а не пропуск всех желаний', /await wishFiles\(prepare\(\{ id: '00000000-0000-4000-8000-000000000000'/.test(src) && src.indexOf('await wishFiles(prepare(') < src.indexOf('await each(loaded'));
+
+
+// 7. Аудит 119, п. 855: адрес, имя и «звоните» не попадают ни в текст страницы, ни в описание для выдачи; обычные слова остаются
+const WORDS = personalWords(readFileSync(new URL('../../same-v108.js', import.meta.url), 'utf8'));
+const PRIVATE_LINES = [
+  'Адрес: улица Ленина, 5, кв. 12', 'Меня зовут Анна, звоните после 18', 'Меня зовут Анна, дома после 18',
+  'Ребёнка зовут Миша, живём у метро Кремлёвская', 'ул. Ленина 5', 'ул.Ленина, д.5', 'Доставка на улицу 8 Марта, 5, подъезд 2',
+  'улица Ленина 5 - 3 этаж', 'улица Ленина 5, 45 м²', 'проспект Мира, дом 10', 'пр-т Ленина 24/8, кв 12', 'Сибирский переулок, 12',
+  'Московское шоссе 12', 'наб. Макарова, 3', 'мкр. Солнечный 5, кв.12', 'Квартира: 12', 'квартира № 12, домофон 12', 'кв 5 этаж 2', '(кв. 12)',
+  'дом 5, корпус 2', 'живу в доме № 5', '2-й подъезд, код 45', 'подъезд № 3', 'Домофон 45К', 'по адресу Гагарина 3', 'Звоните после 18',
+  'Позвоните мне', 'Пишите в вотсап', 'напишите в WhatsApp', 'тел. 22-33-44', 'телефон 343-22-33', 'Спросить Анну', '+7 912 345-67-89', 'почта a@b.ru',
+  't.me/ivanov', 'проспект Космонавтов 12 квартира 45, 3 этаж', 'бульвар Есенина 1905 года, 7', 'улица 50 лет Октября, 5',
+  'Нужно привезти на ул. Малышева, 36, офис 5'
+];
+const PLAIN_LINES = [
+  'Ремонт квартиры 45 м²', 'Ремонт квартиры 45-50 м²', 'Квартира 2-комнатная, 3-й этаж', '3-й этаж, лифт есть', 'этаж 5 из 9', 'Дом 120 м²',
+  'Дом 2 этажа', 'Площадь: 45 м²', 'Общая площадь 45,5 кв. м, 2 комнаты', 'Камера для улицы, 5 МП', 'Размер: 250 × 160 см',
+  'Бюджет: 12 000 - 15 000 ₽', 'Дверь для подъезда', 'Домофон на 2 подъезда', 'Дверной звонок', 'Опиши состояние и комплект', 'Телефон 128 ГБ',
+  'телефон 15 Pro', 'Телефон для бабушки', 'Цвет: зелёный', 'Нужен чек и гарантия.', 'Самовывоз, доставка до квартиры', 'Уличный светильник, 2 шт',
+  'Пробег: до 100 000 км', 'Год: 2018–2020', 'Велосипед для шоссе 28 дюймов', 'Табличка с адресом', 'Кухня 9 м², дом панельный',
+  'Город и доставка: самовывоз', 'Состояние: новое', 'Квартира в новостройке, 60 кв.м'
+];
+ok(`личные строки узнаются все (${PRIVATE_LINES.length})`, PRIVATE_LINES.every(l => personal(l, WORDS)), PRIVATE_LINES.filter(l => !personal(l, WORDS)));
+ok(`обычные строки не трогаются (${PLAIN_LINES.length})`, PLAIN_LINES.every(l => !personal(l, WORDS)), PLAIN_LINES.filter(l => personal(l, WORDS)));
+ok('подпись «Адрес:» без значения забирает и следующую строку', publicLines('Адрес:\nЛенина 5\nЦвет: белый', WORDS).join() === 'Цвет: белый');
+ok('пропал список слов в same-v108.js — сборка останавливается, а не публикует без проверки', (() => { try { personalWords('const X = 1;'); return false; } catch (e) { return /не найден список PERSONAL/.test(e.message); } })());
+{
+  const home = wish('Ремонт кухни 9 м²', 'Екатеринбург', { category: 'Услуги', description: 'Адрес: улица Ленина, 5, кв. 12\nМеня зовут Анна\nРемонт квартиры 45 м²\nСрок: до марта' });
+  const kid = wish('Няня для ребёнка 3 лет', 'Казань', { category: 'Услуги', description: 'Ребёнка зовут Миша, живём у метро Кремлёвская\nЗвоните после 18' });
+  const street = wish('Уборка на улице Ленина, 5', 'Казань', { category: 'Услуги' }), place = wish('Диван угловой', 'Казань, ул. Мира 7', { category: 'Мебель' });
+  const all = PRIVATE_LINES.map((l, i) => wish('Полка настенная ' + 'абвгдежзиклмнопрстуфхцчшэюя'[i % 27] + (i > 26 ? 'ы' : ''), 'Казань', { description: l + '\nЦвет: белый' }));
+  const p = build([home, kid, street, place, ...all]), html = p.read(`wish/${home.id}/index.html`), meta = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1];
+  ok('на странице и в описании для выдачи нет адреса и имени, а «Ремонт квартиры 45 м²» и срок остались', p.code === 0 && !/Ленина|кв\. 12|Анна|Адрес/.test(html) && /Ремонт квартиры 45 м²/.test(html) && /Срок: до марта/.test(meta), { meta, log: p.log.slice(-300) });
+  ok('имя ребёнка, метро и «звоните» на страницу не попали', !/Миша|Кремлёвская|Звоните/.test(p.read(`wish/${kid.id}/index.html`)));
+  const ids = JSON.parse(p.read('wish/pages.json'));
+  ok('адрес в названии или городе — страницы нет совсем', !ids.includes(street.id) && !ids.includes(place.id) && ids.includes(home.id));
+  const every = p.files.filter(f => /\.(html|xml|json)$/.test(f) && /^(wish|category|prodavcam|sitemap)/.test(f)).map(f => p.read(f)).join('\n');
+  const found = PRIVATE_LINES.map(l => l.replace(/^[^:]{1,9}:\s*(?=.{5})/, '')).filter(l => every.includes(l));
+  ok('ни одна личная строка из набора не нашлась ни на одной странице', found.length === 0, found);
+}
+
+// 8. Аудит 119, п. 867: «купить» — только у товаров; услуги, работа и аренда названы своими словами
+{
+  const T = [['Няня для ребёнка 3 лет', 'Няни и сиделки', 'ищу исполнителя', 'бюджет заказчика'], ['Ремонт кухни 9 м²', 'Услуги', 'ищу исполнителя', 'бюджет заказчика'], ['Продавец в пекарню', 'Ищу сотрудника', 'ищу сотрудника', 'оплата'],
+    ['Курьер на выходные', 'Курьеры и водители', 'работа', 'оплата'], ['Квартира у парка', 'Аренда жилья на длительный срок', 'хочу снять', 'бюджет арендатора'], ['Комната для студента', 'Комнаты', 'хочу снять', 'бюджет арендатора'], ['Диван угловой', 'Мебель', 'хочу купить', 'бюджет покупателя'], ['Квартира в новостройке', 'Новостройки', 'хочу купить', 'бюджет покупателя']];
+  const list = T.map(([title, category]) => wish(title, 'Казань', { category, description: category === 'Комнаты' ? 'Что нужно: Снять на длительный срок' : 'Состояние: любое' })), p = build(list);
+  const head = f => { const h = p.read(f); return { title: h.match(/<title>([^<]*)/)[1], og: h.match(/og:title" content="([^"]*)/)[1], h1: h.match(/<h1>([^<]*)/)[1], html: h }; };
+  const wrong = T.map(([title, , want, price], i) => ({ title, want, price, ...head(`wish/${list[i].id}/index.html`) })).filter(x => !x.title.startsWith(`${x.h1} — ${x.want}, Казань`) || x.og !== x.title || !x.html.includes(`<small>${x.price}`) || (x.want !== 'хочу купить' && /купить/.test(x.title + x.html.match(/name="description" content="([^"]*)/)[1])));
+  ok('заголовок, превью и подпись цены — по разделу; «купить» осталось только у дивана и новостройки', p.code === 0 && !wrong.length, wrong.map(x => x.title));
+  const sect = ['uslugi', 'rabota', 'nedvizhimost', 'mebel'].map(x => head(`category/${x}/index.html`)).map(x => x.h1);
+  ok('страницы разделов: «что нужно сделать», «кого и что ищут», «купить и снять», «что хотят купить»', sect.join('|') === 'Услуги: что нужно сделать|Работа: кого и что ищут|Недвижимость: что хотят купить и снять|Мебель: что хотят купить', sect);
+  ok('страница города с услугами и работой: «Что ищут · Казань»', head('category/city/kazan/index.html').h1 === 'Что ищут · Казань');
+}
+
+// 9. Аудит 119, п. 864: метка из рекламы доезжает до приложения со страниц «Продавцам», «Бизнесу», раздела и справочника
+{
+  const code = readFileSync(new URL('../../theme-static-v164.js', import.meta.url), 'utf8'), p = build([wish('Диван угловой', 'Казань', { category: 'Мебель' })]);
+  const show = async (path, search) => {
+    const dom = new JSDOM(p.read(path + 'index.html').replace(/<script src="[^"]*theme-static-v164\.js"><\/script>/, () => `<script>${code.replace('document.currentScript.src', "'https://s.test/-/theme-static-v164.js'")}</script>`), { url: 'https://s.test/-/' + path + search, runScripts: 'dangerously' });
+    if (dom.window.document.readyState !== 'complete') await new Promise(done => dom.window.addEventListener('load', done));
+    const wrote = dom.window.localStorage.length + dom.window.sessionStorage.length + dom.window.document.cookie.length;
+    return { wrote, app: [...dom.window.document.querySelectorAll('a[href]')].map(a => new URL(a.href)).filter(u => u.pathname === '/-/'), docs: [...dom.window.document.querySelectorAll('a[href*="docs.html"]')].map(a => a.getAttribute('href')), all: [...dom.window.document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')) };
+  };
+  const AD = '?utm_source=vk&utm_medium=cpc&utm_campaign=zima&phone=79990000000&gclid=1';
+  for (const path of ['prodavcam/', 'biznesu/', 'category/', 'category/mebel/', 'guide/', 'guide/seller/']) {
+    const x = await show(path, AD);
+    ok(`${path}: три метки — во всех ссылках приложения, остальное из адреса не взято, на устройство не записано`, x.app.length > 1 && x.app.every(u => u.searchParams.get('utm_source') === 'vk' && u.searchParams.get('utm_medium') === 'cpc' && u.searchParams.get('utm_campaign') === 'zima' && !/phone|gclid/.test(u.search)) && !x.wrote && x.docs.every(h => !/utm/.test(h)), x.app.map(String));
+  }
+  const go = (await show('prodavcam/', AD)).app.find(u => u.searchParams.has('joinSeller')), b = (await show('biznesu/', AD)).app.find(u => u.searchParams.has('business'));
+  ok('своё в ссылке остаётся: joinSeller=1#prodavcam и business=1', go?.hash === '#prodavcam' && go.searchParams.get('joinSeller') === '1' && b?.searchParams.get('business') === '1');
+  ok('без метки ссылки прежние', (await show('prodavcam/', '')).all.every(h => !/utm/.test(h)) && (await show('prodavcam/', '?x=1')).all.join() === [...p.read('prodavcam/index.html').matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1].replace(/&amp;/g, '&')).join());
+}
 
 rmSync(dir, { recursive: true, force: true });
 console.log(`wish_pages_v164: пройдено ${passed}`);

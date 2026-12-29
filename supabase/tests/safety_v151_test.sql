@@ -117,6 +117,7 @@ select pg_temp.ok((public.gimmi_safety_v151('mine') -> 0 ->> 'status') = 'pendin
 reset role;
 select pg_temp.ok(exists (select 1 from gimmi_v151_safety.queue where request_id = :'held' and status = 'pending'), 'спорное желание в очереди');
 select pg_temp.ok(exists (select 1 from public.notifications where recipient_id = :'buyer' and request_id = :'held' and title = 'Желание на проверке'), 'автору пришло уведомление «на проверке»');
+select gimmi_outbox.drain();
 select pg_temp.ok(not exists (select 1 from public.notifications where recipient_id = :'seller' and request_id = :'held'), 'подписчик не получил уведомление о скрытом желании');
 select set_config('request.jwt.claims', json_build_object('sub', :'other', 'role', 'authenticated')::text, true);
 set local role authenticated;
@@ -164,6 +165,8 @@ select pg_temp.ok(:'e_noreason' like '22023%', 'отклонение без пр
 select pg_temp.ok(:'e_again' like '23505%', 'повторное решение не засчитывается');
 select pg_temp.ok(not (select is_hidden from public.requests where id = :'held'), 'одобренное желание опубликовано');
 select pg_temp.ok(exists (select 1 from public.notifications where recipient_id = :'buyer' and request_id = :'held' and title like 'Обжалование рассмотрено%'), 'решение по обжалованию пришло уведомлением');
+-- Рассылка подписчикам — шаг очереди gimmi_outbox (п. 860): обрабатываем её, как это делает диспетчер.
+select gimmi_outbox.drain();
 select pg_temp.ok(exists (select 1 from public.notifications where recipient_id = :'seller' and request_id = :'held'), 'после одобрения подписчик получил уведомление');
 
 -- Отклонение: желание остаётся скрытым, автору — причина.
@@ -279,4 +282,9 @@ select pg_temp.ok(exists (select 1 from gimmi_v151_safety.rules where code = 'x_
 \o
 select label as "НЕ ПРОЙДЕНО" from t_result where not ok order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t_result;
+-- Аудит 119, п. 860: непройденное условие останавливает выпуск — прогон смотрит на код выхода.
+do $$ declare failed text; begin
+  select string_agg(label, '; ' order by n) into failed from t_result where not ok;
+  if failed is not null then raise exception 'safety_v151_test: не пройдено — %', failed; end if;
+end $$;
 rollback;

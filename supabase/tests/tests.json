@@ -227,7 +227,8 @@
     "crowd_sides_test.mjs",
     "crowd_exit_test.mjs",
     "deal_way_test.mjs",
-    "case_notices_test.mjs"
+    "case_notices_test.mjs",
+    "search_words_v164_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",
@@ -390,7 +391,8 @@
     "audit117_v164_browser.cjs",
     "meet_open_browser.cjs",
     "crowd_sides_browser.cjs",
-    "store_goods_browser.cjs"
+    "store_goods_browser.cjs",
+    "wish_paths_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",

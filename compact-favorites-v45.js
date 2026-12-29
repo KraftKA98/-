@@ -123,7 +123,7 @@ async function loadAllFavoritesV45(host, serial) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34) {
       const list = $('favoriteCrowdListV45');
       if (list)
-        list.innerHTML = `<p role="alert">${esc(e.message || e)}</p><button class="btn ghost" data-on-click="renderActivity()">Повторить загрузку групп</button>`;
+        list.innerHTML = `<p role="alert">${esc(gimmiCore.humanError(e.message || e))}</p><button class="btn ghost" data-on-click="renderActivity()">Повторить загрузку групп</button>`;
     }
   }
 }

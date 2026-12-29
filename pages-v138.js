@@ -233,7 +233,7 @@ function filterPayloadV138(source,f){
   const categories=f.category?[f.category,...(f.category===group?.[1]?group[2]:[])]:[];
   const smartState=source==='catalog'?window.smartV138?.():null;
   const {smart=[],band=null,comp=null,map=false}=smartState||{};
-  const query=directoryNormalize(f.query), canonical=searchWordsV149(query),brand=canonicalBrand(query);
+  const query=directoryNormalize(f.query), canonical=searchWordsV149(query,false),brand=canonicalBrand(query);
   const named=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize).filter(Boolean):[];
   // Новый аудит, п. 417: запрос из одних знаков («%», «_») слов не даёт — сервер ищет его буквально, как и список на экране.
   const aliases=named.length||canonical||!query?named:[query];

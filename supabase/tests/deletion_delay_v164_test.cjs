@@ -12,6 +12,7 @@ async function open(state) {
   w.modal = ({ body }) => { w.$('modal').innerHTML = body; };
   w.db = { functions: { invoke: async (name, { body }) => ({ data: name === 'hochu-delete-account-v31' && body.op === 'status' ? state : null, error: null }) } };
   w.localStorage.setItem('hochu_deletion_receipt_v31', JSON.stringify({ id: '00000000-0000-4000-a000-000000000001', token: 'a'.repeat(64) }));
+  w.eval(fs.readFileSync(path.join(root, 'core-helpers-v156.js'), 'utf8'));
   w.eval(fs.readFileSync(path.join(root, 'account-deletion-v31.js'), 'utf8') + ';window.deletionLandingV31 = deletionLandingV31; window.stopPoll = () => clearTimeout(deletionPollV31);');
   w.deletionLandingV31();
   await new Promise(r => setTimeout(r, 30));
