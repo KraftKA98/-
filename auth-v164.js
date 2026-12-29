@@ -2,6 +2,7 @@
    Раньше окно собиралось из замены openAuth и ещё шести обёрток, отправка — из пяти. Остальные модули теперь подписываются:
      auth:opened { form, dialog }                — окно показано: добавить пояснение или другой способ входа;
      auth:submit { form, signup, email, data }   — перед запросом; data — что записать в аккаунт при регистрации;
+     auth:created                             — сервер создал новый аккаунт (почта, телефон, VK ID, Яндекс ID);
      auth:done   { signup, email, waitingMail, notes } — вход выполнен или ждём подтверждения почты (waitingMail);
                  notes — абзацы для окна «Проверь почту»: что будет с черновиком или карточкой после подтверждения.
    Переопределять openAuth и authSubmit нельзя: счётчик coreOverrides в scripts/ci/arch-budget-v157.mjs.
@@ -145,6 +146,8 @@ ${consent('consent', `Даю согласие на обработку моих �
         ? await db.auth.signUp({ email, password, options: { data: { ...step.data, gimmi_consent: consents } } })
         : await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      /* Занятая почта: сервер отвечает как на новую, но без способов входа (identities пуст) — это не новый аккаунт. */
+      if (signup && (data.session || data.user?.identities?.length)) gimmiCore.hooks.run('auth:created');
       step.waitingMail = signup && !data.session;
       closeModal();
       toast(step.waitingMail ? 'Проверь почту и подтверди регистрацию' : 'Вход в ГИММИ выполнен');

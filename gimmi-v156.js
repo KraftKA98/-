@@ -238,6 +238,8 @@
     }).catch(e => gimmiCore.report('cookie-choice', 'gimmi-v156', e));
   });
   const count = (point, name) => gimmiCore.hooks.on(point, () => step(name), { order: 900, module: 'gimmi-v156' });
+  count('auth:opened', 'login'); // аудит 119, п. 862: показано окно входа
+  count('auth:created', 'signup'); // и создан новый аккаунт
   count('request:published', 'publish');
   count('wish:ask', 'ask'); // п. 278: показали уточняющие вопросы
   count('wish:asked', 'asked'); // и человек ответил хотя бы на один

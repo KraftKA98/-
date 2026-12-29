@@ -409,6 +409,8 @@
     ['form', 'Открыли форму желания', 'Форма'],
     ['ask', 'Увидели уточняющие вопросы', 'Вопросы'],
     ['asked', 'Ответили хотя бы на один', 'Ответ'],
+    ['login', 'Открыли вход', 'Вход'], // аудит 119, п. 862
+    ['signup', 'Зарегистрировались', 'Регистрация'],
     ['publish', 'Опубликовали желание', 'Желание'],
     ['chat', 'Открыли переписку', 'Переписка'],
     ['offer', 'Отправили предложение', 'Предложение'],
@@ -441,19 +443,24 @@
         map.set(r.city, [...(map.get(r.city) || []), r]);
     return [...map].sort((a, b) => b[1].length - a[1].length);
   };
+  /* Аудит 119, п. 865: ссылка ведёт сразу в каталог этого города, а город в метке кампании разделяет посты разных групп. */
+  const LATIN = Object.fromEntries('а-a б-b в-v г-g д-d е-e ё-e ж-zh з-z и-i й-y к-k л-l м-m н-n о-o п-p р-r с-s т-t у-u ф-f х-h ц-c ч-ch ш-sh щ-sch ы-y э-e ю-yu я-ya'.split(' ').map(x => x.split('-')));
+  const latin = city => city.toLowerCase().replace(/[а-яё]/g, x => LATIN[x] || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const cityLink = city => new URL('./?' + new URLSearchParams({ go: 'catalog', city, utm_source: 'community', utm_medium: 'post', utm_campaign: latin(city) }), location.href).href;
   const cityText = ([city, list]) =>
     [
       `Что ищут в ГИММИ на этой неделе — ${city}:`,
       '',
       ...list.slice(0, 7).map(r => `• ${r.title}${Number(r.budget) > 0 ? ' — до ' + money(r.budget) : ''}`),
       '',
-      'Есть что предложить? Назови свою цену: ' + new URL('./?utm_source=community&utm_medium=post', location.href).href
+      'Есть что предложить? Назови свою цену: ' + cityLink(city)
     ].join('\n');
   function cityColumn() {
     const all = cityWishes();
     if (!all.length) return '<p class="c156-note">За последние 7 дней новых открытых желаний с городом нет.</p>';
     return `<label class="fieldlabel" for="c164City">Город</label><select id="c164City" class="field" data-action-change="city-column-v164">${all.map(([city, list]) => `<option value="${E(city)}">${E(city)} · ${num(list.length)}</option>`).join('')}</select>
-      <textarea class="field" rows="9" readonly aria-label="Текст рубрики" data-city-text-v164>${E(cityText(all[0]))}</textarea><button type="button" class="btn ghost" data-action="city-copy-v164">Скопировать текст</button>`;
+      <textarea class="field" rows="9" readonly aria-label="Текст рубрики" data-city-text-v164>${E(cityText(all[0]))}</textarea><button type="button" class="btn ghost" data-action="city-copy-v164">Скопировать текст</button>
+      <p class="c156-note"><b>Куда отправлять:</b> ВКонтакте, MAX, Дзен, городские сайты. <b>Не отправляй в Telegram и на YouTube:</b> с 1 января 2027 года реклама там запрещена, а считается ли рубрика рекламой, юрист ещё не ответил. Публикуй в день, когда скопировал: желания закрываются.</p>`;
   }
   gimmiCore.actions.on('city-column-v164', el => {
     const found = cityWishes().find(x => x[0] === el.value);
@@ -469,6 +476,16 @@
     }
   });
   const left = (open, look) => pct(Math.max(0, (Number(open) || 0) - (Number(look) || 0)), Number(open) || 0);
+  /* Аудит 119, п. 863: источник записан только у тех, кто разрешил аналитику, — цена регистрации границами, а не одной цифрой. */
+  const CONSENTED = 'Считаются только те, кто разрешил аналитику.';
+  const price = c => {
+    if (c.rub == null) return '—';
+    if (c.registered == null) return c.cac == null ? '—' : cost164(c.cac);
+    const blind = Math.max(0, c.registered - c.known), sum = n => num(Math.round(c.rub / n));
+    if (!c.signups && !blind) return '—';
+    const text = !blind ? cost164(c.cac) : c.signups ? `от ${sum(c.signups + blind)} до ${sum(c.signups)} ₽` : `от ${sum(blind)} ₽`;
+    return text + (c.known * 2 < c.registered ? '<br><small class="muted">данных мало для вывода</small>' : '');
+  };
   function growth(d, weeks) {
     const s = d.steps || {},
       n = k => Number(s[k]?.n) || 0,
@@ -488,7 +505,7 @@
     const channels = (d.channels || [])
       .map(
         c =>
-          `<tr><td>${E(c.month)}</td><td class="wrap">${E(c.source)}${c.campaign ? ' · ' + E(c.campaign) : ''}</td><td>${c.rub == null ? '—' : cost164(c.rub)}</td><td>${num(c.signups)}</td><td>${num(c.wishers)}</td><td>${c.cac == null ? '—' : cost164(c.cac)}</td></tr>`
+          `<tr><td>${E(c.month)}</td><td class="wrap">${E(c.source)}${c.campaign ? ' · ' + E(c.campaign) : ''}</td><td>${c.rub == null ? '—' : cost164(c.rub)}</td><td>${num(c.signups)}</td><td>${num(c.wishers)}</td><td>${c.registered == null ? '—' : `${num(c.known)} из ${num(c.registered)}`}</td><td class="wrap"><span>${price(c)}</span></td></tr>`
       )
       .join('');
     const month = new Date().toISOString().slice(0, 7);
@@ -498,12 +515,13 @@
       [12, '12 недель'],
       [26, 'полгода']
     ])}
-      <div class="c156-grid">${stat(left(n('open'), n('look')), 'Ушли с первого экрана')}${stat(pct(n('form'), n('open')), 'Открыли форму желания')}${stat(pct(n('publish'), n('form')), 'Из формы — опубликовали')}</div>
+      <div class="c156-grid">${stat(left(n('open'), n('look')), 'Ушли с первого экрана')}${stat(pct(n('form'), n('open')), 'Открыли форму желания')}${stat(pct(n('publish'), n('form')), 'Из формы — опубликовали')}${stat(pct(n('signup'), n('login')), 'Из окна входа — зарегистрировались')}</div>
       <section class="c156-card" aria-label="Шаги на сайте"><h3>Шаги на сайте</h3>${bars(list)}
+      <p class="c156-note"><b>${CONSENTED}</b> Подтверждение почты открывает сайт заново: такое посещение считается дважды.</p>
       <p class="c156-note">Каждый шаг — один раз за открытие сайта${d.since ? `, считается с ${day(d.since)}` : ''}.
       Посещения короче четырёх секунд могут не попасть в счёт. Владелец и модераторы не считаются. Хранятся только суммы за день: кто именно сделал шаг, узнать нельзя.</p></section>
       ${(d.by_week || []).length ? `<section class="c156-card"><h3>По неделям</h3>${stepTable(d.by_week, 'Неделя', r => day(r.week), weeksOf(d.by_week, 'week', 'неделя'))}</section>` : ''}
-      ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source), 'data-fold="1"')}<p class="c156-note">Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
+      ${(d.by_source || []).length ? `<section class="c156-card"><h3>По источникам</h3>${stepTable(d.by_source, 'Источник', r => E(r.source), 'data-fold="1"')}<p class="c156-note"><b>${CONSENTED}</b> Источник — первая метка utm_source или сайт, с которого пришли; «direct» — без метки.</p></section>` : ''}
       ${d.invites ? `<section class="c156-card" aria-label="Приглашения продавцов"><h3>Приглашения продавцов</h3><p>Желаний за период: ${num(d.invites.wishes)}, к ${num(d.invites.invited)} из них звали продавцов (${pct(d.invites.invited, d.invites.wishes)}).</p>
       <p class="c156-note">Ссылок отправлено: ${num(d.invites.sent)} · открыто: ${num(d.invites.opened)} · с ответом: ${num(d.invites.answered)}. Источник таких посещений — invite.</p></section>` : ''}
       ${
@@ -529,8 +547,9 @@
       Продавец — подписался на категорию, указал в профиле компанию или отправил предложение.${seller.median_hours == null ? '' : ` До первого предложения — обычно ${E(String(seller.median_hours).replace('.', ','))} ч.`} Удержание по неделям — во вкладке «Удержание».</p></section>
       ${
         d.can_manage
-          ? `<section class="c156-card"><h3>Стоимость привлечения</h3><p class="c156-note">Расход на рекламу за месяц ÷ регистрации с этой меткой. Расход без кампании делится на все регистрации источника.</p>
-      ${channels ? `<div class="c156-wrap"><table><thead><tr>${['Месяц', 'Источник', 'Расход', 'Регистрации', 'Создали желание', 'Одна регистрация'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${channels}</tbody></table></div>` : '<p class="c156-note">Регистраций с метками и расходов пока нет</p>'}</section>
+          ? `<section class="c156-card"><h3>Стоимость привлечения</h3><p class="c156-note">Расход на рекламу за месяц ÷ регистрации с этой меткой. Расход без кампании делится на все регистрации источника.
+      <b>${CONSENTED}</b> Поэтому вместо одной цены — границы: нижняя, если все регистрации месяца без источника пришли с этой рекламы, верхняя — если ни одна.</p>
+      ${channels ? `<div class="c156-wrap"><table><thead><tr>${['Месяц', 'Источник', 'Расход', 'Регистрации', 'Создали желание', 'Источник известен', 'Одна регистрация'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${channels}</tbody></table></div>` : '<p class="c156-note">Регистраций с метками и расходов пока нет</p>'}</section>
       <form class="c156-card" data-c156-form="growth"><h3>Расход на рекламу</h3>
       <div class="c156-row"><label>Месяц<input class="field" type="month" name="month" required value="${month}" max="${month}"></label>
       <label>Источник (utm_source)<input class="field" name="source" required maxlength="60" autocapitalize="none" placeholder="vk"></label>
@@ -556,7 +575,7 @@
       [365, 'год']
     ])}
       <section class="c156-card"><h3>Источник → пользователи → желания → сделки</h3><div class="c156-wrap"><table><thead><tr><th>Источник</th><th>Визиты</th><th>Пользователи</th><th>Желания</th><th>Сделки</th><th>Сделки на польз.</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Пока нет данных</td></tr>'}</tbody></table></div>
-      <p class="c156-note">Пользователи — зарегистрированные за период; желания и завершённые сделки — их (как покупателей). «direct» — без метки и без сайта-источника, «не определён» — зарегистрировались до версии 156 или на другом устройстве. Источник берётся из меток utm_source/utm_medium/utm_campaign или домена сайта, с которого пришли.</p></section>
+      <p class="c156-note">Пользователи — зарегистрированные за период; желания и завершённые сделки — их (как покупателей). «direct» — без метки и без сайта-источника, «не определён» — зарегистрировались до версии 156 или на другом устройстве. <b>${CONSENTED}</b> Источник берётся из меток utm_source/utm_medium/utm_campaign или домена сайта, с которого пришли.</p></section>
       ${camps ? `<section class="c156-card"><h3>Кампании</h3><ul>${camps}</ul></section>` : ''}`;
   }
 

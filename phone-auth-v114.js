@@ -119,6 +119,7 @@
       const { data, error } = await db.auth.verifyOtp({ phone: state.phone, token, type: 'sms' });
       if (error) throw error;
       if (!data?.session) throw Object.assign(Error('no session'), { status: 401 });
+      if (Date.now() - Date.parse(data.user?.created_at) < 36e5) gimmiCore.hooks.run('auth:created'); // новый номер: аккаунт создан при отправке кода
       await window.gimmiConsentAcceptV157?.('phone'); /* CL2-LAW-02: отметки формы — в журнал на сервере */
       busy(false, button);
       clearInterval(state.tick);
