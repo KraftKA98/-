@@ -1073,10 +1073,11 @@
       mb = b => (b && b.bytes != null ? (b.bytes / 1048576).toFixed(1) + ' МБ' : '');
     const stale = dbAge == null || dbAge > 8;
     const rc = d.last_restore_check;
+    const size = b => (b < 104858 ? Math.ceil(b / 1024) + ' КБ' : (b / 1048576).toFixed(1).replace('.', ',') + ' МБ');
     const rules = (d.rules || [])
       .map(
         r =>
-          `<tr><td class="wrap">${E(r.label)}</td><td>${num(r.keep_days)} дн.</td><td>${r.candidates == null ? '—' : num(r.candidates)}</td><td>${r.enabled ? 'удаляется' : r.needs_edition ? 'после новой Политики' : r.deletes ? 'выключено' : 'только подсчёт'}</td><td>${d.can_manage && r.deletes && (r.enabled || !r.needs_edition) ? `<button type="button" class="btn ${r.enabled ? 'gray' : 'ghost'}" data-c156-act="retention" data-id="${E(r.key)}" data-on="${r.enabled ? 1 : 0}">${r.enabled ? 'Выключить' : 'Включить'}</button>` : ''}</td></tr>`
+          `<tr><td class="wrap">${E(r.label)}</td><td>${num(r.keep_days)} дн.</td><td${r.bytes == null ? '' : ' data-c156-bytes'}>${r.candidates == null ? '—' : num(r.candidates)}${r.candidates && r.bytes != null ? ' · ' + size(r.bytes) : ''}</td><td>${r.enabled ? 'удаляется' : r.needs_edition ? 'после новой Политики' : r.deletes ? 'выключено' : 'только подсчёт'}</td><td>${d.can_manage && r.deletes && (r.enabled || !r.needs_edition) ? `<button type="button" class="btn ${r.enabled ? 'gray' : 'ghost'}" data-c156-act="retention" data-id="${E(r.key)}" data-on="${r.enabled ? 1 : 0}">${r.enabled ? 'Выключить' : 'Включить'}</button>` : ''}</td></tr>`
       )
       .join('');
     return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>

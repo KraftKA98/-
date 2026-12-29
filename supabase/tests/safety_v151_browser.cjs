@@ -181,6 +181,18 @@ async function round(browser, cfg, n, mod) {
       && admin(`select count(*) from public.notifications where recipient_id = ${q(d.buyer.id)} and title like 'Обжалование рассмотрено%' and body like '%раздел 7%'`) === '1');
     await m.page.locator('#adminSafetyV151 [data-sa-view-v151="chat"]').click();
     check('чаты: помеченные сообщения с приоритетом', await until(m.page, () => document.querySelectorAll('#adminSafetyV151 [data-sa-event-v151]').length > 0, null, 10000));
+    // Аудит 118, п. 844: своё желание и своё сообщение проверяет другой — вместо кнопок причина.
+    const own = admin(`set session_replication_role = replica; with r as (insert into public.requests (buyer_id, title, description, category, city, budget, expires_at, status, is_hidden) values (${q(mod.id)}, 'Желание модератора', 'Текст', 'Спорт', 'Екатеринбург', 9000, now() + interval '30 days', 'open', true) returning id), g as (insert into gimmi_v151_safety.queue (kind, request_id, user_id, status) select 'request', id, ${q(mod.id)}, 'pending' from r returning id), e as (insert into gimmi_v151_safety.chat_events (source, message_id, sender_id, rule_code, level, fragment) select 'offer', gen_random_uuid(), ${q(mod.id)}, (select code from gimmi_v151_safety.rules where scope = 'chat' order by code limit 1), 'high', 'карта модератора' returning id) select (select id from g) || ' ' || (select id from e)`).split('\n')[0].split(' ');
+    const noButtons = async (view, hold, action) => {
+      await m.page.locator(`#adminSafetyV151 [data-sa-view-v151="${view}"]`).click();
+      await until(m.page, h => document.querySelector(h), hold, 10000);
+      return m.page.evaluate(([h, a]) => { const x = document.querySelector(h); return { note: x?.querySelector('[data-sa-own]')?.innerText || '', buttons: x ? x.querySelectorAll(a).length : -1 }; }, [hold, action]);
+    };
+    const [mine, said] = [await noButtons('listings', `[data-sa-item-v151="${own[0]}"]`, '[data-sa-decide-v151], textarea'), await noButtons('chat', `[data-sa-event-v151="${own[1]}"]`, '[data-sa-event-act-v151]')];
+    check('своё желание в очереди: причина вместо кнопок', /^Это твоя публикация\. .*(Решит другой модератор|Сейчас решить некому)/s.test(mine.note) && mine.buttons === 0, mine);
+    check('своё помеченное сообщение: причина вместо кнопок', /^Это твоё сообщение\. /.test(said.note) && said.buttons === 0, said);
+    if (n === 1 || n === 4) await shot(m.page, `own-${n}`);
+    admin(`delete from gimmi_v151_safety.queue where id = ${own[0]}; delete from gimmi_v151_safety.chat_events where id = ${own[1]}; delete from public.requests where buyer_id = ${q(mod.id)} and title = 'Желание модератора'`);
     await m.page.locator('#adminSafetyV151 [data-sa-view-v151="rules"]').click();
     check('правила: переключатели для модератора, правка выражений — только владельцу', await until(m.page, () => document.querySelectorAll('#adminSafetyV151 [data-sa-toggle-v151]').length > 40 && !document.querySelector('#adminSafetyV151 [data-sa-rule-form-v151]'), null, 10000));
     await m.page.locator('#adminSafetyV151 [data-sa-view-v151="stats"]').click();

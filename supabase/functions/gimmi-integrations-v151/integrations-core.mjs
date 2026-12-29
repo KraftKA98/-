@@ -7,6 +7,7 @@
 //
 // Токен сервиса принимается только здесь, сразу уходит в Vault (или pgcrypto) и обратно клиенту не возвращается — только маска.
 import { ADAPTERS } from './adapters.mjs';
+import { NEED_CODE, STEP_BUSY } from '../_shared/second-step.mjs';
 import { createLimiter, LIMITS, mask, scrub } from './http-core.mjs';
 import { reply as onec, onecCredentials, decodeXml, parseImport, parseOffers, ordersXml, FILE_LIMIT } from './onec-core.mjs';
 
@@ -222,6 +223,8 @@ export function createService(deps) {
       const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
       const user = token ? await deps.userFromToken(token) : null;
       if (!user?.id) return json(401, { error: 'Войди в аккаунт заново' });
+      const step = await deps.secondStep(token);   // п. 858: до любых действий и запросов наружу
+      if (step !== 'ok') return step === 'need' ? json(403, { error: NEED_CODE, mfa_required: true }) : json(503, { error: STEP_BUSY });
       let body; try { body = await request.json(); } catch { return json(400, { error: 'Неверный запрос' }); }
       const [status, out] = await userAction(user.id, body);
       return json(status, out);

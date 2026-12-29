@@ -6,6 +6,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createService } from "./integrations-core.mjs";
 import { ALLOWED_ORIGINS } from "../_shared/cors.ts";
+import { secondStep } from "../_shared/second-step.mjs";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -24,5 +25,8 @@ async function userFromToken(token: string) {
   return r.ok ? await r.json() : null;
 }
 
-const service = createService({ fetch, svc, userFromToken, origins: ALLOWED_ORIGINS, key: Deno.env.get("GIMMI_INTEGRATIONS_KEY") ?? "" });
+// п. 858: включён код второго шага — обмен с CRM без него не открывается.
+const step = (token: string) => secondStep({ base: URL_BASE, apikey: Deno.env.get("SUPABASE_ANON_KEY") || KEY, token });
+
+const service = createService({ fetch, svc, userFromToken, secondStep: step, origins: ALLOWED_ORIGINS, key: Deno.env.get("GIMMI_INTEGRATIONS_KEY") ?? "" });
 Deno.serve((request) => URL_BASE && KEY ? service.handle(request) : new Response("not configured", { status: 503 }));

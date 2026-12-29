@@ -231,5 +231,62 @@ console.log('4. п. 474: «Удалить желание» (gimmi_wish_delete)')
   check('права: функцию удаления зовёт только вошедший, служебные — никто из клиентов', admin(`select has_function_privilege('authenticated', 'public.gimmi_wish_delete(uuid, boolean)', 'execute')::text || has_function_privilege('anon', 'public.gimmi_wish_delete(uuid, boolean)', 'execute')::text || has_function_privilege('authenticated', 'gimmi_market.wish_delete_block(uuid)', 'execute')::text || has_function_privilege('authenticated', 'gimmi_outbox.request_closed(public.requests)', 'execute')::text`) === 'truefalsefalsefalse');
 }
 
+console.log('5. Аудит 118, п. 856: файлы «Заказа для компании» стираются вместе с желанием, при замене и уборкой');
+{
+  const BUCKET = 'gimi-corp-files-v145';
+  let k = 0;
+  const file = (user, rid, ext = 'pdf', size = 1000) => { const name = `${user}/${rid}/23000000-0000-4000-8000-${String(++k).padStart(12, '0')}.${ext}`; admin(`insert into storage.objects (bucket_id, name, owner, owner_id, metadata) values ('${BUCKET}', ${q(name)}, ${q(user)}, ${q(user)}, '{"size":${size}}')`); return name; };
+  const need = admin(`select current_date + 20`);
+  const save = (rid, files) => run(A, `select public.gimi_corp_save_v145(${q(rid)}, ${q(JSON.stringify({ quantity: 50, need_by: need, company_name: 'ООО Пример', inn: '7707083893', contact_name: 'Имя Фамилия', files: files.map(path => ({ path, name: 'Файл' })) }))}::jsonb)`);
+  const kp = (oid, path) => run(B, `select public.gimi_corp_offer_save_v145(${q(oid)}, ${q(JSON.stringify({ vat: 'with', file: path ? { path, name: 'КП.pdf' } : null }))}::jsonb)`);
+  const corp = () => { calm(); return made(run(A, `insert into public.requests (buyer_id,title,description,category,city,budget,quantity) values (${q(A)},'Кружки с логотипом','Нужны к юбилею','Сувениры и подарки','Казань',90000,50) returning id`)); };
+  const trash = () => JSON.parse(admin(`select coalesce(jsonb_agg(path order by path), '[]') from gimmi_ops_v151.file_trash where bucket = '${BUCKET}'`));
+  const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+  // Живой заказ: два файла покупателя и предложение продавца — их не должно быть в очереди ни на одном шаге.
+  const L = corp(), l1 = file(A, L), l2 = file(A, L, 'svg'), lo = offer(B, L), l3 = file(B, L), live = [l1, l2, l3];
+  check('(посев) живой заказ с тремя файлами', save(L, [l1, l2]).ok && kp(lo, l3).ok && trash().length === 0, trash());
+
+  const W = corp(), f1 = file(A, W), f2 = file(A, W, 'png'), f3 = file(A, W), off = offer(B, W), k1 = file(B, W), k2 = file(B, W);
+  check('заказ сохранён повторно с теми же файлами — в очереди ничего', save(W, [f1, f2]).ok && save(W, [f1, f2]).ok && trash().length === 0, trash());
+  check('замена: снятый файл покупателя — в очереди, оставшийся — нет', save(W, [f1, f3]).ok && same(trash(), [f2]), trash());
+  check('предложение без нового файла сохраняет прежний, с новым — ставит прежний в очередь', kp(off, k1).ok && kp(off, null).ok && same(trash(), [f2]) && kp(off, k2).ok && same(trash(), [f2, k1]), trash());
+  // Файл вернули в заказ, пока очередь не дошла: перед стиранием сервер убирает его из очереди.
+  save(W, [f1, f2]);
+  const left = JSON.parse(admin(`set role service_role; select coalesce(jsonb_agg(x ->> 'path'), '[]') from jsonb_array_elements(public.hochu_delete_worker_v31('trash', '{}'::jsonb)) x`));
+  check('возвращённый файл из очереди уходит, стирать отдают только ничьи', !left.includes(f2) && left.includes(f3) && left.includes(k1) && !live.some(x => left.includes(x)), left);
+  admin('delete from gimmi_ops_v151.file_trash');
+  calm(); const gone = json(run(A, `select public.gimmi_wish_delete(${q(W)}::uuid, true)`));
+  check('удаление желания: файлы покупателя и продавца — в очереди, живого заказа — нет', gone.deleted === true && same(trash(), [f1, f2, k2]), trash());
+  admin('delete from gimmi_ops_v151.file_trash');
+
+  // Очистка старых желаний по сроку (на рабочей базе выключена).
+  const E = corp(), e1 = file(A, E), eo = offer(B, E), e2 = file(B, E);
+  save(E, [e1]); kp(eo, e2);
+  close(A, E, 'changed_mind'); drain();
+  force(`update public.requests set created_at = now() - interval '3 years', expires_at = now() - interval '2 years', expired_at = null, last_confirmed_at = null where id = ${q(E)};
+    update gimi_v117_private.closures set closed_at = now() - interval '2 years' where request_id = ${q(E)}; update public.offers set created_at = now() - interval '2 years' where request_id = ${q(E)}`);
+  admin(`insert into gimmi_ops_v151.retention_warnings (rule, target, warned_at) values ('requests_closed', ${q(E)}, now() - interval '40 days') on conflict (rule, target) do update set warned_at = excluded.warned_at`);
+  admin(`select gimmi_ops_v151.retention_purge('requests_closed')`);
+  check('очистка по сроку: желания нет, оба файла в очереди, живого заказа — нет', state(E) === '0/0/0' && same(trash(), [e1, e2]), [state(E), trash()]);
+  admin('delete from gimmi_ops_v151.file_trash');
+
+  // Ежедневная уборка: правило выключено — только число и объём; сутки запаса; включил владелец — в очередь.
+  admin(`delete from storage.objects where bucket_id = '${BUCKET}' and name <> all (array[${live.map(q).join()}])`);
+  const lost = file(A, L, 'pdf', 3000), lost2 = file(B, W, 'pdf', 2000), fresh = file(A, L);
+  admin(`update storage.objects set created_at = now() - interval '2 years' where bucket_id = '${BUCKET}' and name <> ${q(fresh)}`);
+  const daily = () => json({ out: admin('select gimmi_ops_v151.task_gimmi_retention_v157()') }).corp_files;
+  const rule = () => admin(`select enabled || '|' || candidates || '|' || bytes from gimmi_ops_v151.retention_rules where key = 'corp_files'`);
+  const off1 = daily();
+  check('уборка до включения: сосчитаны 2 файла и 5000 байт, в очереди ничего', off1.candidates === 2 && off1.deleted === 0 && rule() === 'false|2|5000' && trash().length === 0, [off1, rule(), trash()]);
+  admin(`insert into public.hochu_owners (user_id) values (${q(O)}) on conflict do nothing; insert into public.hochu_admins (user_id) values (${q(O)}) on conflict do nothing`);
+  const seen = json(run(O, `select public.gimmi_ops_admin('state')`));
+  const shown = (seen.rules || []).find(x => x.key === 'corp_files');
+  check('владелец видит число и объём до первого прохода', shown?.candidates === 2 && shown?.bytes === 5000 && shown?.enabled === false, seen);
+  check('модератор правило не включит, владелец — включит', !run(M, `select public.gimmi_ops_admin('rule', '{"key":"corp_files","enabled":true}')`).ok && rule().startsWith('false') && run(O, `select public.gimmi_ops_admin('rule', '{"key":"corp_files","enabled":true}')`).ok, rule());
+  const on = daily();
+  check('после включения ничьи файлы старше суток — в очереди; свежий и файлы живого заказа — нет', on.deleted === 2 && on.candidates === 0 && same(trash(), [lost, lost2]) && !trash().includes(fresh) && !live.some(x => trash().includes(x)), [on, trash()]);
+  check('список файлов заказа закрыт от сайта', admin(`select has_function_privilege('authenticated', 'gimmi_ops_v151.corp_files(uuid[])', 'execute') or has_function_privilege('anon', 'gimmi_ops_v151.corp_files(uuid[])', 'execute')`) === 'f');
+}
+
 console.log(`\nзакрытие и удаление желания: ${passed} пройдено, ${failed} не пройдено`);
 if (failed) { console.log('Не прошли: ' + fails.join('; ')); process.exit(1); }

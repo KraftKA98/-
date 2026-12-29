@@ -12,31 +12,19 @@ async function startAdminPanelV138() {
   // Новый аудит, п. 418: раздел CONTROL — свой экран, жалоб он не ждёт.
   if (adminSection === 'control156') renderAdminPanel();
   try {
-    const [a, b] = await Promise.all([
-      db
-        .from('hochu_reports')
-        .select('id,reporter_id,target_type,target_id,reason,details,status,created_at,reviewed_at,reported_user_id,evidence')
-        .order('created_at', { ascending: false })
-        .limit(100),
-      db.rpc('gimmi_suspensions')
+    // После решения список перечитывается на столько же строк, сколько уже показано: место в списке не теряется.
+    const [rows, b] = await Promise.all([
+      adminModV158.fetch(0, Math.min(1000, Math.max(adminModV158.PAGE, adminReports.length))),
+      db.rpc('gimmi_suspensions'),
+      adminModV158.load()
     ]);
     if (!accountCurrentV29(stamp) || !el.isConnected) return;
-    if (a.error) throw a.error;
     if (b.error) throw b.error;
-    adminReports = a.data || [];
     adminSuspensions = b.data || [];
-    // Состояние самой заявки отдельно от статуса жалобы. Читаем актуальные данные из Supabase.
-    const requestIds = [...new Set(adminReports.filter(r => r.target_type === 'request').map(r => r.target_id))];
     adminReportRequestStates = new Map();
-    if (requestIds.length) {
-      const rs = await db.from('requests').select('id,is_hidden,title').in('id', requestIds);
-      if (!accountCurrentV29(stamp) || !el.isConnected) return;
-      if (rs.error) throw rs.error;
-      for (const row of rs.data || []) {
-        adminReportRequestStates.set(row.id, !!row.is_hidden);
-        adminModV158.titles.set(row.id, row.title);
-      }
-    }
+    await adminModV158.describe(rows);
+    if (!accountCurrentV29(stamp) || !el.isConnected) return;
+    adminReports = rows;
     if (adminSection !== 'control156' || !$('adminControlV156')) renderAdminPanel();
     if (adminSection === 'requests') await loadAdminRequests();
     if (adminSection === 'audit') await loadAdminAudit();
@@ -59,25 +47,26 @@ function adminReportCard(r) {
     gimmiCore.html`<button type="button" class="btn ${cls}" data-action="moderate" data-kind="${extra.kind || r.target_type}" data-id="${extra.id || r.target_id}" data-step="${extra.step || ''}" data-report="${r.status === 'new' ? r.id : ''}" data-why="${r.reason}">${label}</button>`;
   // Новый аудит, п. 419: название вместо одного кода; открытую жалобу разбирают в окне «по одной».
   const title = adminModV158.titles.get(r.target_id);
+  // Аудит 118, п. 844: жалобу на себя и свою решает другой — вместо кнопок решения причина словами (её даёт сервер).
+  const own = adminModV158.own[r.id];
   const review = r.status === 'new' ? gimmiCore.html`<button type="button" class="btn" data-action="report-review" data-id="${r.id}">Разобрать</button>` : '';
   const requestActions = isRequest
     ? gimmiCore.html`<button class="btn ghost" data-on-click="adminViewRequest('${r.target_id}')">Открыть желание</button>
-      ${known ? (hidden ? '' : hideAndClose ? measure('Скрыть и закрыть жалобу', 'warn', { step: 'request' }) : measure('Скрыть желание', 'warn', { step: 'request' })) : ''}
-      ${measure('Материал и меры', 'ghost')}<button class="btn ghost" data-on-click="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`
+      ${known && !own ? (hidden ? '' : hideAndClose ? measure('Скрыть и закрыть жалобу', 'warn', { step: 'request' }) : measure('Скрыть желание', 'warn', { step: 'request' })) : ''}
+      ${own ? '' : measure('Материал и меры', 'ghost')}<button class="btn ghost" data-on-click="adminRequestHistory('${r.target_id}')">🕓 История желания</button>`
     : r.target_type === 'seller'
-      ? gimmiCore.html`<button class="btn ghost" data-on-click="showSeller('${r.target_id}')">Профиль</button>${measure('Материал и меры', 'ghost')}${measure('Ограничить', 'warn', { step: 'user' })}`
+      ? gimmiCore.html`<button class="btn ghost" data-on-click="showSeller('${r.target_id}')">Профиль</button>${own ? '' : [measure('Материал и меры', 'ghost'), measure('Ограничить', 'warn', { step: 'user' })]}`
       : r.reported_user_id
-        ? gimmiCore.html`<button class="btn ghost" data-action="admin-person-v158" data-user="${r.reported_user_id}">Профиль автора</button>${['offer', 'message', 'review'].includes(r.target_type) ? measure('Материал и меры', 'ghost') : ''}${measure('Ограничить автора', 'warn', { kind: 'seller', id: r.reported_user_id, step: 'user' })}`
+        ? gimmiCore.html`<button class="btn ghost" data-action="admin-person-v158" data-user="${r.reported_user_id}">Профиль автора</button>${!own && ['offer', 'message', 'review'].includes(r.target_type) ? measure('Материал и меры', 'ghost') : ''}${own ? '' : measure('Ограничить автора', 'warn', { kind: 'seller', id: r.reported_user_id, step: 'user' })}`
         : '';
-  return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(reasons[r.reason] || r.reason)}</b><span class="chip">Жалоба: ${complaintStatus}</span></div>
+  return `<div class="card"><div class="row between" style="flex-wrap:wrap"><b>${esc(reasons[r.reason] || r.reason)}</b><span class="chip">Жалоба: ${complaintStatus}</span></div>${own ? gimmiCore.html`<p class="notice small" data-report-own>${own}</p>` : ''}
  ${isRequest ? `<p><span class="chip ${known && !hidden ? 'green' : ''}">Заявка: ${requestStatus}</span></p>` : ''}
  <p class="muted small">${esc(kindLabel)}${title ? ' · «' + esc(title) + '»' : ''}<br>Номер: ${esc(r.target_id)}<br>${new Date(r.created_at).toLocaleString('ru-RU')}${r.status === 'new' ? ' · ждёт ' + esc(adminModV158.wait(r.created_at)) : r.reviewed_at ? '<br>Решение: ' + new Date(r.reviewed_at).toLocaleString('ru-RU') : ''}</p>
  <p>${esc(r.details || 'Без комментария')}</p>${r.evidence ? gimmiCore.html`<blockquote class="admin-evidence-v158"><span class="small muted">Текст из переписки (снят при жалобе)</span><br>${r.evidence}</blockquote>` : ''}
- <div class="row" style="flex-wrap:wrap">${review}${requestActions}${r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Закрыть: меры приняты</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Нарушения нет</button>` : `<button type="button" class="btn gray" data-action="report-reopen" data-id="${r.id}">Пересмотреть</button>`}</div></div>`;
+ <div class="row" style="flex-wrap:wrap">${own ? '' : review}${requestActions}${own ? '' : r.status === 'new' ? `<button class="btn gray" data-on-click="adminAction('resolve_report','${r.id}')">Закрыть: меры приняты</button><button class="btn gray" data-on-click="adminAction('dismiss_report','${r.id}')">Нарушения нет</button>` : `<button type="button" class="btn gray" data-action="report-reopen" data-id="${r.id}">Пересмотреть</button>`}</div></div>`;
 }
 function renderAdminPanel() {
   const el = $('adminContent'),
-    open = adminReports.filter(r => r.status === 'new'),
     control = adminSection === 'control156';
   /* Новый аудит, п. 418: раздел CONTROL — свой экран: название раздела в заголовке, срок и сразу цифры. Входящие и вкладки
      модерации остаются на экране «Модерация»; сюда они не выводятся, обратно ведёт ссылка «Модерация» в заголовке раздела. */
@@ -96,8 +85,7 @@ function renderAdminPanel() {
     el.innerHTML = '<div id="adminControlV156"></div>';
     return openControlV156($('adminControlV156'));
   }
-  const byOne = `<button type="button" class="btn block" data-action="report-review"${open.length ? '' : ' disabled'}>Разобрать по одной${open.length ? ' · ' + open.length : ''}</button>`;
-  el.innerHTML = `<details id="adminInboxV158" class="card admin-inbox-v158"${adminModV158.unfold() ? ' open' : ''} aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</details>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card"><b>Жалобы: ${open.length} открытых / ${adminReports.length} последних</b><p class="muted small">По одной — сам материал, автор и два решения. Список ниже — для поиска и пересмотра.</p>${byOne}</div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}${adminModV158.filtered().length ? adminModV158.filtered().map(adminReportCard).join('') : '<div class="empty">Жалоб нет</div>'}<h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}"></div>`;
+  el.innerHTML = `<details id="adminInboxV158" class="card admin-inbox-v158"${adminModV158.unfold() ? ' open' : ''} aria-label="Входящие модерации">${adminModV158.inbox(adminInboxV158)}</details>${adminSectionTabs()}<div id="adminReportsSection" style="display:${adminSection === 'reports' ? 'block' : 'none'}"><div class="card" id="adminReportsTopV164">${adminModV158.top()}</div>${adminModV158.find()}<h2>Жалобы</h2>${adminModV158.filter()}<div id="adminReportsListV164">${adminModV158.list()}</div><h2 id="adminLimitsV164">Ограниченные аккаунты</h2>${adminModV158.limits()}</div><div id="adminRequestsSection" style="display:${adminSection === 'requests' ? 'block' : 'none'}">${adminRequestsMarkup()}</div><div id="adminAuditSection" style="display:${adminSection === 'audit' ? 'block' : 'none'}">${adminAuditMarkup()}</div><div id="adminVerificationSection" style="display:${adminSection === 'verification' ? 'block' : 'none'}"></div>`;
   if (adminSection === 'verification') adminModV158.verify();
   if (!adminInboxV158) adminModV158.load();
   adminModV158.head();
@@ -868,23 +856,98 @@ const adminModV158 = {
       if (error) throw error;
       if (!accountCurrentV29(stamp)) return;
       adminInboxV158 = data || [];
-      const box = $('adminInboxV158');
+      const box = $('adminInboxV158'),
+        top = $('adminReportsTopV164');
       if (box) box.innerHTML = String(adminModV158.inbox(adminInboxV158));
+      if (top) top.innerHTML = String(adminModV158.top());
       adminModV158.head();
     } catch (e) {
       gimmiCore.report('admin-inbox', 'admin-tools-v138', e);
     }
   },
-  filtered() {
-    const list =
-      adminReportKindV158 === 'open'
-        ? adminReports.filter(r => r.status === 'new').sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
-        : adminReportKindV158 === 'chat'
-          ? adminReports.filter(r => !['request', 'seller'].includes(r.target_type))
-          : adminReportKindV158 === 'all'
-            ? adminReports
-            : adminReports.filter(r => r.target_type === adminReportKindV158);
-    return list;
+  /* Аудит 118, п. 847: список жалоб сервер отдаёт порциями и сразу по выбранному отбору. «Открытые» — от самой старой;
+     отбор по виду — сначала открытые этого вида, тоже от самой старой, за ними рассмотренные, свежие первыми. */
+  PAGE: 100,
+  total: 0,
+  opened: 0, // сколько в этом отборе открытых
+  async fetch(from, size) {
+    const kind = adminReportKindV158,
+      fields = 'id,reporter_id,target_type,target_id,reason,details,status,created_at,reviewed_at,reported_user_id,evidence';
+    const part = async (fresh, at, n) => {
+      let q = db.from('hochu_reports').select(fields, { count: 'exact', head: !n });
+      if (fresh !== null) q = fresh ? q.eq('status', 'new') : q.neq('status', 'new');
+      if (kind === 'chat') q = q.not('target_type', 'in', '(request,seller)');
+      else if (kind !== 'all' && kind !== 'open') q = q.eq('target_type', kind);
+      if (n) q = q.order('created_at', { ascending: !!fresh }).order('id').range(at, at + n - 1);
+      const { data, error, count } = await q;
+      if (error) throw error;
+      return [data || [], count || 0];
+    };
+    if (kind === 'all' || kind === 'open') {
+      const [rows, total] = await part(kind === 'open' || null, from, size);
+      adminModV158.total = total;
+      return rows;
+    }
+    let rows = [];
+    if (!from || from < adminModV158.opened) [rows, adminModV158.opened] = await part(true, from, size);
+    const [more, rest] = await part(false, Math.max(0, from - adminModV158.opened), size - rows.length);
+    adminModV158.total = adminModV158.opened + rest;
+    return [...rows, ...more];
+  },
+  own: {},
+  /* Названия желаний, видно ли желание сейчас, и какие жалобы решит другой (п. 844). */
+  async describe(rows) {
+    const ids = [...new Set(rows.filter(r => r.target_type === 'request').map(r => r.target_id))],
+      own = rows.length ? db.rpc('gimmi_report_own', { p_ids: rows.map(r => r.id) }) : { data: {} };
+    // Состояние самой заявки отдельно от статуса жалобы. Читаем актуальные данные из Supabase.
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await db.from('requests').select('id,is_hidden,title').in('id', ids.slice(i, i + 100));
+      if (error) throw error;
+      for (const row of data || []) {
+        adminReportRequestStates.set(row.id, !!row.is_hidden);
+        adminModV158.titles.set(row.id, row.title);
+      }
+    }
+    // База без этой функции (сайт вышел раньше): пометок нет, решение всё равно проверяет сервер.
+    Object.assign(adminModV158.own, Object.fromEntries(rows.map(r => [r.id, ''])), (await own).data || {});
+  },
+  /* Число открытых — из той же сводки, что и «Ждут решения» вверху. */
+  top() {
+    // Сводка не ответила — берём число из самого списка открытых.
+    const n = adminInboxV158 ? Number(adminInboxV158.find(x => x.queue === 'reports')?.open || 0) : adminReportKindV158 === 'open' ? adminModV158.total : null;
+    const head = n === null ? 'число открытых не загрузилось' : gimmiCore.plural(n, 'открытая', 'открытые', 'открытых');
+    return gimmiCore.html`<b>Жалобы: ${head}</b><p class="muted small">По одной — сам материал, автор и два решения. Список ниже — для поиска и пересмотра.</p>
+      <button type="button" class="btn block" data-action="report-review" ${n === 0 ? gimmiCore.html.raw('disabled') : ''}>Разобрать по одной${n ? ' · ' + n : ''}</button>`;
+  },
+  list() {
+    const n = adminReports.length,
+      all = Math.max(n, adminModV158.total);
+    if (!n) return '<div class="empty">Жалоб нет</div>';
+    return adminReports.map(adminReportCard).join('') + gimmiCore.html`<p class="muted small" data-reports-shown>Показано ${n} из ${all}</p>${n < all ? gimmiCore.html`<button type="button" class="btn gray block" data-action="admin-reports-more">Показать ещё</button>` : ''}`;
+  },
+  /* Следующая порция; again — отбор сменили, список сначала. */
+  async more(again) {
+    const kind = adminReportKindV158,
+      stamp = accountStampV29(),
+      box = $('adminReportsListV164');
+    if (again) {
+      adminReports = [];
+      if (box) box.innerHTML = '<div class="loader">Загружаем жалобы…</div>';
+    }
+    try {
+      const rows = await adminModV158.fetch(adminReports.length, adminModV158.PAGE);
+      await adminModV158.describe(rows);
+      if (!accountCurrentV29(stamp) || kind !== adminReportKindV158) return;
+      const have = new Set(adminReports.map(r => r.id));
+      adminReports = [...adminReports, ...rows.filter(r => !have.has(r.id))];
+    } catch (e) {
+      if (!accountCurrentV29(stamp) || kind !== adminReportKindV158) return;
+      gimmiCore.report('admin-reports', 'admin-tools-v138', e);
+      toast('Жалобы не загрузились. Проверь связь и повтори');
+      if (again) adminModV158.total = 0;
+    }
+    const now = $('adminReportsListV164');
+    if (now) now.innerHTML = String(adminModV158.list());
   },
   /* ГИММИ 164.3.88: окно мер (moderation-v164.js) — файл по требованию. */
   measure(o) {
@@ -951,7 +1014,15 @@ gimmiCore.actions.on('admin-pick', el => {
 });
 gimmiCore.actions.on('admin-report-kind-v158', el => {
   adminReportKindV158 = el.dataset.kind;
-  renderAdminPanel();
+  for (const b of el.parentElement.children) {
+    b.classList.toggle('ghost', b !== el);
+    b.setAttribute('aria-pressed', String(b === el));
+  }
+  return adminModV158.more(true);
+});
+gimmiCore.actions.on('admin-reports-more', async el => {
+  el.disabled = true;
+  await adminModV158.more();
 });
 gimmiCore.actions.on('admin-section-v158', el => {
   const limits = el.dataset.target === 'limits';

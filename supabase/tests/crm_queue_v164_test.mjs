@@ -40,7 +40,7 @@ const notices = seller => J(`select coalesce(json_agg(json_build_object('title',
 const events = (seller, provider) => admin(`select coalesce(string_agg(e.message, ' | ' order by e.id), '') from gimmi_v151_biz.events e join gimmi_v151_biz.integrations i on i.id = e.integration_id where i.seller_id = ${q(seller)} and i.provider = ${q(provider)}`);
 
 const w = fakeCrm();
-const service = createService({ fetch: w.fetch, svc, userFromToken: async t => (/^[0-9a-f-]{36}$/.test(t) ? { id: t } : null), origins: ['https://site.test'], key: 'k'.repeat(40), sleep: async () => {} });
+const service = createService({ fetch: w.fetch, svc, userFromToken: async t => (/^[0-9a-f-]{36}$/.test(t) ? { id: t } : null), secondStep: async () => 'ok', origins: ['https://site.test'], key: 'k'.repeat(40), sleep: async () => {} });
 const post = async (user, body) => { const r = await service.handle(new Request('https://fn.test/', { method: 'POST', headers: { authorization: 'Bearer ' + user, 'content-type': 'application/json' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; };
 const TICK = admin('select tick_token from gimmi_v151_biz.settings');
 const tick = async () => (await service.handle(new Request('https://fn.test/', { method: 'POST', headers: { 'x-gimmi-tick': TICK }, body: '{}' }))).json();

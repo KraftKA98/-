@@ -110,7 +110,7 @@ console.log('3. HTTP-слой: признаки «потерян» и «врем
 }
 
 console.log('4. «Проверить»: временная недоступность — не ошибка подключения');
-function world(sys, status = 'ok') {
+function world(sys, status = 'ok', step = 'ok') {
   const w = fakeCrm(), db = { integ: { id: 'i1', provider: sys, user: 'u1', config: { ...CONFIGS[sys] }, status }, states: [], fails: [], done: [], outbox: new Map() };
   const svc = async (action, d) => {
     if (action === 'prepare') { db.integ.config = { ...db.integ.config, ...d.config }; return { id: 'i1', config: db.integ.config }; }
@@ -125,7 +125,7 @@ function world(sys, status = 'ok') {
     if (action === 'outbox_done') { db.done.push(d); db.outbox.delete(d.outbox); return { ok: true }; }
     throw new Error('svc ' + action);
   };
-  const service = createService({ fetch: w.fetch, svc, userFromToken: async () => ({ id: 'u1' }), origins: ['https://site.test'], sleep: async () => {} });
+  const service = createService({ fetch: (...a) => w.fetch(...a), svc, userFromToken: async () => ({ id: 'u1' }), secondStep: async () => step, origins: ['https://site.test'], sleep: async () => {} });
   const post = async body => { const r = await service.handle(new Request('https://fn.test/', { method: 'POST', headers: { authorization: 'Bearer t', 'content-type': 'application/json' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; };
   const tick = async () => (await service.handle(new Request('https://fn.test/', { method: 'POST', headers: { 'x-gimmi-tick': 'x'.repeat(48) }, body: '{}' }))).json();
   return { w, db, post, tick };
@@ -179,6 +179,16 @@ console.log('5. Фоновая выгрузка: что уходит в очер
   const v = world('moysklad'); v.db.outbox.set(1, { attempt: 0, payload: PAY }); v.w.faults.create.push({ how: 400, made: false });
   await v.tick();
   check('сервис отклонил данные: задача снимается без повторов, подключение не трогаем', v.db.fails.length === 1 && v.db.fails[0].retry === false && !v.db.fails[0].hold && v.db.integ.status === 'ok' && v.db.states.length === 0, v.db.fails);
+}
+
+console.log('6. Аудит 118, п. 858: включён второй шаг, вошли без кода — обмен не открывается');
+for (const sys of Object.keys(ADAPTERS)) {
+  const save = { action: 'save', provider: sys, config: sys === 'amocrm' ? { subdomain: 'demo' } : {}, secret: SECRETS[sys] };
+  const t = world(sys, 'ok', 'need'); let out = 0; const was = t.w.fetch; t.w.fetch = (...a) => { out++; return was(...a); };
+  const r = await t.post(save), c = await t.post({ action: 'check', provider: sys });
+  check(`${NAMES[sys]}: 403 «Нужен код…» и на подключение, и на проверку; база и сервис не тронуты`, [r, c].every(x => x.status === 403 && x.body.mfa_required === true && /^Нужен код двухфакторной защиты/.test(x.body.error)) && !t.db.states.length && !out && t.db.integ.status === 'ok', [r, c, t.db.states, out]);
+  const b = await world(sys, 'ok', 'busy').post(save);
+  check(`${NAMES[sys]}: база не ответила про второй шаг — 503 «повтори», а не пропуск`, b.status === 503 && /Повтори/.test(b.body.error), b);
 }
 
 console.log(`\ncrm_exchange_v164: пройдено ${passed}, не пройдено ${failed}`);

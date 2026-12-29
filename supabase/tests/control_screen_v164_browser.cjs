@@ -246,6 +246,12 @@ const S = require('./stand.cjs'), pw = require('playwright');
     check('680: ограничение снято — «Активен» и «Ограничить» сразу', await now('Активен', 'Ограничить') && one(`select count(*) from public.hochu_suspensions where user_id=${q(buyer.id)}`) === '0', await state());
     await p.waitForSelector(row1 + ' [data-c156-card] .c156-grid').catch(() => null);
     const kept = await state(); check('680: поиск и открытая карточка остались', kept.q === 'Тест csb' + n && kept.card, kept);
+    // Аудит 118, п. 856: владелец видит число и объём ничьих файлов заказов для компаний до включения стирания.
+    S.admin(`update gimmi_ops_v151.retention_rules set candidates = 3, bytes = 2621440, enabled = false where key = 'corp_files'`);
+    await go('health');
+    const lost = p.locator('#adminControlV156 tr', { hasText: 'Файлы заказов для компаний' }); await lost.waitFor({ timeout: 15000 }).catch(() => null);
+    const lostText = await lost.innerText().catch(() => '');
+    check('856: в «Сроках хранения» — «3 · 2,5 МБ», правило выключено, кнопка «Включить»', /3 · 2,5 МБ/.test(lostText) && /выключено/.test(lostText) && /Включить/.test(lostText), lostText);
     check('нет ошибок страницы и запросов (компьютер)', !st.errors.length && !st.pageErrors.length, [st.errors, st.pageErrors]);
     await st.ctx.close();
 

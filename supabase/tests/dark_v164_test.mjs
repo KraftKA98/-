@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { buildDarkCss, darkColor, darkHex, DARK } from '../../scripts/dark-theme-v164.mjs';
+import { buildDarkCss, darkColor, darkHex, DARK, DARK_TOKENS } from '../../scripts/dark-theme-v164.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const read = f => readFileSync(join(ROOT, f), 'utf8');
@@ -50,6 +50,21 @@ assert.ok(/\.h\{background:linear-gradient\(#a9d1b4,#86a58c\);-webkit-background
 assert.ok(out.includes('@media (min-width:900px){[data-theme-v78="dark"] .b{border:1px solid #2b362e}}'), 'обёртка @media сохраняется');
 assert.ok(out.includes('.c{color:#161e19!important}'), '!important сохраняется');
 assert.ok(/\.d\{box-shadow:0 10px 30px rgba\(0,0,0,[\d.]+\),0 0 0 3px #a9d1b4\}/.test(out), 'тень — чёрная, обводка фокуса — светлая');
+
+// Аудит 118, п. 849: шторка и просмотр фото остаются тёмными, новую шторку числом сборка не принимает.
+const shade = buildDarkCss([':root{--g-shade:rgba(20,30,24,.42);--g-photo:#17251af5;--g-photo-ink:#fff;--g-shade-page:#969891}.o{position:fixed;inset:0;background:var(--g-shade)}.a::backdrop{background:var(--g-shade,#0006)}']);
+for (const [k, v] of Object.entries(DARK_TOKENS)) assert.ok(shade.includes(k + ':' + v), 'тёмное значение ' + k);
+assert.ok(shade.includes('.a::backdrop{background:var(--g-shade,#0006)}'), 'запасной цвет шторки не переворачивается');
+for (const bad of ['.o{position:fixed;inset:0;background:rgba(22,30,24,.42)}', '.o{inset:0;position:absolute;background:#0006}'])
+  assert.throws(() => buildDarkCss([bad]), /шторка .* светлее страницы/, 'сборка пропустила светлую шторку: ' + bad);
+assert.doesNotThrow(() => buildDarkCss(['.o{position:absolute;inset:0;background:rgba(255,253,248,.5)}.p{position:absolute;inset:0;background:#2f4a3a}']), 'светлая и сплошная подложки — не шторка');
+// П. 852: цвет полосы прокрутки — страница и шторка, сложенные по их же токенам; поменяли шторку — поменяй и его.
+const tokens = read('tokens-v156.css'), rgba = v => v[0] === '#' ? [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).map(Number);
+for (const [page, shadeOf, mixed] of [[tokens.match(/--g-bg:(#\w+)/)[1], tokens.match(/--g-shade:(rgba\([^)]+\))/)[1], tokens.match(/--g-shade-page:(rgb\([^)]+\))/)[1]], [DARK['#f4f1e8'], DARK_TOKENS['--g-shade'], DARK_TOKENS['--g-shade-page']]]) {
+  const [p, s, m] = [page, shadeOf, mixed].map(rgba);
+  assert.ok(p.every((c, i) => Math.abs(c * (1 - s[3]) + s[i] * s[3] - m[i]) <= 1), `цвет полосы ${mixed} не равен странице ${page} под шторкой ${shadeOf}`);
+}
+assert.ok(dark.includes('--g-shade:' + DARK_TOKENS['--g-shade']), 'в собранной тёмной теме нет шторки');
 assert.ok(out.includes("%23fff'/%3E\") no-repeat #161e19"), 'картинка в url() не меняется, цвет фона — меняется');
 assert.ok(out.includes('html[data-theme-v78="dark"][data-x] .f{color:#e6ebe3}'), 'селектор с html получает признак у html');
 assert.ok(out.includes(':root[data-theme-v78="dark"]{--g-bg:#0f1512}'), 'токены получают тёмные значения');

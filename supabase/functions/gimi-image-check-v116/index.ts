@@ -10,6 +10,7 @@ import { LIMITS, messageFor, sanitizeImage } from "./image-core.mjs";
 import { checkFile, fileMessage, fileRule } from "./file-core.mjs";
 import { selfTest } from "./selftest.mjs";
 import { cors, preflight } from "../_shared/cors.ts";
+import { NEED_CODE, secondStep } from "../_shared/second-step.mjs";
 
 const BUCKETS = new Set(["hochu-request-images", "hochu-offer-images", "hochu-avatars", "hochu-crowd-images-v43"]);
 const PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9_\-./]{1,200}\.(jpg|jpeg|png|webp)$/;
@@ -49,6 +50,9 @@ Deno.serve(async (request) => {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: auth, error: authError } = await admin.auth.getUser(token);
   if (authError || !auth?.user) return reply({ ok: false, code: "auth", message: "Войди, чтобы загрузить фото" }, 401);
+  // п. 858: включён код второго шага — без него служебным ключом ничего не читаем и не меняем.
+  const step = await secondStep({ base: url, apikey: Deno.env.get("SUPABASE_ANON_KEY") || key, token });
+  if (step !== "ok") return step === "need" ? reply({ ok: false, code: "mfa", message: NEED_CODE, mfa_required: true }, 403) : reply(BUSY, 503);
 
   let body: { bucket?: unknown; path?: unknown };
   try { body = await request.json(); } catch { return reply({ ok: false, code: "bad_request" }, 400); }

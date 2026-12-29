@@ -6,6 +6,7 @@ import jpeg from "npm:jpeg-js@0.4.4";
 import { decode as decodePng } from "npm:fast-png@6.2.0";
 import { runCheck, checkFull, runSweep } from "./photo-core.mjs";
 import { cors, preflight } from "../_shared/cors.ts";
+import { NEED_CODE, secondStep, STEP_BUSY } from "../_shared/second-step.mjs";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BUCKETS = new Set(["hochu-offer-images", "hochu-request-images"]);
@@ -67,6 +68,9 @@ Deno.serve(async (request) => {
     const who = await fetch(`${URL_BASE}/auth/v1/user`, { signal: AbortSignal.timeout(6000), headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
     const user = who.ok ? await who.json() : null;
     if (!user?.id) return reply({ ok: false, code: "auth" }, 401);
+    // п. 858: включён код второго шага — без него файл не читаем и поиск по картинке не запускаем.
+    const step = await secondStep({ base: URL_BASE, apikey: Deno.env.get("SUPABASE_ANON_KEY") || KEY, token });
+    if (step !== "ok") return step === "need" ? reply({ ok: false, code: "mfa", message: NEED_CODE, mfa_required: true }, 403) : reply({ ok: false, code: "busy", message: STEP_BUSY }, 503);
     let body: { bucket?: unknown; path?: unknown; print?: { hash?: unknown; sig?: unknown } };
     try { body = await request.json(); } catch { return reply({ ok: false, code: "bad_request" }, 400); }
     const bucket = String(body.bucket || ""), path = String(body.path || "");

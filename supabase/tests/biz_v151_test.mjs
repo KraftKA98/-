@@ -310,7 +310,7 @@ const PAY = { kind: 'offer', ref_id: 'dddddddd-0000-4000-8000-000000000001', tit
     throw new Error('svc ' + action);
   };
   const c = clock();
-  const service = createService({ origins: ['https://site.example', 'https://www.site.example'], fetch: fetchMock, svc, userFromToken: async t => (t === 'user-jwt' ? { id: USER } : null), key: '', now: c.now, sleep: c.sleep });
+  const service = createService({ origins: ['https://site.example', 'https://www.site.example'], fetch: fetchMock, svc, userFromToken: async t => (t === 'user-jwt' ? { id: USER } : null), secondStep: async () => 'ok', key: '', now: c.now, sleep: c.sleep });
   const post = (body, headers = {}) => service.handle(new Request('https://fn.example/functions/v1/gimmi-integrations-v151', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer user-jwt', origin: 'https://xn--c1akap.xn--p1ai', ...headers }, body: JSON.stringify(body) }));
   const r0 = await post({ action: 'save', provider: 'moysklad', secret: { token: 'x' } }, { authorization: 'Bearer nope' });
   ok('функция: без сессии — 401', r0.status === 401);

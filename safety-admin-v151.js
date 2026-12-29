@@ -138,7 +138,9 @@ ${
 }
 ${x.appeal_text ? `<p><b>Обжалование:</b> ${h(x.appeal_text)}</p>` : ''}${x.reason && !x.fixed ? `<p><b>Причина решения:</b> ${h(x.reason)}</p>` : ''}
 ${
-  open
+  open && x.own
+    ? `<p class="notice small" data-sa-own>${h(x.own)}</p>`
+    : open
     ? `<label class="fieldlabel" for="sar-${h(x.id)}">Причина отклонения (её увидит автор)</label><textarea id="sar-${h(x.id)}" class="field sa-reason-v151" maxlength="500" placeholder="Например: оружие запрещено правилами, раздел 7"></textarea>
 <div class="sa-actions-v151"><button type="button" class="btn" data-sa-decide-v151="approve" data-id="${h(x.id)}">${sender ? 'Ложная тревога' : x.visible ? 'Всё в порядке' : 'Одобрить и опубликовать'}</button><button type="button" class="btn warn" data-sa-decide-v151="reject" data-id="${h(x.id)}">${sender ? 'Подтвердить нарушение' : 'Отклонить'}</button>${!sender && x.kind === 'request' && typeof adminViewRequest === 'function' ? `<button type="button" class="btn ghost" data-sa-open-v151="${h(x.target_id)}">Открыть желание</button>` : ''}</div>`
     : ''
@@ -152,7 +154,7 @@ ${
 <div class="sa-chips-v151"><span class="chip" data-tone="${x.level === 'high' ? 'high' : 'medium'}">${x.level === 'high' ? 'Высокий риск' : 'Средний риск'}</span><span class="chip">${h(STATUS[x.status] || x.status)}</span><span class="chip">приоритет ${h(x.priority)}</span>${x.recipient_ok ? '<span class="chip">получатель: «не мошенничество»</span>' : ''}</div>
 <p class="sa-meta-v151">${h(SOURCE[x.source] || x.source)} · отправитель ${h(x.sender_name)} · высокий риск за 7 дней: ${h(x.sender_high_7d)} · ${h(when(x.created_at))}</p>
 <p class="sa-frag-v151">${h(x.fragment)}</p>${x.dispute_text ? `<p><b>Отправитель оспорил:</b> ${h(x.dispute_text)}</p>` : ''}
-${open ? `<div class="sa-actions-v151"><button type="button" class="btn warn" data-sa-event-act-v151="confirmed" data-id="${h(x.id)}">Подтвердить</button><button type="button" class="btn" data-sa-event-act-v151="false_positive" data-id="${h(x.id)}">Ложное срабатывание</button></div>` : ''}
+${open && x.own ? `<p class="notice small" data-sa-own>${h(x.own)}</p>` : open ? `<div class="sa-actions-v151"><button type="button" class="btn warn" data-sa-event-act-v151="confirmed" data-id="${h(x.id)}">Подтвердить</button><button type="button" class="btn" data-sa-event-act-v151="false_positive" data-id="${h(x.id)}">Ложное срабатывание</button></div>` : ''}
 </article>`;
   }
   const ACTION = {

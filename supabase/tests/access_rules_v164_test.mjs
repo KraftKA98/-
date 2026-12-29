@@ -5,6 +5,7 @@
 //   STAND_DB=<стенд> node supabase/tests/access_rules_v164_test.mjs
 import { execFileSync } from 'node:child_process';
 import { q, admin, mkUser } from './roles_v116_lib.mjs';
+import { together } from './deal_lib.mjs';
 const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_full' };
 let passed = 0, failed = 0; const fails = [];
 const check = (name, ok, detail = '') => { if (ok) { passed++; console.log('  ok  ' + name); } else { failed++; fails.push(name); console.log('FAIL  ' + name + ' — ' + JSON.stringify(detail).slice(0, 600)); } };
@@ -83,6 +84,14 @@ console.log('3. Проверка текущего пароля (gimmi_password_c
     tries() === '5' && refused(sixth, /^Слишком много попыток\. Подожди 15 минут и попробуй снова\.$/), [sixth, tries()]);
   admin(`update gimmi_access.password_checks set at = now() - interval '16 minutes' where user_id = ${q(U)}`);
   check('через 15 минут тот же верный пароль снова подтверждается', ask('верный-пароль-10').out === 't');
+  // Аудит 118, п. 857: предел не обойти, отправив всё в один миг. Пароль хранится с настоящей (медленной) солью — запросы встречаются.
+  admin(`delete from gimmi_access.password_checks where user_id = ${q(U)}; update auth.users set encrypted_password = extensions.crypt('верный-пароль-10', extensions.gen_salt('bf', 10)) where id = ${q(U)}`);
+  const rush = await together(...Array.from({ length: 30 }, (_, i) => [U, `select public.gimmi_password_check('перебор-${i}')`]));
+  const no = rush.filter(r => !r.ok);
+  check('п. 857: 30 неверных паролей разом — засчитано ровно 5, остальные 25 получили отказ с тем же текстом',
+    tries() === '5' && no.length === 25 && no.every(r => /^Слишком много попыток\. Подожди 15 минут и попробуй снова\.$/.test(r.err)), [tries(), no.length, no[0]]);
+  admin(`delete from gimmi_access.password_checks where user_id = ${q(U)}`);
+  check('п. 857: после паузы верный пароль снова подтверждается', ask('верный-пароль-10').out === 't' && tries() === '0');
   factor(U);
   const weak = call(key(U, sid), '/rpc/gimmi_password_check', `select public.gimmi_password_check('верный-пароль-10')`);
   check('при включённой защите без кода пароль не проверяется (общая проверка входа)', refused(weak, /^Подтверди вход кодом из приложения$/, 'mfa_required'), weak);

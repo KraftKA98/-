@@ -637,7 +637,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 /* ГИММИ 151 (CL-042): желание голосом — мастер, живая волна и кнопки микрофона. */
 .wv-lock-v151 body{overflow:hidden}
 .wv-v151{position:fixed;inset:0;z-index:31;display:flex;align-items:flex-end;justify-content:center}
-.wv-backdrop-v151{position:absolute;inset:0;background:rgba(20,30,24,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--motion-base) var(--ease)}
+.wv-backdrop-v151{position:absolute;inset:0;background:var(--g-shade);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--motion-base) var(--ease)}
 .wv-sheet-v151{position:relative;width:min(560px,100%);max-height:min(92vh,92dvh);overflow:auto;overscroll-behavior:contain;background:var(--card,var(--g-paper));border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0;box-shadow:var(--shadow-3);padding:16px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:0;transition:transform var(--motion-slow) var(--ease),opacity var(--motion-base) var(--ease)}
 .wv-v151.in .wv-backdrop-v151{opacity:1}
 .wv-v151.in .wv-sheet-v151{transform:none;opacity:1}
@@ -790,7 +790,7 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 /* ===== wishframe-sheet-v157 ===== */
 /* ГИММИ 157 (CL2-FIX-05): нижний лист «Как работает ГИММИ?» на телефоне. Отложенная загрузка: лист открывается только по нажатию. */
 /* CL2-FIX-05: телефон — нижний лист поверх страницы (на компьютере блок раскрывается на месте, как раньше). */
-.wf-shade-v157{position:fixed;inset:0;z-index:68;background:rgba(20,28,22,.38);-webkit-tap-highlight-color:transparent;animation:g-fade .25s ease}
+.wf-shade-v157{position:fixed;inset:0;z-index:68;background:var(--g-shade);-webkit-tap-highlight-color:transparent;animation:g-fade .25s ease}
 .wf-panel-v157.wf-sheet-v157{position:fixed;left:0;right:0;bottom:0;z-index:69;margin:0;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 8px calc(10px + env(safe-area-inset-bottom,0px));border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0;background:var(--g-bg);box-shadow:0 -18px 48px -12px rgba(20,28,22,.35);--rise:40px;--rise-from:.4;animation:g-rise .3s cubic-bezier(.22,.8,.24,1)}
 .wf-sheet-v157 .wf-sheetbar-v157{display:flex;align-items:center;justify-content:center;position:sticky;top:0;z-index:2;min-height:48px;background:var(--g-bg)}
 .wf-sheet-v157 .wf-grip-v157{width:40px;height:5px;border-radius:3px;background:rgba(31,51,39,.22)}
@@ -1020,7 +1020,7 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .panel153 summary{cursor:pointer;font-weight:750;color:var(--pine)}
 .panel153 p,.detailed-offer p{margin:var(--s2) 0;line-height:1.45}
 .app .page .btn,#modal .btn,.app .field,#modal .field{border-radius:var(--button-radius);box-shadow:none;min-height:44px}
-.page .btn.ghost,#modal .btn.ghost{color:var(--pine);background:var(--mist)}
+.page .btn.ghost:where(:not(:disabled)),#modal .btn.ghost:where(:not(:disabled)){color:var(--pine);background:var(--mist)}
 #catalog .btn.primary-v152,.actions153 .btn:not(.ghost){background:var(--pine);color:white}
 :focus-visible{outline:3px solid var(--pine);outline-offset:3px}
 #catalog .wcard-v152,.page .detailed-offer{padding:clamp(12px,3.5vw,18px);gap:var(--s2)}
@@ -1200,7 +1200,7 @@ body:has(>.pwa-install) #profileContent>.profile-help-v154{margin-bottom:80px}
    Новый аудит, п. 441: своё имя g-ask. На компьютере окно по центру, на телефоне — внизу, кнопки во всю ширину;
    пока открыта клавиатура, окно стоит над ней (--viewport-height-v54 пишет chat-comfort-v54.js). */
 .g-ask{border:0;border-radius:var(--g-radius-lg,20px);padding:20px;width:min(420px,92vw);background:var(--card,var(--g-surface));color:inherit;box-shadow:0 18px 48px rgba(31,61,45,.22)}
-.g-ask::backdrop{background:rgba(20,32,25,.42)}
+.g-ask::backdrop{background:var(--g-shade,#0006)}
 .g-ask h3{margin:0 0 8px}
 .g-ask .field{margin:8px 0 14px}
 .g-ask-note{margin:0 0 14px;color:var(--g-danger)}
