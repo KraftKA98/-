@@ -6,6 +6,7 @@
 //      один порядок «Новые · Дешевле · Дороже · По шансу», «Кто покупает» и два переключателя торгов. Два условия — две тёмные метки
 //      над лентой и «Фильтры 2»; «×» снимает условие. У совместных покупок — только их условия. 320 px и тёмная тема — без выхода за край.
 //      На компьютере условие из колонки действует сразу, без кнопки.
+// 807, 813 (аудит 119): цена по одной цифре в каталоге и на главной не блокирует «Показать»; число на кнопке — по только что выбранной категории.
 // 426: сдвиг строки каталога влево (касание, вошедший продавец) открывает крупные «Слежу» и «Скрыть» и упруго встаёт на место;
 //      после действия — сообщение с «Вернуть»; сердечко на фото — только у отслеживаемых; первый раз строка сама показывает жест.
 //      Прокрутка вверх-вниз строки не цепляет, вправо и от края экрана жест не занят, оба действия есть в «⋯»,
@@ -66,7 +67,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       return { text: x.textContent.trim(), hit: !!hit && x.contains(hit), by: hit && !x.contains(hit) ? chain(hit) : '', x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), follow: x.hasAttribute('data-follow-v164') }; });
     return { items, texts: items.map(x => x.text), reach: items.length > 0 && items.every(x => x.hit), follow: items.find(x => x.follow), above: Math.round(c.getBoundingClientRect().top - d.querySelector('.wmenu-v152').getBoundingClientRect().top), row: chain(d.querySelector('.wmenu-v152')) };
   }, title);
-  const SHEET = '.mobile-filter-sheet:has(#catalogCityV2321)', SHOW = SHEET + ' .mobile-filter-footer .btn:last-child';
+  const SHEET = '.mobile-filter-sheet:has(#catalogCityV2321)', SHOW = SHEET + ' .mobile-filter-footer .btn:not(.ghost)';
   const feedIs = (p, want) => p.waitForFunction(w => JSON.stringify([...document.querySelectorAll('#catalogRequests [data-wish-id] h3')].map(x => x.textContent.trim()).sort()) === JSON.stringify(w), [...want].sort(), { timeout: 8000 }).then(() => true, () => false);
   const bar = p => p.evaluate(() => ({ toggle: document.getElementById('catalogFiltersToggle').textContent.trim(), chips: [...document.querySelectorAll('#catalogAppliedFiltersV54 > button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()) }));
   const barIs = (p, toggle, chips) => p.waitForFunction(([t, c]) => document.getElementById('catalogFiltersToggle').textContent.trim() === t && JSON.stringify([...document.querySelectorAll('#catalogAppliedFiltersV54 > button')].map(b => b.textContent.replace(/\s+/g, ' ').trim())) === JSON.stringify(c), [toggle, chips], { timeout: 8000 }).then(() => true, () => false);
@@ -79,7 +80,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: seller, context: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }), p = await st.open();
       await toCatalog(p); await openSheet(p);
       const look = await p.evaluate(sel => {
-        const sheet = document.querySelector(sel), box = sheet.querySelector('.mobile-filter-content'), r = sheet.getBoundingClientRect(), show = sheet.querySelector('.mobile-filter-footer .btn:last-child').getBoundingClientRect();
+        const sheet = document.querySelector(sel), box = sheet.querySelector('.mobile-filter-content'), r = sheet.getBoundingClientRect(), show = sheet.querySelector('.mobile-filter-footer .btn:not(.ghost)').getBoundingClientRect();
         const rows = [...box.querySelectorAll('.frow-v164')].map(x => (x.querySelector('summary > span, label, span')?.textContent || '').trim());
         const sort = [...document.querySelectorAll('#catalogSortChoicesV2321 button')];
         const arrow = id => { const a = getComputedStyle(document.querySelector('#' + id + ' > summary'), '::after'); return a.content !== 'none' && a.width === '8px'; };
@@ -109,6 +110,46 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('407 · сняты все условия: меток нет, на кнопке просто «Фильтры», вся лента', await feedIs(p, ALL) && await barIs(p, 'Фильтры', []), await bar(p));
       await openSheet(p);
       check('407 · лист после снятия меток пуст: город и бюджет очищены', await p.evaluate(() => !document.getElementById('catalogCityV2321').value && !document.getElementById('catalogMaxV2321').value));
+      /* Аудит 119, п. 807: цена набирается по одной цифре — кнопка не застревает серой; п. 813: число считается по выбранной категории, а не по прежней. */
+      const shows = (sel, re) => p.waitForFunction(([s, r]) => { const b = document.querySelector(s); return !!b && !b.disabled && new RegExp(r).test(b.textContent); }, [sel, re], { timeout: 6000 }).then(() => true, () => false);
+      const blocked = sel => p.waitForFunction(s => { const b = document.querySelector(s); return b.disabled && b.textContent === 'Проверь диапазон' && !!b.parentElement.querySelector('.disabled-note-v54'); }, sel, { timeout: 6000 }).then(() => true, () => false);
+      const look807 = sel => p.evaluate(s => { const b = document.querySelector(s); return [b.textContent, b.disabled, b.parentElement.textContent]; }, sel);
+      await p.click('#catalogMinV2321'); await p.keyboard.type('20000', { delay: 60 }); await p.click('#catalogMaxV2321'); await p.keyboard.type('5', { delay: 60 });
+      const mid = await look807(SHOW);
+      check('807 · пока человек печатает «до», кнопка не серая', mid[1] === false && !/Проверь/.test(mid[0]), mid);
+      check('807 · остановился на неверном «до» — кнопка серая, под ней пояснение', await blocked(SHOW), await look807(SHOW));
+      await p.keyboard.type('0000', { delay: 60 });
+      check('807 · диапазон стал верным — «Показать 3 желания», пояснения под кнопкой и у поля нет', await shows(SHOW, '^Показать 3 желания$') && await p.waitForFunction(s => { const b = document.querySelector(s); return !b.parentElement.querySelector('.disabled-note-v54') && !b.closest('.mobile-filter-sheet').querySelector('.field-error-v54:not(:empty)'); }, SHOW, { timeout: 4000 }).then(() => true, () => false), await look807(SHOW));
+      await p.click(SHOW);
+      check('807 · кнопка нажимается: в ленте те же три желания', await feedIs(p, ['Велосипед горный', 'Кофемашина рожковая', 'Пылесос робот']));
+      await openSheet(p); await p.fill('#catalogMaxV2321', '100'); await p.locator('#catalogMaxV2321').blur(); await blocked(SHOW);
+      await p.click(SHEET + ' .mobile-filter-footer .btn.ghost');
+      check('807 · «Сбросить» после неверного диапазона возвращает кнопку: «Показать 9 желаний»', await shows(SHOW, '^Показать 9 желаний$'), await look807(SHOW));
+      await p.click('#categoryV149 > summary');
+      const parents = await p.evaluate(() => ({ flowers: categoryGroup('Букеты и цветы')[1], bikes: categoryGroup('Велосипеды')[1] }));
+      const pickCat = (name, v) => p.selectOption('#catalogCategoryChipsV2321 [name=' + name + ']', v);
+      await pickCat('categoryParent', parents.flowers);
+      check('813 · выбран раздел — на кнопке число этого раздела', await shows(SHOW, '^Показать 3 желания$'), await look807(SHOW));
+      await pickCat('categoryParent', parents.bikes);
+      check('813 · раздел сменили — число нового раздела, а не прежнего', await shows(SHOW, '^Показать 2 желания$'), await look807(SHOW));
+      await pickCat('categoryParent', parents.flowers); await shows(SHOW, '^Показать 3 ');
+      await pickCat('categoryChild', 'Букеты и цветы');
+      check('813 · подкатегория тоже: два букета без ёлки', await shows(SHOW, '^Показать 2 желания$'), await look807(SHOW));
+      await p.click(SHOW);
+      check('813 · число на кнопке равно числу карточек', await feedIs(p, ['Букет пионов', 'Букет роз']));
+      await openSheet(p); await p.click(SHEET + ' .mobile-filter-footer .btn.ghost'); await shows(SHOW, '^Показать 9 '); await p.click(SHOW); await feedIs(p, ALL);
+      /* то же окно на главной */
+      const HOME = '#homeFiltersV231 .mobile-filter-footer .btn:not(.ghost)';
+      await p.evaluate(() => navigate('home')); await p.waitForSelector('#homeRequests .card', { timeout: 20000 });
+      await p.evaluate(() => toggleHomeFiltersV231()); await p.waitForSelector(HOME, { state: 'visible' });
+      await p.click('#homeMinV231'); await p.keyboard.type('20000', { delay: 60 }); await p.click('#homeMaxV231'); await p.keyboard.type('50000', { delay: 60 });
+      check('807 · главная: «от 20000», «до 50000» по одной цифре — «Показать N желаний» и нажимается', await shows(HOME, '^Показать \\d+ желани'), await look807(HOME));
+      await p.fill('#homeMaxV231', '100');
+      check('807 · главная: неверный диапазон после паузы — серая с пояснением', await blocked(HOME), await look807(HOME));
+      await p.fill('#homeMaxV231', '50000');
+      check('807 · главная: исправил — кнопка вернулась', await shows(HOME, '^Показать \\d+ желани'), await look807(HOME));
+      await p.click(HOME); await p.evaluate(() => { resetHomeFiltersV231(); navigate('catalog'); }); await feedIs(p, ALL);
+      await openSheet(p);
       await p.click(SHEET + ' [data-corp-filter-v145="corp"]'); await p.click(SHEET + ' [data-auction-only]');
       await p.click(SHEET + ' .mobile-filter-close');
       check('407 · «Кто покупает» и торги — такие же метки и тот же счёт', await barIs(p, 'Фильтры 2', ['Покупают: компании ×', 'Активные торги ×']), await bar(p));
@@ -163,7 +204,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: seller, desktop: true, context: { viewport: { width: 1280, height: 860 } } }), p = await st.open();
       await toCatalog(p);
       await p.waitForSelector('#catalogSideV159 #catalogCityV2321', { timeout: 10000 });
-      const side = await p.evaluate(() => ({ show: document.querySelector('#catalogSideV159 .mobile-filter-footer .btn:last-child').getClientRects().length, reset: document.querySelector('#catalogSideV159 .mobile-filter-footer .btn').textContent.trim() }));
+      const side = await p.evaluate(() => ({ show: document.querySelector('#catalogSideV159 .mobile-filter-footer .btn:not(.ghost)').getClientRects().length, reset: document.querySelector('#catalogSideV159 .mobile-filter-footer .btn').textContent.trim() }));
       check('407 · компьютер: в колонке нет кнопки «Показать» — она не нужна, «Сбросить» осталась', side.show === 0 && side.reset === 'Сбросить', side);
       await p.fill('#catalogCityV2321', 'Казань');
       check('407 · компьютер: набрал город — лента изменилась сразу, без кнопки', await feedIs(p, ['Букет роз', 'Велосипед детский']) && await p.evaluate(() => catalogFilterV2321.city === 'Казань' && document.activeElement.id === 'catalogCityV2321'), await p.evaluate(() => JSON.stringify(catalogFilterV2321)));

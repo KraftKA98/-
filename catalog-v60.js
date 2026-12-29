@@ -425,28 +425,7 @@ filterChipsV54 = function (source) {
 const filterPreviewBaseV60 = updateFilterPreviewV54;
 updateFilterPreviewV54 = function (source) {
   const result = filterPreviewBaseV60(source);
-  if (source === 'catalog' && catalogKindV60 === 'crowd') {
-    prepareCatalogKindsV60();
-    const f = filterStateV54(source, true),
-      count = countFilterResultsV54(source, f),
-      button = (
-        $('catalogFilterTitleV2321')?.closest('.mobile-filter-sheet') || $('catalogFilterOverlayV2321')
-      ).querySelector('.mobile-filter-footer .btn:last-child');
-    if (
-      button &&
-      filterRangeValidV54(f) &&
-      [
-        ...(
-          $('catalogFilterTitleV2321')?.closest('.mobile-filter-sheet') || $('catalogFilterOverlayV2321')
-        ).querySelectorAll('input[type=number]')
-      ].every(field => field.validity.valid)
-    ) {
-      button.disabled = false;
-      button.title = '';
-      button.textContent =
-        count === null ? 'Применить фильтры' : 'Показать ' + countWordV37(count, 'группу', 'группы', 'групп');
-    }
-  }
+  if (source === 'catalog' && catalogKindV60 === 'crowd') prepareCatalogKindsV60();
   return result;
 };
 const accountBaseV60 = setAccountV29;

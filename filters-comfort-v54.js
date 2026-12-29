@@ -59,6 +59,8 @@ function countFilterResultsV54(source, f) {
       auctionFeedMatches(r, source)
   ).length;
 }
+let filterTypedV54 = 0,
+  filterTimerV54;
 /* 159.4 · AUDIT-104: на широком экране панель фильтра каталога («.mobile-filter-sheet») стоит в боковой колонке #catalogSideV159, а не в окне — ищем её по заголовку */
 function updateFilterPreviewV54(source) {
   const docked = source !== 'home' && document.body.classList.contains('cside-on-v159'),
@@ -73,19 +75,27 @@ function updateFilterPreviewV54(source) {
     if (!field.validity.valid) fieldErrorV54(field);
     else clearFieldErrorV54(field);
   }
-  const rangeBad = f.min !== '' && f.max !== '' && Number(f.min) > Number(f.max);
-  if (rangeBad) {
-    const maxField = $(source === 'home' ? 'homeMaxV231' : 'catalogMaxV2321');
-    fieldErrorV54(maxField, 'Цена до должна быть не меньше цены от');
-  }
-  const count = numbers.some(field => !field.validity.valid) ? null : countFilterResultsV54(source, f),
-    button = overlay.querySelector('.mobile-filter-footer .btn:last-child');
+  const bad = numbers.some(field => !field.validity.valid) || !filterRangeValidV54(f),
+    /* аудит 119, п. 807: пока человек набирает число, кнопку не блокируем — проверяем после паузы или ухода с поля */
+    typing = bad && Date.now() - filterTypedV54 < 900,
+    crowd = source !== 'home' && catalogKindV60 === 'crowd';
+  clearTimeout(filterTimerV54);
+  if (typing) filterTimerV54 = setTimeout(() => updateFilterPreviewV54(source), 900);
+  else if (f.min !== '' && f.max !== '' && Number(f.min) > Number(f.max))
+    fieldErrorV54($(source === 'home' ? 'homeMaxV231' : 'catalogMaxV2321'), 'Цена до должна быть не меньше цены от');
+  const count = bad ? null : countFilterResultsV54(source, f),
+    /* не «последняя в строке»: под серой кнопкой последним становится пояснение (enhanceDisabledV54) */
+    button = overlay.querySelector('.mobile-filter-footer .btn:not(.ghost)');
   if (button) {
-    button.textContent =
-      count === null ? 'Проверь диапазон' : 'Показать ' + countWordV37(count, 'желание', 'желания', 'желаний');
-    button.disabled = count === null;
-    button.title =
-      count === null ? 'Минимальная цена не должна превышать максимальную. Проверь числовые характеристики.' : '';
+    button.textContent = bad && !typing
+      ? 'Проверь диапазон'
+      : count === null
+        ? 'Применить фильтры'
+        : 'Показать ' + (crowd ? countWordV37(count, 'группу', 'группы', 'групп') : countWordV37(count, 'желание', 'желания', 'желаний'));
+    button.disabled = bad && !typing;
+    button.title = button.disabled
+      ? 'Минимальная цена не должна превышать максимальную. Проверь числовые характеристики.'
+      : '';
   }
   let note = overlay.querySelector('[data-filter-coverage-v54]');
   if (!note) {
@@ -95,7 +105,7 @@ function updateFilterPreviewV54(source) {
     overlay.querySelector('.mobile-filter-footer').before(note);
   }
   note.textContent = 'По текущему загруженному списку. Количество обновится при поступлении новых объявлений.';
-  if (button && count !== null && remoteV138() && (source === 'home' || catalogKindV60 === 'wishes'))
+  if (button && count !== null && remoteV138() && !crowd)
     previewCountV138(source, f, button, note);
 }
 function filterChipsV54(source) {
@@ -207,8 +217,11 @@ function removeFilterV54(source, key) {
   if (source === 'home') renderHomeFeed();
   else renderCatalog();
 }
+/* аудит 119, п. 813: сначала выбор запишут его обработчики (категория, подкатегория, марка, «Сбросить»), потом считаем */
 for (const event of ['input', 'change', 'click'])
   document.addEventListener(event, e => {
-    if (e.target.closest?.('#homeFiltersV231')) updateFilterPreviewV54('home');
-    if (e.target.closest?.('#catalogFilterOverlayV2321')) updateFilterPreviewV54('catalog');
+    const source = e.target.closest?.('#homeFiltersV231') ? 'home' : e.target.closest?.('#catalogFilterOverlayV2321') ? 'catalog' : '';
+    if (!source) return;
+    if (event !== 'click') filterTypedV54 = event === 'input' && e.target.type === 'number' ? Date.now() : 0;
+    setTimeout(() => updateFilterPreviewV54(source));
   });
