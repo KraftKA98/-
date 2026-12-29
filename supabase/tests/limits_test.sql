@@ -120,4 +120,18 @@ select pg_temp.act(:'a', $q$insert into again select public.hochu_crowd_v43('cre
 select pg_temp.act(:'a', $q$insert into again select public.hochu_crowd_v43('create', '{"token":"00000000-0000-4000-8000-000000007051","title":"Чай вместе","category":"Продукты питания","city":"Пермь","description":"","target":5,"days":7}')$q$);
 select pg_temp.ok((select array_agg((v->>'already_created')||':'||(v->>'submitted_data_changed')) from again) = '{true:false,true:true}', 'закупка: повтор узнаётся, изменённые данные — тоже');
 select pg_temp.ok(not has_function_privilege('authenticated','gimmi_core.limit_rows()','execute') and not has_function_privilege('authenticated','gimmi_market.subscription_guard()','execute') and not has_function_privilege('authenticated','gimmi_market.reopen_limit()','execute'), 'права: функции пределов снаружи не вызываются');
+-- Аудит 119, п. 859: своё обращение в поддержку — 30 переключений в час на человека.
+select pg_temp.fresh();
+delete from public.notifications;
+select set_config('gimmi.t859', (public.hochu_service_v30('ticket_create', '{"id":"00000000-0000-4000-8000-000000008590","subject":"Не приходит письмо","category":"account","body":"Письмо с кодом не пришло, проверь."}'::jsonb))::text, true)
+  from (select set_config('request.jwt.claims', json_build_object('sub', :'a', 'role', 'authenticated', 'aal', 'aal1')::text, true)) x;
+create or replace function pg_temp.ticket(p text) returns text language sql as $$ select format('select public.hochu_service_v30(''ticket_status'', %L::jsonb)', json_build_object('id', '00000000-0000-4000-8000-000000008590', 'status', p)) $$;
+select pg_temp.ok(pg_temp.toggle(:'a', pg_temp.ticket('closed'), pg_temp.ticket('in_progress'), 30) = '15/15|', 'обращение: 30 переключений в час проходят');
+select pg_temp.ok((select count(*) from hochu_service_private.ticket_events where ticket_id='00000000-0000-4000-8000-000000008590') = 31, 'обращение: в журнале — создание и 30 переключений');
+create temp table was859 as select md5(t::text) as t, (select count(*) from hochu_service_private.ticket_events) as n from hochu_service_private.tickets t where id='00000000-0000-4000-8000-000000008590';
+select pg_temp.ok(regexp_replace(pg_temp.act(:'a', pg_temp.ticket('closed')), 'Повтори .*$', 'Повтори …') = 'Слишком часто закрываешь и открываешь обращение. Повтори …', 'обращение: 31-е — отказ');
+select pg_temp.ok((select md5(t::text) from hochu_service_private.tickets t where id='00000000-0000-4000-8000-000000008590') = (select t from was859) and (select count(*) from hochu_service_private.ticket_events) = (select n from was859), 'обращение: отказ ничего не записал');
+select pg_temp.ok(pg_temp.act(:'a', $q$select public.hochu_service_v30('ticket_reply', '{"id":"00000000-0000-4000-8000-000000008590","body":"Письмо всё ещё не пришло"}'::jsonb)$q$) = 'ok' and pg_temp.act(:'m', pg_temp.ticket('closed')) = 'ok', 'обращение: написать можно, сотрудника предел не касается');
+select pg_temp.fresh();
+select pg_temp.ok(pg_temp.act(:'a', pg_temp.ticket('in_progress')) = 'ok', 'обращение: прошёл час — снова можно');
 rollback;
