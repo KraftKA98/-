@@ -84,7 +84,7 @@
   const html = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.miss = ''; st.tries = 0; st.paused = []; st.asked = []; st.sig = ''; st.serial++; st.loading = null; }
+  function reset(actor) { st.actor = actor; st.at = 0; st.ok = false; st.deals = new Map(); st.offers = new Map(); st.miss = ''; st.tries = 0; st.paused = []; st.asked = []; st.hidden = []; st.sig = ''; st.serial++; st.loading = null; }
   function load(force) {
     const actor = me();
     if (st.actor !== actor) reset(actor);
@@ -105,7 +105,8 @@
         /* п. 588: кто-то стал недоступен или вернулся — списки предложений перерисуются по событию gimmi:states. */
         st.paused = (data && data.paused) || [];
         st.asked = (data && data.asked) || []; // новый аудит, п. 461: свои желания с вопросом продавца без ответа
-        const sig = [...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id), ...st.asked.map(q => q.id)].join();
+        st.hidden = (data && data.hidden) || []; // аудит 119, п. 832: скрытые модератором желания, где есть моё предложение
+        const sig = [...st.hidden.map(h => h.request_id + h.check), ...st.paused, ...[...offersMap.values()].filter(o => o.seller_off).map(o => o.offer_id), ...st.asked.map(q => q.id)].join();
         if (sig !== st.sig) { st.sig = sig; document.dispatchEvent(new Event('gimmi:states')); }
         judge();
         root.gimmiCore.hooks.run('states:loaded', {}); // новый аудит, п. 433: капсула сделки сверяется с новым состоянием
@@ -608,5 +609,5 @@
 
   root.gimmiDeclined = declined; // п. 779: полоса своего желания
   root.gimiStatesV121 = { trade: tradeState, wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
-    asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
+    asked: () => (st.actor === me() ? st.asked : []), hidden: id => (st.actor === me() && st.hidden?.find(h => h.request_id === id)) || null, extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

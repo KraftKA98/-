@@ -88,3 +88,50 @@ do $$ declare v jsonb; v_was text; t text; n int; begin
   raise notice 'ok  п. 673: отклонённое желание исправляет автор, до решения оно скрыто, модератор видит было и стало';
 end $$;
 rollback;
+
+-- Аудит 119, п. 832: продавцу, который ответил, — одно сообщение о скрытом желании и одно, когда его вернули.
+begin;
+create function pg_temp.u(n integer) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8832-' || lpad(n::text, 12, '0'))::uuid $$;
+create function pg_temp.as_user(n integer) returns void language plpgsql as $$ begin
+  perform set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(n), 'role', 'authenticated', 'aal', 'aal2')::text, true); end $$;
+create function pg_temp.told(n integer) returns text language sql as $$
+  select coalesce(string_agg(title, ' | ' order by id_no), '') from (select title, row_number() over (order by created_at, ctid) as id_no from public.notifications where recipient_id = pg_temp.u(n)) x $$;
+create function pg_temp.want(p_ok boolean, p_what text, p_got text default '') returns void language plpgsql as $$ begin
+  if p_ok is not true then raise exception 'FAIL п. 832: % — %', p_what, p_got; end if; end $$;
+create function pg_temp.hidden(n integer) returns jsonb language plpgsql as $$ begin perform pg_temp.as_user(n); return public.gimi_states_v121()->'hidden'; end $$;
+set local session_replication_role = replica;
+insert into auth.users (id, email) select pg_temp.u(n), 't832-' || n || '@example.invalid' from generate_series(1, 5) n;
+insert into public.profiles (id, display_name, city) select pg_temp.u(n), 'Тест ' || n, 'Пермь' from generate_series(1, 5) n on conflict (id) do nothing;
+insert into public.hochu_admins (user_id) values (pg_temp.u(4));
+-- 1 — автор, 2 и 3 — ответившие продавцы (3 — в чёрном списке автора), 4 — модератор, 5 — посторонний.
+insert into public.requests (id, buyer_id, title, category, city, budget, expires_at) values (pg_temp.u(100), pg_temp.u(1), 'Кресло-качалка', 'Мебель', 'Пермь', 9000, now() + interval '20 days');
+insert into public.offers (id, request_id, seller_id, price, description) select pg_temp.u(200 + n), pg_temp.u(100), pg_temp.u(n), 9000, 'Есть' from generate_series(2, 3) n;
+insert into hochu_workspace_private.blocks (owner_id, other_id) values (pg_temp.u(1), pg_temp.u(3));
+set local session_replication_role = origin;
+do $$ declare q bigint; begin
+  -- Автоматическая проверка (решения нет): молчим, в состояниях — «на проверке».
+  insert into gimmi_v151_safety.queue (kind, request_id, user_id) values ('request', pg_temp.u(100), pg_temp.u(1)) returning id into q;
+  update public.requests set is_hidden = true where id = pg_temp.u(100);
+  perform gimmi_ops_v151.enqueue('outbox:requests', jsonb_build_object('t', 'requests', 'op', 'SEEN', 'id', pg_temp.u(100))); perform gimmi_outbox.drain();
+  perform pg_temp.want(pg_temp.told(2) = '', 'на проверке продавцу не пишем', pg_temp.told(2));
+  perform pg_temp.want(pg_temp.hidden(2) = jsonb_build_array(jsonb_build_object('request_id', pg_temp.u(100), 'title', 'Кресло-качалка', 'category', 'Мебель', 'check', true)), 'на проверке: check', pg_temp.hidden(2)::text);
+  -- Отклонил в очереди.
+  perform pg_temp.as_user(4); perform public.gimmi_safety_admin_v151('decide', jsonb_build_object('id', q, 'decision', 'reject', 'reason', 'Тайная причина'));
+  perform gimmi_outbox.drain(); perform gimmi_outbox.drain();
+  perform pg_temp.want(pg_temp.told(2) = 'Желание скрыто модератором', 'отклонил — одно сообщение', pg_temp.told(2));
+  perform pg_temp.want(not exists (select 1 from public.notifications where recipient_id = pg_temp.u(2) and (body ~ 'Тайная' or body !~ 'отвечать не нужно')), 'причину не раскрываем');
+  perform pg_temp.want((pg_temp.hidden(2)->0->>'check')::boolean is false, 'скрыто решением', pg_temp.hidden(2)::text);
+  perform pg_temp.want(pg_temp.told(3) = '' and pg_temp.told(5) = '' and pg_temp.hidden(5) = '[]' and pg_temp.hidden(1) = '[]', 'чёрный список, посторонний и автор', pg_temp.told(3));
+  -- Автор исправил и отправил снова: решение ещё не отменено — предложение остаётся в архиве, сообщений нет.
+  update gimmi_v151_safety.queue set status = 'pending', resubmitted_at = now(), resubmits = 1 where id = q;
+  perform gimmi_ops_v151.enqueue('outbox:requests', jsonb_build_object('t', 'requests', 'op', 'SEEN', 'id', pg_temp.u(100))); perform gimmi_outbox.drain();
+  perform pg_temp.want((pg_temp.hidden(2)->0->>'check')::boolean is false and pg_temp.told(2) = 'Желание скрыто модератором', 'исправлено, ждёт решения', pg_temp.told(2));
+  perform pg_temp.as_user(4); perform public.gimmi_safety_admin_v151('decide', jsonb_build_object('id', q, 'decision', 'approve')); perform gimmi_outbox.drain();
+  perform pg_temp.want(pg_temp.told(2) = 'Желание скрыто модератором | Желание вернули — предложение снова действует' and pg_temp.hidden(2) = '[]', 'вернули — второе сообщение', pg_temp.told(2));
+  -- Скрыл и сразу вернул, пока очередь не обработана: писать не о чем. Закрытое желание: тоже.
+  perform pg_temp.as_user(4); perform gimmi_moderation.apply('request', pg_temp.u(100), true, 'forbidden', 'x'); perform gimmi_moderation.apply('request', pg_temp.u(100), false, null, null); perform gimmi_outbox.drain();
+  perform pg_temp.want((select count(*) from public.notifications where recipient_id = pg_temp.u(2)) = 2, 'скрыл и тут же вернул', pg_temp.told(2));
+  perform pg_temp.want(not has_function_privilege('authenticated', 'gimmi_outbox.request_seen(public.requests)', 'execute') and not has_function_privilege('authenticated', 'gimmi_outbox.wish_banned(uuid)', 'execute'), 'права');
+  raise notice 'ok  п. 832: продавец узнаёт, что желание скрыли и вернули, по одному сообщению';
+end $$;
+rollback;

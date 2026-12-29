@@ -39,6 +39,7 @@
     task: ['Открыть задачи', n => openShopTasks(n.ref)],
     comment: ['Открыть комментарии', n => openSocialDiscussion('wish', n.request_id)],
     post: ['Открыть комментарии', n => openSocialDiscussion('post', n.ref)],
+    unlisted: ['Открыть предложение', n => openOwnOffer(n.ref)],
     reported: ['Посмотреть жалобу', n => complaint(n.ref)],
     replied: ['Открыть отзыв', n => myReview(n.ref)]
   };
@@ -61,6 +62,15 @@
       r => (r ? H`<p>${reportState(r)}</p><p class="small muted">Имя того, на кого ты жаловался, и принятые меры мы не раскрываем.</p>` : '<p class="empty">Жалоба уже удалена.</p>')
     );
 
+  /* Аудит 119, п. 832: желание скрыл или вернул модератор — своё предложение в «Архиве» или «В работе». */
+  const openOwnOffer = async id => {
+    await window.gimiStatesV121.refresh();
+    const o = offers.find(x => x.id === id);
+    navigate('activity');
+    setActivityV34('offers');
+    if (o && archiveOfferV34(o)) setArchiveV34(true);
+  };
+
   /* Аудит 119, п. 827: свой отзыв вместе с ответом продавца. */
   const myReview = id =>
     growthView(
@@ -74,7 +84,8 @@
         const reply = more.data?.replies?.find(a => a.review_id === id);
         return { ...data, reply: reply ? view.block(reply) : '' };
       },
-      r => (r ? H`<div class="trust-review"><b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> <span class="small muted">${gimmiCore.day(r.created_at)}</span><p>${r.comment || 'Без комментария'}</p>${r.reply}</div><button type="button" class="btn ghost block" data-on-click="showSeller('${r.seller_id}')">Страница продавца</button>` : '<p class="empty">Отзыв уже удалён.</p>')
+      r => (r ? H`<div class="trust-review"><b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> <span class="small muted">${gimmiCore.day(r.created_at)}</span><p>${r.comment || 'Без комментария'}</p>${r.reply}</div>
+        <button type="button" class="btn ghost block" data-on-click="showSeller('${r.seller_id}')">Страница продавца</button>` : '<p class="empty">Отзыв уже удалён.</p>')
     );
 
   function markup(n) {
