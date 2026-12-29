@@ -117,7 +117,7 @@ const clean = (name, st) => check(name + ': ошибок на странице �
       for (const [width, height, scheme] of [[390, 844, 'light'], [1280, 900, 'dark']]) {
         const x = await session(browser, C, { width, height, scheme }); await group(x.page, g); await until(x.page, () => !!document.querySelector('.overlay.show [data-crowd-extra="move"]'));
         const t = await x.page.evaluate(() => document.querySelector('.overlay.show [data-crowd-extra="move"]')?.innerText.replace(/[\s\u00a0]+/g, ' '));
-        check(`${width}: «Цена снизилась: было 5 000 ₽ → стало 3 000 ₽» с датой — у главной цены`, /^Цена снизилась: было 5 000 ₽ → стало 3 000 ₽, \d+ [а-я]+$/.test(t || ''), t);
+        check(`${width}: «Цена снизилась: было 5 000 ₽ → стало 3 000 ₽» с датой — у главной цены`, /^Цена снизилась: было 5 000 ₽ → стало 3 000 ₽, \S.+$/.test(t || '') && await x.page.evaluate(() => !!document.querySelector('.overlay.show [data-crowd-extra="move"] time[datetime]')), t);
         await x.page.evaluate(() => document.querySelector('.overlay.show [data-crowd-extra="move"]')?.scrollIntoView({ block: 'center' }));
         await shot(x.page, `move-${width}-${scheme}`); clean('цена ' + width, x.st); await x.st.ctx.close();
       }

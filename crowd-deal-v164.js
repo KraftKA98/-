@@ -203,7 +203,7 @@
   /* Аудит 119, п. 842: «было → стало» с датой — у предложения и рядом с главной ценой. */
   const moved = (c, b) => {
     const m = c.price_moves?.find(x => x.bid === b?.id);
-    return m ? H`<p class="small" data-crowd-move>${Number(m.price) < Number(m.was) ? 'Цена снизилась' : 'Цена выросла'}: было ${money(m.was)} → стало <b>${money(m.price)}</b>, ${new Date(m.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</p>` : '';
+    return m ? H`<p class="small" data-crowd-move>${Number(m.price) < Number(m.was) ? 'Цена снизилась' : 'Цена выросла'}: было ${money(m.was)} → стало <b>${money(m.price)}</b>, ${gimmiCore.when(m.at)}</p>` : '';
   };
   /* Предложения продавцов: имя продавца, пометка слишком низкой цены, кнопки организатора, закрытые предложения. */
   function decorate(c, d) {
