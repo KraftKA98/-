@@ -2,7 +2,7 @@
 -- Причина — «продано» или «передумал». Предложение и переписка остаются, выбрать его нельзя: то же место, где уже хранится
 -- ответ «цена не в силе» (gimmi_market.price_asks), и те же проверки при выборе. Покупателю — уведомление.
 -- Идущие торги не трогаем: там свои правила отзыва ставки (gimmi_auction_withdraw).
-set lock_timeout = '5s';
+set local lock_timeout = '2s';
 
 alter table gimmi_market.price_asks
   add column reason text check (reason in ('sold', 'changed')),

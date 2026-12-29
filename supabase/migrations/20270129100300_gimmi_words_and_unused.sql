@@ -2,7 +2,7 @@
 -- 770: в выборе продавца оставалось слово «заявка» — на сайте всюду «желание».
 -- 781: три функции базы сайт не вызывает (выбор без проверки условий, старое скрытие жалобы, старый список ограничений) —
 -- вошедшим они больше не доступны. Сами функции остаются: откат — одна строка на функцию.
-set lock_timeout = '5s';
+set local lock_timeout = '2s';
 create or replace function pg_temp.patch(p_fn regprocedure, p_from text, p_to text)
 returns void language plpgsql as $function$
 declare v_def text := replace(pg_get_functiondef(p_fn), E'\r', ''); v_n integer;

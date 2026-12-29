@@ -3,7 +3,7 @@
 -- и счёт вырастал. Теперь вместе с условиями можно прислать «я тоже иду» (join) — с теми же подтверждениями возраста и правил,
 -- что у остальных, — и место занято сразу. Без join всё работает по-прежнему. Для встречи с авансом место, как и раньше,
 -- занимает только сам аванс.
-set lock_timeout = '5s';
+set local lock_timeout = '2s';
 
 create function gimi_meet_private.gimmi_author_place(p_meet uuid, p_user uuid, p_action text, p_data jsonb)
 returns void language plpgsql security definer set search_path = '' as $function$

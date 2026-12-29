@@ -3,7 +3,7 @@
 -- перебирала все его слова в поисках опечатки. Стало: приведённый текст хранится рядом с желанием (search_words, база
 -- пересчитывает его сама), а перебор слов с опечаткой идёт только там, где совпала хотя бы половина искомого слова: одна
 -- правка не может испортить обе половины сразу. Правила совпадения и список найденного — прежние.
-set lock_timeout = '5s';
+set local lock_timeout = '2s';
 
 alter table public.requests add column search_words text
   generated always as (public.gimmi_words_v149(title || ' ' || description || ' ' || category || ' ' || city)) stored;
