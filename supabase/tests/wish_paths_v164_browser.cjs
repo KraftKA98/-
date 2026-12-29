@@ -26,6 +26,8 @@ const S = require('./stand.cjs'), pw = require('playwright'), q = S.q;
   const M = '.overlay.show .modal', btn = (p, text) => p.locator(M + ' button:visible', { hasText: text }).last();
   const part = async (name, fn) => {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return;
+    /* Предел новых желаний в сутки — на человека: желания прошлых частей уходят в прошлое, иначе полный прогон упирается в него. */
+    calm(); raw(`update public.requests set status = 'closed', created_at = created_at - interval '3 days' where buyer_id in (${[buyer, seller, other].map(x => q(x.id)).join(',')})`);
     try { await fn(); } catch (e) { check(name + ' · сценарий дошёл до конца', false, String(e.stack).slice(0, 700)); }
     for (const c of browser.contexts()) await c.close();
   };
