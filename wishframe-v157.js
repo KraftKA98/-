@@ -285,7 +285,7 @@
     stage.setAttribute('aria-label', PICTURES[step]);
     prevBtn.disabled = step === 0;
     nextBtn.setAttribute('aria-label', step === FRAMES.length - 1 ? 'Сначала: первый этап' : 'Следующий этап');
-    txt(nextBtn.querySelector('span'), step === FRAMES.length - 1 ? 'Сначала' : 'Далее');
+    nextBtn.textContent = step === FRAMES.length - 1 ? 'Сначала ↺' : 'Далее →';
     host.dataset.stepV157 = String(step + 1);
     host.dataset.playV157 = 'manual';
   }

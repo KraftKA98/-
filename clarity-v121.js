@@ -403,7 +403,7 @@
     const fold = panel.parentElement && panel.parentElement.matches('details.fold-v121') ? panel.parentElement : null;
     if (!calm) { if (fold) { fold.before(panel); fold.remove(); } return; }
     if (fold) return;
-    const title = (panel.querySelector('b') || {}).textContent || 'Срок актуальности';
+    const title = ((panel.querySelector('b') || {}).textContent || 'Срок актуальности').replace(/^Желание актуально до /, 'Актуально до ');
     const wrap = document.createElement('details'); wrap.className = 'fold-v121'; wrap.dataset.foldV121 = 'lifetime';
     wrap.innerHTML = `<summary><span>Срок актуальности</span><small>${html(title)}</small></summary>`;
     panel.before(wrap); wrap.append(panel);

@@ -29,7 +29,7 @@ function requestLifetimeBadge(request) {
   if (requestLifetimeExpired(request))
     return '<p class="small request-lifetime-expired">⌛ Срок актуальности истёк</p>';
   return request.expires_at
-    ? `<p class="small muted">Желание актуально до ${esc(new Date(request.expires_at).toLocaleDateString('ru-RU'))}</p>`
+    ? `<p class="small muted">Актуально до ${esc(new Date(request.expires_at).toLocaleDateString('ru-RU'))}</p>`
     : '';
 }
 function requestLifetimePanel(request) {
