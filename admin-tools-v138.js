@@ -915,7 +915,9 @@ const adminModV158 = {
   top() {
     // Сводка не ответила — берём число из самого списка открытых.
     const n = adminInboxV158 ? Number(adminInboxV158.find(x => x.queue === 'reports')?.open || 0) : adminReportKindV158 === 'open' ? adminModV158.total : null;
-    return gimmiCore.html`<b>Жалобы: ${n === null ? 'число открытых не загрузилось' : gimmiCore.plural(n, 'открытая', 'открытые', 'открытых')}</b><p class="muted small">По одной — сам материал, автор и два решения. Список ниже — для поиска и пересмотра.</p><button type="button" class="btn block" data-action="report-review" ${n === 0 ? gimmiCore.html.raw('disabled') : ''}>Разобрать по одной${n ? ' · ' + n : ''}</button>`;
+    const head = n === null ? 'число открытых не загрузилось' : gimmiCore.plural(n, 'открытая', 'открытые', 'открытых');
+    return gimmiCore.html`<b>Жалобы: ${head}</b><p class="muted small">По одной — сам материал, автор и два решения. Список ниже — для поиска и пересмотра.</p>
+      <button type="button" class="btn block" data-action="report-review" ${n === 0 ? gimmiCore.html.raw('disabled') : ''}>Разобрать по одной${n ? ' · ' + n : ''}</button>`;
   },
   list() {
     const n = adminReports.length,
