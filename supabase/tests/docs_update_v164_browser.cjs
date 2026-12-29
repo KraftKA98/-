@@ -6,6 +6,8 @@
 // Только локальный стенд. Снимки: node supabase/tests/docs_update_v164_browser.cjs [папка]
 const S = require('./stand.cjs'), pw = require('playwright'), path = require('path');
 const SHOTS = process.argv[2] || '';
+const DOC = Object.fromEntries(require('../../docs-src/docs.json').docs.map(d => [d.slug, d]));
+const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 (async () => {
   const port = Number(process.env.STAND_PORT || 8992), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
   const n = Date.now() % 100000, q = S.q, old = S.addUser('doc1a' + n);
@@ -29,12 +31,14 @@ const SHOTS = process.argv[2] || '';
     check('старый аккаунт: просим принять, скрыть строку нельзя', /прими новую редакцию/.test(await p.textContent(BAR)) && await p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
     await p.click(BAR + ' [data-consent-open-v157]');
     const form = p.locator('#modal [data-consent-form-v157]');
-    // дату «действует с …» окно называет, пока она впереди: с 28 декабря 2026 г. редакция уже действует
-    check('две отметки и дата вступления в силу', await form.locator('input[type=checkbox]').count() === 2 && (new Date().toISOString() < '2026-12-28' ? /20 декабря 2026 г\.,? .*28 декабря 2026 г\. Что/ : /20 декабря 2026 г\. Что/).test(await form.textContent()), await form.textContent());
+    // дату «действует с …» окно называет, пока она впереди; сами даты — из docs-src/docs.json, чтобы новая редакция не ломала проверку
+    const asked = ['terms', 'consent'].map(s => DOC[s]), last = k => day(asked.map(d => d[k]).sort().pop()), ahead = asked.some(d => d.effective > new Date().toISOString().slice(0, 10));
+    const title = 'Редакция от ' + last('revision') + (ahead ? ', действует с ' + last('effective') : '') + ' Что';
+    check('две отметки и дата вступления в силу', await form.locator('input[type=checkbox]').count() === 2 && (await form.textContent()).includes(title), [title, await form.textContent()]);
     await shot(p, 'accept');
     await form.locator('[name=terms]').check(); await form.locator('[name=consent]').check(); await form.locator('[type=submit]').click();
     await p.waitForSelector(BAR, { state: 'detached' });
-    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === 'consent:accepted:2026-12-20,privacy:notified:2026-12-27,rules:accepted:2026-12-20,terms:accepted:2026-12-20', log(old));
+    check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === ['consent:accepted', 'privacy:notified', 'rules:accepted', 'terms:accepted'].map(s => s + ':' + DOC[s.split(':')[0]].revision).join(','), log(old));
     errors.push(...st.pageErrors); await st.ctx.close();
 
     /* ---------- изменилась только Политика ---------- */
