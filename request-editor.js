@@ -10,12 +10,12 @@ function clearRequestEditor() {
   requestEditorState = null;
   return true;
 }
-function editableWish(request) {
+function editableWish(request, hidden = false) {
   return (
     !!request &&
     request.buyer_id === user?.id &&
     request.status === 'open' &&
-    !request.is_hidden &&
+    !!request.is_hidden === hidden &&
     (typeof requestIsCurrent !== 'function' || requestIsCurrent(request)) &&
     !gimmiCore.dealOf(request.id)
   );
@@ -178,8 +178,8 @@ function openRequestEditor(id = null, prefill = {}) {
   if ((!configured || id) && !requireAuth()) return;
   if (requestEditorState?.busy) return toast('Дождись сохранения');
   const original = id ? requests.find(request => request.id === id) : null;
-  // Новый аудит, п. 673: отклонённое модератором желание автор исправляет, но только вместе с повторной проверкой.
-  const fix = !!original && window.gimmiSafetyV151?.canFix?.(id);
+  // Пп. 673 и 812: скрытое желание — отклонённое или ждущее проверки — автор исправляет сам; оно остаётся скрытым и ждёт модератора.
+  const fix = editableWish(original, true);
   if (id && !fix && !editableWish(original)) return toast('Редактировать можно своё активное желание до выбора продавца');
   const values = original ? requestEditPrefill(original) : prefill;
   let body = requestFormMarkup(values);

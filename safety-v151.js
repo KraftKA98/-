@@ -583,7 +583,6 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     return item?.kind === 'request' && ['pending', 'appealed'].includes(item.status);
   }
   api.reviewing = id => reviewing(mine.get(id));
-  api.canFix = id => !!mine.get(id)?.can_fix; // новый аудит, п. 673: отклонённое желание можно исправить
   api.call = rpc;
   api.loadMine = loadMine;
   api.loadRules = loadRules;
