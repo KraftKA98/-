@@ -26,6 +26,10 @@ export const DARK = {
   '#b3261e': '#f2b8b5', '#fdecea': '#3a1d1b'
 };
 
+/* Аудит 118, п. 849: цвета, которые формула переворачивать не должна, — тёмные в обеих темах. Шторка под окном и фон просмотра
+   фото: формула делала из них серый туман, и окно выходило темнее страницы под ним. */
+export const DARK_TOKENS = { '--g-shade': 'rgba(4,7,5,.62)', '--g-shade-page': '#080c0a', '--g-photo': '#0a0f0cf5', '--g-photo-ink': '#fff' };
+
 const NAMED = { white: '#ffffff', black: '#000000' };
 // Сокращённые свойства (background, border, outline, text-decoration) сбрасывают свои составные части, поэтому
 // копируются и все составные: иначе копия «background:…» отменила бы, например, background-clip:text у градиентного слова.
@@ -111,7 +115,7 @@ function splitTop(text, sep) {
 }
 function mapLiterals(text, shadow) {
   // url(...) и строки не трогаем: внутри могут быть «#» и слова white/black.
-  return text.split(/(url\([^)]*\)|"[^"]*"|'[^']*')/).map((part, i) => i % 2 ? part : part.replace(LITERAL, m => darkColor(m, shadow))).join('');
+  return text.split(/(url\([^)]*\)|var\(--g-(?:shade|photo)[^)]*\)|"[^"]*"|'[^']*')/).map((part, i) => i % 2 ? part : part.replace(LITERAL, m => darkColor(m, shadow))).join('');
 }
 function isRing(shadow) {
   // Тень без смещения и размытия (0 0 0 3px …) или внутренняя — это обводка, а не тень: цвет обычный.
@@ -178,6 +182,16 @@ function darkSelector(sel) {
   return ATTR + ' ' + sel;
 }
 
+/* Сторож сборки: шторка во весь экран в тёмной теме не светлее страницы. Новую шторку числом сборка не примет. */
+const PAGE = toOklch(parse('#0f1512')).L + 0.005;
+function checkShade(prop, light, dark, body) {
+  const token = prop === '--g-shade' || prop === '--g-photo';
+  if (!token && !(/^background(-color)?$/.test(prop) && /(^|;)\s*position:\s*(fixed|absolute)/.test(body) && /(^|;)\s*inset:\s*0(px)?\s*(;|$)/.test(body))) return;
+  const was = parse(light), now = parse(dark);
+  if (!was || !now || was.a < 0.3 || was.a === 1 || toOklch(was).L > 0.5) return; // не шторка: светлая, сплошная или едва видная
+  if (toOklch(now).L > PAGE) throw Error(`Тёмная тема: шторка ${prop}:${light} выходит светлее страницы (${dark}). Возьми var(--g-shade) или var(--g-photo)`);
+}
+
 export const stats = { rules: 0, decls: 0, keyframes: 0, skippedUrlColors: 0 };
 function darkDecls(body, customColorNames) {
   const out = [];
@@ -189,7 +203,9 @@ function darkDecls(body, customColorNames) {
     const custom = prop.startsWith('--');
     if (custom ? !customColorNames.has(prop) : !COLOR_PROP.test(prop)) continue;
     if (/url\(/.test(value) && /url\([^)]*(#|%23)[0-9a-f]{3}/i.test(value)) stats.skippedUrlColors++;
-    out.push(prop + ':' + darkValue(prop, value));
+    const flipped = DARK_TOKENS[prop] || darkValue(prop, value);
+    checkShade(prop, value, flipped, body);
+    out.push(prop + ':' + flipped);
   }
   return out;
 }

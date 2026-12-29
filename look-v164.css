@@ -92,7 +92,7 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
 .bubble.other{background:var(--paper);color:var(--graphite);border:1px solid rgba(27,34,29,.07);border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) var(--g-radius-lg,20px) var(--g-radius-sm,10px);box-shadow:var(--shadow-1)}
 .bubble a{color:inherit}
 .bubble:not(.other) .small,.bubble:not(.other) .muted,.bubble:not(.other) small,.bubble:not(.other) time{color:rgba(244,241,232,.72)}
-.bubble:not(.other) .mini-link,.bubble:not(.other) button:not(.btn){color:var(--g-moss);text-decoration-color:rgba(227,234,215,.45)}
+.bubble:not(.other) :is(.mini-link,button:not(.btn)):not(.safety-flag-v151 *){color:var(--g-moss);text-decoration-color:rgba(227,234,215,.45)}
 .modal.chat-modal .chat-composer,.chat-modal .chat-composer{background:var(--milk-2)}
 
 /* ---------- Нижний док ---------- */
