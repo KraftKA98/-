@@ -122,7 +122,7 @@
     {
       "key": "seller_crm", "title": "Обмен с учётной системой продавца (МойСклад, amoCRM, Битрикс24)", "state": "on",
       "where": "подключает сам продавец; секрет функции gimmi-integrations-v151", "env": ["GIMMI_INTEGRATIONS_KEY"],
-      "before": "Перед включением обмена выложить функцию gimmi-integrations-v151 с проверкой второго шага (_shared/second-step.mjs, аудит 118, п. 858) и прогнать second_step_edge_test.mjs",
+      "before": "Функция gimmi-integrations-v151 с проверкой второго шага (_shared/second-step.mjs, аудит 118, п. 858) выложена 29.12.2026 (версия 6); после её изменений прогнать second_step_edge_test.mjs",
       "docs": [ { "doc": "privacy", "item": "5 «Другие получатели»", "always": "МойСклад, amoCRM или Битрикс24", "on": "формулировка уже есть" } ]
     },
     {
