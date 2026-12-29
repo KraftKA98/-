@@ -203,6 +203,19 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     await p.fill(M + '[name=email]', who.email); await p.click(M + 'form[data-action-submit="sec-recover"] [type=submit]');
     await waitTitle(p, /Проверь почту/);
     check('«Не помню пароль»: письмо запрошено, ответ не говорит, есть ли аккаунт', mail('recovery', who) === 1 && /Если аккаунт с такой почтой есть/.test(await modalText(p)), await modalText(p));
+    /* Аудит 119, п. 824: адрес виден, есть повтор с ожиданием и «Изменить адрес» */
+    const again = p.locator(M + '[data-action="sec-resend"]');
+    check('824: в окне письма — адрес целиком, «Отправить ещё раз через N с», «Изменить адрес» и вход ссылкой', (await p.textContent(M + '.g-sec-address')).trim() === who.email && await again.isDisabled() && /через \d+ с/.test(await again.textContent()) && await p.locator(M + '[data-action="sec-recover-mail"]').innerText() === 'Изменить адрес' && await p.locator(M + '.mini-link[data-action="sec-login"]').count() === 1, await modalText(p));
+    await shot(p, '824-recover-390');
+    await p.click(M + '[data-action="sec-recover-mail"]'); await waitTitle(p, /Восстановление пароля/);
+    check('824: «Изменить адрес» — форма с прежним адресом', await p.inputValue(M + '[name=email]') === who.email, await modalText(p));
+    await p.fill(M + '[name=email]', 'net' + who.email); await p.click(M + 'form[data-action-submit="sec-recover"] [type=submit]'); await waitTitle(p, /Проверь почту/);
+    check('824: чужого адреса сайт не выдаёт — тот же ответ, письма нет', (await p.textContent(M + '.g-sec-address')).trim() === 'net' + who.email && /Если аккаунт с такой почтой есть/.test(await modalText(p)) && mail('recovery', who) === 1, await modalText(p));
+    await p.click(M + '[data-action="sec-recover-mail"]'); await p.fill(M + '[name=email]', who.email); await p.click(M + 'form[data-action-submit="sec-recover"] [type=submit]'); await waitTitle(p, /Проверь почту/);
+    await p.waitForFunction(m => !document.querySelector(m + '[data-action="sec-resend"]').disabled, M, { timeout: 70000 });
+    const before = mail('recovery', who), signups = calls(st, /AUTH POST resend/).length; await again.click();
+    await p.waitForFunction(m => /Отправили ещё раз/.test(document.querySelector(m + '[data-sec-status]')?.textContent || ''), M, { timeout: 8000 }).catch(() => {});
+    check('824: повтор отправил письмо для нового пароля и снова просит подождать', mail('recovery', who) === before + 1 && calls(st, /AUTH POST resend/).length === signups && await again.isDisabled(), [mail('recovery', who), before, await modalText(p)]);
     await p.goto(origin + '?recovery=1' + S.linkFor(who, 'recovery'), { waitUntil: 'load' });
     await waitTitle(p, /Новый пароль/);
     check('ссылка из письма открывает «Новый пароль» (письмо запрашивали здесь — без вопроса)', await title(p) === 'Новый пароль' && await signed(p, who) && !/access_token/.test(p.url()), [await title(p), p.url()]);
@@ -436,6 +449,19 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     };
     const main = await enroll('[data-mfa-enroll-v144]');
     check('показан QR-код и ключ', await p.locator('.mfa-qr-v144 svg').count() === 1 && main.length >= 16);
+    /* Аудит 119, п. 825: на телефоне первой стоит кнопка приложения для кодов, на компьютере порядок прежний — сначала QR */
+    const order = page => page.evaluate(() => { const at = s => { const x = document.querySelector('#mfaPanelV144 ' + s); return x ? Math.round(x.getBoundingClientRect().top) : null; }; return { app: at('[data-mfa-app]'), href: document.querySelector('[data-mfa-app]')?.href || '', qr: at('.mfa-qr-v144'), key: at('.mfa-secret-v144'), text: document.getElementById('mfaPanelV144').innerText.replace(/\s+/g, ' ') }; });
+    const near = await order(p);
+    check('825: на телефоне первой — «Открыть в приложении для кодов» (otpauth), ниже ключ, ещё ниже QR с подписью «для другого устройства»', near.app !== null && near.app < near.key && near.key < near.qr && near.href.startsWith('otpauth://totp/') && near.href.includes('secret=' + main) && /Открыть в приложении для кодов/.test(near.text) && /Скопировать ключ/.test(near.text) && /Если включаешь для другого устройства/.test(near.text), near);
+    await shot(p, '825-phone-390');
+    {
+      const t = await start({ startAs: person('wide'), desktop: true, context: { viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false } });
+      await loaded(t.p); await settings(t.p); await t.p.click(M + '[data-mfa-open-v144]'); await t.p.waitForSelector('#mfaPanelV144[aria-busy=false]', { timeout: 15000 });
+      await t.p.click('[data-mfa-enroll-v144]'); await t.p.waitForSelector('[data-mfa-confirm-v144]', { timeout: 15000 });
+      const wide = await order(t.p);
+      check('825: на компьютере кнопки приложения нет, QR выше ключа', wide.app === null && wide.qr !== null && wide.qr < wide.key, wide);
+      await shot(t.p, '825-desktop-1366'); await t.st.ctx.close();
+    }
     await p.fill('[data-mfa-confirm-v144] [name=code]', '000000'); await p.click('[data-mfa-confirm-v144] [type=submit]');
     await p.waitForFunction(() => (document.querySelector('[data-mfa-confirm-v144] [role=alert]')?.textContent || '').length > 0, null, { timeout: 8000 }).catch(() => {});
     check('неверный код не включает защиту', /Код не подошёл/.test(await p.textContent('[data-mfa-confirm-v144] [role=alert]')));
@@ -448,6 +474,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     await shot(p, '593-panel-one-390');
     const spare = await enroll('[data-sec-spare] [data-action="sec-mfa-enroll"]');
     check('у запасного устройства свой ключ, и это объяснено', spare !== main && /У запасного устройства свой QR-код/.test(await p.textContent('#mfaPanelV144')), await p.textContent('#mfaPanelV144'));
+    { const far = await order(p); check('825: запасное устройство — другой телефон: сначала QR, кнопки приложения нет', far.app === null && far.qr < far.key, far); }
     await shot(p, '593-spare-enroll-390');
     await p.fill('[data-mfa-confirm-v144] [name=code]', S.totp(spare)); await p.click('[data-mfa-confirm-v144] [type=submit]');
     await p.waitForFunction(() => document.querySelectorAll('.g-sec-devices li').length === 2, null, { timeout: 15000 }).catch(() => {});
