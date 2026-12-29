@@ -87,13 +87,17 @@ window.gimmiDeletion = (() => {
       }
     }
     setAccountV29(null);
+    /* Окно — до выхода: человек видит объяснение сразу, а не после ответа сервера. */
+    if (!receipt.token) notice(receipt.sure);
     try {
       await db.auth.signOut({ scope: 'local' });
     } catch (e) {
       gimmiCore.report('silent_1', 'account-deletion-v31', e);
     }
-    if (receipt.token) return openDeletionProgressV31();
-    const text = receipt.sure
+    if (receipt.token) openDeletionProgressV31();
+  }
+  function notice(sure) {
+    const text = sure
       ? 'Удаление аккаунта уже идёт, отменить его нельзя. Мы вышли из аккаунта на этом устройстве.'
       : 'Похоже, удаление уже идёт: сервер закрыл вход в аккаунт. Если через час получится войти с прежним паролем, удаление не началось — повтори его.';
     modal({
