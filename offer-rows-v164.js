@@ -173,7 +173,7 @@
   function dealRow([d, s]) {
     const at = d.status === 'selected' && S.row(d.id)?.agreed_at, r = { category: d.category, title: d.title, image_paths: d.photo ? [d.photo] : [] };
     const state = s?.label || { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[d.status] || 'В работе';
-    return line('deal-row', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + C.until(at).replace(/ · .*/, '')].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
+    return line('my-deal', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + C.until(at).replace(/ · .*/, '')].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
   }
   function deals(host, items, role, archive, tail) {
     dealing = { host, items, role, archive, tail };
@@ -198,6 +198,6 @@
     box.querySelectorAll('.offer-row-v164')[at + 1]?.focus({ preventScroll: true });
   });
   C.actions.on('wish-row', el => void showRequest(el.dataset.id));
-  C.actions.on('deal-row', el => void openArchivedDeal(el.dataset.id));
+  C.actions.on('my-deal', el => void openArchivedDeal(el.dataset.id));
   window.gimmiOfferRows = { paint, wishes, deals, again, own: ownHtml, ownAll };
 })();

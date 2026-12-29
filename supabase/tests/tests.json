@@ -225,7 +225,9 @@
     "archive_closed_test.mjs",
     "meet_open_test.mjs",
     "crowd_sides_test.mjs",
-    "crowd_exit_test.mjs"
+    "crowd_exit_test.mjs",
+    "deal_way_test.mjs",
+    "case_notices_test.mjs"
   ],
   "ci_browser": [
     "auth_v164_browser.cjs",

@@ -34,12 +34,14 @@
       '.g-deal-steps li{flex:1 1 0;height:4px;border-radius:var(--g-radius-pill,999px);background:var(--g-line)}' +
       '.g-deal-steps li.done{background:var(--g-pine)}.g-deal-steps li[aria-current]{background:var(--c-sand-76)}' +
       '.g-deal-stage{margin:0;font-size:var(--fs-14)}.g-deal-stage span{color:var(--g-muted)}' +
+      '.g-deal-verdict{margin:12px 0 0;padding:12px 14px;border:1px solid var(--g-line);border-left:4px solid var(--g-pine);border-radius:var(--g-radius-md,14px)}.g-deal-verdict p{margin:6px 0 0}' +
+      '.g-deal-verdict .qa-text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.g-deal-verdict .mini-link{min-height:44px;margin-right:16px}' +
       '.g-deal-date{margin-top:12px;padding-top:12px;border-top:1px solid var(--g-line)}.g-deal-date>b{display:block;font-size:var(--fs-18);overflow-wrap:anywhere}' +
       '.g-deal-place{display:block;font-size:var(--fs-14);overflow-wrap:anywhere}' +
       '.g-deal-date .row,.g-deal-quick{display:flex;gap:8px}.g-deal-date .btn,.g-deal-quick>.btn{flex:1 1 0;min-width:0;margin-top:8px}' +
       '.g-deal-sent{display:block;min-height:44px;margin:0 auto}' +
       '.g-deal-date .btn.ghost{flex:0 0 auto;white-space:nowrap}' +
-      '.deal-next-v36:has(.g-deal-note,>.notice) .state-hint-v121{display:none}' + // одна фраза: своё пояснение карточки важнее общего
+      '.deal-way-v164>.btn,.deal-way-cost-v164>.btn{margin:0}.deal-next-v36:has(.g-deal-note,.deal-way-v164,>.notice) .state-hint-v121{display:none}' + // одна фраза: своё пояснение карточки важнее общего
       '.g-deal-row,.g-deal-row.deal-history-v36{margin:0;padding:0;border-top:1px solid var(--g-line)}.g-deal-row:last-of-type{border-bottom:1px solid var(--g-line)}' +
       '.g-deal-row>summary,.g-deal-row.deal-history-v36>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0;font-weight:600;cursor:pointer;list-style:none}' +
       '.g-deal-row>summary::-webkit-details-marker{display:none}' +
@@ -103,6 +105,64 @@
     return !s.service && (way === 'Самовывоз' || !!(c.date?.agreed_at && (c.date.place || way !== 'Доставка')));
   }
 
+  /* ---------- Аудит 119, п. 817: «Как передадите товар?» — один вопрос, ответ хранится в сделке (card.way), вторая сторона соглашается ----------
+     Мой ответ — ждём; ответ второй стороны — «Согласен» или «Предложить другое». Пока ответы не совпали, сервер подготовку не начинает. */
+  const wayName = w => (w.way === 'pickup' ? 'самовывоз' : (w.way === 'both' ? 'самовывоз или доставка' : 'доставка') + (w.cost == null ? '' : w.cost ? ' за ' + money(w.cost) : ' бесплатно'));
+  const wayButton = (s, name, text, main) =>
+    H`<button type="button" class="${main ? 'btn block' : 'btn ghost block'}" ${H.raw(main ? MAIN : '')} data-action="deal-way" data-way="${name}" data-deal="${s.deal_id}">${text}</button>`;
+  function wayAsk(s, act) {
+    const w = s.card?.way, peer = s.is_buyer ? 'Продавец' : 'Покупатель';
+    if (s.stage !== 'selected' || !w) return act;
+    if (w.own)
+      return H`<div data-deal-ways="sent"><p class="small g-deal-note">Ты ответил, как передать товар: ${wayName(w)}. Ждём ответа ${s.is_buyer ? 'продавца' : 'покупателя'}, потом начнётся подготовка.</p>
+        <button type="button" class="mini-link" data-action="deal-way" data-way="edit" data-deal="${s.deal_id}">Изменить ответ</button></div>`;
+    const cost = !s.is_buyer && w.way === 'ship' && w.cost == null; // покупатель просит доставку — цену называет продавец
+    const said = w.way === 'chat' ? `${peer} предлагает решить в чате, как передать товар` : w.way === 'pickup' ? (s.is_buyer ? 'Продавец предлагает самовывоз' : 'Покупатель хочет забрать сам')
+      : cost ? 'Покупатель просит доставку' : `${peer} предлагает: ${wayName(w)}`;
+    return H`<div class="deal-way-v164" data-deal-ways="ask"><b>${said}</b>${cost ? wayButton(s, 'cost', 'Указать цену доставки', 1) : wayButton(s, w.way === 'chat' ? 'chat' : 'accept', 'Согласен', 1)}${wayButton(s, 'edit', 'Предложить другое')}</div>`;
+  }
+  /* Сам вопрос — на месте кнопки. false: сделки на экране нет или прежний сервер ответа не хранит — условия подтверждаются без вопроса. */
+  function askWay(id, cost) {
+    const host = panel(id), s = seen.get(id), at = host?.querySelector('[data-deal-ways],[data-step="agree"]');
+    if (!at || !s?.card?.rev) return false;
+    at.outerHTML = String(H`<form class="deal-way-v164" data-action-submit="deal-way-cost" data-deal="${id}" novalidate><b tabindex="-1">Как передадите товар?</b>${wayButton(s, 'pickup', 'Самовывоз')}${wayButton(s, s.is_buyer ? 'ship' : 'cost', 'Доставка')}
+      <div class="deal-way-cost-v164"${H.raw(cost ? '' : ' hidden')}><label class="fieldset"><span class="fieldlabel">Сколько стоит доставка, ₽</span><input class="field" name="cost" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="0 — бесплатно"></label>
+      <button class="btn block">${s.card.way ? 'Отправить ответ' : 'Подтвердить условия'}</button></div>${wayButton(s, 'chat', 'Договоримся в чате')}</form>`);
+    const form = host.querySelector('form.deal-way-v164');
+    form.querySelector(cost ? 'input' : 'b').focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  const sendWay = (el, id, way, cost) =>
+    workspaceBusy(el, async actor => {
+      const c = seen.get(id).card;
+      el.dataset.key ||= crypto.randomUUID(); // повтор после обрыва не создаёт второй ответ
+      try {
+        await window.gimiSummaryV122.way({ deal_id: id, revision: c.rev, change_id: c.way?.id, way, cost, key: el.dataset.key });
+      } catch (e) {
+        throw await stale(e, id); // вторая сторона ответила раньше — показываем её ответ
+      }
+      if (user?.id !== actor) return;
+      attentionCacheV138 = null;
+      void window.gimmiTasks?.load();
+      const s = await renew(id, true);
+      toast(s.stage === 'selected' ? 'Ответ отправлен' : 'Условия согласованы');
+    });
+  gimmiCore.actions.on('deal-way', el => {
+    const { deal, way } = el.dataset, box = el.closest('form')?.querySelector('.deal-way-cost-v164');
+    if (way === 'edit') return void askWay(deal);
+    if (way !== 'cost') return sendWay(el, deal, way);
+    if (!box) return void askWay(deal, true);
+    box.hidden = false;
+    box.querySelector('input').focus();
+  });
+  gimmiCore.actions.on('deal-way-cost', (form, event) => {
+    event.preventDefault();
+    const field = form.elements.cost, text = field.value.replace(/\s/g, '');
+    if (!/^\d{1,10}$/.test(text) || Number(text) > 1e9) return fieldErrorV54(field, 'Целое число рублей; бесплатно — 0');
+    return sendWay(form.querySelector('.deal-way-cost-v164 .btn'), form.dataset.deal, 'ship', text);
+  });
+
   /* ---------- Полоска этапов: подписаны только текущий и следующий ---------- */
   function progress(s) {
     const order = ['selected', 'agreed', ...(s.service ? ['started', 'work_done'] : ['ready', 'shipped']), 'received', 'completed'];
@@ -131,15 +191,23 @@
   function date(s, c, live, only) {
     const d = c.date;
     if (!d || !live) return '';
-    const place = p => (p ? H`<span class="g-deal-place">Место: ${p}</span>` : '');
-    if (d.proposal_at && !d.own && Date.parse(d.proposal_at) > Date.now())
-      return H`<div class="g-deal-date" data-deal-date="ask"><span class="small muted">${s.is_buyer ? 'Продавец' : 'Покупатель'} предлагает дату</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}
+    const place = p => (p ? H`<span class="g-deal-place">Место: ${p}</span>` : ''), peer = s.is_buyer ? 'Продавец' : 'Покупатель', open = d.proposal_at && (d.own || Date.parse(d.proposal_at) > Date.now());
+    /* Аудит 119, п. 818: перенос — было, стало, причина; до ответа действует прежняя дата, календарь при ней остаётся. */
+    if (open && d.agreed_at)
+      return H`<div class="g-deal-date" data-deal-date="${d.own ? 'sent' : 'ask'}"><span class="small muted">${d.own ? 'Ты просишь перенести — ждём ответа' : peer + ' просит перенести'}</span>
+        <span class="g-deal-place">Было: ${scheduleDateV32(d.agreed_at)}</span><b>Стало: ${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}${d.reason ? H`<p class="small qa-text">Причина: ${d.reason}</p>` : ''}
+        ${Date.parse(d.agreed_at) > Date.now() ? H`<p class="small">Пока нет ответа, договорённость на ${scheduleDateV32(d.agreed_at).replace(/^[СЗ]/, c => c.toLowerCase())} действует.</p>` : ''}
+        ${d.own ? '' : H`<div class="row"><button type="button" class="btn" ${H.raw(only ? MAIN : '')} data-action="deal-date-ok" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Перенести</button>
+        <button type="button" class="btn ghost" data-action="deal-date-ok" data-do="decline" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Оставить прежнюю</button></div>`}
+        <button type="button" class="mini-link" data-action="deal-calendar" data-deal="${s.deal_id}">Прежнюю дату — в календарь</button></div>`;
+    if (open && !d.own)
+      return H`<div class="g-deal-date" data-deal-date="ask"><span class="small muted">${peer} предлагает дату</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}
         <div class="row"><button type="button" class="btn" ${H.raw(only ? MAIN : '')} data-action="deal-date-ok" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Подходит</button>
         <button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">Другая дата</button></div></div>`;
-    if (d.proposal_at && d.own)
+    if (open)
       return H`<div class="g-deal-date" data-deal-date="sent"><span class="small muted">Ты предложил дату — ждём ответа</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}</div>`;
     if (d.agreed_at)
-      return H`<div class="g-deal-date" data-deal-date="set"><span class="small muted">${s.service ? 'Договорились на' : 'Встреча'}</span><b>${scheduleDateV32(d.agreed_at)}</b>${place(d.place)}
+      return H`<div class="g-deal-date" data-deal-date="set"><span class="small muted">${d.kept ? 'Остаётся прежняя дата' : s.service ? 'Договорились на' : 'Встреча'}</span><b>${scheduleDateV32(d.agreed_at)}</b>${place(d.place)}
         <button type="button" class="mini-link" data-action="deal-calendar" data-deal="${s.deal_id}">Добавить в календарь</button></div>${near(d.agreed_at) ? H`<div class="g-tag-ask" data-deal-tag="${s.deal_id}" data-buyer="${s.is_buyer ? 1 : 0}"></div>` : ''}`;
     return '';
   }
@@ -158,6 +226,23 @@
     return '';
   }
 
+  /* ---------- Аудит 119, п. 820: чем закончился спор ----------
+     Плашка стоит, пока сделку не завершили и не отменили. Исполнение решения она не обещает: деньги ГИММИ не хранит. */
+  const ruled = s => !!(s.verdict?.show && s.verdict.text && !OVER.includes(s.stage)); // решил модератор, сделка ещё идёт
+  function verdict(s) {
+    const v = s.verdict, live = !OVER.includes(s.stage);
+    if (!v?.show) return '';
+    return H`<section class="g-deal-verdict" data-deal-verdict><b>${window.gimmiDealRules.verdict(v)}</b>${v.text ? H`<p class="small qa-text">${v.text}</p>` : ''}
+      <p class="small muted">${v.text ? 'Решение выполняют сами стороны: ГИММИ деньги не хранит и не возвращает.' : ''}${live ? (v.text ? ' Сделку можно завершить, когда решение выполнено, или отменить.' : 'Теперь сделку можно завершить или отменить как обычно.') : ''}</p>
+      <div><button type="button" class="mini-link" data-action="deal-case" data-deal="${s.deal_id}">Подробнее</button>${
+        live && s.stage !== 'received' ? H`<button type="button" class="mini-link" data-action="deal-no" data-deal="${s.deal_id}" data-rev="${Number(s.revision)}">Отменить сделку</button>` : ''}</div></section>`;
+  }
+  /* История: этапы и итог спора — по времени. */
+  const story = s =>
+    [...(s.events || []).map(e => ({ ...e, title: dealStageLabels[e.stage] || e.stage, who: e.actor === 'buyer' ? 'Покупатель' : 'Продавец' })),
+      ...(s.verdict ? [{ title: window.gimmiDealRules.verdict(s.verdict), who: s.verdict.text ? 'Модератор' : 'Спор по сделке', created_at: s.verdict.at, note: s.verdict.text }] : [])]
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+
   const row = (s, name, title, note, body, cls = '') =>
     H`<details class="g-deal-row${H.raw(cls)}" data-deal-row="${name}" data-action-toggle="deal-row"${H.raw(opened.get(s.deal_id)?.has(name) ? ' open' : '')}><summary><span>${title}</span><small>${note}</small></summary>${body}</details>`;
 
@@ -170,12 +255,14 @@
       act += '<button type="button" class="btn ghost block" data-action="share-bought-v164">Рассказать, как получилось купить</button>';
     if (!s.is_buyer && s.stage === 'completed')
       act += buyerReviewV164(s.deal_id).replace('ghost block"', 'block" ' + MAIN);
+    act = String(wayAsk(s, act));
+    if (ruled(s) && /data-step="received"/.test(act)) act = '<p class="small g-deal-note">По спору есть решение. Завершай сделку, когда оно выполнено.</p>' + act;
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
     const agreed = s.stage === 'selected' ? `Ты ${(s.is_buyer ? s.buyer_agreed : s.seller_agreed) ? 'согласен' : 'ещё не подтвердил условия'}, ${s.is_buyer ? 'продавец' : 'покупатель'} ${(s.is_buyer ? s.seller_agreed : s.buyer_agreed) ? 'согласен' : 'ещё не подтвердил'}` : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
     const bar = s.case || shut ? '' : progress(s);
-    const events = s.events || [];
-    return String(H`${thing(s, c)}
+    const events = story(s);
+    return String(H`${thing(s, c)}${verdict(s)}
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
         ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
@@ -188,11 +275,11 @@
       ${s.contact ? '' : row(s, 'handover', 'Передача', when, H.raw(handoverCardV55(s)))}
       ${row(s, 'docs', 'Чеки и гарантия', '', H`<section class="dm-dealdocs-v151" data-deal-docs-v151="${s.deal_id}"><p class="small muted">Загрузка…</p></section>`)}
       ${row(s, 'history', 'История', events.length ? gimmiCore.plural(events.length, 'событие', 'события', 'событий') : '', H`<ol class="deal-timeline">${
-        events.length ? events.map(e => H`<li><b>${dealStageLabels[e.stage] || e.stage}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${gimmiCore.when(e.created_at)}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
+        events.length ? events.map(e => H`<li><b>${e.title}</b><p class="small muted">${e.who} · ${gimmiCore.when(e.created_at)}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
           : H`<li>Сделка создана до включения истории этапов.</li>`}</ol>
         ${c.date ? H`<button type="button" class="btn ghost block" data-action="deal-date" data-deal="${s.deal_id}">История дат</button>` : ''}
         <button type="button" class="btn ghost block" data-action="deal-open" data-deal="${s.deal_id}">Обновить</button>`, ' deal-history-v36')}
-      ${row(s, 'trouble', 'Что-то не так', s.case ? 'идёт спор' : '', H`<button type="button" class="btn ghost block" data-action="deal-case" data-deal="${s.deal_id}">${s.case ? 'Открыть спор' : 'Спор по сделке: доказательства и претензия'}</button>
+      ${row(s, 'trouble', 'Что-то не так', s.case ? 'идёт спор' : s.verdict ? 'спор закрыт' : '', H`<button type="button" class="btn ghost block" data-action="deal-case" data-deal="${s.deal_id}">${s.case || s.verdict ? 'Открыть спор' : 'Спор по сделке: доказательства и претензия'}</button>
         <!--deal-help-->${!s.case && !['received', ...OVER].includes(s.stage) ? H`<button type="button" class="btn warn block" data-action="deal-no" data-deal="${s.deal_id}" data-rev="${Number(s.revision)}">Отменить сделку</button>` : ''}`)}`);
   }
   const uiIconRaw = name => H.raw(uiIcon(name));
@@ -238,19 +325,20 @@
   const fresh = (was, now) => (now.events || []).slice((was.events || []).length).filter(e => (e.actor === 'buyer') !== now.is_buyer);
   function news(was, now) {
     const peer = now.is_buyer ? 'Продавец' : 'Покупатель', e = fresh(was, now).pop(), a = was.card || {}, b = now.card || {};
-    if (e && DID[e.stage]) return `${peer}${Date.now() - Date.parse(e.created_at) < 6e5 ? ' только что' : ''} ${DID[e.stage]}.`;
+    if (e && DID[e.stage]) return `${peer}${Date.now() - Date.parse(e.created_at) < 6e5 ? ' только что' : ''} ${e.note?.startsWith('Как передать товар') ? 'ответил. ' + e.note : DID[e.stage]}.`;
     if (now.case && !was.case) return now.case.mine ? 'Спор открыт.' : `${peer} открыл спор.`;
-    if (was.case && !now.case) return 'Спор закрыт.';
+    if (was.case && !now.case) return now.verdict ? window.gimmiDealRules.verdict(now.verdict) + '.' : 'Спор закрыт.';
     if (Number(a.price) !== Number(b.price)) return `Цена сделки теперь ${money(b.price)}.`;
-    if (b.date?.proposal_at && !b.date.own && b.date.proposal_at !== a.date?.proposal_at) return `${peer} предлагает дату.`;
+    if (b.date?.proposal_at && !b.date.own && b.date.proposal_at !== a.date?.proposal_at) return `${peer} ${b.date.agreed_at ? 'просит перенести дату' : 'предлагает дату'}.`;
+    if (b.date?.kept && !a.date?.kept) return 'Остаётся прежняя дата.';
     if (b.date?.agreed_at && b.date.agreed_at !== a.date?.agreed_at) return 'Дата согласована.';
     return now.revision === was.revision ? '' : 'Этап сделки изменился.';
   }
-  const filling = host => [...host.querySelectorAll('input:not([type=hidden]),textarea')].some(f => f === document.activeElement || (/^(checkbox|radio)$/.test(f.type) ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
+  const filling = host => !!host.querySelector('form.deal-way-v164') || [...host.querySelectorAll('input:not([type=hidden]),textarea')].some(f => f === document.activeElement || (/^(checkbox|radio)$/.test(f.type) ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
   function repaint(s, host) {
     const text = news(JSON.parse(host.dealShown), s), box = host.closest('#modal') || host.parentElement, top = box.scrollTop;
     const now = document.activeElement, mark = host.contains(now) && (now.closest('[data-deal-row]')?.dataset.dealRow || 'next');
-    host.innerHTML = markup(s);
+    host.innerHTML = dealFlowMarkup(s); // с дополнениями кабинета: условия (summary-v122), помощь, магазин
     if (text) host.querySelector('.deal-next-v36').insertAdjacentHTML('beforebegin', String(H`<p class="notice small" role="status" data-deal-news>${text}</p>`));
     after(s, host);
     box.scrollTop = top;
@@ -315,12 +403,12 @@
   gimmiCore.actions.on('deal-date-ok', el =>
     workspaceBusy(el, async actor => {
       try {
-        await guidanceRpcV32('accept', { deal_id: el.dataset.deal, revision: Number(el.dataset.rev), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+        await guidanceRpcV32(el.dataset.do || 'accept', { deal_id: el.dataset.deal, revision: Number(el.dataset.rev), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
       } catch (e) {
         throw await stale(e, el.dataset.deal); // дату успели поменять — показываем новую
       }
       if (user?.id !== actor) return;
-      toast('Дата согласована');
+      toast(el.dataset.do ? 'Ответили: остаётся прежняя дата' : 'Дата согласована');
       attentionCacheV138 = null; // п. 650: дело о дате закрыто — число «Нужно сделать» меньше сразу
       void window.gimmiTasks?.load();
       if (el.isConnected) await openDealFlow(el.dataset.deal);
@@ -391,7 +479,7 @@
 
   /* ---------- п. 481: «Проведи, чтобы завершить» ---------- */
   const SURE = {
-    received: s => (s.service ? 'Работа принята?' : 'Товар у тебя?') + ' Сделка завершится. Если нажал по ошибке, в течение часа её можно вернуть в работу.',
+    received: s => (s.service ? 'Работа принята?' : 'Товар у тебя?') + (ruled(s) ? ' По спору есть решение — завершай, когда оно выполнено.' : '') + ' Сделка завершится. Если нажал по ошибке, в течение часа её можно вернуть в работу.',
     settle: () => 'Вопрос решён? Твой спор закроется, сделка завершится.',
     complete: () => 'Сделка завершится, после этого можно оставить отзыв.'
   };
@@ -571,5 +659,5 @@
     return s ? String(H`<div class="g-deal-thing">${pic(s, s.card || {})}${what(s, s.card || {})}</div>`) : '';
   };
 
-  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale };
+  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale, askWay };
 })();

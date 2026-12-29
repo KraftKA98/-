@@ -5,6 +5,7 @@
 //  · п. 434: голосовое удержанием: пять секунд на отмену, влево, вверх, короткое нажатие, обрыв касания и связи (микрофон — подставной);
 //  · п. 435: один порог на все жесты, раздел «Движение» в каталоге оформления;
 //  · п. 436: «Бирка»: у двух сторон линии сходятся на стыке и меняются вместе, без связи — слово сделки.
+//  · п. 803: та же капсула на компьютере — внизу справа, колокольчик, тема и профиль свободны.
 // Запуск: STAND_DB=<стенд> node supabase/tests/gestures_browser.cjs [папка для снимков]; ONLY=431 — одна часть.
 const pw = require('playwright');
 const S = require('./stand.cjs');
@@ -278,6 +279,44 @@ async function finger(page) {
       await se.ctx.close();
     }
 
+    if (part('п. 803. Капсула на компьютере: внизу справа, шапка свободна')) {
+      const [buyer, seller] = two('803' + n), x = deal(buyer, seller, 'Дрель ударная', 0);
+      const HEAD = ['header [data-on-click="openNotifications()"]', '#themeToggleV78', '#headerProfileV43'];
+      const place = page => page.evaluate(() => {
+        const c = document.querySelector('.g-cap'), b = c.getBoundingClientRect(), dot = c.querySelector('.g-cap-tx').getBoundingClientRect();
+        /* видна только строка: остальное обрезано clip-path до нажатия */
+        return { right: innerWidth - b.right, bottom: innerHeight - b.bottom, top: dot.top, inHead: !!c.closest('header'), hit: c.contains(document.elementFromPoint(dot.left + 5, dot.top + dot.height / 2)), wide: document.documentElement.scrollWidth - innerWidth };
+      });
+      const free = page => page.evaluate(list => list.filter(s => { const e = document.querySelector(s), b = e?.getBoundingClientRect(); return !b || !e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }), HEAD);
+      for (const [who, name] of [[buyer, 'покупатель'], [seller, 'продавец']])
+        for (const [width, height] of [[1024, 768], [1366, 768], [1920, 1080]]) {
+          const st = await enter(browser, who, { viewport: { width, height } }), p = st.page;
+          await until(p, () => !!document.querySelector('.g-cap')?.checkVisibility() && !document.querySelector('.g-cap').getAnimations().length);
+          const v = await place(p), shut = await free(p);
+          check(`${name}, ${width}: полоса целиком внизу справа, три кнопки шапки нажимаются`, !v.inHead && v.hit && v.right === 24 && v.bottom === 24 && v.top > height / 2 && v.wide <= 0 && !shut.length, { v, shut });
+          await shot(p, `803-${name === 'покупатель' ? 'buyer' : 'seller'}-${width}`);
+          if (width === 1366) {
+            await p.click('.g-cap-tx');
+            check('раскрытая полоса с этапами помещается на экран', await until(p, () => { const c = document.querySelector('.g-cap'), h = c.querySelector('h2').getBoundingClientRect(); return c.querySelector('.g-cap-tx').getAttribute('aria-expanded') === 'true' && h.top > 0 && document.elementFromPoint(h.left + 5, h.top + 5)?.closest('.g-cap'); }));
+            await shot(p, `803-open-${name === 'покупатель' ? 'buyer' : 'seller'}`);
+            await p.click('.g-cap [data-action=capsule-fold]');
+            await p.click(HEAD[0]);
+            check('«Уведомления» открываются мышью', await until(p, () => /Уведомления/.test(document.querySelector('.overlay.show #modal')?.innerText || '')));
+          }
+          check(`${name}, ${width}: ошибок на странице нет`, !clean(st).length, clean(st));
+          await st.ctx.close();
+        }
+      /* Окно растянули с телефонной ширины — и обратно. */
+      const st = await enter(browser, buyer, { viewport: { width: 390, height: 844 } }), p = st.page, seen = () => until(p, () => !!document.querySelector('.g-cap')?.checkVisibility() && !document.querySelector('.g-cap').getAnimations().length);
+      await seen();
+      const small = await p.evaluate(() => { const c = document.querySelector('.g-cap').getBoundingClientRect(), d = document.querySelector('nav.bottom').getBoundingClientRect(); return { over: d.top - c.bottom, top: c.bottom }; });
+      check('на телефоне полоса над нижним меню, как была', small.over >= 0 && small.top > 600, small);
+      await p.setViewportSize({ width: 1366, height: 768 }); await seen();
+      const big = await place(p), shut = await free(p);
+      check('растянули окно: полоса внизу справа, шапка свободна', big.hit && big.right === 24 && big.bottom === 24 && !shut.length, { big, shut });
+      check('с клавиатуры полоса идёт после шапки и до страницы', await p.evaluate(() => { const c = document.querySelector('.g-cap'), after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); return after(document.querySelector('#headerProfileV43'), c) && after(c, document.querySelector('#main')); }));
+      await st.ctx.close();
+    }
     if (part('п. 434. Голосовое удержанием')) {
       const [B, V] = two('v' + n), D = deal(B, V, 'Колонка портативная', 0), st = await enter(browser, B, { ...PHONE, permissions: ['microphone'] }), p = st.page, f = await finger(p);
       let net = true;

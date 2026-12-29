@@ -54,11 +54,11 @@ console.log('2. Дата и место встречи');
   const again = date(A, 'propose', { deal_id: x.d, revision: rev(x.d), at: new Date(Date.parse(at) + 864e5).toISOString(), note: 'Не успеваю', tz: 'Нет/Такого' });
   check('перенос без места: прежнее место к новой дате не приписано', again.ok && view(S, x.d).card.date.proposal_place == null && view(S, x.d).card.date.place === 'вход в ТЦ «Гринвич»', view(S, x.d).card.date);
   check('650: новая дата — новое непрочитанное уведомление второй стороне', asks(S) === '1/1' && asks(A) === '0/1', [asks(S), asks(A)]);
-  check('неизвестный пояс — время по Москве', /предлагает 15 марта, 18:00 по Москве/.test(notice(S)), notice(S));
+  check('неизвестный пояс — время по Москве; перенос: было, стало, причина, действует прежняя (аудит 119, п. 818)', notice(S) === 'Срок сделки · предложена дата | Вторая сторона просит перенести: было 14 марта, 18:00 → стало 15 марта, 18:00 по Москве. Причина: «Не успеваю». Пока ты не ответишь, действует прежняя дата.', notice(S));
   const no = date(S, 'decline', { deal_id: x.d, revision: rev(x.d) });
   const stale = date(S, 'accept', { deal_id: x.d, revision: rev(x.d) - 1 });
   check('650: отказ гасит уведомление; опоздавшее «Подходит» отклонено', asks(S) === '0/1' && !stale.ok && stale.err === 'Условия изменились. Обнови окно и проверь дату.', [asks(S), stale]);
-  check('отказ: дата названа', no.ok && notice(A) === 'Срок сделки · предложение даты изменено | Дата 15 марта, 18:00 по Москве второй стороне не подошла. Предложи другую в сделке.', notice(A));
+  check('отказ: дата названа', no.ok && notice(A) === 'Срок сделки · предложение даты изменено | Перенос на 15 марта, 18:00 по Москве второй стороне не подошёл. Остаётся прежняя дата — 14 марта, 18:00 по Москве.', notice(A));
   check('пояс: Калининград — «МСК−1», лишние знаки в имени пояса не выполняются', admin(`select gimmi_market.date_text(${q(at)}, 'Europe/Kaliningrad') || ' | ' || gimmi_market.date_text(${q(at)}, 'x''; select 1')`) === '14 марта, 17:00 (МСК−1) | 14 марта, 18:00 по Москве');
 }
 
@@ -72,6 +72,31 @@ console.log('2а. Аудит 116, п. 650: встречная дата и отз
   const back = date(S, 'withdraw', { deal_id: z.d, revision: rev(z.d) });
   check('дату отозвали — отвечать не на что', back.ok && left(A, z.d) === '0', [back, left(A, z.d)]);
   check('служебная функция с сайта не вызывается', !run(X, `select gimmi_market.notice_done(array[${q(A)}]::uuid[], ${q(y.o)}::uuid, 'Срок сделки · предложена дата')`).ok);
+}
+
+console.log('2б. Аудит 119, п. 818: перенос согласованной даты');
+{
+  const m = deal(A, S, 'Ищу кроватку'), next = new Date(Date.parse(at) + 864e5).toISOString(), card = uid => view(uid, m.d).card.date;
+  const trace = () => admin(`select md5(concat_ws('|', (select s::text from hochu_guidance_private.schedule s where s.deal_id = ${q(m.d)}), (select count(*) from hochu_guidance_private.events where deal_id = ${q(m.d)}), (select string_agg(n::text, ';' order by n.id) from public.notifications n)))`);
+  date(S, 'propose', { deal_id: m.d, revision: rev(m.d), at, note: '' });
+  check('первое предложение — не перенос: причины и «остаётся» нет', card(A).reason == null && card(A).kept === false && /предлагает 14 марта/.test(notice(A)), card(A));
+  const early = date(A, 'decline', { deal_id: m.d, revision: rev(m.d) });
+  check('отказ до договорённости: прежней даты нет', early.ok && card(S).kept === false && /второй стороне не подошла\. Предложи другую в сделке\.$/.test(notice(S)), [card(S), notice(S)]);
+  date(S, 'propose', { deal_id: m.d, revision: rev(m.d), at, note: '' }); date(A, 'accept', { deal_id: m.d, revision: rev(m.d) });
+  const was = trace(), same = date(S, 'propose', { deal_id: m.d, revision: rev(m.d), at, note: 'Место: вокзал\nДругое место' });
+  check('перенос на ту же дату и время не принят, в базе ничего не изменилось', !same.ok && same.err === 'Вы уже договорились на эту дату и время. Выбери другие.' && trace() === was, same);
+  const ok = date(S, 'propose', { deal_id: m.d, revision: rev(m.d), at: next, note: 'Место: вокзал\nЗаказ приедет на день позже', tz: 'Asia/Yekaterinburg' });
+  check('другая дата — принят; обе стороны видят прежнюю дату, новую и причину без места', ok.ok && [A, S].every(u => { const c = card(u); return Date.parse(c.agreed_at) === Date.parse(at) && Date.parse(c.proposal_at) === Date.parse(next) && c.reason === 'Заказ приедет на день позже' && c.proposal_place === 'вокзал' && c.kept === false; }), [ok, card(A)]);
+  check('уведомление: было → стало и причина; места нет', notice(A) === 'Срок сделки · предложена дата | Вторая сторона просит перенести: было 14 марта, 20:00 → стало 15 марта, 20:00 (МСК+2). Причина: «Заказ приедет на день позже». Пока ты не ответишь, действует прежняя дата.', notice(A));
+  check('напоминание сверяется с прежней датой: договорённость не снята', admin(`select agreed_at = ${q(at)}::timestamptz from hochu_guidance_private.schedule where deal_id = ${q(m.d)}`) === 't');
+  date(A, 'decline', { deal_id: m.d, revision: rev(m.d) });
+  check('«Оставить прежнюю»: у обеих сторон прежняя дата с пометкой, причина убрана', [A, S].every(u => { const c = card(u); return c.kept === true && Date.parse(c.agreed_at) === Date.parse(at) && c.proposal_at == null && c.reason == null; }), card(S));
+  check('уведомление об отказе: остаётся 14 марта', /не подошёл\. Остаётся прежняя дата — 14 марта, 18:00 по Москве\.$/.test(notice(S)), notice(S));
+  date(S, 'propose', { deal_id: m.d, revision: rev(m.d), at: next, note: 'Не успеваю' }); date(S, 'withdraw', { deal_id: m.d, revision: rev(m.d) });
+  check('отозвал перенос — тоже остаётся прежняя', card(A).kept === true && notice(A) === 'Срок сделки · предложение даты изменено | Вторая сторона передумала переносить. Остаётся прежняя дата — 14 марта, 18:00 по Москве.', notice(A));
+  date(S, 'propose', { deal_id: m.d, revision: rev(m.d), at: next, note: 'Не успеваю' }); date(A, 'accept', { deal_id: m.d, revision: rev(m.d) });
+  check('«Перенести» — новая дата согласована', Date.parse(card(A).agreed_at) === Date.parse(next) && card(A).kept === false && /^Срок сделки · дата согласована \| Договорились: 15 марта/.test(notice(S)), [card(A), notice(S)]);
+  check('служебная функция с сайта не вызывается', !run(X, `select gimmi_market.date_reason('x')`).ok);
 }
 
 console.log('3. Отмена: причина в уведомлении и в истории');

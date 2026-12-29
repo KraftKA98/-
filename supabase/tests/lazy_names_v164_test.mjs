@@ -5,6 +5,8 @@
 // 4) Код общей загрузки не дополняет при запуске функции из кода кабинета: их там ещё нет, и дополнение молча не
 //    сработало бы (так в 164.3.78 чуть не пропали предупреждения о мошенничестве в переписке).
 // 5) То же для остальных файлов по требованию: их функции не дополняют заранее.
+// 6) Имя нажатия (gimmiCore.actions.on) занимает один модуль и один раз: второй обработчик молча заменил бы первый
+//    (аудит 164.3.119, п. 802: строка «Моих дел» и строки внутри сделки звались одинаково — сделка открывалась один раз).
 // 3) Ядро загружает раздел по имени из списка, а без списка — прежним адресом с номером сборки.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -64,4 +66,37 @@ for (const [file] of pairs.filter(([f]) => f.endsWith('.js') && f !== 'account-v
     for (const [other, text] of code)
       assert(!new RegExp('(?:^|[^\\w.$])' + name + ' = (?:async )?(?:function|\\()|= ' + name + ';').test(text), `${other} дополняет ${name}, но ${file} загружается по требованию: вызови модуль из самого файла`);
   }
-console.log('lazy_names_v164: все проверки пройдены (' + pairs.length + ' разделов, версий в журнале ' + log.versions.length + ')');
+/* п. 802: собираем все имена нажатий по исходникам. */
+/* Имя собирается из частей или передаётся переменной — перечисли здесь, какие имена получаются. */
+const COMPUTED = {
+  'demand-v151.js: name': ['deal-repeat-v157', 'deal-rebuy-v157'],
+  'fixes-v158.js: name': ['report-chat-v158', 'report-message-v158'],
+  "seller-tools.js: 'stat-' + tab": ['stat-offers', 'stat-deals'],
+  "verify-admin-v164.js: 'verify-' + decision": ['verify-approve', 'verify-reject', 'verify-revoke'],
+  'tariffs-v164.js: name': [] // обёртка act('имя', …) — имена читаются ниже
+};
+const SHORT = { 'calls-v164.js': 'on', 'tariffs-v164.js': 'act' }; // короткое имя той же функции внутри модуля
+function actionNames(files) {
+  const owner = new Map(), twice = [], unknown = [];
+  const take = (name, file) => { if (owner.has(name)) twice.push(`${name}: ${owner.get(name)} и ${file}`); else owner.set(name, file); };
+  for (const [file, text] of files) {
+    if (/\bactions\.on(?!\s*\()/.test(text) && !SHORT[file]) unknown.push(file + ': короткое имя для actions.on');
+    const call = SHORT[file] ? `(?:\\bactions\\.on|(?<![\\w.$'-])${SHORT[file]})` : '\\bactions\\.on';
+    for (const [, arg] of text.matchAll(new RegExp(call + '\\(\\s*([^,)]+),', 'g'))) {
+      const plain = /^(['"`])([\w:.-]+)\1$/.exec(arg.trim());
+      if (plain) take(plain[2], file);
+      else if (COMPUTED[file + ': ' + arg.trim()]) COMPUTED[file + ': ' + arg.trim()].forEach(name => take(name, file));
+      else if (!/^\(?name$/.test(arg.trim()) || !SHORT[file]) unknown.push(file + ': ' + arg.trim());
+    }
+  }
+  return { owner, twice, unknown };
+}
+const all = readdirSync(root).filter(f => f.endsWith('.js') && !/^(bundle-|sw\.)/.test(f)).map(f => [f, clean(read(f))]);
+const { owner, twice, unknown } = actionNames(all);
+assert.deepEqual(unknown, [], 'имя нажатия не прочитать из исходника: впиши его в COMPUTED этого теста');
+assert(owner.size > 350, 'прочитано имён нажатий: ' + owner.size);
+for (const name of ['deal-row', 'my-deal', 'call-accept', 'tariffs-open', 'stat-deals']) assert(owner.has(name), 'сторож не видит имя ' + name);
+assert.deepEqual(twice, [], 'одно имя нажатия у двух обработчиков: второй молча заменит первый — дай другое имя');
+/* Сторож правда ловит: тот же код с прежним именем строки «Моих дел». */
+assert.deepEqual(actionNames(all.map(([f, t]) => [f, f === 'offer-rows-v164.js' ? t.replace("on('my-deal'", "on('deal-row'") : t])).twice, ['deal-row: deal-screen-v164.js и offer-rows-v164.js']);
+console.log('lazy_names_v164: все проверки пройдены (' + pairs.length + ' разделов, версий в журнале ' + log.versions.length + ', имён нажатий ' + owner.size + ')');

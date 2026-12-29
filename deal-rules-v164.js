@@ -11,6 +11,7 @@
 // или '' (оставить обычное).
 (() => {
   const H = gimmiCore.html, money = gimmiCore.money;
+  const dayOf = at => new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }).replace(' ', '\u00a0'); // «29 декабря» не рвётся по строкам
   const ghost = main => String(main).replace('class="btn block"', 'class="btn ghost block"');
 
   const MAIN = H.raw('data-main-action-v51'); // тёмная кнопка — одна на состояние (аудит 116, п. 647)
@@ -50,7 +51,7 @@
     if (!c?.cancelled_by || c.used || (c.cancelled_by === 'buyer') === s.is_buyer) return '';
     if (c.why) return H`<p class="small muted">${c.why}.</p>`;
     /* День — по Москве, как в уведомлении (gimmi_market.day_text): иначе после полуночи в Екатеринбурге они расходятся на сутки. */
-    const day = new Date(c.until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+    const day = dayOf(c.until);
     return H`<p class="small">${s.is_buyer ? 'Сделку отменил продавец. Если ты уже заплатил' : 'Сделку отменил покупатель. Если товар уже отдан'} — открой претензию до ${day}.</p>
       <button type="button" class="btn ghost block" data-action="deal-case" data-deal="${s.deal_id}">Открыть претензию</button>`;
   }
@@ -142,6 +143,10 @@
   const agreed = (price, was) =>
     Number(was) > Number(price) ? String(H`Согласовано ${money(price)}, <small class="muted">было <s>${money(was)}</s></small>`) : '';
 
+  /* Аудит 119, п. 820: чем закончился спор — одной строкой: в сделке, её истории и в окне спора. День — по Москве, как в уведомлениях. */
+  const VERDICT = { buyer: 'Спор решён в пользу покупателя', seller: 'Спор решён в пользу продавца', agreement: 'Вы договорились: спор закрыт', no_agreement: 'Спор рассмотрен: соглашения нет', withdrawn: 'Спор отозван' };
+  const verdict = v => `${VERDICT[v.decision] || 'Спор закрыт'}, ${dayOf(v.at)}`;
+
   function gaps(v) {
     if (!v.host.isConnected) return;
     const rows = v.data.price_gaps.map(
@@ -154,5 +159,5 @@
   }
   gimmiCore.actions.on('gap-open', el => openDealProtection(el.dataset.deal));
 
-  window.gimmiDealRules = { next, place, agreed, gaps, blocked, leaving };
+  window.gimmiDealRules = { next, place, agreed, gaps, blocked, leaving, verdict };
 })();

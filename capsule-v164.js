@@ -79,7 +79,8 @@
   box.setAttribute('aria-label', 'Текущая сделка');
   say.className = 'sr-only';
   say.setAttribute('role', 'status');
-  document.querySelector('nav.bottom').before(box, say);
+  /* п. 803: в общий блок страницы, а не к меню: на компьютере меню переезжает внутрь шапки (premium-v64.js), и полоса уехала бы с ним. */
+  document.querySelector('.app>header').after(box, say);
   let now = null, open = 0, moving = null, more = 0, small = false;
   const node = sel => box.querySelector(sel);
   /* Знак ГИММИ: четыре уголка — четыре первых этапа. */

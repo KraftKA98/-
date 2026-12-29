@@ -602,23 +602,20 @@
         (d.offer_description ?? '') !== (o.description ?? ''));
     return { price: d.offer_price, description: d.offer_description || '', changed };
   }
-  const historyLabel = {
-    accepted: 'принято покупателем',
-    declined: 'отклонено покупателем',
-    withdrawn: 'отозвано продавцом'
-  };
+  const historyLabel = h =>
+    ({ accepted: 'принято', declined: 'отклонено', withdrawn: 'отозвано' })[h.status]?.concat((h.by === 'buyer') === (h.status === 'withdrawn') ? ' покупателем' : ' продавцом') || h.status; // п. 817: предлагают обе стороны
   function dealTermsMarkup(s) {
     const built = termRows(dealTerms(s), s.category, s.quantity),
       v = built.view,
       p = s.pending,
       id = safe(s.deal_id);
     let pending = '';
-    if (p && s.role === 'buyer')
+    if (p && s.role === 'buyer' && !p.mine)
       pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="buyer"><b>Продавец предлагает изменить условия.</b> Они начнут действовать только после твоего согласия.${p.comment ? `<p class="small">Комментарий продавца: ${safe(p.comment)}</p>` : ''}<button type="button" class="btn block" data-deal-review-v122 data-on-click="gimiSummaryV122.review('${id}')">Проверить изменения</button></div>`;
     else if (p)
-      pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Предложение изменить условия отправлено.' : 'Продавец предложил изменить условия.'}</b> Ждём ответа покупателя — до его согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 data-on-click="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
+      pending = `<div class="notice deal-pending-v122" data-deal-pending-v122="${safe(s.role)}"><b>${p.mine ? 'Предложение изменить условия отправлено.' : (s.role === 'seller' ? 'Покупатель' : 'Продавец') + ' предложил изменить условия.'}</b> ${p.mine && s.role === 'buyer' ? 'Ждём ответа продавца' : s.role === 'seller' && !p.mine ? 'Ответь выше, в карточке сделки' : 'Ждём ответа покупателя'} — до согласия действуют прежние условия.${diffMarkup(pendingOld(s), pendingNew(s), s.category, s.quantity, 'Предложенные изменения')}${s.role === 'seller' ? `<button type="button" class="btn ghost block" data-deal-withdraw-v122 data-on-click="gimiSummaryV122.withdraw('${id}',this)">Отозвать предложение</button>` : ''}</div>`;
     const history = (s.history || []).length
-      ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel[h.status] || h.status)}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>`
+      ? `<details class="deal-terms-history-v122"><summary>История изменений условий</summary><ol>${s.history.map(h => `<li><b>${safe(when(h.created_at))}</b> — ${safe(historyLabel(h))}${h.comment ? `<br><span class="small muted">Комментарий: ${safe(h.comment)}</span>` : ''}${diffMarkup({ price: h.old_price, description: h.old_description, quantity: s.quantity }, { price: h.new_price, description: h.new_description, quantity: s.quantity }, s.category, s.quantity, 'Было и стало')}</li>`).join('')}</ol></details>`
       : '';
     return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
       ${s.was ? `<p>${window.gimmiDealRules?.agreed(s.price, s.was) || ''}</p>` : ''}${built.html}${unknownNotes(v, s.offer_id, false)}
@@ -639,7 +636,7 @@
       /* Новый аудит, п. 460: условия — в строке «Условия». Изменение условий ждёт ответа — строка раскрыта и подписана. */
       const row = state.pending && host.closest('details.g-deal-row');
       if (row) {
-        row.open = true;
+        if (!row.parentElement.querySelector('[data-deal-ways]')) row.open = true; // п. 817: на вопрос о передаче отвечают в карточке выше
         row.querySelector('small').textContent = 'изменение ждёт ответа';
       }
     } catch (error) {
@@ -1084,82 +1081,16 @@
     !s.open ||
     s.stage !== 'selected' ||
     !!(s.role === 'buyer' ? s.buyer_agreed : s.seller_agreed);
-  /* 164.3.118 (п. 749): способ получения не назван — перед подтверждением один короткий вопрос прямо в карточке сделки.
-     Ответ продавца становится предложением условий (покупатель его принимает), ответ покупателя — сообщением в переписке;
-     «Договоримся в чате» — одно нажатие. Способ известен — вопроса нет. */
+  /* 164.3.118 (п. 749): способ получения не назван — перед подтверждением один короткий вопрос прямо в карточке сделки
+     (deal-screen-v164.js; ответ хранится в сделке — аудит 119, п. 817). Способ известен — вопроса нет. */
   const noWay = s => isGoods(s.category) && U.shipping(s.description).state === 'unset';
-  let asked = null; // { state, button }
-  function askWay(state, button) {
-    asked = { state, button };
-    const host = button.closest('.deal-next-v36') || button.parentElement,
-      way = (name, text) =>
-        `<button type="button" class="btn ghost block" data-action="deal-way" data-way="${name}">${text}</button>`;
-    host.querySelector('.deal-way-v164')?.remove();
-    button.insertAdjacentHTML(
-      'afterend',
-      `<form class="deal-way-v164" data-action-submit="deal-way-cost" novalidate><b tabindex="-1">Как передадите товар?</b>${way('pickup', 'Самовывоз')}${way('ship', 'Доставка')}
-        <div class="deal-way-cost-v164" hidden><label class="field"><span>Сколько стоит доставка, ₽</span><input name="cost" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="0 — бесплатно"></label><button class="btn block">Подтвердить условия</button></div>${way('chat', 'Договоримся в чате')}</form>`
-    );
-    button.hidden = true;
-    host.querySelector('.deal-way-v164 b').focus({ preventScroll: true });
-    host.querySelector('.deal-way-v164').scrollIntoView({ block: 'nearest' });
-  }
-  gimmiCore.actions.on('deal-way', el => {
-    if (!asked) return;
-    if (el.dataset.way !== 'ship') return void agreeNow(asked.state, el, { way: el.dataset.way });
-    const box = el.closest('form').querySelector('.deal-way-cost-v164');
-    box.hidden = false;
-    box.querySelector('input').focus();
-  });
-  gimmiCore.actions.on('deal-way-cost', (form, event) => {
-    event.preventDefault();
-    if (!asked) return;
-    const field = form.elements.cost,
-      text = field.value.replace(/\s/g, '');
-    if (!/^\d{1,10}$/.test(text) || Number(text) > 1e9) return fieldErrorV54(field, 'Целое число рублей; бесплатно — 0');
-    void agreeNow(asked.state, form.querySelector('.deal-way-cost-v164 .btn'), { way: 'ship', cost: Number(text) });
-  });
-  /* Условия уже подтверждены: передать второй стороне способ получения. Возвращает текст сообщения. */
-  async function sendWay(state, { way, cost }) {
-    if (way === 'chat') return 'Цена согласована, доставку решите в чате.';
-    try {
-      if (state.role === 'seller') {
-        const terms =
-          way === 'pickup'
-            ? { delivery: 'Самовывоз' }
-            : { delivery: 'Доставка', shipping: cost ? 'fixed' : 'free', ...(cost ? { shipping_cost: String(cost) } : {}) };
-        const now = dealStates.get(state.deal_id) || state;
-        keep(
-          await call('gimi_deal_terms_v122', 'propose', {
-            deal_id: state.deal_id,
-            revision: now.revision,
-            key: crypto.randomUUID(),
-            terms,
-            comment: ''
-          })
-        );
-        return 'Условия подтверждены. Способ получения отправлен покупателю — он его примет или отклонит.';
-      }
-      const body =
-        way === 'pickup' ? 'Получение: заберу самовывозом.' : 'Получение: доставка' + (cost ? ' за ' + U.rub(cost * 100) : ', бесплатно') + '.';
-      const { error } = await db.from('messages').insert({ offer_id: state.offer_id, sender_id: me(), body });
-      if (error) throw error;
-      return 'Условия подтверждены. Продавцу написали: «' + body + '»';
-    } catch (e) {
-      gimmiCore.report('deal_way', 'summary-v122', e);
-      return 'Условия подтверждены, но способ получения не отправился — напиши о нём в чате.';
-    }
-  }
-  async function agreeNow(state, button, way) {
+  async function agreeNow(state, button) {
     const mark = stamp();
     if (button) button.disabled = true;
     try {
       keep(await call('gimi_deal_terms_v122', 'agree', { deal_id: state.deal_id, revision: state.revision, flow_revision: state.flow_revision }));
       if (!current(mark)) return;
-      const text = way ? await sendWay(state, way) : 'Условия подтверждены.';
-      asked = null;
-      if (!current(mark)) return;
-      say(text);
+      say('Условия подтверждены.');
       return reopenDeal(state.deal_id);
     } catch (problem) {
       if (!current(mark)) return;
@@ -1245,7 +1176,7 @@
           if (button?.isConnected) button.disabled = false;
           if (me() !== actor) return;
           if (needsReview(state)) return openAgree(state);
-          return button?.isConnected && noWay(state) ? askWay(state, button) : agreeNow(state, button);
+          return noWay(state) && window.gimmiDealScreen?.askWay(id) ? undefined : agreeNow(state, button);
         },
         error => {
           if (button?.isConnected) button.disabled = false;
@@ -1276,6 +1207,7 @@
     review,
     decide,
     agree,
+    way: async data => keep(await call('gimi_deal_terms_v122', 'way', data)), // п. 817: вопрос рисует deal-screen-v164.js
     reload(button) {
       const host = button?.closest('[data-deal-terms-v122]');
       if (host) {

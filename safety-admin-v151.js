@@ -5,7 +5,15 @@
 (() => {
   'use strict';
   if (window.gimmiSafetyAdminV151) return;
-  window.gimmiSafetyAdminV151 = true;
+  /* Аудит 119, п. 846: из уведомления — сразу в нужный список. */
+  window.gimmiSafetyAdminV151 = {
+    show(view) {
+      st.view = view;
+      st.rows = null;
+      st.look = true; // над списком — входящие модерации: доводим до него, когда он загрузится
+      adminSwitchSection('safety');
+    }
+  };
   const h = v =>
     String(v ?? '').replace(
       /[&<>"']/g,
@@ -249,6 +257,11 @@ ${st.test ? (st.test.length ? st.test.map(x => `<p class="sa-frag-v151"><b>${h(x
     else if (st.view === 'rules') body = rulesView();
     else if (st.view === 'stats') body = statsView();
     box.innerHTML = `<h2>Безопасность: запрещённое и мошенничество</h2>${tabs()}<div data-sa-body-v151 aria-live="polite">${body}</div>`;
+    if (st.look && st.rows) {
+      st.look = false;
+      box.style.scrollMarginTop = '84px'; // шапка сайта
+      box.scrollIntoView({ block: 'start' });
+    }
   }
   async function load() {
     if (!isAdm()) return;

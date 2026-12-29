@@ -1,4 +1,4 @@
-// ГИММИ (новый аудит, п. 578): стороны закрывают спор сами — «Отозвать спор», «Мы договорились», «Открыть спор снова».
+// ГИММИ (новый аудит, п. 578): окно «Спор по сделке»; стороны закрывают спор сами — «Отозвать спор», «Мы договорились», «Открыть спор снова».
 // Подгружается только при открытии «Спор по сделке» (gimmiCore.lazy), в стартовый объём не входит.
 (() => {
   const H = gimmiCore.html;
@@ -31,8 +31,53 @@
     if (el.isConnected && deals.find(d => d.id === id)?.status === 'completed') openDealFlow(id);
   });
 
+  /* Окно спора: обращение или решение, доказательства, обсуждение (перенесено из archives-protection.js — аудит 119, п. 820: решение
+     названо и стоит первым). */
+  let rules = null;
+  const WHO = { buyer: 'Покупатель', seller: 'Продавец', moderator: 'Модератор' };
+  const send = (label, kind = '') => `${growthAlert()}<button class="btn ${kind}block" type="submit">${label}</button></form>`;
+  const words = text => `<p class="qa-text">${esc(text)}</p>`;
+  function view(s, id) {
+    const c = s.case, again = `()=>openDealProtection('${id}')`, live = c?.status === 'open';
+    const head = !c ? '' : `<article class="card"><b>${live ? 'Претензия открыта' : esc(rules.verdict({ decision: c.decision, at: c.resolved_at }))}</b>${
+      c.resolution
+        ? `<h3>Решение</h3>${words(c.resolution)}<h3>С чего начался спор</h3>${words(c.reason)}`
+        : `${words(c.reason)}<p class="small muted" data-case-note>${s.deal_status === 'selected' ? 'До рассмотрения нельзя завершить или отменить сделку.' : 'Модератор рассмотрит материалы обеих сторон.'}</p>`
+    }</article>`;
+    const proof = s.evidence.map(e =>
+      `<article class="card"><span class="small muted">${WHO[e.role]} · ${gimmiCore.when(e.created_at)}</span>${words(e.note)}${
+        e.path ? `<button class="btn ghost" data-on-click="openEvidenceFile('${e.path}',this)">Открыть приложение</button>` : ''}</article>`);
+    const add = !s.can_submit ? '' : `<form data-on-submit="addDealEvidence(event,'${id}')">${
+      growthField('Что подтверждает передачу или выполнение', 'note', 'textarea', 'minlength="10" maxlength="1500" required')}${
+      growthField('Фото или PDF, до 5 МБ', 'file', 'file', 'accept="image/jpeg,image/png,image/webp,application/pdf"')}
+      <p class="small muted">Материалы видны только участникам и модератору. Загруженная запись сохраняется в истории.</p>${send('Добавить доказательство')}`;
+    const start = c || !s.can_submit ? '' : `<h3>Открыть претензию</h3><form data-on-submit="growthSubmit(event,'case_open',f=>({deal_id:'${id}',reason:f.get('reason')}),${again})">${
+      growthField('Опиши проблему и желаемое решение', 'reason', 'textarea', 'minlength="10" maxlength="2000" required')}${send('Передать на разбор', 'warn ')}`;
+    const say = !live ? '' : `<form data-on-submit="growthSubmit(event,'case_message',f=>({case_id:'${c.id}',body:f.get('body')}),${again})">${
+      growthField('Сообщение участникам и модератору', 'body', 'textarea', 'minlength="2" maxlength="2000" required')}${send('Отправить в претензию')}`;
+    const judge = !live || !s.is_admin ? '' : `<h3>Решение модератора</h3><form data-on-submit="growthSubmit(event,'case_resolve',f=>({case_id:'${c.id}',decision:f.get('decision'),body:f.get('body')}),${again})">
+      <select class="field" name="decision"><option value="agreement">Стороны договорились</option><option value="buyer">Позиция покупателя</option><option value="seller">Позиция продавца</option>
+      <option value="no_agreement">Соглашение не достигнуто</option></select>${growthField('Обоснование решения', 'body', 'textarea', 'minlength="20" maxlength="2000" required')}${send('Зафиксировать решение')}`;
+    return `<p class="notice small">ГИММИ не хранит и не возвращает деньги. Здесь собираются доказательства и подаётся претензия: модератор оценит их и примет меры на площадке.</p>${head}
+      <h3>Доказательства передачи / выполнения</h3>${proof.join('') || '<p class="empty">Доказательств пока нет</p>'}${add}${s.claim?.why && !s.can_submit ? `<p class="notice small">${esc(s.claim.why)}.</p>` : ''}${start}${
+      c ? `<h3>Обсуждение претензии</h3>${s.messages.map(m => `<article class="card"><b>${WHO[m.role]}</b>${words(m.body)}</article>`).join('')}${say}${judge}` : ''}
+      <button class="btn ghost block" data-on-click="openArchivedDeal('${id}')">Вернуться к сделке</button>`;
+  }
+  const open = id =>
+    growthView(
+      'Спор по сделке',
+      async () => {
+        rules = await gimmiCore.lazy('deal-rules-v164.js', () => window.gimmiDealRules);
+        return growthRpc('protection_get', { deal_id: id });
+      },
+      s => view(s, id)
+    ).then(v => {
+      close(v, id);
+      return v;
+    });
+
   // Рисует кнопки в открытом окне спора: v — то, что вернул growthView (host, data), id — номер сделки.
-  window.gimmiCaseCloseV164 = function (v, id) {
+  function close(v, id) {
     const c = v?.data?.case,
       host = v?.host;
     if (!c || !c.party || !host?.isConnected || host.querySelector('[data-case-close]')) return;
@@ -78,7 +123,8 @@
         String(H`<div class="g-case-close" data-case-close><p class="small muted">${how} Если договорённость не выполнена, его можно открыть снова.</p>${again}</div>`)
       );
     }
-  };
+  }
+  window.gimmiCaseCloseV164 = { open };
 
   gimmiCore.actions.on('case-agree', el =>
     workspaceBusy(el, async actor => {

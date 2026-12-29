@@ -6,7 +6,12 @@
 (() => {
   'use strict';
   const H = gimmiCore.html, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const admin = section => { navigate('admin'); adminSwitchSection(section); };
+  /* Инструменты панели — файл по требованию: из уведомления их зовут раньше, чем панель открывали (аудит 119, п. 846). */
+  const admin = async section => {
+    await lazyScriptV138('admin-tools-v138.js');
+    navigate('admin');
+    adminSwitchSection(section);
+  };
   /* Встреча могла быть удалена или закрыта: сначала проверяем, потом открываем. */
   const meet = async n => { await gimmiCore.rpc('gimi_meet_get_v101', { p_id: n.ref }); return gimiMeetV101.open(n.ref); };
   const KINDS = {
@@ -25,6 +30,10 @@
     network: ['Открыть приглашение', () => openNetworkHub()],
     tickets: ['Открыть обращения', () => openSupportV30(true)],
     cases: ['Открыть споры', () => openCaseQueue()],
+    appeals: ['Открыть обжалования', async () => {
+      await admin('reports');
+      (await gimmiCore.lazy('safety-admin-v151.js', () => window.gimmiSafetyAdminV151)).show('appeals');
+    }], // аудит 119, п. 846
     report: ['Разобрать жалобу', () => admin('reports')],
     verify: ['Открыть заявки на проверку', () => admin('verification')],
     consent: ['Открыть панель', () => navigate('admin')],
