@@ -37,6 +37,10 @@ select pg_temp.ok((select count(*) from gimmi_growth.steps where source = 'vk') 
 select public.gimmi_step(array['share', 'shared', 'shared'], 'phone', 'vk');
 select public.gimmi_step(array['shared'], 'desktop', 'vk');
 select pg_temp.ok((select n from gimmi_growth.steps where source = 'vk' and step = 'share' and device = 'phone') = 1 and (select sum(n) from gimmi_growth.steps where source = 'vk' and step = 'shared') = 2, 'шаги «поделился» и «пришёл по ссылке» считаются');
+-- Аудит 119, п. 862: «открыли вход» и «зарегистрировались» — такие же суммы без человека.
+select public.gimmi_step(array['login', 'signup', 'login'], 'phone', 'vk');
+select public.gimmi_step(array['login'], 'desktop', 'vk');
+select pg_temp.ok((select sum(n) from gimmi_growth.steps where source = 'vk' and step = 'login') = 2 and (select sum(n) from gimmi_growth.steps where source = 'vk' and step = 'signup') = 1, 'шаги «открыли вход» и «зарегистрировались» считаются');
 select pg_temp.ok((select n from gimmi_growth.steps where step = 'open' and device = 'desktop' and source = 'example.org') = 1 and (select n from gimmi_growth.steps where step = 'open' and device = 'desktop' and source = 'direct') = 1, 'сайт-источник — только домен; адрес страницы не сохраняется, незнакомое устройство — компьютер');
 do $$ begin for i in 1..130 loop perform public.gimmi_step(array['open'], 'phone', 'spam' || i); end loop; end $$;
 select pg_temp.ok((select count(distinct source) from gimmi_growth.steps) <= 101 and (select n from gimmi_growth.steps where source = 'other' and step = 'open') >= 30, 'не больше 100 источников в день, остальные — в «other»');
@@ -75,6 +79,12 @@ select pg_temp.ok(c #>> '{0,campaign}' = '' and (c #>> '{0,signups}')::int = 3 a
 select public.gimmi_growth_cost(to_char(now() at time zone 'Asia/Yekaterinburg', 'YYYY-MM'), 'vk', 'zima', 0);
 select pg_temp.ok(not exists (select 1 from jsonb_array_elements(public.gimmi_growth('get') -> 'channels') e where e ->> 'campaign' = 'zima' and e -> 'rub' <> 'null'::jsonb), 'ноль убирает расход');
 select pg_temp.ok(pg_temp.fails('select public.gimmi_growth_cost(''2099-01'', ''vk'', '''', 1)', 'не позже текущего') and pg_temp.fails('select public.gimmi_growth_cost(''12.2026'', ''vk'', '''', 1)', 'ГГГГ-ММ') and pg_temp.fails('select public.gimmi_growth_cost(''2026-12'', ''  '', '''', 1)', 'источник') and pg_temp.fails('select public.gimmi_growth_cost(''2026-12'', ''vk'', '''', -1)', 'Сумма'), 'неверные месяц, источник и сумма отклоняются');
+-- Аудит 119, п. 863: у скольких регистраций месяца известен источник. Ещё 7 человек без разрешения на аналитику — 3 из 10.
+reset role;
+insert into auth.users(id, email, created_at) select ('00000000-0000-4000-8000-0000000051' || lpad(i::text, 2, '0'))::uuid, 'quiet' || i || '@example.test', now() from generate_series(1, 7) i;
+set local role authenticated;
+select pg_temp.ok(jsonb_array_length(c) > 0 and not exists (select 1 from jsonb_array_elements(c) e where (e ->> 'registered')::int <> 10 or (e ->> 'known')::int <> 3), 'источник известен у 3 из 10 регистраций месяца: ' || c::text) from (select public.gimmi_growth('get') -> 'channels' c) x;
+select pg_temp.ok(c::text !~ 'example.test|user_id|00000000-', 'в строках расходов людей нет') from (select public.gimmi_growth('get') -> 'channels' c) x;
 reset role;
 select pg_temp.ok((select count(*) from gimmi_core.deletion_gaps()) = 0, 'удаление аккаунта: новых столбцов с пользователем нет');
 rollback;
