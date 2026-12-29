@@ -1414,3 +1414,18 @@
 | 789–797, 799, 800 | подготовлено «было — станет» | Тексты документов публикуются только после согласия владельца |
 
 Не проверялось: настоящие телефоны; WebKit и Firefox локально (только на GitHub).
+
+## 164.3.119 (аудит 164.3.118, пункты 802–875; база и документы аудита 164.3.117)
+
+| Пункты | Состояние | Где и чем проверено |
+|---|---|---|
+| 802, 803, 809, 817, 818, 820, 846 | сделано | `deal-screen-v164.js`, `offer-rows-v164.js`, `capsule-v164.js`; `deal_screen_browser.cjs`, `deal_way_test`, `case_notices_test.mjs` |
+| 810, 814–816, 822, 827–829, 832, 834, 845, 850, 859 | сделано | `offer-rows-v164.js`, `navigation-v34.js`, `live-v151.js`; `my_rows_browser.cjs`, `push_quiet_v164_test`, `archive_closed_test.mjs` |
+| 830, 833, 835–843 | сделано | `crowd-deal-v164.js`, `meet-v101.js`, `store-v164.js`; `crowd_sides_test.mjs`, `crowd_exit_test.mjs`, `meet_open_test.mjs`, `store_goods_browser.cjs` |
+| 804, 806, 844, 847–849, 852–854, 856, 857 | сделано | `report-review-v164.js`, `admin-tools-v138.js`; `report_review_test.mjs`, `shade_v164_browser.cjs`, `wish_close_delete_test.mjs`, `access_rules_v164_test` |
+| 858 | код и тесты, функции не выложены | `supabase/functions/_shared/second-step.mjs`; `second_step_edge_test.mjs`. Выкладка — после согласия владельца |
+| 805, 807, 808, 811–813, 819, 821, 823–826, 855, 860–865, 867, 873 | сделано | `wish_paths_v164_browser.cjs`, `catalog_tools_v164_browser.cjs`, `wish_pages_v164_test.mjs`, `search_words_v164_test.mjs`, `docs/promotion-v164.md` |
+| 747, 759, 765, 770 (3), 780, 781, 784, 791 | сделано (база) | `audit117_db_test.mjs` |
+| 789–797, 799, 800, 868–871, 874 | опубликовано по согласию владельца 29.12.2026, заключения юриста нет | `docs-src/*.html`, `docs_pdf_v164_test.mjs`, `docs_update_v164_browser.cjs` |
+
+Не выбраны владельцем: 831, 851, 866, 872, 875. Не проверялось: настоящие телефоны.
