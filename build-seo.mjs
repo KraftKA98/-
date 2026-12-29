@@ -1,5 +1,5 @@
 import {cover} from './scripts/preview.mjs';
-import { brief, cityKey, cityNames, commonest, each, prepare, slugCut, tooMany } from './scripts/wish-pages-v164.mjs';
+import { brief, cityKey, cityNames, commonest, each, personal, personalWords, prepare, publicLines, slugCut, tooMany } from './scripts/wish-pages-v164.mjs';
 // Гимми 140 — публичные страницы для поисковиков и превью в мессенджерах.
 //   node build-seo.mjs            — собрать wish/<id>/index.html, wish/pages.json, open/index.html, category/<имя>/index.html и sitemap.xml
 //   node build-seo.mjs --check    — ничего не писать; код 1, если страницы устарели
@@ -55,11 +55,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 /* Описание желания: строки «Поле: значение» становятся таблицей, свободный текст — абзацем. Служебные строки не показываем. */
 const HIDDEN = /^(Дата выбора срока|Единица цены|Цена за единицу|Количество единиц|Бюджет указан)/i;
-const PRIVATE = /@|https?:|www\.|\d[\d\s()+-]{8,}\d/;
+/* Аудит 119, п. 855: адрес, имя, «звоните» и контакты не попадают ни на страницу, ни в описание для выдачи. Список слов — общий с «Хочу такое же». */
+const PERSONAL = personalWords(readFileSync(join(ROOT, 'same-v108.js'), 'utf8'));
 function describe(text) {
   const facts = [], free = [];
-  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
-    const line = raw.trim(); if (!line || HIDDEN.test(line) || PRIVATE.test(line)) continue;
+  for (const line of publicLines(text, PERSONAL)) {
+    if (HIDDEN.test(line)) continue;
     const m = line.match(/^([А-ЯЁA-Z][^:]{1,40}):\s*(.+)$/);
     if (m) facts.push([m[1], m[2]]); else free.push(line);
   }
@@ -158,7 +159,7 @@ function businessPage() {
   return page({ path: 'biznesu/', depth: 1, title: 'Закупки для бизнеса — сравни предложения поставщиков | ГИММИ', description: 'Опиши заказ для компании: количество, бюджет, срок, счёт и НДС. Поставщики сами пришлют цены за штуку и сроки. Сравнение предложений в одной таблице. Размещение бесплатное.', image: SITE + 'icon/og-biznesu.png', body });
 }
 
-const withheld = w => [w.title,w.city,w.category].some(t=>PRIVATE.test(String(t))||/телефон для связи|звоните|паспорт|адрес:|t\.me\//i.test(t));
+const withheld = w => [w.title,w.city,w.category].some(t=>personal(String(t ?? ''),PERSONAL)||/телефон для связи|паспорт/i.test(t));
 const loaded = (process.argv.includes('--withhold-wishes') ? [] : await load()).filter(w => UUID.test(String(w?.id)));
 /* Самопроверка (п. 565): обычное желание обязано собраться. Если нет — сломана сама сборка, а не чьё-то желание: публикация останавливается. */
 await wishFiles(prepare({ id: '00000000-0000-4000-8000-000000000000', title: 'Проверка сборки', description: 'Цвет: зелёный\nОбычный текст', category: TREE[0].name, city: 'москва ', budget: 1000, created_at: '2026-01-01T00:00:00Z', expires_at: '2027-01-01T00:00:00Z', quantity: 2, corp: { quantity: 2, need_by: '2027-01-01' } }, CITIES));
