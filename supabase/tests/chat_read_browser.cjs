@@ -214,9 +214,9 @@ const SHOTS = process.argv[2] || '';
     const oldNotice = admin(`insert into public.notifications(recipient_id,offer_id,request_id,title,body) select ${q(buyer.id)},d.offer_id,d.request_id,'Заказ отправлен','Когда получишь заказ — подтверди получение в сделке.' from public.deals d where d.id=${q(A1)} returning id`);
     const finalNotice = admin(`insert into public.notifications(recipient_id,offer_id,request_id,title,body) select ${q(buyer.id)},d.offer_id,d.request_id,'Сделка завершена','Сделка закрыта.' from public.deals d where d.id=${q(A1)} returning id`);
     await p.evaluate(async () => { await refreshAll(); await openNotificationsV36(); });
-    await p.waitForSelector(`#notificationsList [data-notice="${oldNotice}"]`, { state: 'attached', timeout: 15000 });
+    await p.waitForSelector(`#notificationsList .notice-row-v164[data-notice="${oldNotice}"]`, { state: 'attached', timeout: 15000 });
     for (let i = 0; i < 40 && admin(`select read_at is null from public.notifications where id=${q(oldNotice)}`) === 't'; i++) await pause(250);
-    const oldRow = p.locator(`#notificationsList [data-notice="${oldNotice}"]`);
+    const oldRow = p.locator(`#notificationsList .notice-row-v164[data-notice="${oldNotice}"]`);
     check('закрытая сделка: старое действие прочитано и заменено состоянием, событие остаётся', await oldRow.locator('.notice-body-v164').textContent() === 'Сделка завершена'
       && await oldRow.locator('xpath=..').evaluate(e => e.classList.contains('read'))
       && admin(`select (read_at is not null)::text from public.notifications where id=${q(oldNotice)}`) === 'true'
