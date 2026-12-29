@@ -1304,19 +1304,6 @@
           );
         }
       }
-      for (const card of document.querySelectorAll('#chatList .card[data-on-click^="openChat("]')) {
-        const id = card.getAttribute('data-on-click').match(/openChat\('([^']+)'/)?.[1],
-          offer = list.find(o => o.id === id),
-          line = card.querySelector('p.muted.small');
-        if (!offer || !line) continue;
-        const info = infoOf(offer);
-        note(
-          line,
-          'offer',
-          ' · ' + nearText(info),
-          info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown'
-        );
-      }
     } catch (error) {
       console.warn('ГИММИ 122: подписи единицы цены', error);
     }
