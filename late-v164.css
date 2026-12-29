@@ -238,7 +238,7 @@ html.mfa-locked-v144 body{overflow:hidden}
 .insight-empty-ic-v151{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--g-radius-md,14px);background:var(--moss,var(--g-moss));color:var(--forest,var(--g-green));font-size:18px}
 .insight-foot-v151{margin:12px 0 0;font-size:var(--fs-13);color:var(--muted,var(--g-muted))}
 /* Прежние счётчики просмотров дублируют воронку — прячем их, когда воронка загружена. */
-#modal:has(.insight-v151[data-ready]) :is(.views-v143,[data-viewers-v49]){display:none}
+#modal:has(.insight-v151[data-ready]) :is(.views-v143,.wish-tools-v33:not(:has([role=alert]))){display:none}
 /* Причина отказа (продавцу) */
 .decline-v151{margin:12px 0;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--g-radius-lg,20px);background:var(--milk-2,var(--g-milk))}
 .decline-row-v151{display:flex;align-items:center;justify-content:space-between;gap:12px}

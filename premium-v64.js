@@ -49,20 +49,11 @@
     input.value = button.textContent.trim();
     input.focus();
   };
+  /* 164.3.120, просьба владельца: «Хочу» на любом экране сразу открывает новое желание, а не прокручивает главную к полю (было — п. 033).
+     Уже набранное в поле главной переносится в форму. */
   window.wantV64 = () => {
-    if (typeof mode !== 'undefined' && mode === 'home') {
-      const input = document.getElementById('wishInputV64');
-      const text = input?.value.trim() || '';
-      if (text) return window.submitWishBarV64({ preventDefault() {} });
-      /* 164.3.10 (аудит, п. 033): на главной один вход в создание желания — поле; кнопка «Хочу» ведёт к нему. */
-      if (!text && input && input.offsetParent) {
-        const away = input.getBoundingClientRect().bottom < 0 || input.getBoundingClientRect().top > innerHeight;
-        if (away) input.scrollIntoView({ behavior: motionOn() ? 'smooth' : 'auto', block: 'center' });
-        setTimeout(() => input.focus({ preventScroll: true }), away && motionOn() ? 500 : 0);
-        return;
-      }
-    }
-    openRequest({});
+    const text = (typeof mode !== 'undefined' && mode === 'home' && document.getElementById('wishInputV64')?.value.trim().slice(0, 120)) || '';
+    openRequest(text ? { title: text } : {});
   };
 
   /* CL2-PERF-05: бесконечные анимации первого экрана и бегущей строки замирают, когда их не видно. */

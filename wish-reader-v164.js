@@ -48,6 +48,8 @@ ${S}.request-photo-gallery img{width:100%;height:100%;object-fit:cover;border-ra
 ${S}.wart-v164{display:grid;place-items:center;height:min(96px,14vh);margin:0 0 12px;border-radius:var(--g-radius-lg,20px);background:var(--g-soft);color:var(--g-green)}
 ${S}.wart-v164 svg{width:48px;height:48px}
 ${S}.request-price-v49{margin:0}
+${S}.request-price-v49>.price{flex:0 1 auto}
+${S}.request-price-v49>.unit-near-v122{flex:1 1 auto;align-self:flex-end;margin:0 0 4px}
 ${S}.request-lifetime-panel{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin:0 0 6px;padding:0;border:0;background:none}
 ${S}.request-lifetime-panel b{font-size:14px;font-weight:600}
 ${S}.request-lifetime-panel p{display:none}

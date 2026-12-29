@@ -97,6 +97,7 @@
   async function open() {
     if (!requireAuth()) return;
     gimmiCore.style('point-v164', '.point-sign-v164{display:block;width:min(100%,280px);margin:12px auto;border:1px solid var(--g-line);border-radius:var(--g-radius-sm,8px)}.point-sign-v164~.published-acts-v158{margin-top:12px}');
+    enterViewV50('point-signs', open);
     modal({ title: 'Табличка для магазина', body: '<section id="pointSignsV164" data-workspace-private><p role="status" class="loader">Загружаем магазины…</p></section>' });
     await show();
   }

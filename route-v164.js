@@ -185,7 +185,7 @@
     const [want, wantLayer = ''] = target.split('|');
     if (layer() && layer() !== wantLayer) closeLayer();
     if (screen() === want) return;
-    if (back && viewFramesV50.at(-1)?.key === want) return arrowBackV50();
+    if (back && (viewLooseV50 || viewFramesV50.at(-1)?.key === want)) return arrowBackV50(); // viewLooseV50: поверх окна открыто незаписанное — назад к окну
     if (want.startsWith('page:')) {
       if (overlayOpen()) closeModal();
       const page = want.slice(5);

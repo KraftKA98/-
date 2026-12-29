@@ -49,7 +49,7 @@
       icons = q('.request-price-v49 .quick-card-actions-v45');
     if (!btn || !place || !icons) return;
     const up = phone.matches && open(r) && list(r).length > 0 && gimmiTradePhase(r) !== 'active'; // торги идут — правка закрыта, на видное место её не выносим
-    if (up !== (btn.parentElement === place)) up ? place.prepend(btn) : icons.prepend(btn);
+    if (up !== (btn.parentElement === place)) up ? place.prepend(btn) : icons.append(btn);
   }
 
   /* ---------- п. 778 ---------- */
@@ -101,6 +101,7 @@
   function paint() {
     const r = shown();
     if (!r) return;
+    q('.request-price-v49')?.classList.add('wown-price-v164');
     tuck(r);
     edit(r);
     bar(r);
@@ -118,7 +119,16 @@
 
   C.style(
     'wish-own-v164',
-    `.wown-v164{display:none}
+    /* Своё желание, строка бюджета: «100 000 ₽ за штуку», справа колокольчик (outcomes-v33.js) и «Поделиться»; ниже — «Редактировать» и, если правка закрыта, причина рядом. */
+    `#modal .wown-price-v164{flex-wrap:wrap;gap:8px}
+#modal .wown-price-v164>.price{flex:0 1 auto}
+#modal .wown-price-v164>.price:not(:has(+.unit-near-v122:not([data-unit-v122=unknown]))){margin-right:auto}
+#modal .wown-price-v164>.unit-near-v122{flex:1 1 56px;align-self:flex-end;margin:0 0 5px}
+#modal .wown-price-v164>.unit-near-v122[data-unit-v122=unknown]{order:1;flex-basis:100%;margin:0}
+#modal .wown-price-v164>.quick-card-actions-v45{display:contents}
+#modal .wown-price-v164 .wedit-v164{order:1;padding-inline:14px}
+#modal .wown-price-v164 .disabled-note-v54{order:2;flex:1 1 130px;margin:0}
+.wown-v164{display:none}
 @media (max-width:1023.98px){
 #modal p:has(>.wedit-v164){position:relative;min-height:44px;margin-block:0;padding:10px 156px 10px 0}
 p>.wedit-v164{position:absolute;right:0;top:0;margin:0;padding:0 14px;font-size:var(--fs-14)}

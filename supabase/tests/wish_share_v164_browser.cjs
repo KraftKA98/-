@@ -4,6 +4,7 @@
 //  · «Отправить» отдаёт текст со ссылкой системному окну, «Скопировать текст» — в буфер;
 //  · в адресе ссылки — только номер желания и метка share=1;
 //  · кнопка на странице желания и кнопка в каталоге открывают одно и то же окно;
+//  · на телефоне окно закрывается смахиванием вниз; отпустил рано — остаётся; начатый текст случайно не закрыть;
 //  · шаги «поделился» и «пришёл по ссылке» попадают в счётчик шагов.
 // Запуск: STAND_DB=<база> PORT=<порт> node supabase/tests/wish_share_v164_browser.cjs
 const pw = require('playwright');
@@ -77,6 +78,39 @@ const win = page => page.evaluate(sel => { const d = document.querySelector(sel)
     await a.click(D + ' button[value="cancel"]');
     await a.waitForFunction(sel => !document.querySelector(sel), D);
     check('«Закрыть» убирает окно, ничего не отправлено', (await a.evaluate(() => window.shared.length)) === 1);
+    console.log('2а. Телефон: смахнуть вниз');
+    const cdp = await a.context().newCDPSession(a), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const pull = async (from, way, ms) => { // палец идёт вниз от точки внутри окна; возвращает сдвиг окна перед отпусканием
+      const box = await a.locator(D).boundingBox(), x = box.x + box.width / 2, y = box.y + from;
+      await touch('touchStart', x, y);
+      for (let i = 1; i <= 8; i++) { await new Promise(r => setTimeout(r, ms / 8)); await touch('touchMove', x, y + way * i / 8); }
+      const shift = await a.evaluate(sel => Math.round(new DOMMatrix(getComputedStyle(document.querySelector(sel)).transform).f || 0), D);
+      await touch('touchEnd');
+      return shift;
+    };
+    const gone = () => a.waitForFunction(sel => !document.querySelector(sel), D, { timeout: 3000 }).then(() => true, () => false);
+    const openIt = async () => { await a.evaluate(id => shareWish(id), W); await a.waitForSelector(D); await a.waitForFunction(() => !!window.gimmiMotion); await S.settle(a, 400); };
+    await openIt();
+    let shift = await pull(20, 40, 600);
+    await a.waitForFunction(sel => !document.querySelector(sel)?.style.transform, D, { timeout: 3000 }).catch(() => {});
+    const rest = await a.evaluate(sel => { const d = document.querySelector(sel); return d && [d.open, d.style.transform]; }, D);
+    check('потянул чуть-чуть и отпустил: окно шло за пальцем и вернулось', shift > 10 && !!rest && rest[0] && !rest[1], { shift, rest });
+    await pull(120, 320, 200);
+    check('смахнул вниз: окно закрылось, ничего не отправлено', (await gone()) && (await a.evaluate(() => window.shared.length)) === 1);
+    check('страница под окном на месте', await a.evaluate(() => mode === 'catalog'));
+    await openIt();
+    await a.click(D + ' [data-share-to="shop"]');
+    await pull(120, 320, 200);
+    check('другой адресат — текст готовый, смахивание работает так же', await gone());
+    await openIt();
+    await a.fill(D + ' textarea', 'Мой текст');
+    await a.evaluate(() => document.activeElement.blur());
+    shift = await pull(200, 260, 200);
+    await S.settle(a, 500);
+    check('текст поправлен: движение с середины окна его не закрывает', shift === 0 && (await win(a))?.text === 'Мой текст', shift);
+    await pull(16, 340, 200);
+    check('за верхнюю полосу — закрывается', await gone());
+
     await a.evaluate(id => shareWish(id), W2);
     await a.waitForFunction(() => /только для открытого желания/.test(document.getElementById('toast')?.innerText || ''));
     check('закрытым желанием поделиться нельзя: подсказка, окна нет', (await a.locator(D).count()) === 0);

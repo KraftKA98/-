@@ -4,7 +4,24 @@ let viewCurrentV50 = null,
   viewOpeningV50 = false,
   viewRestoringV50 = false,
   viewRestoreCleanupV50 = null;
+/* Окно поверх записанного окна, которое само в историю не записалось («Табличка для магазина» из «Кабинета», подтверждения,
+   настройки): раньше «Назад» пропускал то окно, откуда человек пришёл. viewTapV50 — снимок записанного окна в миг нажатия в нём,
+   viewLooseV50 — тот же снимок, пока поверх стоит незаписанное: «Назад» вернёт к нему. Перерисовка без нажатия — то же окно. */
+let viewTapV50 = null,
+  viewLooseV50 = null,
+  viewTitleV50 = '';
+const modalTitleV50 = () => $('modal').querySelector('.modalhead h2')?.textContent || '';
+for (const type of ['click', 'submit'])
+  document.addEventListener(
+    type,
+    e => {
+      if (viewLooseV50 || !viewCurrentV50?.modal || !$('modal').contains(e.target)) return;
+      viewTapV50 = { ...captureViewV50(viewCurrentV50), titles: [viewTitleV50, modalTitleV50()] };
+    },
+    true
+  );
 function resetViewNavigationV50() {
+  viewTapV50 = viewLooseV50 = null;
   viewRestoreCleanupV50?.();
   viewRestoreCleanupV50 = null;
   viewCurrentV50 = null;
@@ -58,13 +75,14 @@ function enterViewV50(key, open, modalView = true) {
   if (!viewRestoringV50) {
     const previous = viewCurrentV50 || pageViewV50(mode);
     if (previous.key !== key) {
-      const frame = captureViewV50(previous);
+      const frame = viewLooseV50 || captureViewV50(previous);
       if (viewFramesV50.at(-1)?.key === frame.key) viewFramesV50[viewFramesV50.length - 1] = frame;
       else viewFramesV50.push(frame);
       if (viewFramesV50.length > 30) viewFramesV50.shift();
     }
   }
   viewCurrentV50 = next;
+  viewTapV50 = viewLooseV50 = null;
   viewOpeningV50 = modalView;
   updateViewBackV50();
   gimmiCore.hooks.run('view:entered', { key, modal: modalView });
@@ -80,6 +98,12 @@ function enterPageV50(page) {
   enterViewV50(v.key, v.open, false);
 }
 function viewModalOpenedV50() {
+  const title = modalTitleV50();
+  if (viewOpeningV50 || !viewCurrentV50?.modal) viewLooseV50 = null;
+  else if (viewLooseV50) viewLooseV50 = viewLooseV50.titles.includes(title) ? null : viewLooseV50;
+  else if (viewTapV50 && !viewTapV50.titles.includes(title)) viewLooseV50 = viewTapV50;
+  if (!viewLooseV50) viewTitleV50 = title;
+  viewTapV50 = null;
   viewOpeningV50 = false;
   updateViewBackV50();
   gimmiCore.hooks.run('modal:opened', {});
@@ -89,6 +113,7 @@ function viewModalClosedV50() {
   viewFramesV50 = viewFramesV50.filter(v => !v.modal);
   if (viewFramesV50.at(-1)?.key === 'page:' + mode) viewFramesV50.pop();
   viewCurrentV50 = pageViewV50(mode);
+  viewTapV50 = viewLooseV50 = null;
   viewOpeningV50 = false;
   updateViewBackV50();
 }
@@ -115,8 +140,9 @@ async function arrowBackV50() {
     closeModal();
     return;
   }
-  let frame;
-  while (viewFramesV50.length) {
+  let frame = viewLooseV50?.stamp === stamp ? viewLooseV50 : null;
+  viewTapV50 = viewLooseV50 = null;
+  while (!frame && viewFramesV50.length) {
     const v = viewFramesV50.pop();
     if (v.stamp === stamp) {
       frame = v;

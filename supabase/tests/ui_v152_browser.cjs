@@ -41,7 +41,7 @@ async function scenario(browser, kind, tag, viewport) {
     return { t: el.textContent.trim(), hy: cs.hyphens || cs.webkitHyphens, split };
   }));
   check(`${T}: главная — слова в плитках целые, автоперенос выключен`, tiles.some(x => /Совместные покупки/.test(x.t)) && tiles.every(x => x.hy === 'manual' && !x.split.length), tiles);
-  /* «Хочу» в навигации ведёт к полю; плитки сценариев — прежние (164.3.18) */
+  /* 164.3.120: «Хочу» в навигации сразу открывает новое желание (просьба владельца); плитки сценариев — прежние (164.3.18) */
   const home164 = await page.evaluate(async () => {
     const box = document.querySelector('#home .paths-v149').getBoundingClientRect();
     const names = [...document.querySelectorAll('#home .home-paths-v32 strong')].map(x => x.textContent.trim());
@@ -49,12 +49,13 @@ async function scenario(browser, kind, tag, viewport) {
     document.getElementById('wishInputV64').value = ''; document.activeElement?.blur?.();
     window.wantV64(); await new Promise(r => setTimeout(r, 900));
     return { h: Math.round(box.height), w: innerWidth, names, trust: trust?.textContent || '', trustShown: !!trust?.offsetParent,
-      focus: document.activeElement?.id || '', form: !!document.querySelector('.overlay.show') };
+      focus: document.activeElement?.id || '', form: !!document.querySelector('.overlay.show #modal form [name=title]'), y: Math.round(scrollY) };
   });
   /* 164.3.18: по просьбе владельца — прежние плитки 2×2 с «Покупкой», без строки гарантий и примеров под полем */
   check(`${T}: главная — плитки «Покупка», «Совместные покупки», «Идём вместе», «Заказ для компании»`, ['Покупка', 'Совместные покупки', 'Идём вместе', 'Заказ для компании'].every(n => home164.names.includes(n)), home164);
   check(`${T}: главная — под полем желания нет строки гарантий и примеров`, !home164.trust && !(await page.locator('.wish-hints-v64').count()), home164);
-  check(`${T}: главная — «Хочу» в навигации ставит курсор в поле, вторая форма не открывается`, home164.focus === 'wishInputV64' && !home164.form, home164);
+  check(`${T}: главная — «Хочу» в навигации открывает новое желание, страница не прокручивается`, home164.form && home164.focus !== 'wishInputV64' && home164.y === 0, home164);
+  await page.evaluate(() => closeModal());
   await page.evaluate(() => { document.activeElement?.blur?.(); scrollTo(0, 0); });
   if (SHOTS) await page.locator('#home .paths-v149').screenshot({ path: path.join(SHOTS, `ui-${kind}-${tag}-home.png`) }).catch(() => {});
 

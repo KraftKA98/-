@@ -7,6 +7,8 @@
    • В адресе ссылки — только номер желания и метка share=1 (чтобы посчитать, сколько людей пришло по ссылкам);
      личных данных в адресе нет.
    • «Отправить» открывает системное окно телефона, «Скопировать текст» кладёт текст со ссылкой в буфер.
+   • На телефоне окно закрывается и смахиванием вниз (motion-v164.js): палец ведёт окно, отпустил рано — оно возвращается.
+     Пока человек пишет или уже поправил текст, тянуть можно только за верхнюю полосу — чтобы не закрыть набранное.
    • Шаг «поделился» — в общий счётчик шагов (gimmi-v156.js, точка wish:shared): считается только число, без человека. */
 (() => {
   'use strict';
@@ -22,7 +24,9 @@
 
   core.style(
     'wish-share-v164',
-    '.wsend-v164 .wsend-to{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.wsend-v164 textarea{min-height:120px;resize:vertical}.wsend-v164 .wsend-note{margin:-6px 0 14px;overflow-wrap:anywhere}',
+    '.wsend-v164 .wsend-to{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.wsend-v164 textarea{min-height:120px;resize:vertical}.wsend-v164 .wsend-note{margin:-6px 0 14px;overflow-wrap:anywhere}' +
+      '.wsend-v164::backdrop{opacity:var(--wsend-veil,1)}' +
+      '@media (max-width:600px){.wsend-v164 h3::before{content:"";display:block;width:42px;height:5px;margin:-8px auto 11px;border-radius:5px;background:var(--c-olive-86)}}',
     'components'
   );
 
@@ -37,6 +41,37 @@
     toast(message);
     core.hooks.run('wish:shared', { id });
   };
+
+  /* Смахнуть вниз. Решает общее правило gimmiCore.flung — и путь, и скорость; «меньше движения» — закрывается сразу. */
+  function pullable(d, field) {
+    const M = window.gimmiMotion, sheet = matchMedia('(max-width:600px)'), STRIP = 72;
+    let back = null, gone = false, ready = field.value;
+    const put = y => {
+      d.style.transform = y > 0 ? `translateY(${y.toFixed(1)}px)` : '';
+      d.style.setProperty('--wsend-veil', Math.max(0, 1 - Math.max(0, y) / d.offsetHeight).toFixed(3));
+    };
+    const busy = () => document.activeElement === field || field.value !== ready;
+    M.drag(d, {
+      axis: 'y', dir: 1, hold: true,
+      can: e => sheet.matches && !gone && d.scrollTop <= 0 && !(e.target === field && field.scrollTop > 0) && (!busy() || e.clientY - d.getBoundingClientRect().top < STRIP),
+      start: () => back?.stop(),
+      move: (dx, dy) => put(dy),
+      end({ dy, vy, lost }) {
+        if (lost || !core.flung(dy, vy, d.offsetHeight)) return void (back = M.spring(Math.max(0, dy), 0, vy, put));
+        gone = true;
+        const from = Math.max(0, dy), rest = d.offsetHeight - from, ms = M.time('return'), t0 = performance.now();
+        if (M.still()) return d.close();
+        const step = now => {
+          const k = Math.min(1, Math.max(0, now - t0) / ms);
+          put(from + rest * (1 - (1 - k) ** 3));
+          if (k < 1 && d.open) requestAnimationFrame(step);
+          else d.close();
+        };
+        requestAnimationFrame(step);
+      }
+    });
+    return text => { ready = text; };
+  }
 
   async function open(id) {
     const wish = requests.find(item => item.id === id);
@@ -61,12 +96,14 @@
       '<button class="btn ghost" value="cancel" formnovalidate>Закрыть</button></div></form>';
     const field = d.querySelector('textarea');
     field.value = text(wish, mine ? TO[0][2] : other);
+    let sync = null; // смахивание помнит готовый текст, чтобы отличить его от поправленного
     d.addEventListener('click', async event => {
       const to = event.target.closest('[data-share-to]'),
         go = event.target.closest('[data-share-go]');
       if (to) {
         for (const chip of d.querySelectorAll('[data-share-to]')) chip.setAttribute('aria-pressed', String(chip === to));
         field.value = text(wish, TO.find(row => row[0] === to.dataset.shareTo)[2]);
+        sync?.(field.value);
         return;
       }
       if (!go) return;
@@ -98,6 +135,7 @@
     d.addEventListener('close', () => d.remove(), { once: true });
     document.body.append(d);
     d.showModal();
+    core.lazy('motion-v164.js', () => window.gimmiMotion).then(() => { sync = pullable(d, field); }).catch(error => core.report('wish-share-pull', 'wish-share-v164', error));
   }
   window.gimmiWishShare = { open, text, TO };
 })();

@@ -103,7 +103,7 @@
     const id = currentWishId(), host = document.getElementById('modal');
     if (!id || !host || !document.getElementById('overlay').classList.contains('show')) return;
     const wish = requests.find(item => item.id === id);
-    const buttons = [...host.querySelectorAll('button')].filter(button => !button.closest('.detailed-offer,form,.more-v72,.modalhead,details:not(.more-v72),.wish-tools-row-v49') && button.checkVisibility?.() !== false);
+    const buttons = [...host.querySelectorAll('button')].filter(button => !button.closest('.detailed-offer,form,.more-v72,.modalhead,details:not(.more-v72),.wish-tools-v33') && button.checkVisibility?.() !== false);
     const secondary = buttons.filter(button => SECONDARY.test(button.textContent.trim()));
     for (const button of buttons) if (PRIMARY.test(button.textContent)) button.classList.add('primary-v56', 'block');
     let more = host.querySelector('.more-v72');

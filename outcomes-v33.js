@@ -157,7 +157,18 @@ async function loadWishToolsV33(id) {
   try {
     const s = await outcomesRpcV33('watch_get', { id });
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.innerHTML = `<div class="wish-tools-row-v49"><span class="small" data-viewers-v49="${Number(s.viewers) || 0}" aria-label="Просмотрели продавцы: ${Number(s.viewers) || 0}">👀 <b>${Number(s.viewers) || 0}</b></span><button class="card-icon-v45" title="${s.enabled ? 'Выключить' : 'Включить'} уведомления о новых предложениях" aria-label="${s.enabled ? 'Выключить' : 'Включить'} уведомления о новых предложениях" aria-pressed="${!!s.enabled}" data-on-click="toggleWishWatchV33('${id}',${!s.enabled},this)">${uiIcon(s.enabled ? 'bell' : 'bellOff', 'only')}</button><details><summary aria-label="О счётчике просмотров и уведомлениях" title="О просмотрах и уведомлениях">${uiIcon('info', 'only')}</summary><p class="small muted">Уникальные продавцы, открывшие желание. Повторные просмотры не увеличивают число. О новых предложениях сообщим в колокольчике и на телефоне. <gimmi-push-hint></gimmi-push-hint></p></details></div>`;
+    host.innerHTML = `<span class="small" data-viewers-v49="${Number(s.viewers) || 0}" aria-label="Просмотрели продавцы: ${Number(s.viewers) || 0}">👀 <b>${Number(s.viewers) || 0}</b></span>`;
+    /* Колокольчик — в строке бюджета, рядом с «Поделиться», а не отдельной строкой. Пояснение — внизу «Активности желания» (insight-v151.js). */
+    const share = document.querySelector('#modal .request-price-v49 [data-on-click^="shareWish("]'),
+      old = document.querySelector('#modal [data-wish-bell]'),
+      name = `${s.enabled ? 'Выключить' : 'Включить'} уведомления о новых предложениях`,
+      focused = !!old && old === document.activeElement;
+    old?.remove();
+    (share || host.lastElementChild).insertAdjacentHTML(
+      share ? 'beforebegin' : 'afterend',
+      `<button type="button" class="card-icon-v45" data-wish-bell title="${name}" aria-label="${name}" aria-pressed="${!!s.enabled}" data-on-click="toggleWishWatchV33('${id}',${!s.enabled},this)">${uiIcon(s.enabled ? 'bell' : 'bellOff', 'only')}</button>`
+    );
+    if (focused) document.querySelector('#modal [data-wish-bell]')?.focus({ preventScroll: true });
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost" data-on-click="loadWishToolsV33('${id}')">Повторить загрузку</button>`;
@@ -167,6 +178,8 @@ function toggleWishWatchV33(id, enabled, button) {
   const stamp = accountStampV29();
   return workspaceBusy(button, async () => {
     await outcomesRpcV33('watch_set', { id, enabled });
-    if (accountCurrentV29(stamp)) await loadWishToolsV33(id);
+    if (!accountCurrentV29(stamp)) return;
+    toast(enabled ? 'Сообщим о новых предложениях' : 'О новых предложениях по этому желанию не сообщаем');
+    await loadWishToolsV33(id);
   });
 }
