@@ -1,6 +1,8 @@
 // Аудит 119: путь покупателя от формы желания до выбора и аккаунта. Только локальный стенд.
 // 805: отказ публикации и обрыв связи — причина целиком на экране у кнопки и через 5 секунд, одна, по-русски; «Повторить отправку»
 //      отправляет сразу; правка формы убирает причину; вопрос к желанию и профиль — тоже без английских слов, пустое имя — «Укажи имя».
+// 808: наличие видно в списке предложений и в «Сравнить» на телефоне и компьютере. 811: «С желанием» — «Другой вариант», «В бюджете», «Совпадает».
+// 821: продавца зовём, только пока ответ примут. 823: после публикации под пустым полем нет «Распознали».
 // Запуск: STAND_DB=<база> STAND_PORT=9330 node supabase/tests/wish_paths_v164_browser.cjs   (ONLY=805 — одна часть, SHOTS=<папка> — снимки)
 const S = require('./stand.cjs'), pw = require('playwright'), q = S.q;
 (async () => {
@@ -75,6 +77,73 @@ const S = require('./stand.cjs'), pw = require('playwright'), q = S.q;
       check('805 · сообщение базы про таблицу целиком переводится', await p.evaluate(() => gimmiCore.humanError('new row for relation "profiles" violates check constraint "profiles_display_name_check"')) === 'Проверь заполненные поля');
     }
     check(`805 · ${width}: ошибок страницы нет`, !p.st.pageErrors.length && !p.st.unhandled.length, p.st.pageErrors.concat(p.st.unhandled));
+  });
+
+  for (const width of [320, 390, 1366]) await part('808', async () => {
+    const w = wish('Стиральная машина ' + width + ' ' + n, { category: 'Бытовая техника', budget: 30000 }), third = S.addUser('wp1t' + width + n), plain = S.addUser('wp1p' + width + n);
+    const later = offer(seller, w, 21000, 'Узкая, новая, с документами'), here = offer(other, w, 24000, 'Такая же, забрать можно сегодня'), order = offer(third, w, 25000, 'Привезу под заказ со склада'), none = offer(plain, w, 26000, 'Хорошая машина, пишите');
+    const year = new Date().getFullYear() + 1, set = (who, id, data) => S.rpc(who, 'gimi_offer_availability_v119', { p_action: 'set', p_data: { offer_id: id, revision: 0, ...data } });
+    set(seller, later, { status: 'expected', expected_from: year + '-01-20', expected_to: year + '-01-20' }); set(other, here, { status: 'in_stock' }); set(third, order, { status: 'to_order' });
+    const p = await open(buyer, width, '?wish=' + w);
+    const row = id => p.evaluate(x => { const el = document.querySelector(`.g-room-list [data-offer="${x}"], .g-room-rows [data-offer="${x}"]`), t = el?.querySelector('.g-room-terms'); if (!t) return null; const range = document.createRange(), node = t.firstChild, text = t.textContent, end = text.indexOf(' · ') < 0 ? text.length : text.indexOf(' · '); range.setStart(node, 0); range.setEnd(node, end); const r = range.getBoundingClientRect(), b = t.getBoundingClientRect(); return { text: text.replace(/\u00A0/g, ' '), whole: r.right <= b.right + 1 && b.right <= innerWidth }; }, id);
+    await until(p, x => /ожидается/.test(document.querySelector(`.g-room-rows [data-offer="${x}"] .g-room-terms`)?.textContent || ''), later, 15000);
+    const rows = [await row(later), await row(here), await row(order), await row(none)];
+    check(`808 · ${width}: в списке — «ожидается с 20 января», «в наличии», «под заказ», целиком; «Условия не указаны» только у того, кто ничего не указал`, !!rows[0] && /^ожидается с 20 января( \d{4})?$/.test(rows[0].text) && rows[1]?.text === 'в наличии' && rows[2]?.text === 'под заказ' && rows[3]?.text === 'Условия не указаны' && rows.every(x => x.whole), rows);
+    check(`808 · ${width}: метка «Дешевле всех» осталась у ожидаемого`, await p.evaluate(x => /Дешевле всех/.test(document.querySelector(`.g-room-rows [data-offer="${x}"]`).textContent), later));
+    await p.evaluate(() => document.querySelector('.g-room-list')?.scrollIntoView()); await shot(p, '808-list-' + width);
+    await p.locator('[data-action="room-view"][data-view="cmp"]').click();
+    const cmp = await p.waitForSelector('.g-room-cmp :is(table, .g-room-lines li)').then(() => p.evaluate(() => { const row = [...document.querySelectorAll('.g-room-table tr')].find(x => x.querySelector('th')?.textContent === 'Наличие'); return row ? [...row.querySelectorAll('td')].map(x => x.textContent.replace(/\u00A0/g, ' ')) : [...document.querySelectorAll('.g-room-line small')].map(x => x.textContent.replace(/\u00A0/g, ' ')); }));
+    check(`808 · ${width}: в «Сравнить» наличие есть у всех, кто его указал`, cmp.some(x => /^ожидается с 20 января/i.test(x)) && cmp.some(x => /^в наличии/i.test(x)) && cmp.some(x => /^под заказ/i.test(x)) && (width < 901 || cmp.includes('Уточнить')), cmp);
+    check(`808 · ${width}: страница не шире экрана`, await p.evaluate(() => document.querySelector('.overlay.show .modal').scrollWidth <= innerWidth + 1));
+    await shot(p, '808-compare-' + width);
+    if (width === 1366) {
+      /* продавец сменил наличие — открытая страница после обновления показывает новое */
+      const now = S.rpc(seller, 'gimi_offer_availability_v119', { p_action: 'get', p_data: { offer_ids: [later] } }).items[0];
+      set(seller, later, { status: 'in_stock', revision: now.revision });
+      await p.reload(); await until(p, x => /в наличии/.test(document.querySelector(`.g-room-rows [data-offer="${x}"] .g-room-terms`)?.textContent || ''), later, 15000);
+      check('808 · товар поступил — в списке «в наличии»', (await row(later))?.text === 'в наличии', await row(later));
+    }
+    check(`808 · ${width}: ошибок страницы нет`, !p.st.pageErrors.length && !p.st.unhandled.length, p.st.pageErrors.concat(p.st.unhandled));
+  });
+
+  await part('811', async () => {
+    const third = S.addUser('wp1u' + n), cells = async (id, w) => { const p = await open(buyer, 1366, '?wish=' + w); await p.locator('[data-action="room-view"][data-view="cmp"]').click(); await p.waitForSelector('.g-room-table'); await until(p, () => [...document.querySelectorAll('.g-room-table tr')].find(x => x.querySelector('th')?.textContent === 'С желанием')?.querySelectorAll('td').length > 1);
+      const got = await p.evaluate(() => { const t = document.querySelector('.g-room-table'), row = [...t.querySelectorAll('tr')].find(x => x.querySelector('th')?.textContent === 'С желанием').querySelectorAll('td'); return Object.fromEntries([...t.querySelectorAll('thead [data-offer]')].map((x, i) => [x.dataset.offer, row[i].innerText])); }); await shot(p, '811-' + id); return got; };
+    const w = wish('Узкая стиральная машина Bosch ' + n, { category: 'Бытовая техника', budget: 30000 }), alt = offer(seller, w, 21000, 'Candy, 60 см, б/у'), near = offer(other, w, 27000, 'Bosch узкая, новая, в упаковке'), dear = offer(third, w, 40000, 'Bosch новая, дороже');
+    raw(`update public.offers set is_alternative = true, alternative_diff = 'Другой бренд, ширина 60 см, б/у' where id = ${q(alt)}`);
+    const a = await cells('plain', w);
+    check('811 · отмечено «другой вариант» — так и написано, с пояснением продавца', a[alt] === 'Другой вариант\nДругой бренд, ширина 60 см, б/у', a);
+    check('811 · сверили только цену — «В бюджете»; дороже бюджета — «Есть отличия»', a[near] === 'В бюджете' && a[dear] === 'Есть отличия', a);
+    const w2 = wish('Стиральная машина ' + n, { category: 'Бытовая техника', budget: 30000, text: 'Состояние: Новое\n\nНужна к выходным' }), same = offer(seller, w2, 25000, 'Условия предложения:\nСостояние товара: Новое\n\nМашина в упаковке'), vague = offer(other, w2, 26000, 'Есть машина, пишите');
+    const b = await cells('fields', w2);
+    check('811 · сошлось состояние — «Совпадает»; продавец его не назвал — «Нужно уточнить»', b[same] === 'Совпадает' && b[vague] === 'Нужно уточнить', b);
+  });
+
+  for (const width of [390, 1366]) await part('821', async () => {
+    const CALL = 'Знаешь, кто может это продать?', live = wish('Обычное желание ' + width + n), late = wish('Срок вышел ' + width + n), trade = wish('Торги прошли ' + width + n);
+    S.rpc(buyer, 'hochu_auction_start_v244', { p_request_id: trade, p_hours: 24, p_min_step: 500 });
+    raw(`update hochu_auction_private.auctions set starts_at = now() - interval '2 days', ends_at = now() - interval '1 hour' where request_id = ${q(trade)}; update public.requests set created_at = now() - interval '40 days', expires_at = now() - interval '1 hour' where id = ${q(late)}`);
+    const p = await open(buyer, width), see = async id => { await p.evaluate(x => showRequest(x), id); await until(p, x => document.querySelector(`.overlay.show [data-views-v143="${x}"]`), id, 12000); return p.evaluate(m => document.querySelector(m).innerText, M); };
+    check(`821 · ${width}: обычное открытое желание — продавца зовём`, (await see(live)).includes(CALL));
+    const ended = await see(trade); check(`821 · ${width}: торги завершены — не зовём`, !ended.includes(CALL) && /Торги завершены|не принимаются/.test(ended), ended.slice(0, 500));
+    await shot(p, '821-ended-' + width);
+    const gone = await see(late); check(`821 · ${width}: срок вышел — не зовём, предлагаем «Да, ищу»`, !gone.includes(CALL) && gone.includes('Да, ищу'), gone.slice(0, 500));
+    calm(); await btn(p, 'Да, ищу').click();
+    check(`821 · ${width}: продлил — строка вернулась`, await until(p, x => document.querySelector('.overlay.show .modal')?.innerText.includes(x), CALL, 15000), (await p.evaluate(m => document.querySelector(m)?.innerText, M) || '').slice(0, 500));
+  });
+
+  await part('823', async () => {
+    const p = await open(buyer, 390); await p.evaluate(() => gimmiDrafts.remove('wish', user.id));
+    await p.fill('#wishInputV64', 'Кофемашину до 40 тысяч');
+    check('823 · при вводе под полем — «Распознали»', await until(p, () => /Распознали/.test(document.getElementById('wishParsedV72')?.textContent || '')));
+    await p.press('#wishInputV64', 'Enter'); await p.waitForSelector(M + ' form [name=title]');
+    await btn(p, 'Далее: условия').click(); if (!(await p.inputValue(M + ' [name=budget]'))) await p.fill(M + ' [name=budget]', '40000'); await p.fill(M + ' [name=city]', 'Екатеринбург');
+    await btn(p, 'Проверить желание').click(); await p.waitForSelector('#wishPublishConfirmV42'); calm(); await p.click('#wishPublishConfirmV42');
+    await until(p, () => !!document.querySelector('[data-published-v158]'), null, 20000); await p.evaluate(() => closeModal());
+    check('823 · после публикации поле пустое и подсказки нет', await p.evaluate(() => document.getElementById('wishInputV64').value === '' && document.getElementById('wishParsedV72').textContent === ''), await p.textContent('#wishParsedV72'));
+    await p.fill('#wishInputV64', 'Кофемашину до 40 тысяч');
+    check('823 · новый такой же запрос снова распознаётся', await until(p, () => /40\s?000/.test(document.getElementById('wishParsedV72').textContent)));
+    await shot(p, '823-home');
   });
 
   await browser.close(); server.close();

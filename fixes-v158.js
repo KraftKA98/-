@@ -102,7 +102,10 @@ gimmiCore.hooks.on('request:published', async ({ id, request, held: told = null 
         gimmiCore.report('published-held', 'fixes-v158', e);
       }
     const input = document.getElementById('wishInputV64');
-    if (input) input.value = '';
+    if (input) {
+      input.value = '';
+      input.dispatchEvent(new Event('input')); // аудит 119, п. 823: «Распознали…» под полем уходит вместе с текстом
+    }
     const modalBox = document.getElementById('modal');
     if (!modalBox || !same() || modalBox.querySelector('[data-published-v158]')) return;
     const box = document.createElement('section');

@@ -144,6 +144,7 @@
       for (const id of ids)
         if (!got.has(id)) cache.set(id, { offer_id: id, status: null, role: null, active: false, history: [] });
       paint(ids);
+      gimmiCore.hooks.run('availability:loaded'); // п. 808: строки предложений и сравнение
     } catch (error) {
       if (missing(error)) {
         unavailable = true;

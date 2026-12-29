@@ -56,7 +56,7 @@
   // 164.3.79 (аудит, п. 256): позвать знакомого продавца и увидеть, открыл ли он ссылку и ответил ли.
   const paintInvites = (box, row, sent) => {
     const old = box.querySelector('[data-invites-v164]'),
-      open = row.status === 'open' && !row.is_hidden,
+      open = row.status === 'open' && !row.is_hidden && requestIsCurrent(row) && !auctionOverV164(row), // аудит 119, п. 821: зовём, только пока ответ примут
       state = sent
         ? `Приглашений отправлено: ${sent.sent} · открыто: ${sent.opened} · с ответом: ${sent.answered}`
         : '';
