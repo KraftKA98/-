@@ -178,11 +178,11 @@ $function$;
 revoke all on all functions in schema t550 from public;
 grant execute on all functions in schema t550 to authenticated;
 
--- Поля, добавленные в статусы позже (п. 588: paused, other_off, seller_off), в прежнем теле нет — при сверке их убираем.
+-- Поля, добавленные в статусы позже (п. 588: paused, other_off, seller_off; аудит 119, п. 832: hidden, п. 817: way), в прежнем теле нет — при сверке их убираем.
 create function t550.plain(s jsonb) returns jsonb language sql immutable as $$
   select case when s is null or jsonb_typeof(s) <> 'object' then s else
-    (s - 'paused' - 'asked') || jsonb_build_object(
-      'deals', coalesce((select jsonb_agg(e - 'other_off' - 'dispute' order by o) from jsonb_array_elements(s->'deals') with ordinality x(e, o)), '[]'::jsonb),
+    (s - 'paused' - 'asked' - 'hidden') || jsonb_build_object(
+      'deals', coalesce((select jsonb_agg(e - 'other_off' - 'dispute' - 'way' order by o) from jsonb_array_elements(s->'deals') with ordinality x(e, o)), '[]'::jsonb),
       'offers', coalesce((select jsonb_agg(e - 'seller_off' order by o) from jsonb_array_elements(s->'offers') with ordinality x(e, o)), '[]'::jsonb)) end $$;
 grant execute on function t550.plain(jsonb) to authenticated;
 
