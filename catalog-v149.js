@@ -59,8 +59,11 @@ function sharedActivityV149(data){
 }
 function groupEmptyV149(f){
   const active=f.query||f.category||f.city||f.min||f.max||f.brand||f.model||Object.values(f.details||{}).some(Boolean);
-  return `<div class="empty" data-guided-v57="true">${active?'Подходящих групп пока нет':'Пока нет открытых наборов'}
-  ${active?'<button class="mini-link" data-on-click="clearCatalogSearchV57()">Сбросить поиск</button>':''}</div>`;
+  return `<div class="empty" data-guided-v57="true"><p><b>${active?'Подходящих групп пока нет':'Пока нет открытых наборов'}</b></p>
+  <p>${active?'Попробуй другие условия поиска или создай свою группу.':'Создай группу покупателей: продавцы смогут предложить цену с учётом количества участников.'}</p>
+  ${active?'<button class="btn ghost" type="button" data-action="crowd-search-clear">Сбросить поиск</button>':'<p class="small muted">Например: несколько покупателей хотят одну модель техники. Это пример, а не открытый набор.</p>'}
+  <button type="button" class="btn block" data-action="catalog-create">Создать группу</button>
+  <button type="button" class="btn ghost block" data-action="crowd-watch">Сообщить о новом наборе</button></div>`;
 }
 function advancedFilterV149(){
   const el=$('detailFiltersV25');

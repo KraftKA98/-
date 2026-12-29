@@ -94,7 +94,8 @@ function setAccountV29(next) {
     requestEditorState.busy = false;
     clearRequestEditor();
   }
-  $('overlay')?.classList.remove('show');
+  const overlay = $('overlay');
+  if (overlay) { overlay.classList.remove('show'); overlay.inert = true; overlay.setAttribute('aria-hidden', 'true'); }
   if ($('modal')) $('modal').innerHTML = '';
   for (const el of document.querySelectorAll(
     '[data-workspace-private],#chatList,#directChatListV237,#profileContent,#activityContent,#notificationsList,#ownerContent,#adminContent'

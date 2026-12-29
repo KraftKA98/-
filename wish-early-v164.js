@@ -32,7 +32,7 @@
     if (!state.shown || state.closed) return;
     state.closed = true;
     if (typeof W.closeModal === 'function') W.closeModal();
-    else document.getElementById('overlay').classList.remove('show');
+    else { const overlay = document.getElementById('overlay'); overlay.classList.remove('show'); overlay.inert = true; overlay.setAttribute('aria-hidden', 'true'); }
   }
   /* Аудит 116, п. 735: та же разметка и те же места, что у настоящего окна (раскладка — wish-reader-v164.js): когда оно придёт,
      название, фото и цена остаются, где были. over — торги кончились: блок состояния сразу наверху (п. 734). */
@@ -49,7 +49,7 @@
       <button type="button" class="close" aria-label="Закрыть" data-wish-early-close>×</button></div><div class="wish-side-v157">${over ? H`<ol class="g-steps" aria-hidden="true">${['Желание', 'Предложения', 'Продавец', 'Сделка'].map(t => H`<li><span>${t}</span></li>`)}</ol>
       <aside class="next-step-v58 state-block-v121 g-frame" data-state-v121="wish_auction_over"><div class="state-row-v121"><span class="chip state-chip-v121" data-tone="wait">Торги завершены</span></div><p class="state-hint-v121">${over.best_price == null ? 'Ставок не было.' : 'Покупатель выбирает продавца.'} Новые предложения не принимаются.</p>${matchMedia('(max-width:1023.98px)').matches ? '' : H`<div class="state-action-v121"><span class="g-skel" aria-hidden="true"></span></div>`}</aside>` : ''}
       ${paths.length ? H`<div class="request-photo-gallery" data-wish-early-photo>${paths.map((x, i) => (i ? H`<a></a>` : H`<a><img alt="Фото к желанию" hidden></a>`))}</div>` : H`<div class="wart-v164" aria-hidden="true"></div>`}
-      <p class="muted small">${r.category} · ${r.city}</p><div class="request-price-v49"><div class="price">${core.money(r.budget)}</div></div>${r.expires_at ? H`<section class="request-lifetime-panel"><b>Актуально до ${core.when(r.expires_at, 1)}</b></section>` : ''}</div>
+      <p class="muted small">${r.category} · ${r.city}</p><div class="request-price-v49"><div class="price">${core.money(r.budget)}</div></div>${r.expires_at ? H`<section class="request-lifetime-panel"><b>Желание актуально до ${core.when(r.expires_at, 1)}</b></section>` : ''}</div>
       <div class="wish-main-v157"><div class="wish-early-v164" role="status" aria-label="Загружаем кнопки и предложения"><span class="g-skel"></span><span class="g-skel"></span><span class="g-skel"></span></div></div>`;
     W.gimmiWishReader?.lay();
     if (paths.length) {
@@ -62,6 +62,7 @@
     /* по ссылке человек ждёт само желание: окно не выезжает, а сразу стоит на месте; закрыли — дальше окна открываются как обычно */
     overlay.dataset.still = '';
     core.hooks.on('modal:closed', () => { delete overlay.dataset.still; }, { module: 'wish-early-v164' });
+    overlay.removeAttribute('aria-hidden'); overlay.inert = false;
     overlay.classList.add('show');
     state.shown = true;
     state.flat = !over;

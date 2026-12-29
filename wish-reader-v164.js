@@ -41,7 +41,8 @@ ${S}p.muted.small:not(.views-v143){order:5}
 ${S}.request-details-v51{order:6}
 ${S}.buyer-identity-v50{order:7}
 ${S}.wish-activity-v32{order:8}
-${S}.request-photo-gallery{gap:8px;margin:0 0 12px;padding:0;scroll-snap-type:x mandatory}
+/* Место снимка не зависит от ответа хранилища: заглушка и готовая галерея одной высоты. */
+${S}.request-photo-gallery{gap:8px;margin:0 0 12px;padding:0;scroll-snap-type:x mandatory;min-height:min(56vw,24vh)}
 ${S}.request-photo-gallery a{flex:0 0 100%;height:min(56vw,24vh);scroll-snap-align:start}
 ${S}.request-photo-gallery a:not(:only-of-type){flex-basis:88%}
 ${S}.request-photo-gallery img{width:100%;height:100%;object-fit:cover;border-radius:var(--g-radius-lg,20px)}
@@ -84,10 +85,16 @@ ${R}>.wish-main-v157{grid-area:main;display:block;min-width:0;position:sticky;to
 .wtop-v164>.request-photo-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;gap:8px;padding:0;overflow:visible}
 .wtop-v164>.request-photo-gallery a{width:auto;height:auto;aspect-ratio:1}
 .wtop-v164>.request-photo-gallery a:first-of-type{grid-column:1/-1}
+/* До выдачи ссылок все фото скрыты. Сохраняем место большого квадрата и ряда миниатюр (до пяти фото). */
+.wtop-v164>.request-photo-gallery:has(>a[hidden]){aspect-ratio:1;align-content:start}
+.wtop-v164>.request-photo-gallery:has(>a[hidden]):has(>a:nth-of-type(2)){aspect-ratio:4/5}
 .wtop-v164>.request-photo-gallery img{width:100%;height:100%;object-fit:cover;border-radius:var(--g-radius-md,14px)}
 ${R} .winfo-v164{display:grid;gap:10px;min-width:0}
 ${R} .winfo-v164>*{margin:0}
-${R} .winfo-v164>.request-price-v49 .unit-near-v122{order:1;flex:1 0 100%;margin:0}
+${R} .winfo-v164>.request-price-v49{justify-content:flex-start;gap:4px 8px}
+${R} .winfo-v164>.request-price-v49>.price{flex:0 1 auto}
+${R} .winfo-v164>.request-price-v49>.unit-near-v122{flex:1 1 64px;min-width:0;align-self:flex-end;margin:0 0 4px}
+${R} .winfo-v164>.request-price-v49>.unit-near-v122[data-unit-v122=unknown]{order:1;flex:1 0 100%;margin:0}
 ${R} .winfo-v164>.request-lifetime-panel{padding:0;border:0;background:none}
 ${R} .winfo-v164>.request-lifetime-panel b{font-size:14px;font-weight:600}
 ${R} .winfo-v164>.request-lifetime-panel p,${R} .winfo-v164 .extra-specs-title-v5101{display:none}

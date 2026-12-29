@@ -55,7 +55,7 @@ const workspace = (() => {
     const facts=requestFieldDefinitions(r.category).flatMap(([key,label])=>parsed.details[key]?[[label,offerField(r.description,label)]]:[]);
     const watching=user&&read('watch',{})[r.id];
     return `<details class="panel153 passport154" data-watch="${r.id}"><summary>Паспорт желания</summary>
-    <h3>${esc(r.title)}</h3><dl>${[['Категория',r.category],['Бюджет',r.budget?money(r.budget):'Обсуждается'],['Город',r.city],['Марка',parsed.brand],...facts,['Актуально до',r.expires_at&&new Date(r.expires_at).toLocaleDateString('ru-RU')]].filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}</dl>
+    <h3>${esc(r.title)}</h3><dl>${[['Категория',r.category],['Бюджет',r.budget?money(r.budget):'Обсуждается'],['Город',r.city],['Марка',parsed.brand],...facts,['Желание актуально до',r.expires_at&&new Date(r.expires_at).toLocaleDateString('ru-RU')]].filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}</dl>
     <p>Характеристики и условия указаны в карточке. В ссылку попадёт только адрес публичной версии.</p>
     <div class="actions153">${action('share','Поделиться')}${action('qr','QR-код')}${user&&r.buyer_id!==user.id?action(watching?'stop':'watch',watching?'Отписаться':'Следить в избранном'):''}</div><div class="qr154"></div></details>`;
   }

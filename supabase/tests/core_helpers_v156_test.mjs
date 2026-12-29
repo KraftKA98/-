@@ -132,4 +132,34 @@ await assert.rejects(core.lazy('demand-page-v151.js', () => null), /не заг�
   assert.notEqual(mine, first[0], 'другой аккаунт не получает чужую ссылку');
   assert.equal(asked.at(-1)[3], 'other');
 }
+// 6. Старый ответ не может открыть окно после ухода и возвращения в то же место.
+{
+  let open = false, title = '', account = 'buyer', notices = [];
+  ctx.mode = 'home'; ctx.viewCurrentV50 = { key: 'page:home' };
+  const oldQuery = ctx.document.querySelector;
+  ctx.document.querySelector = selector => selector === '#modal .modalhead h2' ? { textContent: title } : oldQuery(selector);
+  ctx.document.getElementById = id => id === 'overlay' ? { classList: { contains: () => open } } : null;
+  ctx.accountStampV29 = () => account; ctx.accountCurrentV29 = stamp => stamp === account;
+  ctx.toast = text => notices.push(text);
+  ctx.modal = html => { title = html.title; open = true; core.hooks.run('modal:opened', {}); };
+  ctx.closeModal = () => { open = false; core.hooks.run('modal:closed', {}); };
+  const go = key => { ctx.mode = key; ctx.viewCurrentV50 = { key: 'page:' + key }; core.hooks.run('view:entered', { key: ctx.viewCurrentV50.key }); core.hooks.run('navigate:after', {}); };
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  for (const ms of [0, 300, 1000, 3000]) {
+    const pending = core.same(), waits = pause(ms).then(() => pending());
+    go('catalog'); assert.equal(pending(), false, 'между переходами: ' + ms);
+    go('home'); assert.equal(await waits, false, 'после возврата: ' + ms);
+    assert.equal(core.same()(), true, 'новый запрос в том же месте: ' + ms);
+  }
+  const redraw = core.same(); go('home'); assert(redraw(), 'перерисовка текущего экрана не мешает');
+  const placeholder = core.same('Статус'); assert(open);
+  ctx.modal({ title: 'Статус' }); assert(placeholder(), 'перерисовка того же окна не мешает');
+  ctx.closeModal(); ctx.modal({ title: 'Статус' });
+  assert.equal(placeholder(1), false, 'старый отказ не закрывает вновь открытое окно'); assert(open);
+  const late = core.same('Статус'); ctx.closeModal(); ctx.modal({ title: 'Статус' });
+  await pause(750); assert.deepEqual(notices, [], 'старая подсказка о загрузке не всплывает'); assert(!late());
+  const oldAccount = core.same(); account = 'seller'; assert(!oldAccount(), 'смена аккаунта');
+  ctx.closeModal();
+  const owned = core.same('Статус'); assert(owned(1)); assert(!open, 'собственная заготовка закрывается');
+}
 console.log('core_helpers_v156: все проверки пройдены');

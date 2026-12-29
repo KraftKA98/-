@@ -1,12 +1,6 @@
-/* ГИММИ 157 — «Рамка желания» (вариант №10 «GIMMI Signature»): раскрываемая демонстрация пути желания на главной.
-   Блок всегда закрыт при входе. Открывается и закрывается только кнопкой «Как работает ГИММИ?», прокрутка им не управляет.
-   Пока блок открыт — автопоказ со скоростью 1,3× по кругу; «Пауза / Продолжить» останавливает и продолжает показ.
-   При закрытии анимация и её кадры останавливаются, следующее открытие начинается с первого шага.
-   Если анимации отключены (системная настройка или переключатель сайта), показываются статичные шаги.
-   164.3.69 (аудит, п. 036): на экране от 1024 px сцена стоит на первом экране справа от поля и видна без нажатий: проходит один круг
-   и замирает на последнем кадре («Повторить» — ещё раз); за краем экрана и на других вкладках показ стоит. Кнопка раскрывает
-   шаги словами, пока они открыты — показ идёт по кругу. На меньших экранах всё как раньше.
-   Все цены и продавцы вымышлены и подписаны «пример». Запросов к серверу блок не делает. */
+/* «Путь желания» на главной: исходная сцена с тремя ручными этапами — желание, предложения, выбор.
+   Покупатель сам перелистывает демонстрацию; нет автопоказа, кругов и ожидания. На компьютере сцена
+   справа от поля, на телефоне — под кнопкой «Как работает ГИММИ?». Все продавцы и цены — пример. */
 (() => {
   const host = document.getElementById('wishFrameV157');
   const button = document.getElementById('wishFrameBtnV157');
@@ -16,7 +10,8 @@
   const hero = document.getElementById('wishFrameHeroV164'); /* место сцены на первом экране компьютера */
   const scene = document.querySelector('.wf-right-v157');
   const stage = scene.querySelector('.wf-stage-v157');
-  const pauseBtn = scene.querySelector('.wf-pause-v157');
+  const prevBtn = scene.querySelector('.wf-prev-v157');
+  const nextBtn = scene.querySelector('.wf-next-v157');
   const steps = [...panel.querySelectorAll('.wf-steps-v157 li')];
   const bars = [...scene.querySelectorAll('.wf-seg-v157 b')];
   const capNum = scene.querySelector('.wf-cn-v157');
@@ -38,22 +33,18 @@
   shade.hidden = true;
   document.body.append(shade);
 
-  const SPEED = 1.3,
-    DUR = 11,
-    HOLD = 0.2; /* один круг: 11 с при 1× (≈ 8,5 с при 1,3×) и короткая пауза на финале */
-  const B = [0, 0.13, 0.28, 0.46, 0.64, 0.8, 1]; /* границы шести шагов на шкале 0…1 */
+  /* Три читаемых кадра из той же фирменной сцены; зритель не ждёт завершения движения. */
+  const FRAMES = [0.13, 0.45, 1];
   const CAPS = [
     'Покупатель публикует желание',
-    'Продавцы видят желание',
     'Продавцы присылают предложения',
-    'Покупатель сравнивает цену и условия',
-    'Покупатель сам выбирает продавца',
-    'Сделка заключена'
+    'Покупатель сравнивает и выбирает'
   ];
-  const stepOf = t => {
-    for (let i = 0; i < 6; i++) if (t < B[i + 1]) return i;
-    return 5;
-  };
+  const PICTURES = [
+    'Пример: желание кофемашины для дома в Екатеринбурге, до 45 000 рублей.',
+    'Пример: продавцы предложили 43 500, 39 990 и 41 900 рублей.',
+    'Пример: выбран продавец 2, цена 39 990 рублей, гарантия 2 года.'
+  ];
 
   const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
   const seg = (t, a, b) => cl((t - a) / (b - a));
@@ -126,16 +117,11 @@
   };
 
   let x = null,
-    T = 0,
-    playing = false,
-    raf = 0,
-    last = 0,
+    step = 0,
     isOpen = false,
-    still = false,
-    seen = false,
-    rested = false;
+    still = false;
   const beside = matchMedia('(min-width:1024px)');
-  const active = () => isOpen || (beside.matches && seen);
+  const active = () => isOpen || (beside.matches && !!host.offsetParent);
 
   function build() {
     stage.textContent = '';
@@ -279,66 +265,29 @@
     const wd = seg(t, 0.86, 0.96);
     tf(x.word, x.wordPos.x - (1 - eo(wd)) * 14, x.wordPos.y, 1, wd);
     tf(x.finT, (x.W - x.fW) / 2, x.fin.y + 45 * x.fin.k + (x.desk ? 26 : 18), 1, seg(t, 0.9, 1));
-    /* Подписи шагов. */
-    const si = stepOf(t);
-    bars.forEach((b, i) => {
-      b.style.transform = `scaleX(${still ? 1 : seg(t, B[i], B[i + 1]).toFixed(3)})`;
-    });
-    steps.forEach((li, i) => {
-      flag(li, 'on', !still && i === si);
-      flag(li, 'done', !still && i < si);
-    });
-    txt(capNum, still || rested ? '01–06' : '0' + (si + 1));
-    txt(capText, still || rested ? 'Желание → предложения → твой выбор' : CAPS[si]);
-    host.dataset.stepV157 = String(si + 1);
   }
 
-  function stop() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-  }
-  function frame(now) {
-    raf = 0;
-    if (!active() || !playing) return;
-    if (!host.offsetParent) {
-      if (isOpen) close();
-      return;
-    } /* главная скрыта (открыт другой раздел) — блок закрывается */
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    T += (dt * SPEED) / DUR;
-    if (T >= 1 && !isOpen) return rest();
-    if (T > 1 + HOLD) {
-      T = 0;
-      host.dataset.loopV157 = String((+host.dataset.loopV157 || 0) + 1);
-    }
-    render(cl(T));
-    raf = requestAnimationFrame(frame);
-  }
-  function play() {
-    if (raf || still || !active()) return;
-    if (rested) T = 0;
-    rested = false;
-    playing = true;
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
-    syncPause();
-  }
-  function pause() {
-    playing = false;
-    stop();
-    syncPause();
-  }
-  function rest() {
-    rested = true;
-    render(1);
-    pause();
-  }
-  function syncPause() {
-    pauseBtn.hidden = still;
-    pauseBtn.querySelector('span').textContent = playing ? 'Пауза' : rested ? 'Повторить' : 'Продолжить';
-    pauseBtn.dataset.state = playing ? 'playing' : 'paused';
-    host.dataset.playV157 = still ? 'still' : playing ? 'playing' : 'paused';
+  function setStep(i) {
+    step = cl(i, 0, FRAMES.length - 1);
+    if (!x || !active()) return;
+    render(FRAMES[step]);
+    bars.forEach((b, n) => {
+      b.style.transform = `scaleX(${n <= step ? 1 : 0})`;
+    });
+    steps.forEach((li, n) => {
+      flag(li, 'on', n === step);
+      flag(li, 'done', n < step);
+      if (n === step) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
+    });
+    txt(capNum, '0' + (step + 1));
+    txt(capText, `Шаг ${step + 1} из 3: ${CAPS[step]}`);
+    stage.setAttribute('aria-label', PICTURES[step]);
+    prevBtn.disabled = step === 0;
+    nextBtn.setAttribute('aria-label', step === FRAMES.length - 1 ? 'Сначала: первый этап' : 'Следующий этап');
+    txt(nextBtn.querySelector('span'), step === FRAMES.length - 1 ? 'Сначала' : 'Далее');
+    host.dataset.stepV157 = String(step + 1);
+    host.dataset.playV157 = 'manual';
   }
 
   /* Где раскрывается карточка: на телефоне — сразу под кнопкой, на компьютере — во всю ширину под первым экраном. */
@@ -354,27 +303,23 @@
       if (panel.previousElementSibling !== left) left.after(panel);
     } else if (panel.parentElement !== host) host.append(panel);
   }
-  /* Сцена с начала: на первом экране или в раскрытом блоке. */
-  function begin() {
-    stop();
-    T = 0;
-    rested = false;
+  /* Исходная сцена, тот же шаг при смене ширины и настройки движения. */
+  function begin(i = 0) {
     still = motionOff();
     card.classList.toggle('still', still);
     hero.classList.toggle('still', still);
+    if (!stage.clientWidth || !stage.clientHeight) return;
     build();
-    render(still ? 1 : 0);
-    if (still) pause();
-    else play();
+    setStep(i);
   }
   function open() {
     place();
     isOpen = true;
-    host.dataset.loopV157 = '0';
     panel.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     host.dataset.openV157 = 'true';
     begin();
+    if (!beside.matches) enableSwipe();
     if (sheet()) {
       shade.hidden = false;
       panel.scrollTop = 0;
@@ -388,10 +333,8 @@
     host.dataset.openV157 = 'false';
     shade.hidden = true;
     if (panel.contains(document.activeElement)) button.focus({ preventScroll: true });
-    if (beside.matches) return; /* сцена на первом экране доигрывает круг и замирает */
-    playing = false;
-    stop();
-    T = 0;
+    if (beside.matches) return; /* сцена на первом экране остаётся на выбранном пользователем кадре */
+    step = 0;
     host.dataset.playV157 = 'stopped';
     stage.textContent = '';
     x = null;
@@ -435,58 +378,73 @@
       setTimeout(() => input.focus({ preventScroll: true }), still ? 0 : 350);
     }
   });
-  pauseBtn.addEventListener('click', () => {
-    if (playing) pause();
-    else play();
+  const next = () => setStep((step + 1) % FRAMES.length);
+  const prev = () => setStep(step - 1);
+  gimmiCore.actions.on('wish-frame-prev', prev);
+  gimmiCore.actions.on('wish-frame-next', next);
+  scene.addEventListener('keydown', e => {
+    if (!active() || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'ArrowLeft') prev();
+    if (e.key === 'ArrowRight' && step < FRAMES.length - 1) next();
+    if (e.key === 'Home') setStep(0);
+    if (e.key === 'End') setStep(FRAMES.length - 1);
   });
-  /* Смена ширины (поворот телефона) — пересобираем сцену, не сбрасывая шаг. */
-  let rt = 0,
-    lastW = innerWidth;
+  /* Обычную горизонтальную прокрутку страницы не забираем; жест — через общее ядро движения. */
+  let swipe = false;
+  function enableSwipe() {
+    if (swipe) return;
+    swipe = true;
+    gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).then(M => {
+      M.drag(stage, {
+        axis: 'x',
+        end: ({ dx, vx, lost }) => {
+          if (lost || !active() || !gimmiCore.flung(Math.abs(dx), vx * Math.sign(dx), stage.clientWidth)) return false;
+          if (dx < 0 && step < FRAMES.length - 1) next();
+          else if (dx > 0 && step > 0) prev();
+        }
+      });
+    }).catch(e => { swipe = false; gimmiCore.report('lazy_failed', 'wishframe-v157', e); });
+  }
+  /* Смена ширины — пересобираем сцену, не сбрасывая выбранный этап. */
+  let rt = 0, lastW = innerWidth;
   addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
       if (innerWidth === lastW) return;
       lastW = innerWidth;
-      const moved = beside.matches !== (scene.parentElement === hero);
       place();
       if (!isOpen && !beside.matches) {
-        stop();
         x = null;
+        stage.textContent = '';
+        host.dataset.playV157 = 'stopped';
       }
       if (!active()) return;
-      if (!sheet()) shade.hidden = true;
-      if (moved && !isOpen) return begin();
-      build();
-      render(still || rested ? 1 : cl(T));
+      begin(step);
+      if (!beside.matches) enableSwipe();
     }, 160);
   });
-  /* Пользователь выключил или включил анимации переключателем сайта — применяем сразу. */
-  new MutationObserver(() => {
-    if (x && active() && motionOff() !== still) begin();
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
-
-  /* Первый экран компьютера: показ начинается, когда страница загрузилась и сцена видна; за краем экрана кадры не считаются. */
-  let loaded = false;
-  const wake = () => {
-    if (!beside.matches || isOpen || !loaded) return;
-    if (!seen) return stop();
-    if (!x) begin();
-    else if (playing) play();
+  /* Настройка меньше движения: ручные шаги всегда доступны. */
+  const motionChanged = () => {
+    if (x && active() && motionOff() !== still) begin(step);
   };
+  new MutationObserver(motionChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', motionChanged);
+
+  function wake() {
+    if (beside.matches && active() && !x) begin(step);
+  }
   place();
-  new IntersectionObserver(
-    entries => {
-      seen = entries.at(-1).isIntersecting;
-      wake();
-    },
-    { threshold: 0.3 }
-  ).observe(hero);
+  gimmiCore.hooks.on('navigate:before', ({ page }) => {
+    if (page !== 'home' && isOpen) close();
+  }, { module: 'wishframe-v157' });
+  gimmiCore.hooks.on('navigate:after', wake, { module: 'wishframe-v157' });
+  new IntersectionObserver(wake, { threshold: 0.3 }).observe(hero);
   /* Живые карточки коллажа (stage-v95.js) нужны только там, где он виден, — на экранах уже 1024 px. */
   const collage = () => {
     if (!beside.matches) gimmiCore.lazy('stage-v95.js').catch(e => gimmiCore.report('lazy_failed', 'wishframe-v157', e));
   };
   const ready = () => {
-    loaded = true;
     wake();
     collage();
     beside.addEventListener('change', collage);
@@ -497,9 +455,10 @@
 
   host.dataset.openV157 = 'false';
   host.dataset.playV157 = 'stopped';
+  wake();
   window.wishFrameV157 = {
     open: () => isOpen || open(),
     close: () => isOpen && close(),
-    state: () => ({ open: isOpen, playing, still, rested, T, step: stepOf(cl(T)) + 1, raf: !!raf })
+    state: () => ({ open: isOpen, playing: false, still, rested: step === FRAMES.length - 1, T: FRAMES[step], step: step + 1, raf: false })
   };
 })();

@@ -204,6 +204,25 @@ async function clean(tag, st, page) {
       await page.locator(`${card(w3)} .wmore-v152 > summary`).click();
       const menu = await text(page, `${card(w3)} .wmenu-v152`);
       check('«⋯» открывает «Поделиться» и «Скрыть из ленты»', /Поделиться/.test(menu) && /Скрыть из ленты/.test(menu), menu);
+      for (const width of [1024, 1280, 1363, 1440]) {
+        await page.setViewportSize({ width, height: 860 });
+        await page.waitForFunction(() => !!document.querySelector('.cside-v159 .mobile-filter-content')?.offsetParent);
+        const info = await page.evaluate(() => {
+          const pane = document.querySelector('.cside-v159 .mobile-filter-content'), label = document.querySelector('#brandRowV164 summary span');
+          const bounds = pane.getBoundingClientRect(), box = label.getBoundingClientRect();
+          return { box: [box.left, box.right], pane: [bounds.left, bounds.right], scroll: pane.scrollWidth - pane.clientWidth, textScroll: label.scrollWidth - label.clientWidth };
+        });
+        check(width + ': подписи фильтров видны, горизонтальной прокрутки нет', info.scroll <= 1 && info.textScroll <= 1 && info.box[0] >= info.pane[0] - 1 && info.box[1] <= info.pane[1] + 1, info);
+      }
+      await page.setViewportSize({ width: 1280, height: 860 });
+      const emptyGroups = await page.evaluate(() => {
+        const host = document.createElement('div'); host.innerHTML = groupEmptyV149({});
+        const full = { create: !!host.querySelector('[data-action="catalog-create"]'), watch: !!host.querySelector('[data-action="crowd-watch"]'), example: /Это пример, а не открытый набор/.test(host.textContent) };
+        host.innerHTML = groupEmptyV149({ query: 'Несуществующая группа' });
+        return { ...full, reset: !!host.querySelector('[data-action="crowd-search-clear"]') };
+      });
+      check('пустые группы: понятный пример, создание, уведомление и сброс фильтров', Object.values(emptyGroups).every(Boolean), emptyGroups);
+
       await shot(page, '1c-seller-menu-1280', false);
       await page.keyboard.press('Escape');
       check('Esc закрывает меню', await page.locator(`${card(w3)} .wmore-v152[open]`).count() === 0);

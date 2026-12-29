@@ -215,6 +215,41 @@ const GUIDE_ABOUT = {
   company: 'Как компании оформить закупку на ГИММИ: составить список позиций, указать требования к счёту и НДС, загрузить таблицу и сравнить ответы поставщиков.'
 };
 const guides = JSON.parse(readFileSync(join(ROOT,'guide-source.json'),'utf8'));
+/* Редакционные материалы (аудит 164.3.121, пп. 10, 12): не зависят от желаний, данных пользователей и цен.
+   В демоверсии доступны людям, но не поиску. После подтверждённого переезда и решения владельца
+   передать GIMMI_EDITORIAL_INDEX=1 в запуск сборки на согласованном домене; на github.io флаг не действует. */
+const editorial = JSON.parse(readFileSync(join(ROOT, 'guide-editorial.json'), 'utf8'));
+const siteHost = new URL(SITE).hostname.toLowerCase();
+const editorialIndex = process.env.GIMMI_EDITORIAL_INDEX === '1' && new URL(SITE).protocol === 'https:' &&
+  siteHost !== 'github.io' && !siteHost.endsWith('.github.io');
+const editorialIds = new Set();
+const guideTitles = new Map(guides.map(([id, title]) => [id, title]));
+guideTitles.set('shop-api', 'Как подключить магазин');
+guideTitles.set('check', 'Проверить сообщение');
+for (const a of editorial) {
+  if (!/^[a-z]+(-[a-z]+)*$/.test(a.id) || guideTitles.has(a.id) || !a.title || !a.description ||
+      !a.summary || !a.intro || !Array.isArray(a.sections) || a.sections.length < 3 ||
+      a.sections.some(s => !s.heading || !Array.isArray(s.points) || s.points.length < 2 || s.points.some(t => typeof t !== 'string' || !t.trim())) ||
+      !Array.isArray(a.related) || a.related.length < 2 || a.cta !== 'buyer') throw Error('Проверь редакционную статью ' + a.id);
+  editorialIds.add(a.id);
+  guideTitles.set(a.id, a.title);
+}
+for (const a of editorial) if (new Set(a.related).size !== a.related.length || a.related.some(id => !guideTitles.has(id) || id === a.id))
+  throw Error('Проверь ссылки редакционной статьи ' + a.id);
+const relatedGuides = ids => ids.length ? '<h2>Смотри также</h2><ul class="cats">' +
+  ids.map(id => '<li><a href="../' + id + '/">' + esc(guideTitles.get(id)) + '</a></li>').join('') + '</ul>' : '';
+const editorialRelated = id => relatedGuides(editorial.filter(a => a.related.includes(id)).map(a => a.id));
+function editorialPage(a) {
+  const path = 'guide/' + a.id + '/';
+  return page({ path, depth: 2, title: /ГИММИ/.test(a.title) ? a.title : a.title + ' | ГИММИ',
+    description: a.description, noindex: !editorialIndex,
+    ld: { '@type': 'Article', headline: a.title, author: { '@type': 'Organization', name: 'ГИММИ' }, url: SITE + path },
+    body: '<p class="crumbs"><a href="../">Справочник</a> › ' + esc(a.title) + '</p><article class="guide"><h1>' + esc(a.title) +
+      '</h1><p class="lead">' + esc(a.intro) + '</p>' + a.sections.map(s => '<h2>' + esc(s.heading) + '</h2><ul>' +
+      s.points.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>').join('') +
+      '<div class="actions"><a class="btn" href="../../">Написать желание</a><a class="btn ghost" href="../../?go=catalog">Смотреть каталог</a></div>' +
+      relatedGuides(a.related) + '</article>' });
+}
 /* Новый аудит, п. 614: «Как подключить магазин» — примеры и ошибки из docs-src/shop-api.json; те же примеры выполняет на стенде
    supabase/tests/shop_api_guide_v164_test.mjs, поэтому страница не расходится с базой. Ключей на странице нет — только места для них. */
 function shopApiPage() {
@@ -257,7 +292,7 @@ function checkPage() {
 <a href="../safe/">Далее · Как безопасно договориться о покупке →</a></article>
 <template id="checkRules">${esc(JSON.stringify(rules))}</template>${['safety-v151.js', 'check-message-v164.js'].map(file => `<script src="../../${file}"></script>`).join('')}` });
 }
-const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта'], ['check', 'Проверить сообщение', 'Похоже ли оно на обман: вставь текст и узнай']]).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
+const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта'], ['check', 'Проверить сообщение', 'Похоже ли оно на обман: вставь текст и узнай']], editorial.map(a => [a.id, a.title, a.summary])).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
 for(const [i,[id,title,summary,...steps]] of guides.entries()){
   if(!/^[a-z]+(-[a-z]+)*$/.test(id)||steps.length<3||files.has('guide/'+id+'/index.html'))throw Error('Проверь статью '+id);
@@ -266,10 +301,11 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
   const path='guide/'+id+'/',next=guides[(i+1)%guides.length];
   files.set(path+'index.html',page({path,depth:2,title:/ГИММИ/.test(title)?title:title+' | ГИММИ',description:GUIDE_ABOUT[id]||cut(summary+'. '+steps[0],160),
    ld:{'@type':'Article',headline:title,datePublished:published,author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
-   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}${id==='safe'?'<p><a href="../check/">Проверить сообщение: похоже ли оно на обман</a></p>':''}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a></article>`}));
+   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}${id==='safe'?'<p><a href="../check/">Проверить сообщение: похоже ли оно на обман</a></p>':''}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a>${editorialRelated(id)}</article>`}));
 }
 files.set('guide/shop-api/index.html', shopApiPage());
 files.set('guide/check/index.html', checkPage());
+for (const a of editorial) files.set('guide/' + a.id + '/index.html', editorialPage(a));
 const cityLinks=[];
 /* п. 565: город — по ключу без регистра, «ё» и лишних пробелов; на странице — самое частое написание. Сбой на одном городе
    оставляет без страницы только его: совпавший адрес или ошибка — предупреждение, а не остановка сборки. */
@@ -316,7 +352,7 @@ const DOCS = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).
 const DOC_DATE = new Map(DOCS.map(d => [d.slug + '.html', d.revision]));
 DOC_DATE.set('docs.html', DOCS.map(d => d.revision).sort().pop());
 const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', ...DOCS.map(d => d.slug + '.html'), 'category/'];
-files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f)).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
+files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1]))).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
 /* п. 565: что пропущено — в журнал; в GitHub ещё и в выходные значения шага: по ним задача «Желания без страницы» сообщает владельцу. */
 const many = tooMany(skipped.length, loaded.length);

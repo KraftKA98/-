@@ -40,7 +40,7 @@ function requestActionIconsV49(r, deal) {
   if (mine && !deal) actions += `<button type="button" class="btn ghost" data-action="wish-delete" data-id="${r.id}">Удалить желание</button>`;
   if (!mine && r.status === 'open' && !r.is_hidden && requestIsCurrent(r)) {
     if (!myOfferForRequest(r.id))
-      actions += textActionV50('Предложить вариант', `openOffer('${r.id}')`, '＋', 'data-main-action-v51');
+      actions += textActionV50('Предложить вариант', `openOffer('${r.id}')`, '＋', 'data-main-action-v51' + (window.gimmiAuctionOfferAllowedV164(r) ? '' : ' hidden'));
   }
   if (!mine && user)
     actions +=

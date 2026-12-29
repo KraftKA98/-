@@ -126,6 +126,36 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     check('торги завершены: «Ищет предложения» не появляется, блок и цена на месте', frames.every(x => x.text === 'Торги завершены') && frames.every(x => x.state && x.price && Math.abs(x.state[1] - frames[0].state[1]) <= 2 && Math.abs(x.price[1] - frames[0].price[1]) <= 6), [...new Set(frames.map(x => x.text + ' ' + x.state + ' ' + x.price))]);
     await v.page.close();
 
+    /* Задержан ответ о фото (а не только основной код). Место снимка держит свой размер, в том числе если адрес ещё не выдан.
+       Проверяем фактический прямой переход и не используем рабочий Storage. */
+    for (const width of [390, 1280]) {
+      let releasePhoto;
+      const photo = new Promise(resolve => { releasePhoto = resolve; });
+      v = await visit(guest, wish, { width, before: p => p.route(/komod\.png/, async route => { await photo; await route.fallback(); }) });
+      const gallery = () => v.page.evaluate(() => {
+        const box = document.querySelector('#modal .request-photo-gallery')?.getBoundingClientRect();
+        return box && [box.width, box.height].map(Math.round);
+      });
+      try {
+        await early(v.page);
+        const minSize = await gallery();
+        await v.release();
+        check(width + 'px: настоящее окно при задержанном фото', await real(v.page, wish));
+        await v.page.waitForFunction(w => {
+          const gallery = document.querySelector('#modal.wish-reader-v158 .request-photo-gallery');
+          return gallery && (w < 1024 || gallery.closest('.wtop-v164'));
+        }, width);
+        const waitingSize = await gallery();
+        releasePhoto();
+        const loadedPhoto = await v.page.waitForFunction(() => {
+          const i = document.querySelector('#modal .request-photo-gallery img');
+          return i && i.complete && i.naturalWidth > 0;
+        }).then(() => true, () => false);
+        const loadedSize = await gallery();
+        check(width + 'px: место фото не меняется пока загружается изображение', loadedPhoto && minSize && near(waitingSize, loadedSize, 3) && waitingSize[1] >= 150, { early: minSize, pending: waitingSize, loaded: loadedSize });
+      } finally { releasePhoto(); await v.release(); await v.page.close(); }
+    }
+
     /* ответ о торгах опоздал: придержан, пока не откроется настоящее окно */
     let answer;
     const held = new Promise(r => { answer = r; });

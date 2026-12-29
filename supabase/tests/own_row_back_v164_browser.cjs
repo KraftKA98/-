@@ -117,7 +117,7 @@ const row = page => page.evaluate(() => {
         await page.evaluate(x => { document.querySelector('#modal .wish-offers-v132')?.remove(); document.querySelector('#modal .unit-near-v122')?.remove(); }, id); await S.settle(page, 1500, 400);
         check(`гость, ${width}: без раздела предложений «${unit}» тоже у цены`, await until(page, u => document.querySelector('#modal .request-price-v49 .unit-near-v122')?.textContent === u, unit, 3000));
       }
-      if (width === 390) { await page.evaluate(x => showRequest(x), one); await S.settle(page, 3000, 500); const a = await row(page); check('гость: единица сразу за ценой', a.unit && a.unit.l - a.price.r >= 0 && a.unit.l - a.price.r < 24 && a.unit.t < a.price.b, a); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/guest.png' }); }
+      { await page.evaluate(x => showRequest(x), one); await S.settle(page, 3000, 500); const a = await row(page); check(width + ': гость: единица сразу за ценой', a.unit && a.unit.l - a.price.r >= 0 && a.unit.l - a.price.r < 24 && a.unit.t < a.price.b, a); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/guest.png' }); }
       check(`гость, ${width}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }

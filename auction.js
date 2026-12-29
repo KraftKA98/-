@@ -32,6 +32,10 @@ function auctionStore(state, owner = user?.id) {
   if (previous && Date.parse(previous.server_now) > Date.parse(state.server_now)) return previous;
   const value = { ...state, clockOffset: Date.parse(state.server_now) - Date.now() };
   auctionStates.set(key, value);
+  if (typeof auctionFeedSeen !== 'undefined') {
+    auctionFeedSeen.set(state.request_id, Date.now());
+    auctionFeedUnsure.delete(state.request_id);
+  }
   if (typeof rememberAuctionSummary === 'function') rememberAuctionSummary(value);
   return value;
 }
@@ -62,6 +66,14 @@ function auctionError(error) {
     ? 'Обнови страницу: сервер торгов пока недоступен.'
     : gimmiCore.humanError(error.message || 'Не удалось загрузить торги');
 }
+/* Кнопка предложения ждёт достоверную сводку; завершённые торги известны и из каталога. */
+window.gimmiAuctionOfferAllowedV164 = request => {
+  if (!request || request.status !== 'open' || request.is_hidden || !requestIsCurrent(request)) return false;
+  const state = cachedAuction(request.id);
+  if (state && ['closed', 'selected', 'ended'].includes(state.status)) return false;
+  const phase = gimmiTradePhase(request);
+  return phase === 'none' || phase === 'active';
+};
 function auctionPanelMarkup(request) {
   return request
     ? `<section class="auction-panel" data-auction-panel data-request-id="${esc(request.id)}"><p class="small muted">Проверяем торги…</p></section>`
@@ -122,8 +134,10 @@ function updateAuctionControls(id) {
       button.title = button.disabled ? 'Условия желания зафиксированы торгами' : '';
     }
   /* торги кончились — вести в форму, которую сервер не примет, незачем */
-  const over = !!auctionOverV164(typeof requests === 'undefined' ? null : requests.find(r => r.id === id));
-  for (const button of document.querySelectorAll(`#modal button[data-on-click="openOffer('${id}')"]:not([data-auction-bid])`)) button.hidden = over;
+  const allow = window.gimmiAuctionOfferAllowedV164(typeof requests === 'undefined' ? null : requests.find(r => r.id === id));
+  for (const button of document.querySelectorAll(`#modal button[data-on-click="openOffer('${id}')"]:not([data-auction-bid]),#modal button[data-state-action-v121="offer:${id}"]`)) {
+    if (button.hidden === allow) button.hidden = !allow;
+  }
   if (typeof balanceRequestPrimaryV51 === 'function') balanceRequestPrimaryV51(id);
   if (typeof guardOfferButtonsV55 === 'function') guardOfferButtonsV55(id);
 }
@@ -191,16 +205,19 @@ async function loadAuctionPanel(id) {
       }
     updateAuctionControls(id);
     if (before !== auctionFeedPhase(auctionFeedSummaries.get(id))) redrawAuctionFeeds(); // карточка в ленте под окном говорит то же
+    gimmiCore.hooks.run('auction:shown', { panels, request, state }); // обновляется также у гостя
     if (!user) return;
-    gimmiCore.hooks.run('auction:shown', { panels, request, state }); // новый аудит, п. 568
     if (state.status !== 'none' && panels.some(p => p.isConnected)) await reloadAuctionOffers(id, owner);
   } catch (error) {
-    auctionFeedSeen.set(id, Date.now()); // о торгах узнать не удалось — страница желания больше не ждёт ответа (п. 734)
-    if (user?.id === owner)
+    if (user?.id === owner) {
+      if (!auctionFeedSeen.has(id)) auctionFeedUnsure.add(id);
+      auctionFeedSeen.set(id, Date.now());
       for (const panel of panels)
-        if (panel.isConnected && !owner) panel.hidden = true; // гость: о торгах уже сказано на карточке, пустую ошибку не показываем
+        if (panel.isConnected && !owner && !auctionFeedUnsure.has(id)) panel.hidden = true;
         else if (panel.isConnected)
           panel.innerHTML = `<p class="small muted">${esc(auctionError(error))}</p><button class="btn ghost" data-on-click="loadAuctionPanel('${id}')">Повторить</button>`;
+      updateAuctionControls(id);
+    }
   }
 }
 /* Форма «Включить торги» — файл по требованию: её открывают один раз на желание. */

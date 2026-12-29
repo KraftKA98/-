@@ -38,8 +38,14 @@ async function run(browser,origin,mobile){
     await p.goto(origin,{timeout:30000});
     await p.waitForSelector('#home.active',{timeout:5000});
     await p.waitForTimeout(900);
-    const stats=await p.evaluate(()=>({...window.vitals,load:performance.getEntriesByType('navigation')[0].loadEventEnd,
-      fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime}));
+    // Отдельно фиксируем передачу на холодном первом экране (не весь вес файлов в репозитории).
+    // Порог времени/CLS остаётся прежним, пороги gzip проверяет check-site-v151.mjs.
+    const stats=await p.evaluate(()=>{
+      const nav=performance.getEntriesByType('navigation')[0], resources=performance.getEntriesByType('resource');
+      const local=resources.filter(r=>new URL(r.name).origin===location.origin);
+      return {...window.vitals,load:nav.loadEventEnd,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
+        requests:local.length+1,encodedBytes:nav.encodedBodySize+local.reduce((sum,r)=>sum+r.encodedBodySize,0)};
+    });
     for(const k of ['fcp','lcp','load'])assert(stats[k]>0,'Missing metric '+k);
     assert(!files.some(f=>/\/(meet-v101|ideas-v126|catalog-feed-v152|admin-tools-v138|seller-tools|car-model-data|alice-v146)\.js$/.test(f)),'An optional screen entered startup');
     await p.evaluate(()=>navigate('catalog'));
@@ -64,7 +70,10 @@ async function run(browser,origin,mobile){
         comparison[metric]={median,limit};
         if(median>limit)report.errors.push(device+' '+metric+': '+median+' > '+limit);
       }
-      report.tests[device]={runs,comparison};
+      const cold={};
+      for(const metric of ['requests','encodedBytes'])cold[metric]=runs.map(r=>r[metric]).sort((a,b)=>a-b)[1];
+      report.tests[device]={runs,comparison,cold};
+      console.log(device,'cold first view',cold);
       console.log(device,comparison);
     }
     assert.deepEqual(report.errors,[]);

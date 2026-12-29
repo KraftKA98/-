@@ -26,9 +26,8 @@
     .wcard-v152 .wfacts-v152 .wish-budget .lbl-v152{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .wcard-v152 .wfacts-v152>div:not(.wish-budget,.price-tools153) b{font-size:14px;font-weight:600}
     .wcard-v152 .wfacts-v152 .lbl-v152{display:inline;font-size:13px}
-    /* Срок — короткой подписью «срок», полное слово остаётся для экранного диктора */
-    .wcard-v152 .wfacts-v152>div:not(.wish-budget,.price-tools153) .lbl-v152{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-    .wcard-v152 .wfacts-v152>div:not(.wish-budget,.price-tools153)::before{content:'срок';font-size:13px;font-weight:600;color:var(--muted)}
+    /* Различаем дату покупки и срок актуальности объявления. */
+    .wcard-v152 .wfacts-v152>div:not(.wish-budget,.price-tools153) .lbl-v152{font-size:13px;font-weight:600;color:var(--muted)}
     .wcard-v152 .wphoto-v152{--ph:64px;grid-row:1/3;grid-column:3;border-radius:var(--g-radius-md,14px)}
     .wcard-v152 .wphoto-v152 .empty-cover-v56{font-size:0}
     .wcard-v152 .wphoto-v152 .empty-cover-v56 svg{width:30px;height:30px}
@@ -88,16 +87,24 @@
     .cside-v159 .mobile-filter-content>*{animation:none}
     .cside-v159 .mobile-filter-header h2{margin:0 0 10px;font-size:18px}
     .cside-v159 .mobile-filter-close,.cside-on-v159 #catalogFiltersToggle{display:none}
-    .cside-v159 .home-filter-grid{grid-template-columns:1fr 1fr;gap:8px}
+    .cside-v159 .home-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .cside-v159 .mobile-filter-footer{grid-template-columns:1fr;gap:8px}
     /* «Категория · Все категории» в узкой колонке — значение второй строкой, без разрыва слов */
     .cside-v159 .fold149>summary{flex-wrap:wrap;row-gap:2px}
-    .cside-v159 .fold149>summary>span{white-space:nowrap}
+    .cside-v159 .mobile-filter-content{min-width:0;overflow-x:hidden;scrollbar-gutter:stable}
+    .cside-v159 .mobile-filter-content>*{min-width:0;max-width:100%}
+    .cside-v159 :is(.field,.mobile-category-buttons,.fold149,.frow-v164){min-width:0;max-width:100%}
+    .cside-v159 .fold149>summary>:is(span,b){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    .cside-v159 .fold149>summary>b{flex:0 1 auto}
+    .cside-v159 .fold149>summary::after{flex:none}
+    .cside-v159 .mobile-sort-options button{min-width:0;max-width:100%;white-space:normal}
+    .cside-v159 .fbud-v164{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cside-v159 .fbud-v164>label{min-width:0}
     .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
   }
   /* 1180–1439 px: у вошедшего слева ещё рабочее меню — колонка фильтра уже, чтобы лента оставалась в две колонки */
   @media (min-width:1024px) and (max-width:1439px){
-    :is(#catalog,#meet,#earlyCatalog){--side-v164:232px;padding-left:272px}
+    :is(#catalog,#meet,#earlyCatalog){--side-v164:clamp(232px,19vw,264px);padding-left:calc(var(--side-v164) + 40px)}
     .cside-on-v159 #catalogRequests:not([data-view-v69="grid"]){grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
   }
 
@@ -144,7 +151,7 @@
 /* Новый аудит, пп. 402 и 411: плитка ленты (главная и каталог, вид «плиткой»).
    Одна метка словами слева сверху: «N предложений» или «Будь первым». Порядок у всех плиток один:
    фото → название в две строки → цена (мелкая пометка рядом: «за 12 шт.», «3 из 8») → город — поэтому ряды одной высоты.
-   Пометка, которой не хватило места в строке цены, уходит на вторую строку и не показывается: высота не меняется.
+   Пометка, которой не хватило места в строке цены, уходит на вторую строку и остаётся видимой.
    Срок, счёт и НДС заказа компании — в строке каталога и внутри желания, на плитке их нет. */
 @layer components{
   .wmark-v164{display:none}
@@ -162,9 +169,9 @@
   }
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.card>h3{min-height:2.5em}
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.crowd-card-v44>h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-  :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:6px;width:100%;height:22px;overflow:hidden}
+  :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:6px;width:100%;min-height:44px;height:auto;overflow:visible}
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>*{line-height:22px}
-  :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>.unit-near-v122{display:block;margin:0;white-space:nowrap}
+  :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>.unit-near-v122{display:inline;margin:0;min-width:0;white-space:normal}
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"] .wish-budget>.calm-v164{font-size:14px;font-weight:600;letter-spacing:0;color:var(--g-muted)}
   :is(#catalogRequests,#homeRequests,#favoriteWishesV164)[data-view-v69="grid"]>.wish-card>.corp-card-v145{display:none}
 }
@@ -537,6 +544,7 @@
   .wf-hero-v164{display:none}
   @media(min-width:761px){.bottom .nav{white-space:nowrap}} /* «Мои дела» в шапке — в одну строку и на 1024 px */
   /* До 1024 px вместо сцены — три шага одной строкой под полем и ссылка на тот же пример. */
+  .wf-seller-link{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;max-width:100%}
   .wf-short-v164{max-width:600px;margin-top:10px;font-size:var(--fs-14,14px);color:var(--g-muted)}
   .wf-short-v164 ol{display:flex;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
   .wf-short-v164 li+li::before{content:"→";margin:0 6px;color:var(--g-sage)}
@@ -546,7 +554,6 @@
     .wf-hero-v164 .wf-tag-v157.win{border-color:var(--g-green)}
     .wf-hero-v164{display:grid;gap:10px;min-width:0;padding:20px 22px 14px;border:1px solid var(--g-line);border-radius:var(--g-radius-lg,20px);background:linear-gradient(180deg,var(--g-milk),var(--g-bg));color:var(--g-ink);box-shadow:var(--shadow-2)}
     .wf-hero-v164 .wf-stage-v157{height:350px}
-    .wf-hero-v164.still .wf-seg-v157{visibility:hidden}
     /* В раскрытом блоке остаётся текст: о чём речь — слева, шаги — справа */
     .hero-v64 .wf-card-v157{display:block}
     .wf-card-v157>.wf-left-v157{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:0 44px}

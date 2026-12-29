@@ -474,21 +474,34 @@
      пометку; когда чтение закончилось, again(ключ, повтор) снимает её и повторяет один раз. */
   const marks = new Set();
   const again = (key, run) => (run ? marks.delete(key) && run() : marks.add(key));
-  /* Новый аудит, п. 533: проверка перед показом окна, которое ждало ответ сервера. same(заголовок) запоминает аккаунт, экран
-     и открытое окно; заголовок задан и окна нет — сразу ставит окно-заготовку «Загружаем…» (окно уже открыто — через 0,7 с
-     пишет «Загружаем…»). Возвращает проверку: true — человек всё ещё там же и окно можно показывать. Опоздавший ответ не
-     закрывает то, что человек открыл за это время. same(1) — окна не будет (ошибка): заготовка убирается.
-     «Там же» — тот же экран (ключ вида) и то же окно по заголовку: перерисовка открытого окна ответу не мешает. */
+  /* Новый аудит, п. 533: проверка перед показом окна, которое ждало ответ сервера.
+     Проверяем не только место и аккаунт, но и поколение места: уход и возвращение в то же окно
+     не дают опоздавшему ответу перехватить его. Перерисовка на том же месте не отменяет ответ.
+     same(1) убирает только собственную заготовку. */
+  const viewOpen = () => !!document.getElementById('overlay')?.classList.contains('show');
+  const viewPlace = () => (viewCurrentV50?.key || 'page:' + mode) + (viewOpen() ? '|' + (document.querySelector('#modal .modalhead h2')?.textContent || '').replace(/[^\p{L}\p{N}]+/gu, '') : '');
+  let lastPlace = null, placeGeneration = 0;
+  function trackPlace() {
+    const next = viewPlace();
+    if (lastPlace !== next) { lastPlace = next; placeGeneration++; }
+    return placeGeneration;
+  }
+  /* Хуки уже существуют: не нужен ни наблюдатель за всем документом, ни свой таймер навигации. */
+  for (const event of ['view:entered', 'modal:opened', 'modal:closed', 'navigate:after'])
+    hooks.on(event, () => { if (lastPlace !== null) trackPlace(); }, { module: 'core-helpers-v156', order: -500 });
   const same = title => {
-    const open = () => document.getElementById('overlay').classList.contains('show');
-    /* заголовок сверяем по буквам и цифрам: оформление позже убирает из него значок-эмодзи, и окно «PRO · …» иначе не узнать */
-    const place = () => (viewCurrentV50?.key || 'page:' + mode) + (open() ? '|' + (document.querySelector('#modal .modalhead h2')?.textContent || '').replace(/[^\p{L}\p{N}]+/gu, '') : '');
     let placed = 0, note = 0;
-    if (title != null) { if (open()) note = setTimeout(W.toast, 700, 'Загружаем…'); else { W.modal({ title, body: '<div class="loader">Загружаем…</div>' }); placed = 1; } }
-    const stamp = accountStampV29(), was = place();
+    if (title != null && !viewOpen()) {
+      W.modal({ title, body: '<div class="loader">Загружаем…</div>' });
+      placed = 1;
+    }
+    const stamp = accountStampV29(), generation = trackPlace();
+    const current = () => trackPlace() === generation && accountCurrentV29(stamp);
+    /* Подсказка о медленном ответе тоже относится только к месту, где запрос начали. */
+    if (title != null && !placed) note = setTimeout(() => { if (current()) W.toast('Загружаем…'); }, 700);
     return end => {
       clearTimeout(note);
-      const ok = accountCurrentV29(stamp) && was === place();
+      const ok = current();
       if (ok && end && placed) W.closeModal();
       return ok;
     };

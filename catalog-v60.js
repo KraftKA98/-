@@ -54,6 +54,7 @@ gimmiCore.actions.on('crowd-state', el => {
   if (crowdStateV164 === 'mine') void loadCrowdV200(true);
 });
 gimmiCore.actions.on('crowd-watch', () => watchV149());
+gimmiCore.actions.on('crowd-search-clear', () => clearCatalogSearchV57());
 gimmiCore.actions.on('crowd-all-mine', () => {
   navigate('activity');
   setActivityV34('crowd');

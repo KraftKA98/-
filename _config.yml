@@ -44,6 +44,7 @@ exclude:
   - "docs-src/"
   - "docs/"
   - "eslint.config.mjs"
+  - "guide-editorial.json"
   - "home105-d.png"
   - "home105-m.png"
   - "index.src.html"

@@ -337,9 +337,12 @@
     let s = wishState(r); if (!s) return;
     s = tradeState(r, s);
     if (!s.more && ['wish_wait_offers', 'wish_choose', 'wish_trade'].includes(s.key)) s.more = safe(() => gimmiOwnWish.line(r), '') || null; // п. 778; у гостя кода кабинета нет
-    const mine = r.buyer_id === me(), a = s.action, second = s.more?.kind ? s.more : null; // вторая кнопка («Уже купил»); добавка расширения к рамке — разметка (п. 461)
-    /* Аудит 116, п. 734: о торгах сервер ещё не ответил — не обещаем, что предложения принимаются. */
-    if (!mine && s.key === 'wish_open' && !cachedAuction(r.id) && !auctionFeedSeen.has(r.id)) Object.assign(s, { label: 'Проверяем торги…', whoText: '', hint: '' });
+    const mine = r.buyer_id === me(), allow = window.gimmiAuctionOfferAllowedV164(r);
+    /* Главное действие, как и подпись, ждёт достоверную сводку. */
+    if (!mine && s.key === 'wish_open' && !allow) Object.assign(s, { label: 'Проверяем торги…', whoText: '', hint: '', action: null });
+    const a = s.action, second = s.more?.kind ? s.more : null;
+    for (const button of modalNode.querySelectorAll('button[data-on-click^="openOffer("],button[data-state-action-v121^="offer:"]'))
+      if (button.hidden === allow) button.hidden = !allow;
     fillBlock(block, s, second ? '' : s.more); // п. 742: кнопку как разметку не печатаем
     frameSteps(block, s);
     block.toggleAttribute('data-trade-v164', !!s.trade); // срок торгов уже в рамке: панель торгов его не повторяет (п. 762)
@@ -348,7 +351,7 @@
     let existing = null;
     const find = sel => modalNode.querySelector(sel + '[data-adopted-v121]') || modalNode.querySelector(sel); // сначала прежняя: на компьютере блок торгов стоит раньше панели действий (п. 688)
     if (a && a.kind === 'offers') { existing = find('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') { existing = find('button[data-on-click^="openOffer("]'); if (existing && s.trade && existing.textContent !== a.label) existing.textContent = a.label; }
+    else if (a && a.kind === 'offer') { existing = find('button[data-on-click^="openOffer("]'); if (existing && existing.textContent.trim() !== a.label) { existing.textContent = a.label; existing.setAttribute('aria-label', a.label); existing.title = a.label; } }
     else if (a && a.kind === 'write') existing = find('button[data-on-click^="openBuyerChatV50("]');
     else if (a && a.kind === 'deal') existing = find('button[data-on-click^="showDeal("]');
     if (existing) adopt(block, existing);
@@ -598,6 +601,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stale(); schedule(); } });
     setInterval(() => { if (document.visibilityState === 'visible' && me()) { if (st.actor !== me()) reset(me()); schedule(); } }, 15000);
     document.addEventListener('gimmi:states', schedule);
+    document.addEventListener('gimmi:auctions', schedule);
     schedule();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else setTimeout(start, 0);

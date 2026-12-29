@@ -129,7 +129,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
         check(`плитки, ${width} px: метка на фото, не обрезана и ни на что не наезжает`, tiles.every(x => x.inside && !x.cut && !x.hit), tiles.filter(x => !x.inside || x.cut || x.hit));
         check(`плитки, ${width} px: все одной высоты — желание, заказ компании и совместная покупка`, mine.length >= 6 && mine.some(x => x.crowd) && even(tiles), tiles.map(x => [x.title, x.h]));
         check(`плитки, ${width} px: фото → название → цена → город`, sorted(tiles), tiles.filter(x => !sorted([x])).map(x => [x.title, x.order]));
-        check(`плитки, ${width} px: строка цены одна; срок, счёт и НДС заказа компании и старые метки не показаны`, tiles.every(x => x.priceRows <= 24 && !x.hidden), tiles.filter(x => x.priceRows > 24 || x.hidden));
+        check(`плитки, ${width} px: цена и её единица не обрезаны (до двух строк); срок, счёт и НДС заказа компании и старые метки не показаны`, tiles.every(x => x.priceRows <= 46 && !x.hidden), tiles.filter(x => x.priceRows > 46 || x.hidden));
         check(`плитки, ${width} px: без цены — «Цена обсуждается»`, mine.some(x => x.crowd && /^Цена обсуждается/.test(x.price)) && !tiles.some(x => /Не указана/.test(x.price)) && tiles.every(x => x.press), mine.filter(x => x.crowd));
         check(`плитки, ${width} px: у желания «до 1 000 ₽», у группы «до» нет, миллионы не обрезаны (п. 683)`, mine.filter(x => !x.crowd).every(x => /^(Общий бюджет|Бюджет покупателя)?до \d/.test(x.price)) && mine.some(x => /до 12 500 000 ₽/.test(x.price)) && !tiles.some(x => x.sumOut || (x.crowd && /до \d/.test(x.price))), mine.map(x => [x.price, x.sumOut]));
         if (width === 320) {

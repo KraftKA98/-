@@ -330,7 +330,15 @@
   /* 164.3.3 (п. 274): ссылка уже есть в статическом HTML (ведёт на страницу «Продавцам» для поиска) — в приложении открывает раздел. */
   let link = links?.querySelector('[data-s-link-v100]');
   if (links && !link) { link = el('a', 'Продавцам'); link.href = HASH; link.dataset.sLinkV100 = ''; links.prepend(link); }
-  if (link && !link.dataset.boundV164) { link.dataset.boundV164 = '1'; link.addEventListener('click', event => { event.preventDefault(); window.openSellersV100(); }); }
+  for (const el of document.querySelectorAll('[data-s-link-v100]')) {
+    if (el.dataset.boundV164) continue;
+    el.dataset.boundV164 = '1';
+    el.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.openSellersV100();
+    });
+  }
 
   /* Данные обновились — обновляем и страницу. */
   let queued = 0;

@@ -99,7 +99,7 @@ const asks = sources.filter(([f]) => !['name-ask-v164.js', 'core-helpers-v156.js
 })).filter(x => !/input: ?false|readonly: ?true/.test(x.body));
 check('окно с полем ввода ждёт ответа сервера', asks.length >= 6 && asks.every(x => /\bsend\b|\bmin:/.test(x.body)), asks.filter(x => !/\bsend\b|\bmin:/.test(x.body)).map(x => x.file + ':' + x.line).join('; ') || asks.length);
 const core = readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8');
-check('общая проверка сверяет аккаунт, экран и открытое окно', /const same = title =>/.test(core) && /accountCurrentV29\(stamp\) && was === place\(\)/.test(core) && /viewCurrentV50\?\.key/.test(core) && /\.modalhead h2/.test(core), null);
+check('общая проверка сверяет аккаунт, поколение экрана и открытое окно', /const same = title =>/.test(core) && /trackPlace\(\) === generation && accountCurrentV29\(stamp\)/.test(core) && /viewCurrentV50\?\.key/.test(core) && /\.modalhead h2/.test(core) && /lastPlace !== next/.test(core) && /'view:entered', 'modal:opened', 'modal:closed', 'navigate:after'/.test(core), null);
 console.log(`  окон после ответа сервера: ${found.length}; через общую проверку: ${viaShared.length}; своя проверка: ${viaOwn.length}`);
 console.log(failed ? `late_modal_v164_test: ошибок ${failed}` : 'late_modal_v164_test: все проверки пройдены');
 process.exit(failed ? 1 : 0);

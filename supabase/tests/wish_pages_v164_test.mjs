@@ -56,11 +56,12 @@ const empty = [wish('\uFFFE\uFFFE\uFFFE\uFFFE', 'Казань'), wish('Пыле�
 const hidden = [wish('Позвони 8 900 123-45-67', 'Казань')]; // личные данные: молча не публикуется, как и раньше
 
 const dir = mkdtempSync(join(tmpdir(), 'gimmi-seo-'));
-const build = (rows, ...args) => {
+const build = (rows, ...args) => buildWithEnv(rows, {}, ...args);
+const buildWithEnv = (rows, env, ...args) => {
   const out = join(dir, 'site-' + (++n)), list = join(dir, 'wishes-' + n + '.json'), outputs = join(dir, 'out-' + n + '.txt'), summary = join(dir, 'sum-' + n + '.md');
   if (rows !== null) writeFileSync(list, typeof rows === 'string' ? rows : JSON.stringify(rows));
   writeFileSync(outputs, ''); writeFileSync(summary, '');
-  const r = spawnSync(process.execPath, ['build-seo.mjs', ...(rows === null ? [] : ['--wishes', list]), '--out', out, ...args], { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: outputs, GITHUB_STEP_SUMMARY: summary } });
+  const r = spawnSync(process.execPath, ['build-seo.mjs', ...(rows === null ? [] : ['--wishes', list]), '--out', out, ...args], { encoding: 'utf8', env: { ...process.env, ...env, GITHUB_OUTPUT: outputs, GITHUB_STEP_SUMMARY: summary } });
   const walk = (d, base = '') => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name), base + e.name + '/') : [base + e.name])) : []);
   return { code: r.status, log: r.stdout + r.stderr, out, files: walk(out), outputs: Object.fromEntries(readFileSync(outputs, 'utf8').trim().split('\n').filter(Boolean).map(l => l.split('='))), summary: readFileSync(summary, 'utf8'), read: f => readFileSync(join(out, f), 'utf8') };
 };
@@ -199,6 +200,46 @@ ok('пропал список слов в same-v108.js — сборка оста
   const go = (await show('prodavcam/', AD)).app.find(u => u.searchParams.has('joinSeller')), b = (await show('biznesu/', AD)).app.find(u => u.searchParams.has('business'));
   ok('своё в ссылке остаётся: joinSeller=1#prodavcam и business=1', go?.hash === '#prodavcam' && go.searchParams.get('joinSeller') === '1' && b?.searchParams.get('business') === '1');
   ok('без метки ссылки прежние', (await show('prodavcam/', '')).all.every(h => !/utm/.test(h)) && (await show('prodavcam/', '?x=1')).all.join() === [...p.read('prodavcam/index.html').matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1].replace(/&amp;/g, '&')).join());
+}
+
+// Аудит .121, пп. 10–12: полезные редакционные материалы доступны людям без индексации демоверсии.
+{
+  const source = JSON.parse(readFileSync(new URL('../../guide-editorial.json', import.meta.url), 'utf8'));
+  const ids = source.map(a => a.id);
+  const paths = source.map(a => 'guide/' + a.id + '/index.html');
+  const demo = buildWithEnv([], { SITE_URL: 'https://kraftka98.github.io/-/', GIMMI_EDITORIAL_INDEX: '1' });
+  const disabled = buildWithEnv([], { SITE_URL: 'https://gimmi.example/', GIMMI_EDITORIAL_INDEX: '' });
+  const allowed = buildWithEnv([], { SITE_URL: 'https://gimmi.example/', GIMMI_EDITORIAL_INDEX: '1' });
+  const insecure = buildWithEnv([], { SITE_URL: 'http://gimmi.example/', GIMMI_EDITORIAL_INDEX: '1' });
+  const parsed = (run, path) => new JSDOM(run.read(path)).window.document;
+  const hidden = run => run.code === 0 && paths.every((path, i) => parsed(run, path).querySelector('meta[name=robots]')?.content === 'noindex' && !run.read('sitemap.xml').includes('guide/' + ids[i] + '/'));
+  ok('редакционные страницы реально собраны: github.io не индексируется даже с флагом; другой домен без явного флага или HTTPS тоже закрыт', hidden(demo) && hidden(disabled) && hidden(insecure));
+  ok('после согласования переноса: только HTTPS и явный флаг добавляют редакционные страницы в sitemap', allowed.code === 0 &&
+    paths.every((path, i) => !parsed(allowed, path).querySelector('meta[name=robots]') && allowed.read('sitemap.xml').includes('https://gimmi.example/guide/' + ids[i] + '/')));
+  const pages = paths.map(path => parsed(demo, path));
+  const article = p => [...p.querySelectorAll('script[type="application/ld+json"]')].map(el => JSON.parse(el.textContent)).flatMap(x => x['@graph']);
+  ok('все материалы — разные содержательные статьи с одним H1, уникальными title и description, корректным canonical и без разметки товара/отзыва/цены',
+    pages.length >= 4 && new Set(pages.map(p => p.title)).size === pages.length &&
+    new Set(pages.map(p => p.querySelector('meta[name=description]').content)).size === pages.length &&
+    pages.every((p, i) => {
+      const schema = article(p).map(x => x['@type']);
+      const url = 'https://kraftka98.github.io/-/guide/' + ids[i] + '/';
+      return p.querySelectorAll('h1').length === 1 && p.querySelector('main article').textContent.length > 1000 &&
+        p.querySelectorAll('main h2').length >= 3 && p.querySelector('link[rel=canonical]').href === url &&
+        p.querySelector('meta[property="og:url"]').content === url && schema.includes('Article') &&
+        !schema.some(t => ['Product', 'Offer', 'Review', 'AggregateRating'].includes(t));
+    }));
+  ok('справочник и существующие статьи ссылаются на новые руководства, все ссылки на связанные материалы реально существуют; CTA ведёт в ГИММИ',
+    ids.every(id => demo.read('guide/index.html').includes('href="./' + id + '/"')) &&
+    source.every((a, i) => a.related.every(id => demo.files.includes('guide/' + id + '/index.html') &&
+      pages[i].querySelector('a[href="../' + id + '/"]')) &&
+      pages[i].querySelector('.actions a[href="../../"]') &&
+      pages[i].querySelector('.actions a[href="../../?go=catalog"]')) &&
+    demo.read('guide/wish/index.html').includes('href="../buy-iphone-ekaterinburg/"'));
+  ok('категории доступны без JS: обычная ссылка в блоке категорий не ломает прежний путь в фильтры каталога',
+    (home => home.querySelector('.home-categories-v32 a[href="./category/"]')?.textContent === 'Справочник категорий' &&
+      home.querySelector('.home-categories-v32 button[data-on-click]')?.getAttribute('data-on-click').includes('openCatalogFiltersV2321()'))(
+      new JSDOM(readFileSync(new URL('../../index.src.html', import.meta.url), 'utf8')).window.document));
 }
 
 rmSync(dir, { recursive: true, force: true });
