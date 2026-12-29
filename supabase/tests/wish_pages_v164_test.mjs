@@ -182,5 +182,24 @@ ok('пропал список слов в same-v108.js — сборка оста
   ok('страница города с услугами и работой: «Что ищут · Казань»', head('category/city/kazan/index.html').h1 === 'Что ищут · Казань');
 }
 
+// 9. Аудит 119, п. 864: метка из рекламы доезжает до приложения со страниц «Продавцам», «Бизнесу», раздела и справочника
+{
+  const code = readFileSync(new URL('../../theme-static-v164.js', import.meta.url), 'utf8'), p = build([wish('Диван угловой', 'Казань', { category: 'Мебель' })]);
+  const show = async (path, search) => {
+    const dom = new JSDOM(p.read(path + 'index.html').replace(/<script src="[^"]*theme-static-v164\.js"><\/script>/, () => `<script>${code.replace('document.currentScript.src', "'https://s.test/-/theme-static-v164.js'")}</script>`), { url: 'https://s.test/-/' + path + search, runScripts: 'dangerously' });
+    if (dom.window.document.readyState !== 'complete') await new Promise(done => dom.window.addEventListener('load', done));
+    const wrote = dom.window.localStorage.length + dom.window.sessionStorage.length + dom.window.document.cookie.length;
+    return { wrote, app: [...dom.window.document.querySelectorAll('a[href]')].map(a => new URL(a.href)).filter(u => u.pathname === '/-/'), docs: [...dom.window.document.querySelectorAll('a[href*="docs.html"]')].map(a => a.getAttribute('href')), all: [...dom.window.document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')) };
+  };
+  const AD = '?utm_source=vk&utm_medium=cpc&utm_campaign=zima&phone=79990000000&gclid=1';
+  for (const path of ['prodavcam/', 'biznesu/', 'category/', 'category/mebel/', 'guide/', 'guide/seller/']) {
+    const x = await show(path, AD);
+    ok(`${path}: три метки — во всех ссылках приложения, остальное из адреса не взято, на устройство не записано`, x.app.length > 1 && x.app.every(u => u.searchParams.get('utm_source') === 'vk' && u.searchParams.get('utm_medium') === 'cpc' && u.searchParams.get('utm_campaign') === 'zima' && !/phone|gclid/.test(u.search)) && !x.wrote && x.docs.every(h => !/utm/.test(h)), x.app.map(String));
+  }
+  const go = (await show('prodavcam/', AD)).app.find(u => u.searchParams.has('joinSeller')), b = (await show('biznesu/', AD)).app.find(u => u.searchParams.has('business'));
+  ok('своё в ссылке остаётся: joinSeller=1#prodavcam и business=1', go?.hash === '#prodavcam' && go.searchParams.get('joinSeller') === '1' && b?.searchParams.get('business') === '1');
+  ok('без метки ссылки прежние', (await show('prodavcam/', '')).all.every(h => !/utm/.test(h)) && (await show('prodavcam/', '?x=1')).all.join() === [...p.read('prodavcam/index.html').matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1].replace(/&amp;/g, '&')).join());
+}
+
 rmSync(dir, { recursive: true, force: true });
 console.log(`wish_pages_v164: пройдено ${passed}`);

@@ -17,6 +17,19 @@
     button.title = dark ? 'Светлый экран' : 'Тёмный экран';
     button.innerHTML = dark ? SUN : MOON;
   };
+  /* Аудит 119, п. 864: рекламная метка из адреса страницы («Продавцам», «Бизнесу», раздел, справочник) едет дальше в ссылках приложения и
+     соседних страниц — как share=1 (open-wish-v164.js). Только эти три метки, без прочего из адреса; на устройство ничего не пишем, а
+     учитывает их приложение, как и раньше, после «Принять аналитику». Ссылка со своей меткой остаётся прежней. */
+  const site = new URL('.', document.currentScript.src), from = new URLSearchParams(location.search),
+    marks = ['utm_source', 'utm_medium', 'utm_campaign'].filter(k => from.get(k)?.trim());
+  if (marks.length) document.addEventListener('DOMContentLoaded', () => {
+    for (const a of document.querySelectorAll('a[href]')) {
+      const url = new URL(a.href);
+      if (url.origin !== site.origin || !url.pathname.startsWith(site.pathname) || !url.pathname.endsWith('/') || url.searchParams.has('utm_source')) continue;
+      for (const k of marks) url.searchParams.set(k, from.get(k).trim().slice(0, 100));
+      a.href = url.href;
+    }
+  });
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.querySelector('[data-theme-toggle]');
     if (!button) return;
