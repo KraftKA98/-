@@ -107,6 +107,25 @@ check('но выйти из команды ограниченный может',
 admin(`delete from public.hochu_suspensions where user_id=${q(second)}`);
 check('сотруднику не видны отказы и приглашения других', social(clerk, 'team_get', { shop_id: shop }).data.length === 1 && social(owner, 'team_get', { shop_id: shop }).data.length === 2);
 
+console.log('5а. Убрали из команды — человек узнаёт (аудит 119, п. 833)');
+{
+  const fired = mkUser('Убранный'), asked = mkUser('Позванный'), gone = mkUser('Ушедший');
+  const said = u => { admin('select gimmi_outbox.drain(500)'); return admin(`select coalesce(string_agg(title || ' | ' || body, E'\\n' order by created_at, id), '') from public.notifications where recipient_id = ${q(u)} and (title ~ 'команд' or kind = 'invite')`).split('\n').filter(Boolean); };
+  const enter = u => { team(owner, 'invite', { shop_id: shop, user_id: u, role: 'manager' }); said(u); team(u, 'accept', { shop_id: shop, accept: true }); };
+  enter(fired); const had = said(fired).length;
+  const name = admin(`select name from hochu_growth_private.shops where id = ${q(shop)}`);
+  check('убрали: одна строка', social(owner, 'team_remove', { shop_id: shop, user_id: fired }).ok && said(fired).length === had + 1 && said(fired).at(-1) === `Ты больше не в команде магазина «${name}» | Сделки ведёт владелец. Переписка по ним осталась у него.`, said(fired));
+  social(owner, 'team_remove', { shop_id: shop, user_id: fired });
+  check('повтор второго сообщения не даёт', said(fired).length === had + 1);
+  enter(gone); const was = said(gone).length;
+  check('вышел сам — ни одной', team(gone, 'leave', { shop_id: shop }).ok && said(gone).length === was && !said(gone).some(x => /больше не в команде/.test(x)), said(gone));
+  team(owner, 'invite', { shop_id: shop, user_id: asked, role: 'manager' });
+  check('(посев) приглашение пришло', said(asked).length === 1, said(asked));
+  check('отозвали до ответа — уведомление о приглашении убрано, нового нет', social(owner, 'team_remove', { shop_id: shop, user_id: asked }).ok && said(asked).length === 0, said(asked));
+  team(owner, 'invite', { shop_id: shop, user_id: asked, role: 'manager' }); social(owner, 'team_remove', { shop_id: shop, user_id: asked });
+  check('отозвали раньше, чем оно ушло, — тоже тишина', said(asked).length === 0, said(asked));
+}
+
 console.log('6. Витрина гостю (п. 612)');
 const items = Array.from({ length: 130 }, (_, i) => `(${q(shop)},'S${i}','Товар ${String(i).padStart(3, '0')}','Велосипеды','Stels',${100 + i},1,'https://shop.example/${i}',true)`).join(',');
 admin(`insert into hochu_growth_private.products (shop_id,sku,title,category,brand,price,stock,url,active) values ${items}`);
@@ -124,6 +143,18 @@ const people = [owner, clerk, second], mails = people.map(u => admin(`select ema
 check('людей, почты и имён сотрудников в ответе нет', ![...people, ...mails, ...names].some(x => text.includes(x)) && !/phone|email|owner|token|user_id/.test(text));
 check('размер ответа ограничен: не больше 100 товаров из 130', text.length < 100 * 900 && open.data.items.length === 100, text.length);
 check('владелец узнаёт свою витрину', store(owner).data.own === true && store(buyer).data.own === false);
+console.log('6а. Витрина целиком (аудит 119, п. 835)');
+{
+  const part = (offset, more = {}) => social(null, 'public_store', { slug, offset, ...more }).data;
+  const first = part(0), pages = [0, 40, 80, 120].map(o => part(o).items);
+  check('настоящее число и порция в 40', first.total === 130 && first.found === 130 && first.items.length === 40 && Object.keys(first).sort().join() === 'about,city,color,found,items,name,own,shop_id,total,url', [first.total, first.items.length]);
+  check('порции не повторяются и доходят до последнего товара', pages.map(x => x.length).join() === '40,40,40,10' && new Set(pages.flat().map(x => x.title)).size === 130 && pages[3].at(-1).title === 'Товар 129' && part(160).items.length === 0, pages.map(x => x.length));
+  const found = part(0, { q: ' товар 12 ' });
+  check('поиск по названию: регистр не важен, число найденного отдельно от общего', found.found === 10 && found.total === 130 && found.items.every(x => /^Товар 12/.test(x.title)), [found.found, found.total]);
+  check('знаки поиска — просто знаки', part(0, { q: '%' }).found === 0 && part(0, { q: "'; --" }).found === 0 && part('1; drop').items.length === 40);
+  admin(`update hochu_growth_private.products set stock = 0 where shop_id = ${q(shop)} and sku = 'S5'`);
+  check('закончился товар — в число не входит', part(0).total === 129);
+}
 check('гость написать не может', /permission denied/.test(chat(null).err || ''));
 { const before = chats(), r = chat(owner); check('отказ: владелец пишет себе', !r.ok && r.err === 'Это твоя витрина: покупатели пишут тебе отсюда' && chats() === before, r); }
 const talk = chat(buyer);

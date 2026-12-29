@@ -220,7 +220,8 @@
     const members = Math.max(0, Number(c.members) || 0), target = Math.max(1, Number(c.target_size) || 1), got = members + ' из ' + target;
     const pricing = safe(() => crowdPricingV201(c), null), bids = pricing ? pricing.bids || [] : [], next = pricing ? pricing.next : null, best = 'best_price' in c ? c.best_price : pricing?.best;
     /* Аудит 116, пп. 671, 674, 675: чей ход и чем кончилось — словами. */
-    if (c.confirming) return make('crowd_confirm', c.needs_reply ? 'Подтверди покупку' : 'Идёт подтверждение', c.needs_reply ? 'you' : 'members', 'Участники отвечают, берут ли товар. Итог придёт уведомлением.');
+    if (c.confirming) return make('crowd_confirm', c.needs_reply ? 'Подтверди покупку' : 'Идёт подтверждение', c.needs_reply ? 'you' : 'members',
+      c.aside ? 'Отвечают те, кто был в группе раньше: эта покупка собирается без тебя. Не состоится — будешь в следующей.' : 'Участники отвечают, берут ли товар. Итог придёт уведомлением.');
     if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : c.status !== 'open' ? 'Группа закрыта' : (best == null ? 'Не набралось: ' : 'Срок вышел, собралось ') + got, 'none', c.done ? (member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.') : 'Никто никому не должен.' + (c.can_extend ? ' Можно продлить сбор на неделю или собрать заново.' : member && !c.creator ? ' Организатор может продлить сбор.' : ''), member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
     const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null, uid = me();
     const mine = uid && bids.find(b => b.seller_id === uid && !b.low && Number(b.min_buyers) <= members);
@@ -501,7 +502,7 @@
     const s = crowdState(c), member = !!(c.joined || c.creator);
     let block = detail.querySelector(':scope > .crowd-block-v121');
     if (!block) { block = document.createElement('div'); block.className = 'crowd-block-v121'; detail.prepend(block); }
-    const closed = s.key === 'crowd_closed' && !member;
+    const closed = s.key === 'crowd_closed' && !member && !c.bids?.some(b => b.seller_id === me());
     const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml(c.done ? 'Покупка уже состоялась — набор закрыт.' : 'Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
     /* Главное действие — сразу после цены и набора; характеристики — ниже него. */

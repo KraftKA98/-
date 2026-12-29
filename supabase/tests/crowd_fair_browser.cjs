@@ -18,6 +18,7 @@ const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, 
 const shot = async (page, name) => { if (SHOTS) { await S.settle(page, 1200, 100); await page.screenshot({ path: `${SHOTS}/${name}.png` }); } };
 const text = (page, sel) => page.evaluate(s => document.querySelector(s)?.innerText.replace(/\s+/g, ' ') || '', sel);
 const PANEL = '.overlay.show #crowdDealPanelV213';
+const SOLD = '.overlay.show .crowd-step-v164'; // аудит 119, п. 830: итог продавца — сверху, не в свёрнутых условиях
 const as = (who, sql) => { calm(); return S.runAs(who, sql); };
 const openGroup = async (page, g) => { await page.evaluate(id => { openCrowdV43(id); }, g); return until(page, id => viewCurrentV50?.key === 'crowd:' + id && crowdV200.some(c => c.id === id) && !!document.querySelector('.overlay.show .crowd-detail-v52'), g); }; // на экране может быть ещё прежняя группа
 const session = async (browser, who, desktop = false, context = {}) => {
@@ -96,12 +97,12 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     /* ── 472. Продавец (компьютер): имена подтвердивших и «Написать всем» ── */
     const seller = await session(browser, SEL, true);
     await openGroup(seller.page, G);
-    check('продавец видит два имени из профиля и кнопку «Написать всем»', await until(seller.page, () => { const p = document.querySelector('.overlay.show #crowdDealPanelV213'); return [...(p?.querySelectorAll('[data-crowd-buyers] li span') || [])].map(x => x.textContent).join('|') === 'Марина К.|Олег' && !!p.querySelector('[data-action="crowd-tell-all"]'); }, null, 20000), await text(seller.page, PANEL));
-    check('в панели продавца нет почты и телефонов', !/@|\+7|8 ?\(?9/.test(await text(seller.page, PANEL)));
+    check('продавец видит два имени из профиля и кнопку «Написать всем»', await until(seller.page, () => { const p = document.querySelector('.overlay.show .crowd-step-v164'); return [...(p?.querySelectorAll('[data-crowd-buyers] li span') || [])].map(x => x.textContent).join('|') === 'Марина К.|Олег' && !!p.querySelector('[data-action="crowd-tell-all"]'); }, null, 20000), await text(seller.page, SOLD));
+    check('в панели продавца нет почты и телефонов', !/@|\+7|8 ?\(?9/.test(await text(seller.page, SOLD)));
     await seller.page.evaluate(() => document.querySelector('.overlay.show #crowdDealPanelV213').scrollIntoView({ block: 'start' }));
     await shot(seller.page, 'crowd-done-seller-desktop');
     calm();
-    await seller.page.click(`${PANEL} [data-action="crowd-tell-all"]`);
+    await seller.page.click(`${SOLD} [data-action="crowd-tell-all"]`);
     await seller.page.waitForSelector('dialog.g-ask textarea');
     await seller.page.fill('dialog.g-ask textarea', 'Здравствуйте! Товар готов, напишите удобное время получения.');
     await seller.page.click('dialog.g-ask button[value="ok"]');

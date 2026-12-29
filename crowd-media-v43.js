@@ -192,7 +192,7 @@ function crowdCardV43(c) {
     pricing = crowdPricingV201(c),
     best = c.best_price != null ? Number(c.best_price) : pricing.best,
     next = Object.prototype.hasOwnProperty.call(c, 'next_discount') ? c.next_discount : pricing.next,
-    role = c.creator ? 'Ты собираешь' : c.joined ? 'Ты участвуешь' : active ? 'Совместная покупка' : 'Группа',
+    role = c.creator ? 'Ты собираешь' : c.joined ? (c.aside || (c.done && c.bought === false) ? 'Ты в группе' : 'Ты участвуешь') : active ? 'Совместная покупка' : 'Группа',
     offer = [
       best != null ? H`Продавец: <b>${money(best)}/шт.</b>` : '',
       active && next ? H`ещё ${Number(next.missing)} ${crowdPeopleWordV201(Number(next.missing))} до <b>${money(next.unit_price)}/шт.</b>` : ''

@@ -9,7 +9,10 @@
 //    остальное — тремя строками;
 //  · 471 — кнопка «Открыть группу» у уведомлений совместной покупки;
 //  · аудит 116: 674 — «Открыть подтверждение» главной кнопкой у продавца, форма цены с вопросом об автозапуске;
-//    675 — итог словами, «Продлить на неделю», «Собрать заново», «Предложить цену на 7».
+//    675 — итог словами, «Продлить на неделю», «Собрать заново», «Предложить цену на 7»;
+//  · аудит 119: 830 — продавцу своей состоявшейся покупки сверху итог, «Написать всем» и имена, остальное свёрнуто;
+//    838 — «Организатор недоступен», группа скрыта модератором; 839 — «Отказаться от неё и выйти?»; 841 — «без тебя»;
+//    842 — «было → стало» у цены продавца.
 // Загружается по требованию (fair-entry-v164.js) в точке ядра crowd:deal и из формы цены (newCrowdBidV200); в стартовый объём не входит.
 (() => {
   'use strict';
@@ -40,6 +43,31 @@
     return { yes, no, min, total, silent: total - yes - no, deadline, going, overdue: going && deadline.getTime() <= Date.now() };
   }
 
+  /* Аудит 119, п. 838: организатора нет — покупка остаётся у сторон. */
+  const lost = (c, d) => (c.organizer_out && d ? H`<p class="small" data-crowd-out><b>Организатор недоступен.</b> ${d.status === 'confirming' ? 'Подтверждение продолжается, условия прежние.'
+    : d.status === 'completed' ? 'Покупка остаётся в силе — договаривайся с ' + (d.is_seller ? 'покупателями.' : 'продавцом.') : ''}</p>` : '');
+  /* Группу скрыл модератор: видит её только автор — с причиной и возражением — и сам модератор. */
+  const APPEAL = 'gimmi_crowd_appeal_';
+  function hiddenNote(c) {
+    if (!c.hidden) return '';
+    const h = c.hold, sent = h && gimmiCore.drafts.read(APPEAL + user.id + c.id);
+    return H`<section class="notice" data-crowd-hidden><p>Модератор скрыл группу: её не видят ни участники, ни продавцы. Их предупредили.</p>${h ? H`${h.rule ? H`<p>Нарушен пункт: ${h.rule}.</p>` : ''}${h.reason ? H`<p><b>Причина:</b> ${h.reason}</p>` : ''}
+      ${sent?.at === h.at ? H`<p>Возражение отправлено — ответ придёт в «Поддержку».</p>` : H`<button type="button" class="btn ghost" data-action="crowd-appeal" data-id="${c.id}">Не согласен с решением</button>`}` : ''}</section>`;
+  }
+  gimmiCore.actions.on('crowd-appeal', async el => {
+    const c = group(el.dataset.id);
+    if (!c?.hold) return;
+    const sent = await gimmiCore.ask({
+      title: 'Не согласен с решением', text: 'Объясни, почему группу стоит вернуть. Ответ придёт в «Поддержку».', multiline: true, min: 10, ok: 'Отправить',
+      send: text => rpc('hochu_service_v30', { p_action: 'ticket_create', p_data: {
+        id: crypto.randomUUID(), subject: 'Возражение: модератор скрыл группу', category: 'other', body: `Группа «${c.title}», ${crowdInviteUrlV201(c.id)}\n\n${text}` } })
+    });
+    if (!sent) return;
+    gimmiCore.drafts.write(APPEAL + user.id + c.id, { at: c.hold.at });
+    toast('Возражение отправлено');
+    if (crowdOpenDialogId === c.id) showCrowdV200(c.id);
+  });
+
   /* п. 422: идёт подтверждение — сверху карточка шага, внизу всегда на виду ответ, остальное — тремя строками. */
   const GROUP = ['', '', 'двоих', 'троих', 'четверых', 'пятерых', 'шестерых', 'семерых'];
   const waitFor = n => (n < 1 ? 'Считаем итог' : n === 1 ? 'Ждём одного' : 'Ждём ' + (GROUP[n] || n + (n % 10 === 1 && n % 100 !== 11 ? ' участника' : ' участников')));
@@ -55,10 +83,19 @@
       <p class="cs-price"><b>${money(d.locked_price)}</b> за штуку${gain > 0 ? H`<span>на ${money(gain)} ниже желаемой</span>` : ''}</p>
       ${dots}
       <p class="small" data-crowd-count><b>Подтвердили ${yes}, нужно не меньше ${min}</b>${silent > 0 ? ', ' + (silent === 1 ? 'не ответил' : 'не ответили') + ' ' + silent : ''}${no ? ', ' + (no === 1 ? 'отказался' : 'отказались') + ' ' + no : ''}</p>
-      ${buyer && !can ? H`<p class="small" data-crowd-mine>Твой ответ: <b>${crowdDecisionV213(mine)}</b></p>` : ''}`;
+      ${buyer && !can ? H`<p class="small" data-crowd-mine>Твой ответ: <b>${crowdDecisionV213(mine)}</b></p>` : ''}${lost(c, d)}`;
     const foot = can ? H`<p class="small">Это не оплата. Не переводи деньги заранее — платишь продавцу при получении или по договору.</p><div><button type="button" class="btn ghost" data-crowd-respond data-on-click="crowdRespondV213('${d.deal_id}','declined','${c.id}')">Откажусь</button><button type="button" class="btn" data-crowd-respond data-main-action-v51 data-on-click="crowdRespondV213('${d.deal_id}','confirmed','${c.id}')">Подтверждаю</button></div>` : '';
     return { card, foot };
   }
+  /* Аудит 119, п. 830: продавцу состоявшейся покупки — что продано, кому и «Написать всем». Чужому продавцу сервер сделку не отдаёт. */
+  function soldCard(c, d) {
+    const { yes } = tally(d), names = Array.isArray(d.buyers) ? d.buyers : [], open = names.filter(b => b.id).length;
+    return H`<h3 data-crowd-sold>Состоялась · ${buyersWord(yes)}</h3><p class="cs-price"><b>${money(d.locked_price)}</b> за штуку · всего ${money(Number(d.locked_price) * yes)}</p>${lost(c, d)}
+      ${open ? H`<button type="button" class="btn block" data-main-action-v51 data-action="crowd-tell-all" data-id="${c.id}" data-count="${open}">Написать всем</button>` : ''}
+      <ul class="crowd-people-v164" data-crowd-buyers>${names.map(b => H`<li><span>${b.name}</span>${b.id ? H`<button type="button" class="mini-link" data-action="crowd-write" data-id="${b.id}">Написать</button>` : ''}</li>`)}</ul>
+      ${open ? H`<p class="small muted">Сообщение придёт каждому в личный чат. Телефоны и почту покупателей ГИММИ не показывает.</p>` : ''}`;
+  }
+  const folded = d => (d?.status === 'confirming' ? 'step' : d?.status === 'completed' && d.is_seller ? 'sold' : '');
   function step(c, d, host) {
     const box = $('modal').querySelector('.crowd-detail-v52'), terms = box?.querySelector('.crowd-terms-v52');
     if (!terms) return;
@@ -80,7 +117,9 @@
       share.className = 'btn ghost block';
       share.textContent = 'Поделиться';
       share.onclick = () => inviteCrowdV44(c.id);
-      const group = line('group', 'Участники, «Поделиться», выход', [...rest.filter(x => !about.includes(x)), share]);
+      const sold = folded(d) === 'sold', group = line('group', sold ? 'Участники и «Поделиться»' : 'Участники, «Поделиться», выход', [...rest.filter(x => !about.includes(x)), share]);
+      const leave = group.querySelector(':scope > [data-on-click^="changeCrowdV200("]');
+      if (leave) { delete leave.dataset.onClick; leave.dataset.action = 'crowd-exit'; leave.dataset.id = c.id; } // п. 839: выход — с вопросом
       group.querySelector('summary').after(...group.querySelectorAll(':scope > .crowd-progress-v52'), share);
       terms.classList.add('crowd-line-v164');
       top = document.createElement('section');
@@ -88,6 +127,9 @@
       const foot = document.createElement('div');
       foot.className = 'crowd-foot-v164';
       box.classList.add('is-step-v164');
+      box.dataset.folded = folded(d);
+      const get = box.querySelector(':scope > .crowd-delivery-v117');
+      if (sold && get) { const get2 = line('get', 'Получение и доставка', []); get.before(get2); get2.append(get); }
       box.prepend(top);
       box.append(terms, line('about', 'Товар и описание', about), group, foot);
     }
@@ -99,7 +141,7 @@
       /* ответил — новая карточка шага сразу на виду */
       if (answered) requestAnimationFrame(() => { $('modal').scrollTop = 0; });
     }
-    const { card, foot } = stepCard(c, d), bar = box.querySelector(':scope > .crowd-foot-v164');
+    const { card, foot } = folded(d) === 'sold' ? { card: soldCard(c, d), foot: '' } : stepCard(c, d), bar = box.querySelector(':scope > .crowd-foot-v164');
     if (top.innerHTML !== String(card)) top.innerHTML = String(card);
     bar.hidden = !String(foot);
     if (!bar.contains(document.activeElement)) bar.innerHTML = String(foot);
@@ -110,6 +152,8 @@
 .is-step-v164>:is(.crowd-block-v121,.participation-v61,.notice,p.muted){display:none}
 .crowd-step-v164{display:grid;gap:var(--g-space-2);padding:var(--g-space-4);border:1px solid var(--g-line);border-radius:var(--g-radius-lg);background:var(--g-surface)}
 .crowd-step-v164 :is(p,h3){margin:0}
+.crowd-step-v164 .btn{margin:0}
+.crowd-line-v164>.crowd-delivery-v117{margin-top:0}
 .cs-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--g-space-1) var(--g-space-3)}
 .cs-head h3{font-size:var(--fs-22);line-height:1.25}
 .cs-head small{display:block;font-size:var(--fs-13);color:var(--g-muted)}
@@ -142,11 +186,8 @@
         ${seller ? H`<p class="notice">${raw(uiIcon('bag'))}Ты продавец этой сделки. Имена подтвердивших появятся здесь, когда покупка состоится.</p>` : ''}
         <button class="btn ghost block" data-on-click="crowdLoadDealV213('${id}')">↻ Обновить статус</button>`;
     if (d.status === 'completed') {
-      const names = Array.isArray(d.buyers) ? d.buyers : [];
       return H`${head('Состоялась', 'ok')}
         <p data-crowd-count><b>Состоялась: ${buyersWord(yes)}</b></p>
-        ${seller ? H`<p class="small muted">Подтвердили участие:</p><ul class="crowd-people-v164" data-crowd-buyers>${names.map(b => H`<li><span>${b.name}</span><button type="button" class="mini-link" data-action="crowd-write" data-id="${b.id}">Написать</button></li>`)}</ul>
-          ${names.length ? H`<button type="button" class="btn block" data-action="crowd-tell-all" data-id="${id}" data-count="${names.length}">Написать всем</button><p class="small muted">Сообщение придёт каждому в личный чат. Телефоны и почту покупателей ГИММИ не показывает.</p>` : ''}` : ''}
         ${buyer && d.my_decision === 'confirmed' ? H`<p>Что дальше: напиши продавцу и договорись об оплате и получении.</p>${receive(d)}${d.seller ? H`<button type="button" class="btn block" data-action="crowd-write" data-id="${d.seller.id}">Написать продавцу</button>` : ''}` : ''}
         ${buyer && d.my_decision !== 'confirmed' ? H`<p class="notice small">Ты участие не подтверждал — для тебя покупка не оформлена.</p>` : ''}
         ${refresh}`;
@@ -159,6 +200,11 @@
       ${refresh}`;
   }
 
+  /* Аудит 119, п. 842: «было → стало» с датой — у предложения и рядом с главной ценой. */
+  const moved = (c, b) => {
+    const m = c.price_moves?.find(x => x.bid === b?.id);
+    return m ? H`<p class="small" data-crowd-move>${Number(m.price) < Number(m.was) ? 'Цена снизилась' : 'Цена выросла'}: было ${money(m.was)} → стало <b>${money(m.price)}</b>, ${gimmiCore.when(m.at)}</p>` : '';
+  };
   /* Предложения продавцов: имя продавца, пометка слишком низкой цены, кнопки организатора, закрытые предложения. */
   function decorate(c, d) {
     const box = $('modal'), terms = box.querySelector('.crowd-terms-v52');
@@ -171,7 +217,7 @@
       if (!b) return;
       const own = b.seller_id === user?.id, enough = members >= Number(b.min_buyers);
       const extra = H`${b.seller_name ? H`<p class="small">Продавец: <b>${b.seller_name}</b></p>` : ''}
-        ${b.low ? H`<p class="notice small" data-crowd-low>Цена намного ниже желаемой. Лучшей она не считается, подтверждение по ней открывает только организатор группы.</p>` : ''}
+        ${moved(c, b)}${b.low ? H`<p class="notice small" data-crowd-low>Цена намного ниже желаемой. Лучшей она не считается, подтверждение по ней открывает только организатор группы.</p>` : ''}
         ${b.low && c.creator && enough && !busy ? H`<button type="button" class="btn ghost block" data-action="crowd-open-low" data-id="${b.id}" data-campaign="${c.id}" data-price="${b.unit_price}">Открыть подтверждение по этой цене</button>` : ''}
         ${own ? H`<div class="crowd-own-v164"><p class="small muted">${b.auto_open_enabled ? 'Автозапуск включён: подтверждение откроется само, когда наберётся людей.' : 'Автозапуск выключен: подтверждение открываешь ты.'}</p>
           ${enough && live && !busy && !b.low && !(Number(d?.failed_count) >= 2) ? H`<button type="button" class="btn ghost block" data-action="crowd-start" data-id="${b.id}" data-campaign="${c.id}" data-price="${b.unit_price}">Открыть подтверждение</button>` : ''}
@@ -191,6 +237,13 @@
       node.innerHTML = String(H`<b>Закрытые организатором предложения</b><ul class="small muted">${closed.map(x => H`<li>${money(x.unit_price)} за штуку от ${Number(x.min_buyers)} покупателей${x.mine ? ' (твоё)' : ''} — ${x.reason}</li>`)}</ul>`);
       terms.append(node);
     }
+    const best = c.best_price ?? crowdPricingV201(c).best, change = c.done ? '' : moved(c, bids.find(b => !b.low && Number(b.unit_price) === Number(best) && Number(b.min_buyers) <= members));
+    if (String(change)) {
+      const node = document.createElement('div');
+      node.dataset.crowdExtra = 'move';
+      node.innerHTML = String(change);
+      box.querySelector('.cv-frame, .crowd-prices-v44')?.append(node);
+    }
     const top = turn(c, d, bids, busy);
     if (String(top).trim()) {
       const node = document.createElement('div');
@@ -204,7 +257,8 @@
   /* Аудит 116, пп. 674, 675: что человеку сделать сейчас — сразу под состоянием группы. */
   function turn(c, d, bids, busy) {
     /* Набор закрыт: метку «Покупка состоялась» ставит блок состояния (clarity-v121.js), рядом — «Собрать ещё одну». */
-    if (c.done) return d?.is_seller ? '' : H`<button type="button" class="btn ghost block" data-action="crowd-again">Собрать ещё одну</button>`;
+    if (c.hidden) return hiddenNote(c);
+    if (c.done) return d?.is_seller ? '' : H`${c.aside && c.joined ? H`<p class="notice small" data-crowd-aside>Покупка прошла без тебя: её подтвердили те, кто был в группе раньше.</p>` : ''}${lost(c, d)}<button type="button" class="btn ghost block" data-action="crowd-again">Собрать ещё одну</button>`;
     if (busy || c.status !== 'open') return '';
     const live = active(c), members = Number(c.members) || 0, own = bids.filter(b => b.seller_id === user?.id && !b.low), part = c.creator || c.joined || own.length;
     const yes = Number(d?.confirmed_count) || 0, failed = d && part && !d.bid_closed;
@@ -225,12 +279,13 @@
   function deal({ id, host, deal: d }) {
     const c = group(id);
     if (!c || crowdOpenDialogId !== id || !host.isConnected) return;
-    /* подтверждение закончилось, пока окно открыто: рисуем обычное окно с итогом */
-    if (d?.status !== 'confirming' && host.closest('.is-step-v164')) return showCrowdV200(id);
+    /* подтверждение закончилось, пока окно открыто: рисуем окно с итогом */
+    const box = host.closest('.is-step-v164');
+    if (box && box.dataset.folded !== folded(d)) return showCrowdV200(id);
     decorate(c, d);
     if (!d) return;
     host.innerHTML = String(panel(id, d));
-    if (d.status === 'confirming') step(c, d, host);
+    if (folded(d)) step(c, d, host);
     crowdUpdateClockV216();
   }
 
@@ -333,6 +388,18 @@
   gimmiCore.actions.on('crowd-open-low', async el => {
     if (await gimmiCore.ask({ input: false, title: `Открыть подтверждение по ${money(el.dataset.price)} за штуку?`, text: 'Участники получат 48 часов на ответ. Цена намного ниже желаемой — убедись, что продавец настоящий.', ok: 'Открыть подтверждение' }))
       await act(el.dataset.campaign, 'hochu_crowd_open_deal_v211', { p_bid_id: el.dataset.id }, 'Подтверждение открыто');
+  });
+
+  /* Аудит 119, п. 839: вышел во время подтверждения — отказался. База без этого правила (до обновления) выход с отказом не связывает — вопроса нет. */
+  gimmiCore.actions.on('crowd-exit', async el => {
+    const id = el.dataset.id, c = group(id), d = crowdDealsV213.get(id), t = d && tally(d);
+    if (c && 'aside' in c && d?.status === 'confirming' && d.is_member && d.my_decision !== 'declined' && !await gimmiCore.ask({
+      input: false, danger: true, ok: 'Отказаться и выйти', cancel: 'Остаться',
+      title: d.my_decision === 'confirmed' ? 'Ты уже подтвердил покупку. Отказаться от неё и выйти?' : 'Отказаться от покупки и выйти?',
+      text: (t.total - t.no - 1 < t.min ? 'Без тебя людей не хватит — покупка не состоится.' : 'Покупка продолжится без тебя.') + ' Вернуть ответ будет нельзя.'
+    })) return;
+    await changeCrowdV200(id, false);
+    tasks();
   });
 
   gimmiCore.actions.on('crowd-write', el => startDirectSellerV237(el.dataset.id));

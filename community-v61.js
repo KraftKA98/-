@@ -53,7 +53,7 @@ showCrowdV200 = function (id) {
   if (host && c) {
     const status = document.createElement('p');
     status.className = 'participation-v61';
-    status.textContent = c.creator ? 'Ты организатор' : c.joined ? 'Ты участвуешь' : 'Вместе — совместные покупки';
+    status.textContent = c.creator ? 'Ты организатор' : c.joined ? (c.aside || (c.done && c.bought === false) ? 'Ты в группе' : 'Ты участвуешь') : 'Вместе — совместные покупки';
     const foot = host.querySelector('.cv-foot'); /* аудит 116, п. 676: закреплённая кнопка остаётся последней */
     if (!foot) host.prepend(status);
     supportButtonV61('crowd', id, host);
