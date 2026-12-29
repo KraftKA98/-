@@ -187,7 +187,7 @@ async function display(browser, seeded) {
   // продавец видит единицу бюджета в желании и в своей форме
   const { st: st2, page: sp } = await open(browser, s2);
   await openWish(sp, wHour);
-  check('продавец видит в желании пометку «Бюджет указан за час»', (await all(sp, M + ' [data-unit-note-v122]')).join('') === 'Бюджет указан за час' && (await all(sp, M + ' [data-unit-near-v122="wish"]')).includes('за час'), await all(sp, M + ' [data-unit-near-v122]'));
+  check('продавец видит «за час» у цены, строки «Бюджет указан за час» под ней нет', !(await all(sp, M + ' .budget-note-v51')).length && (await all(sp, M + ' [data-unit-near-v122="wish"]')).includes('за час'), await all(sp, M + ' [data-unit-near-v122]'));
   await openForm(sp, wHour);
   check('в форме предложения по желанию «за час» единица уже выбрана — «за час»', await sp.inputValue(M + ' [name=offer_unit]') === 'hour' && /Бюджет покупателя: 1 500 ₽ за час\./.test(await total(sp)), await total(sp));
   check('страница продавца без ошибок', pageErrs(st2).length === 0, pageErrs(st2));

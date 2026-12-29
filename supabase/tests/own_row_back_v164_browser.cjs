@@ -61,6 +61,8 @@ const row = page => page.evaluate(() => {
       const a = await row(page);
       check('чужое желание: «за штуку» тоже рядом с ценой', a.unit && a.unit.l - a.price.r >= 0 && a.unit.l - a.price.r < 24 && a.unit.t < a.price.b, a);
 
+      check('чужое желание: строки «Бюджет указан за штуку» под ценой нет', await page.evaluate(() => !/Бюджет указан/.test(document.getElementById('modal').innerText)));
+
       console.log('— «назад» возвращает туда, откуда пришёл');
       const DESK = 'Кабинет продавца', desk = async () => { await page.evaluate(() => { closeModal(); navigate('profile'); }); await S.settle(page, 300); await page.evaluate(() => openSellerCabinetV36()); await named(page, DESK); await until(page, () => !!document.querySelector('#modal .desk-tile-v164')); };
       const tile = fn => page.evaluate(f => document.querySelector(`#modal [data-action="desk-tile"][data-fn="${f}"]`).click(), fn), arrow = () => page.click('#modal .back-arrow-v50');
@@ -98,6 +100,25 @@ const row = page => page.evaluate(() => {
       await page.click('.bottom .want-dock-v66');
       check('набранное в поле главной переносится в форму', await until(page, () => document.querySelector('.overlay.show #modal form [name=title]')?.value === 'Кофемашина'));
       check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
+      await st.ctx.close();
+    }
+
+    console.log('— гость');
+    S.admin(`set session_replication_role=replica; update public.requests set description = 'Модель: Аэро' || chr(10) || 'Бюджет указан за штуку' where id = ${q(one)}`);
+    const old = wish(buyer, 'Квартира ' + n, ''); S.admin(`set session_replication_role=replica; update public.requests set description = 'Бюджет указан за месяц' where id = ${q(old)}`);
+    for (const width of [390, 1280]) {
+      const st = await S.openBrowser(browser, { origin: ORIGIN, desktop: width > 700, context: { viewport: { width, height: 844 }, ...(width > 700 ? {} : { isMobile: true, hasTouch: true }) } }), page = await st.open();
+      await until(page, () => typeof requests !== 'undefined' && requestsReadyV138, null, 30000);
+      for (const [id, unit] of [[one, 'за штуку'], [old, 'за месяц']]) {
+        await page.evaluate(x => showRequest(x), id); await S.settle(page, 3000, 500);
+        const see = await page.evaluate(() => ({ unit: [...document.querySelectorAll('#modal .request-price-v49 .unit-near-v122')].map(x => x.textContent).join('|'), text: document.getElementById('modal').innerText, empty: [...document.querySelectorAll('#modal .request-details-v51')].some(x => !x.childElementCount) }));
+        check(`гость, ${width}: «${unit}» у цены один раз, строки «Бюджет указан…» нет`, see.unit === unit && !/Бюджет указан/.test(see.text) && !see.empty, see);
+        /* После торгов раздела предложений в окне нет: единица у цены всё равно стоит. */
+        await page.evaluate(x => { document.querySelector('#modal .wish-offers-v132')?.remove(); document.querySelector('#modal .unit-near-v122')?.remove(); }, id); await S.settle(page, 1500, 400);
+        check(`гость, ${width}: без раздела предложений «${unit}» тоже у цены`, await until(page, u => document.querySelector('#modal .request-price-v49 .unit-near-v122')?.textContent === u, unit, 3000));
+      }
+      if (width === 390) { await page.evaluate(x => showRequest(x), one); await S.settle(page, 3000, 500); const a = await row(page); check('гость: единица сразу за ценой', a.unit && a.unit.l - a.price.r >= 0 && a.unit.l - a.price.r < 24 && a.unit.t < a.price.b, a); if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/guest.png' }); }
+      check(`гость, ${width}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }
   } catch (e) { check('сценарий дошёл до конца', false, String(e.stack || e)); }

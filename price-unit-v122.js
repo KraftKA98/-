@@ -933,7 +933,8 @@
     openRequestEditor(el.dataset.id);
     focusWishFieldV53($('modal').querySelector('form'), 'budget');
   });
-  /* Пометка единицы в карточке желания выводится отдельной строкой, как прежние «Бюджет указан за месяц». */
+  /* Пометка единицы в описании — отдельной строкой, как прежние «Бюджет указан за месяц»: для предпросмотра и списков. В окне
+     желания единица стоит у цены, и decorate() эту строку убирает. */
   if (typeof requestDetailsMarkupV51 === 'function') {
     const base = requestDetailsMarkupV51;
     requestDetailsMarkupV51 = function (request) {
@@ -1277,12 +1278,19 @@
         list = typeof offers !== 'undefined' ? offers : [];
       const modalNode = document.querySelector('.overlay.show #modal');
       if (modalNode) {
-        const id = modalNode.querySelector('#requestOffers')?.dataset.requestId,
-          price = modalNode.querySelector('.request-price-v49 .price'),
-          request = id && rows.find(r => r.id === id);
-        if (price && request) {
-          const unit = wishUnit(request.description, quantityOf(request));
+        /* Номер желания — на самой строке цены: раздела предложений у гостя и после торгов в окне может не быть. */
+        const price = modalNode.querySelector('.request-price-v49[data-unit-wish-id] .price'),
+          request = price && rows.find(r => r.id === price.parentElement.dataset.unitWishId),
+          unit = request && wishUnit(request.description, quantityOf(request));
+        if (unit && (unit.declared || modalNode.querySelector('#requestOffers'))) {
           note(price, 'wish', unit.declared ? unit.label : 'Не указано, за что бюджет', wishKind(unit), 'afterend');
+          /* Единица уже стоит у цены — ту же строку «Бюджет указан за …» под ней не повторяем. */
+          if (unit.declared)
+            for (const line of modalNode.querySelectorAll('.budget-note-v51')) {
+              const box = line.parentElement;
+              line.remove();
+              if (box.matches('.request-details-v51') && !box.childElementCount) box.remove();
+            }
         }
         for (const node of modalNode.querySelectorAll('.chat-offer-summary [data-auction-offer-price]')) {
           const offer = list.find(o => o.id === node.dataset.auctionOfferPrice);
@@ -1374,6 +1382,11 @@
       gimmiCore.report('collapse-unknown', 'price-unit-v122', e);
     }
   }
+  gimmiCore.hooks.on('request:shown', ({ request }) => {
+    const row = request && document.querySelector('#modal .request-price-v49');
+    if (row) row.dataset.unitWishId = request.id;
+    queue();
+  }, { module: 'price-unit-v122' });
   let queued = false;
   const queue = () => {
     if (queued) return;

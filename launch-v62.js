@@ -140,9 +140,26 @@ function noticeGroupV164(g) {
 }
 /* Кнопки, которые сразу что-то меняют: нажатие на строку их не нажимает. */
 const NOTICE_ANSWERS_V164 = '[data-nudge-act],[data-action="weekly-off"],[data-action="sec-open"],[data-action="notice-answer"],[data-action="call-notice"],[data-action="price-answer"],[data-action^="again-"],[data-on-click^="renewFromNotice"]';
-gimmiCore.actions.on('notice-row', el => {
+gimmiCore.actions.on('notice-row', async el => {
   const n = notifications.find(x => x.id === el.dataset.notice), card = el.closest('.notif');
   if (!n || !user) return;
+  /* Таблица «вид → экран» догружается вместе со списком. Нажали раньше — дожидаемся её: иначе запись только отмечалась
+     прочитанной и ничего не открывалось. */
+  if (n.kind && !window.gimmiNoticeGo) {
+    if (el.ariaBusy === 'true') return;
+    const same = gimmiCore.same();
+    el.ariaBusy = 'true';
+    try {
+      await gimmiCore.lazy('notice-go-v164.js', () => window.gimmiNoticeGo);
+    } catch (e) {
+      gimmiCore.report('notice-go', 'launch-v62', e);
+      if (same()) toast('Не получилось открыть. Проверь интернет и попробуй ещё раз');
+      return;
+    } finally {
+      el.ariaBusy = null;
+    }
+    if (!same()) return;
+  }
   if (n.kind && window.gimmiNoticeGo?.KINDS[n.kind]) return void gimmiNoticeGo.open(n);
   const go = [...card.querySelectorAll('.notice-acts-v164 button')].find(b => !b.matches(NOTICE_ANSWERS_V164));
   if (go) return void go.click();

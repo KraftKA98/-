@@ -106,6 +106,33 @@ const SHOTS = process.argv[2] || process.env.SHOTS || '';
     check('ошибок страницы у покупателя нет', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
 
+    /* ---------- нажали раньше, чем догрузилась таблица видов ---------- */
+    S.admin(`update public.notifications set read_at = null where id = ${q(nReport)}`);
+    const isRead = () => one(`select (read_at is not null)::text from public.notifications where id=${q(nReport)}`);
+    st = await S.openBrowser(browser, { origin, startAs: buyer, context: phone }); let mode = 'fail', asked = 0;
+    await st.ctx.route(/notice-go-v164/, async route => { asked++; if (mode === 'fail') return route.abort(); await new Promise(r => setTimeout(r, 1500)); return route.fallback(); });
+    p = await st.open(); await ready(p); await settle(p);
+    const rowOf = `#notificationsList [data-notice="${nReport}"]`, list = async () => { await p.evaluate(() => openNotificationsV36()); await p.waitForSelector(rowOf, { state: 'attached' }); await open(p); };
+    await list(); await p.locator(rowOf).click();
+    await p.waitForFunction(() => /Не получилось открыть/.test(document.body.innerText), null, { timeout: 10000 }).catch(() => null);
+    check('файл не загрузился: сказали об этом, запись осталась непрочитанной', await p.evaluate(() => /Не получилось открыть/.test(document.body.innerText)) && isRead() === 'false', isRead());
+    mode = 'slow'; await p.evaluate(() => closeModal()); await settle(p); await list();
+    check('таблица видов ещё не загружена', await p.evaluate(() => !window.gimmiNoticeGo), asked);
+    await p.locator(rowOf).click(); await p.locator(rowOf).click().catch(() => null);
+    await p.waitForFunction(() => /Жалоба отправлена/.test(document.getElementById('modal')?.innerText || ''), null, { timeout: 10000 }).catch(() => null);
+    check('нажали раньше загрузки: экран всё равно открылся', /Жалоба отправлена/.test(await modalText(p)), (await modalText(p)).slice(0, 200));
+    await p.waitForFunction(id => !!notifications.find(x => x.id === id)?.read_at, nReport, { timeout: 10000 }).catch(() => null);
+    check('…и запись прочитана', isRead() === 'true', isRead());
+    /* Ушли, не дождавшись: окно поверх нового экрана не выскакивает, запись не гаснет */
+    S.admin(`update public.notifications set read_at = null where id = ${q(nReport)}`);
+    const p2 = await st.open(); await ready(p2); await settle(p2);
+    await p2.evaluate(() => openNotificationsV36()); await p2.waitForSelector(rowOf, { state: 'attached' }); await open(p2);
+    await p2.locator(rowOf).click(); await p2.evaluate(() => { closeModal(); navigate('catalog'); });
+    await p2.waitForFunction(() => !!window.gimmiNoticeGo, null, { timeout: 10000 }); await settle(p2);
+    check('ушли раньше ответа: окно не выскочило, запись не погашена', await p2.evaluate(() => !document.getElementById('overlay').classList.contains('show')) && isRead() === 'false', isRead());
+    check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
+    await st.ctx.close();
+
     /* ---------- нажатие на уведомление в телефоне ---------- */
     st = await S.openBrowser(browser, { origin, startAs: buyer, context: phone }); p = await st.open('?notice=' + nReport); await ready(p);
     await p.waitForFunction(() => /Жалоба отправлена/.test(document.getElementById('modal')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
