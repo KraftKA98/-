@@ -23,7 +23,7 @@ function notificationActionMarkup(notice){
  /* №074: событие сделки ведёт в «Этапы сделки»; в переписку — только сообщения. */
  const noticeDeal=notice.offer_id&&!/сообщени/i.test(notice.title||'')&&deals.find(d=>d.offer_id===notice.offer_id);
  if(noticeDeal)return `<button class="btn ghost" data-action="notice-deal" data-deal="${noticeDeal.id}" data-notice="${notice.id}">Открыть ${/спор|ретензи/i.test(notice.title)?'спор':'сделку'}</button>`; // аудит 119, п. 809
- return notice.offer_id?`<button class="btn ghost" data-on-click="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:'';
+ return notice.offer_id?`<button class="btn ghost" data-on-click="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:/^(Новое (сообщ|предл)|Срок сделки|Покупатель снова)/.test(notice.title)?'<span class="small muted">Уже неактуально</span>':'';/* аудит 119, п. 814: предмета уже нет */
 }
 function upsertAuctionNoticeRequest(request){const item=requests.find(r=>r.id===request.id);if(item)Object.assign(item,request);else requests.push(request)}
 function upsertAuctionNoticeOffer(offer){const item=offers.find(o=>o.id===offer.id);if(item)Object.assign(item,offer);else offers.push(offer)}

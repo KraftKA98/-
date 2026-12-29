@@ -175,9 +175,9 @@ async function display(browser, seeded) {
   check('в переписке по старому предложению — «Единица цены требует уточнения»', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === 'Единица цены требует уточнения');
   S.runAs(s1, `insert into public.messages (offer_id, sender_id, body) values (${q(oP)}, ${q(s1.id)}, 'Здравствуйте, готов привезти') returning id`);
   await closeAll(p); await p.evaluate(async () => { await refreshAll(); navigate('inbox'); }); await S.settle(p, 2200, 500);
-  const inbox = await all(p, '#chatList [data-unit-near-v122]');
-  check('в списке переписок возле суммы есть единица', inbox.length === 0 ? (await p.locator('#chatList .card[data-on-click^="openChat("]').count()) === 0 : inbox.some(x => /за штуку × 3 шт\./.test(x) || /Единица цены требует уточнения/.test(x)), inbox);
-  if (!inbox.length) console.log('    (на стенде список переписок пуст — подпись в нём проверена только при наличии карточек)');
+  /* аудит 164.3.118, п. 850: прежних карточек, где стояла подпись единицы, в списке больше нет — только строки */
+  const inbox = await p.evaluate(() => { const l = document.getElementById('chatList'); return { rows: l.querySelectorAll('.inbox-row-v158').length, old: l.querySelectorAll('.card').length, t: l.innerText }; });
+  check('список переписок — строками, с ценой', inbox.rows > 0 && !inbox.old && /₽/.test(inbox.t), inbox);
   // «Вместе»: цена за штуку и сумма на всех
   const crowd = await p.evaluate(() => { if (typeof crowdPricePanelV44 !== 'function') return null; const c = { id: 'x', best_price: 1000, members: 3, price_tiers: [], tiers: [] }; let full = '', brief = ''; try { full = crowdPricePanelV44(c, true); brief = crowdPricePanelV44(c, false); } catch (e) { return 'ошибка: ' + e.message; } const t = document.createElement('div'); t.innerHTML = full; return { note: t.querySelector('[data-unit-crowd-v122]')?.textContent.replace(/[  ]/g, ' ') || '', brief: brief.includes('unit-crowd-v122') }; });
   check('«Вместе»: цена за штуку для каждого и сумма на всех участников показаны раздельно', crowd && typeof crowd === 'object' ? /за штуку — одинаковая для каждого участника/.test(crowd.note) && /1 000 ₽ × 3 = 3 000 ₽/.test(crowd.note) && crowd.brief === false : false, crowd);

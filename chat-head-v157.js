@@ -179,24 +179,30 @@
 
   /* ГИММИ 158 (AUDIT-037): список «По предложениям» — как в мессенджере: собеседник и его роль, время,
      желание и цена мелко, последняя реплика. Сверху — переписки с последними сообщениями. */
-  let inboxSeq = 0;
+  let inboxSeq = 0, threads = null, threadsFor = '';
   /* п. 631: слева — вещь, о которой переписка: фото желания, пока его нет или если его не добавили — рисунок раздела. */
   const pic = (wish, name) => {
     const photo = wish?.image_paths?.[0], art = wish && gimmiWishArtV159(wish.category, wish.title);
     return gimmiCore.html`<span class="inbox-av-v158${wish ? ' is-thing' : ''}" aria-hidden="true">${art ? gimmiCore.html.raw(art) : name.trim().charAt(0).toUpperCase()}${photo ? gimmiCore.html`<img data-request-photo="${photo}" alt="" loading="lazy" hidden>` : ''}</span>`;
   };
-  gimmiCore.hooks.on('inbox:rendered', async ({ offers: list } = {}) => {
-    const host = document.getElementById('chatList');
-    if (!host || !Array.isArray(list) || !list.length || typeof user === 'undefined' || !user) return;
-    const seq = ++inboxSeq,
-      me = user.id;
-    const { data, error } = await db.rpc('gimmi_offer_threads_v158');
-    if (error) {
-      gimmiCore.report('inbox-threads', 'chat-head-v157', error);
-      return;
+  /* Аудит 164.3.118, п. 850: сначала строки по тому, что уже известно (имя и последняя реплика — серой полоской), потом — по ответу
+     сервера; не ответил — прежний список и «Повторить». */
+  gimmiCore.hooks.on('inbox:rendered', async ({ offers: list }) => {
+    const host = document.getElementById('chatList'), seq = ++inboxSeq, me = accountStampV29();
+    if (threadsFor !== me) { threadsFor = me; threads = null; }
+    drawInbox(host, list);
+    try {
+      const data = await gimmiCore.rpc('gimmi_offer_threads_v158', {}, { timeout: 8000, retry: 0 });
+      if (me !== accountStampV29()) return;
+      threads = new Map((data || []).map(t => [t.offer_id, t]));
+      if (seq === inboxSeq) drawInbox(host, list);
+    } catch (e) {
+      gimmiCore.report('inbox-threads', 'chat-head-v157', e);
+      if (seq === inboxSeq && me === accountStampV29()) drawInbox(host, list, inboxFailV164);
     }
-    if (seq !== inboxSeq || !user || user.id !== me || !host.isConnected) return;
-    const byId = new Map((Array.isArray(data) ? data : []).map(t => [t.offer_id, t]));
+  });
+  function drawInbox(host, list, fail = '') {
+    const me = user.id, byId = threads || new Map(), wait = !threads && !fail, bar = gimmiCore.html`<i class="inbox-wait-v164"></i>`;
     const shown = new Set(list.map(o => o.id));
     const order = [...byId.keys()].filter(id => shown.has(id)).concat(list.map(o => o.id).filter(id => !byId.has(id)));
     const rows = order.map(id => {
@@ -209,13 +215,14 @@
         other = sellerSide ? wish?.buyer_id : o.seller_id;
       if (other && t.other_name) names.set(other, name); // п. 757: шапка чата возьмёт готовое имя
       const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
-      const last = t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : 'Сообщений пока нет';
+      const last = wait ? bar : t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : threads ? 'Сообщений пока нет' : '';
       const fresh = window.gimmiTasks?.chats(id) || 0; // новый аудит, п. 454: непрочитанное — строка выделена и с числом
-      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
+      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${wait ? bar : name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
     });
-    host.innerHTML = gimmiCore.html`<div class="inbox-list-v158">${rows}</div>`.toString();
+    const html = fail + gimmiCore.html`<div class="inbox-list-v158"${wait ? gimmiCore.html` aria-busy="true"` : ''}>${rows}</div>`;
+    if (host.rowsV164 !== html || !host.querySelector('.inbox-list-v158')) { host.innerHTML = host.rowsV164 = html; queueRequestPhotos(); } // то же самое не перерисовываем: фото не мигают
     gimmiCore.hooks.run('inbox:drawn', {});
-  });
+  }
   /* п. 490: меню сообщения, удержание и сдвиг — файлом по требованию: он нужен, только когда переписка открыта. */
   gimmiCore.hooks.on('chat:rows', () => {
     if (!window.gimmiMessage) gimmiCore.lazy('chat-message-v164.js', () => window.gimmiMessage).catch(e => gimmiCore.report('chat-message', 'chat-head-v157', e));

@@ -13,6 +13,9 @@ function auctionPublicIds() {
   if (typeof mode === 'undefined' || document.visibilityState === 'hidden') return [];
   /* окно с карточками («Подходящие желания») спрашивает о своих само — иначе «Предложить» в нём не появится */
   for (const card of document.querySelectorAll('.overlay.show .wish-card[data-wish-id]')) result.add(card.dataset.wishId);
+  /* Аудит 119, п. 810: «Мои дела» называют торги так же, как страница желания, — спрашиваем о своих открытых желаниях */
+  if (mode === 'activity' && activityMode === 'requests')
+    for (const r of requests) if (r.buyer_id === user?.id && r.status === 'open') result.add(r.id);
   if (!['home', 'catalog', 'sellers', 'matches'].includes(mode)) return [...result];
   /* Главная гостя открывается одним запросом (AUD-013), вошедшего — без лишних: пока её не листают, о торгах спрашиваем только видимые карточки, остальные и сцена
      говорят нейтрально — без «будь первым». С первым движением — сразу все. */
@@ -462,4 +465,5 @@ setInterval(() => {
     } else loadAuctionFeed(true, !all);
   }
   if (mode === 'my-auctions' && user && !myAuctionView.loading) loadMyAuctions();
+  if (mode === 'activity') window.gimmiOfferRows?.trades(); // пп. 810, 828: идущие торги в строках
 }, 15000);

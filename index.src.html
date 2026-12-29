@@ -340,8 +340,19 @@ async function sendOffer(e,id){
 const inboxGuestV164=text=>`<div class="empty"><p>${text}</p><button type="button" class="btn" data-on-click="openAuth()">Войти</button></div>`;
 /* п. 755: продавцу в чужом желании видно только своё */
 const offersTitleV164=r=>user&&r.buyer_id!==user.id&&offers.some(o=>o.request_id===r.id&&o.seller_id===user.id)?'Твоё предложение':'Предложения продавцов';
-function renderInbox(){if(!user){$('chatList').innerHTML=inboxGuestV164('Войди, чтобы открыть переписку по предложениям.');return}let arr=offers; $('chatList').innerHTML=arr.length?arr.map(o=>`<div class="card" data-on-click="openChat('${o.id}')" style="cursor:pointer"><b>${esc(requests.find(r=>r.id===o.request_id)?.title||'Заявка')}</b><p class="muted small">Предложение: ${money(o.price)}</p><span class="chip">Открыть переписку →</span></div>`).join(''):`<div class="empty"><p>Чаты появятся, когда продавец отправит предложение.</p>${directInboxV237.length?`<button type="button" class="btn ghost" data-action="inbox-mode" data-mode="direct">Открыть личные переписки: ${directInboxV237.length}</button>`:''}</div>`;gimmiCore.hooks.run('inbox:rendered',{offers:arr})}
-async function loadInbox(){if(user&&!refreshV164.recent())await refreshAll();else renderInbox()}
+/* Аудит 164.3.118, п. 850: список чатов всегда одного вида. Строки рисует chat-head-v157.js (код кабинета); здесь — загрузка, сбой и пустой список. */
+const inboxFailV164='<p class="notice" role="alert">Не удалось обновить чаты. <button type="button" class="btn ghost" data-action="inbox-retry">Повторить</button></p>';
+function renderInbox(){
+ const host=$('chatList');if(!user){host.innerHTML=inboxGuestV164('Войди, чтобы открыть переписку по предложениям.');return}
+ if(!refreshV164.own()){/* свои данные ещё не пришли: загрузка, через 8 секунд — честный сбой; он держится, пока данные не придут или не нажмут «Повторить» */
+  if(!host.querySelector('.loader,[data-action=inbox-retry]')){host.innerHTML='<div class="loader">Загружаем чаты…</div>';setTimeout(()=>{if(user&&host.querySelector('.loader'))host.innerHTML=inboxFailV164},8000)}
+  return}
+ if(offers.length){gimmiCore.hooks.run('inbox:rendered',{offers});if(!host.querySelector('.inbox-list-v158'))host.innerHTML=inboxFailV164;return}
+ host.innerHTML=`<div class="empty"><p>Чаты появятся, когда продавец отправит предложение.</p>${directInboxV237.length?`<button type="button" class="btn ghost" data-action="inbox-mode" data-mode="direct">Открыть личные переписки: ${directInboxV237.length}</button>`:''}</div>`;
+}
+/* Прежний список виден сразу и держится, пока не пришёл новый. */
+async function loadInbox(){renderInbox();if(user&&!refreshV164.recent()&&await refreshAll()===false)renderInbox()}
+gimmiCore.actions.on('inbox-retry',()=>{if(refreshV164.own())return void loadInbox();$('chatList').innerHTML='';renderInbox();void feedAgainV164()});
 
 // v17.3: статус берётся из выбранной сделки, а не из несуществующего поля offers.status.
 function chatOfferStatus(o){
@@ -529,10 +540,13 @@ async function openDirectChatV237(id){
 async function loadDirectMessagesV237(id,silent=false){return loadChatWindowV29('direct',id,{silent})}
 
 // v23.7.2: мягкий polling без дополнительного SQL и без подписок Realtime.
+/* Аудит 164.3.118, п. 816: мгновенной связи нет — открытую переписку по предложению перечитываем сами, как личный чат. Связь есть — не спрашиваем. */
+const offerChatReadV164=()=>{const id=$('chatMessages')?.dataset.offerId;if(id&&window.gimmiLiveV151?.state!=='live'&&$('overlay').classList.contains('show'))void loadChatWindowV29('offer',id,{silent:true})};
 function dmStartPollingV237(){
  if(dmPollTimerV237)return;
  dmPollTimerV237=setInterval(async()=>{
   if(!user||!db||document.hidden||window.pollGateV151&&!pollGateV151('dm',12000,60000))return;
+  offerChatReadV164();
   const chat=$('directMessagesV237');
   if(chat&&$('overlay')?.classList.contains('show')){
    await loadDirectMessagesV237(chat.dataset.chatId,true);
@@ -550,7 +564,7 @@ async function dmRefreshBadgeV237(){
  updateDirectBadgeV238();
  if(mode==='inbox'&&inboxModeV237==='direct')renderDirectInboxV238();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)dmRefreshBadgeV237()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user){offerChatReadV164();dmRefreshBadgeV237()}});
 dmStartPollingV237();
 
 async function showSeller(id){

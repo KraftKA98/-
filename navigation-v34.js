@@ -52,17 +52,19 @@ function archiveWishV34(r) {
   if (window.gimmiWishAsks(r)) return false;
   return !!(
     r.status === 'closed' ||
-    (r.is_hidden && !window.gimmiSafetyV151?.reviewing?.(r.id)) ||
+    (r.is_hidden && !window.gimmiSafetyV151?.waits(r.id)) ||
     requestLifetimeExpired(r)
   );
 }
+const dealOpenV164 = d => [d.buyer_id, d.seller_id].includes(user.id) && !['completed', 'cancelled'].includes(d.status);
 function archiveOfferV34(o) {
   const r = requests.find(r => r.id === o.request_id),
     d = gimmiCore.dealOf(o.request_id, o.id);
   if (d) return d.offer_id !== o.id || ['completed', 'cancelled'].includes(d.status);
   // Новый аудит, п. 588: желание на паузе (автор пока не может отвечать) — предложение остаётся «в работе».
   if (r && window.gimiStatesV121?.paused().includes(r.id)) return false;
-  return r ? archiveWishV34(r) : false;
+  const h = window.gimiStatesV121?.hidden(o.request_id); // аудит 119, п. 832: скрыто модератором; на проверке — ещё в работе
+  return h ? !h.check : r ? archiveWishV34(r) : false;
 }
 function moreMenuV34(label, body) {
   return `<details class="card-menu-v34"><summary aria-label="${esc(label)}" title="${esc(label)}">${uiIcon('more', 'only')}</summary><div class="card-menu-body-v34">${body}</div></details>`;
@@ -135,10 +137,15 @@ const activityRowsV164 = (host, serial, show, plain) => {
 };
 function renderActivityListV34() {
   const serial = ++activitySequenceV34;
-  /* п. 663: желаний в работе нет, а предложения есть — это продавец: сразу его предложения. */
+  /* п. 663: желаний в работе нет, а предложения есть — это продавец: сразу его предложения. Аудит 119, п. 822: есть своя
+     покупка (или только сделки) — сразу «Сделки». */
   if (user && activityMode === 'requests' && !activityPickedV164 && !activityFocusV164 && !activityArchiveV34 && refreshV164.own() &&
-    !requests.some(r => r.buyer_id === user.id && !archiveWishV34(r)) && offers.some(o => o.seller_id === user.id && !archiveOfferV34(o)))
-    activityMode = 'offers';
+    !requests.some(r => r.buyer_id === user.id && !archiveWishV34(r))) {
+    const open = deals.filter(dealOpenV164);
+    if (open.some(d => d.buyer_id === user.id)) activityMode = 'deals';
+    else if (offers.some(o => o.seller_id === user.id && !archiveOfferV34(o))) activityMode = 'offers';
+    else if (open.length) activityMode = 'deals';
+  }
   ['Requests', 'Offers', 'Deals', 'Favorites', 'Crowd'].forEach(k => {
     const tab = $('tab' + k);
     if (tab) {
@@ -166,9 +173,7 @@ function renderActivityListV34() {
     return;
   }
   if (activityMode === 'deals' && !activityRolePickedV158 && user) {
-    /* ГИММИ 158 (AUDIT-085): роль по умолчанию — та, где есть сделки в работе */ const mine = (
-      typeof deals !== 'undefined' ? deals : []
-    ).filter(d => !['completed', 'cancelled'].includes(d.status));
+    /* ГИММИ 158 (AUDIT-085): роль по умолчанию — та, где есть сделки в работе */ const mine = deals.filter(dealOpenV164);
     if (!mine.some(d => d.buyer_id === user.id) && mine.some(d => d.seller_id === user.id)) activityRoleV34 = 'seller';
   }
   if (activityMode === 'deals') {
@@ -261,19 +266,24 @@ async function loadActivityDealsV34(host, serial) {
     offset = activityPageV34;
   if (!host.querySelector('[data-action="my-deal"]')) host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
   try {
-    const [s, rows] = await Promise.all([growthRpc('archive', { role, status, offset, search: '' }), gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows)]);
+    /* Аудит 119, п. 834: сначала сделки, где шаг за тобой; «Показать ещё» добавляет следующие 30 — показанное остаётся. */
+    const pages = Array.from({ length: offset / 30 + 1 }, (_, i) => growthRpc('archive', { role, status, sort: 'turn', offset: i * 30, search: '' }));
+    const [rows, s, ...more] = await Promise.all([gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows), ...pages]);
     if (!accountCurrentV29(stamp) || serial !== activitySequenceV34 || !host.isConnected || activityMode !== 'deals')
       return;
-    rows.deals(host, s.items, role, activityArchiveV34, s.total > 30 ? growthPager(offset, s.total, 'pageActivityDealsV34') : '');
+    const items = new Map([s, ...more].flatMap(x => x.items).map(d => [d.id, d]));
+    rows.deals(host, { ...s, items: [...items.values()], next: offset + 30 < s.total ? s.total - offset - 30 : 0 }, role, activityArchiveV34);
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34 && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="renderActivity()">Повторить загрузку</button>`;
   }
 }
-function pageActivityDealsV34(offset) {
-  activityPageV34 = Math.max(0, Number(offset) || 0);
+gimmiCore.actions.on('deals-more', button => {
+  if (button.ariaBusy) return;
+  button.ariaBusy = 'true';
+  activityPageV34 += 30;
   renderActivity();
-}
+});
 function openPromotionV34() {
   return growthView(
     'Рекламные кампании магазинов',

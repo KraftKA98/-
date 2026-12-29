@@ -20,10 +20,10 @@
   );
 
   /* ГИММИ 164 (аудит, п. 265): тихие часы считаются по часовому поясу устройства. */
-  const prefs = async (quiet, weekly, topics, names) => {
+  const prefs = async (quiet, weekly, topics, names, trades) => {
     /* пояс недоступен — сервер возьмёт московское время */
     const tz = window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null;
-    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }), ...(topics ? { p_topics: topics } : {}), ...(names == null ? {} : { p_names: names }) });
+    const { data, error } = await db.rpc('gimmi_push_prefs', { p_tz: tz, p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }), ...(topics ? { p_topics: topics } : {}), ...(names == null ? {} : { p_names: names }), ...(trades == null ? {} : { p_night_trades: trades }) });
     if (error) throw error;
     return data;
   };
@@ -142,7 +142,8 @@
       row.insertAdjacentHTML(
         'beforeend',
         (kind === 'on'
-          ? check('data-push-quiet-v164', p?.quiet, 'Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением')
+          ? check('data-push-quiet-v164', p?.quiet, 'Тихие часы: с 22:00 до 08:00 присылаем только сообщения по активной сделке, остальное — утром одним уведомлением') +
+            (p?.night_trades == null ? '' : check('data-push-trades-v164', p.night_trades, 'Торги, которые кончаются ночью, — сразу')) // аудит 119, п. 829
           : '') +
           /* п. 264: сводка — только тем, кто выбрал разделы продавца. */
           (p?.sections ? check('data-push-weekly-v164', p.weekly, 'Сводка раз в неделю: сколько новых желаний в моих разделах, если я не захожу 7 дней') : '') +
@@ -180,10 +181,11 @@
     }
   });
   gimmiCore.actions.on('push-pref', box => {
-    const weekly = box.hasAttribute('data-push-weekly-v164');
-    (weekly ? prefs(null, box.checked) : prefs(box.checked))
+    const weekly = box.hasAttribute('data-push-weekly-v164'), trades = box.hasAttribute('data-push-trades-v164');
+    (trades ? prefs(null, null, null, null, box.checked) : weekly ? prefs(null, box.checked) : prefs(box.checked))
       .then(() =>
-        toast(weekly ? (box.checked ? 'Сводка раз в неделю включена' : 'Сводка раз в неделю отключена') : box.checked ? 'Тихие часы включены' : 'Тихие часы выключены')
+        toast(trades ? (box.checked ? 'Если цену перебьют в торгах до утра, сообщим сразу' : 'Торги будут ждать утра вместе с остальным')
+          : weekly ? (box.checked ? 'Сводка раз в неделю включена' : 'Сводка раз в неделю отключена') : box.checked ? 'Тихие часы включены' : 'Тихие часы выключены')
       )
       .catch(e => {
         box.checked = !box.checked;

@@ -15,7 +15,7 @@
   const yes = (on, a = 'да', b = 'нет') => (on ? a : b);
   const tz = () => window.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || null;
   const call = async (name, args) => { const { data, error } = await db.rpc(name, args); if (error) throw error; return data; };
-  const pushPrefs = (quiet, weekly) => call('gimmi_push_prefs', { p_tz: tz(), p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }) });
+  const pushPrefs = (quiet, weekly, trades) => call('gimmi_push_prefs', { p_tz: tz(), p_quiet: quiet ?? null, ...(weekly == null ? {} : { p_weekly: weekly }), ...(trades == null ? {} : { p_night_trades: trades }) });
   /* уведомления на этом устройстве: то же, что показывает окно «Уведомления» (push-v67.js) */
   async function device() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'не поддерживаются';
@@ -70,6 +70,8 @@
       { id: 'calls-known', label: 'Звонки только от тех, кому я отвечал, и по предложениям', from: 'calls', on: p => p?.known !== false, save: on => gimmiCallsEntry.rpc('preferences', { known: on }) }, // новый аудит, п. 571
       { id: 'device', label: 'Уведомления на этом устройстве', from: 'device', attrs: GO('notices'), value: v => v },
       { id: 'quiet', label: 'Тихие часы с 22:00 до 08:00', from: 'push', on: p => p?.quiet !== false, save: on => pushPrefs(on) },
+      { id: 'night-trades', label: 'Торги, которые кончаются ночью, — сразу', from: 'push', none: p => (p?.night_trades == null ? 'ждут утра' : ''), on: p => p.night_trades === true, save: on => pushPrefs(null, null, on),
+        hint: 'В тихие часы сообщим, что твою цену перебили, если торги кончатся до 08:00.' }, // аудит 119, п. 829
       { id: 'weekly', label: 'Сводка продавцу раз в неделю', from: 'push', none: p => (p?.sections ? '' : 'для продавцов'), on: p => p.weekly !== false, save: on => pushPrefs(null, on) },
       { id: 'mail', label: 'Письма на почту', from: 'mail', attrs: GO('notices'),
         value: p => (!p?.has_email ? 'почта не указана' : ['offers', 'chosen', 'questions'].some(k => p[k] !== false) || (p.wishes && p.wishes !== 'off') ? 'включены' : 'выключены') },
@@ -210,6 +212,10 @@
     } catch (e) {
       alert.textContent = 'Не сохранилось: ' + gimmiCore.humanError(e); alert.hidden = false;
     } finally { button.disabled = false; }
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-export-v144]');
+    if (button) gimmiCore.lazy('export-v144.js', () => window.gimmiExport).then(m => m.download(button)).catch(e => { gimmiCore.report('export', 'settings-v164', e); toast('Не загрузилось. Проверь интернет и нажми ещё раз.'); });
   });
   window.gimmiSettings = { draw, contacts, rows: () => rows().map(r => r.id) };
 })();

@@ -26,6 +26,9 @@
       return s;
     }
     if (kind === 'offer') {
+      const h = item.seller_id === uid && S.hidden(item.request_id); // аудит 119, п. 832
+      if (h?.check) return S.make('wish_check', 'Желание на проверке', 'none', 'Модератор проверяет желание. Ответ придёт в уведомлении.');
+      if (h) return S.make('wish_banned', 'Желание скрыто', 'none', 'Модератор скрыл это желание. Твоё предложение не действует, отвечать не нужно.', null, 'stop');
       if (item.seller_id === uid) return S.paused().includes(item.request_id) ? paused() : null;
       return row && row.seller_off
         ? S.make('offer_off', 'Недоступно', 'none', 'Этот продавец сейчас не может продолжить. Выбери другое предложение.', null, 'stop')

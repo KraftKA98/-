@@ -49,6 +49,7 @@
     }
     for (const c of st.calls || [])
       if (c?.id && ['direct', 'offer'].includes(c.kind)) list.push({ source: 'call', call: c, title: c.peer_name || 'Пользователь' });
+    for (const id of window.gimmiSafetyV151.fixes()) if (requests.some(r => r.id === id)) list.push({ source: 'fix', id, request_id: id }); // аудит 119, п. 815
     const offersOf = new Map();
     for (const n of notifications) {
       /* п. 473: приглашение в команду и запрос контактов ждут ответа прямо в уведомлении (notice-go-v164.js). */

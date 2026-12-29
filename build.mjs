@@ -167,7 +167,7 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
      (boot-v156.js — заранее, stability-v29.js — выполняет до первой отрисовки данных аккаунта). Порядок списка — порядок выполнения.
      Сюда нельзя класть модуль, имена или кнопки которого нужны гостю, и модуль, чью обёртку ждёт код общей загрузки. */
   const account = ['close-v117.js', 'team-v120.js', 'summary-v122.js', 'help-v123.js', 'voice-v124.js',
-    'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js', 'export-v144.js',
+    'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js',
     'photo-auth-v147.js', 'safety-v151.js', 'insight-v151.js', 'live-v151.js', 'ops-v151.js', 'seller-offer-v164.js', 'chosen-v157.js',
     'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js', 'room-entry-v164.js', 'name-ask-v164.js', 'assist-entry-v164.js', 'paused-v164.js', 'fair-entry-v164.js', 'standing-entry-v164.js', 'repute-entry-v164.js', 'wish-match-entry-v164.js', 'wish-own-v164.js'];
   {

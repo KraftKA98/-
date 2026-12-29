@@ -63,7 +63,7 @@ const text = (page, sel = M) => page.evaluate(s => document.querySelector(s)?.in
 
     console.log('— торги в рамке');
     offer(s1, trade, 50000, 'Первый'); offer(s2, trade, 45000, 'Второй');
-    for (const [name, who, re] of [['автор', buyer, /Идут торги.*Лучшая цена — 45\s000 ₽\. Выбор продавца — после них/s], ['лидер', s2, /Твоя цена лучшая/], ['перебитый', s1, /Есть цена ниже.*Снизить цену/s]]) {
+    for (const [name, who, re] of [['автор', buyer, /Идут торги.*Лучшая цена — 45\s000 ₽\. Выбор продавца — после них/s], ['лидер', s2, /Твоя цена лучшая/], ['перебитый', s1, /Цену перебили.*Снизить цену/s]]) {
       const page = await open(who, 390); await show(page, trade);
       check(`${name}: ${re.source.slice(0, 40)}`, await until(page, src => new RegExp(src, 's').test(document.querySelector('.next-step-v58')?.innerText || ''), re.source), await text(page, '.next-step-v58'));
       if (who === buyer) check('во время торгов закрытая правка места под названием не занимает', await page.evaluate(() => !document.querySelector('p > .wedit-v164')));

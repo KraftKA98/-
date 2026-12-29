@@ -288,5 +288,26 @@ console.log('5. Аудит 118, п. 856: файлы «Заказа для ком
   check('список файлов заказа закрыт от сайта', admin(`select has_function_privilege('authenticated', 'gimmi_ops_v151.corp_files(uuid[])', 'execute') or has_function_privilege('anon', 'gimmi_ops_v151.corp_files(uuid[])', 'execute')`) === 'f');
 }
 
+console.log('6. Аудит 119, п. 814: предмета нет — ответа больше не ждём');
+{
+  const A = mkUser('gonebuyer'), B1 = mkUser('goneseller'), say = (who, oid, text) => { calm(); return made(run(who, `insert into public.messages (offer_id, sender_id, body) values (${q(oid)}, ${q(who)}, ${q(text)}) returning id`)); };
+  const unread = uid => JSON.parse(admin(`select coalesce(jsonb_agg(title order by created_at, title), '[]') from public.notifications where recipient_id = ${q(uid)} and read_at is null`));
+  const all = uid => admin(`select count(*) from public.notifications where recipient_id = ${q(uid)}`);
+  const W = wish(A, 'Ищу диван угловой новый'), o = offer(B1, W), W2 = wish(A, 'Ищу пуф'), o2 = offer(B1, W2, 4000);
+  say(A, o, 'Привет, ещё есть?'); say(A, o2, 'А доставка?'); drain();
+  check('(посев) продавец должен ответить в двух переписках', unread(B1).filter(t => t === 'Новое сообщение').length === 2, unread(B1));
+  const del = json((calm(), run(A, `select public.gimmi_wish_delete(${q(W)}::uuid, true)`))); drain();
+  check('удалили желание — ждёт ответа только второе, «Желание удалено» не прочитано', del.deleted === true && unread(B1).sort().join() === 'Желание удалено,Новое сообщение', unread(B1));
+  check('само уведомление не удалено и помнит, о чём оно', admin(`select count(*) from public.notifications where recipient_id = ${q(B1)} and title = 'Новое сообщение' and read_at is not null and offer_id is null and subject = 'Ищу диван угловой новый'`) === '1');
+  say(B1, o2, 'Привезу сам'); drain();
+  const n = all(A);
+  admin(`delete from auth.users where id = ${q(B1)}`);
+  check('продавец удалил аккаунт — у покупателя непрочитанных «Новое предложение» и «Новое сообщение» о нём нет, записи на месте', !unread(A).some(t => /^Новое (сообщение|предложение)/.test(t)) && all(A) === n, [unread(A), n, all(A)]);
+  const W3 = wish(A, 'Ищу полку'), S3 = mkUser('goneseller3'); say(A, offer(S3, W3, 900), 'Есть?'); drain();
+  admin(`delete from auth.users where id = ${q(A)}`);
+  check('покупатель удалил аккаунт — у продавца дело погашено', !unread(S3).includes('Новое сообщение'), unread(S3));
+  check('функции очереди клиентам не выданы', admin(`select has_function_privilege('authenticated', 'gimmi_outbox.notice_gone()', 'execute')::text || has_function_privilege('anon', 'gimmi_outbox.notice_waits(public.notifications)', 'execute')::text`) === 'falsefalse');
+}
+
 console.log(`\nзакрытие и удаление желания: ${passed} пройдено, ${failed} не пройдено`);
 if (failed) { console.log('Не прошли: ' + fails.join('; ')); process.exit(1); }

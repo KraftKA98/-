@@ -194,6 +194,7 @@ function enhanceDesignV56(root = document, iconsDone = false) {
   const counts = {
     Requests: own ? requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34).length : null,
     Offers: own ? offers.filter(o => o.seller_id === user.id && archiveOfferV34(o) === activityArchiveV34).length : null, // п. 751: число на вкладке — сколько строк под ней
+    Deals: own ? deals.filter(dealOpenV164).length || null : null, // аудит 119, п. 822: сколько не завершено
     Favorites: favorites.size + crowdSavedV45.size
   };
   for (const [key, count] of Object.entries(counts)) {

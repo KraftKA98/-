@@ -104,6 +104,18 @@ const FORMER = { 'Редактировать профиль': '[data-go="profile
     check('отказ сервера: переключатель вернулся, причина показана по-русски', /^Не сохранилось: /.test(refused) && !/[A-Za-z]{4,}/.test(refused) && (await state('quiet')).on === true, refused);
     await page.unroute('**/rest/v1/rpc/gimmi_push_prefs');
 
+    /* Аудит 119, п. 829: «Торги, которые кончаются ночью, — сразу» — выключено, включается на месте и помнится. */
+    const nightOff = await state('night-trades');
+    await sw('night-trades').click();
+    const saved = await page.waitForFunction(() => { const b = document.querySelector('#modal .g-set [data-set="night-trades"] .g-set-switch'); return b.checked && !b.disabled; }).then(() => page.evaluate(() => db.rpc('gimmi_push_prefs').then(r => r.data)), e => String(e));
+    check('п. 829: по умолчанию выключено, включилось и сохранилось, тихие часы не тронуты', nightOff.on === false && saved.night_trades === true && saved.quiet === true, [nightOff, saved]);
+
+    /* «Скачать мои данные»: код выгрузки приходит по нажатию (аудит 119) */
+    await page.route('**/functions/v1/gimi-data-export-v144', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"profile":{"name":"Проверка"}}' }));
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }).catch(() => null), page.locator(M + '[data-export-v144]').click()]);
+    check('«Скачать мои данные» отдаёт файл', /^gimmi-moi-dannye-[\d-]+\.json$/.test(file?.suggestedFilename() || ''), file?.suggestedFilename());
+    await page.unroute('**/functions/v1/gimi-data-export-v144');
+
     /* Тема */
     await sw('dark').click();
     check('«Тёмный экран» переключает тему на месте', await page.evaluate(() => document.documentElement.dataset.themeV78 === 'dark' && localStorage.getItem('gimi-theme-v78') === 'dark'));

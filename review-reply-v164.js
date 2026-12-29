@@ -52,6 +52,8 @@
     }
   };
 
+  window.gimmiReviewReplyV164.block = replyBlock; // п. 827: окно «Твой отзыв» (notice-go-v164.js)
+
   gimmiCore.actions.on('review-reply-v164', el => {
     const box = el.closest('.trust-review');
     if (!box || box.querySelector('.review-reply-form-v164')) return;

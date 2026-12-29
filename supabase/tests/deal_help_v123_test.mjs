@@ -117,6 +117,33 @@ admin(`insert into public.hochu_admins (user_id) values (${q(op)}), (${q(op2)}) 
   check('ответ оператора: статус «Ждём ответа», автору пришло уведомление', admin(`select status from hochu_service_private.tickets where id = ${q(id1)}`) === 'waiting' && notes(buyer, 'Поддержка · ответ по №%') === 1 && help(buyer, 'state', { deal_id: A.deal }).open.status === 'waiting');
   support(buyer, 'ticket_reply', { id: id1, body: 'Договаривались на субботу, 14 число.' });
   check('ответ автора: статус «В работе», обращение остаётся открытым', admin(`select status from hochu_service_private.tickets where id = ${q(id1)}`) === 'in_progress' && admin(`select is_open from gimi_v123_private.deal_tickets where ticket_id = ${q(id1)}`) === 't');
+  { /* Аудит 119, п. 845: человек ответил — узнаёт сотрудник, который писал последним; одно уведомление, пока не прочитано. */
+    const n1 = admin(`select number from hochu_service_private.tickets where id = ${q(id1)}`), title = 'Поддержка · ответили по №' + n1;
+    const told = uid => admin(`select count(*) || ':' || count(*) filter (where read_at is null) from public.notifications where recipient_id = ${q(uid)} and title = ${q(title)}`), all = () => count('public.notifications', `title = ${q(title)}`);
+    check('ответ человека: у сотрудника, который писал, — одно новое уведомление, больше ни у кого', told(op) === '1:1' && all() === 1, [told(op), all()]);
+    check('текста обращения в уведомлении нет', admin(`select body from public.notifications where recipient_id = ${q(op)} and title = ${q(title)}`) === `Обращение №${n1}. Открой его, чтобы прочитать ответ.`);
+    support(buyer, 'ticket_reply', { id: id1, body: 'И ещё: привезли не тот цвет.' });
+    check('второй ответ подряд: уведомление прежнее', told(op) === '1:1', told(op));
+    const note = admin(`select id from public.notifications where recipient_id = ${q(op)} and title = ${q(title)}`);
+    check('нажатие ведёт к обращению', JSON.stringify(run(op, `select public.gimi_launch_v62('notification_target', ${J({ id: note })})`)) === JSON.stringify({ id: id1, kind: 'support' }), run(op, `select public.gimi_launch_v62('notification_target', ${J({ id: note })})`));
+    support(op, 'ticket_get', { id: id1 });
+    check('открыл обращение — уведомление прочитано', told(op) === '1:0', told(op));
+    support(buyer, 'ticket_reply', { id: id1, body: 'Фото приложу в чат сделки.' });
+    check('после прочтения — новое', told(op) === '2:1', told(op));
+    admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(op)}, 'Проверка')`);
+    admin(`update public.notifications set read_at = now() where title = 'Поддержка · новое обращение'`);
+    const free = Number(admin(`select least(20, count(*)) from public.hochu_admins a where user_id not in (${q(op)}, ${q(buyer)}) and not exists (select 1 from public.hochu_suspensions s where s.user_id = a.user_id)`)), was = all();
+    support(buyer, 'ticket_reply', { id: id1, body: 'Есть кто-нибудь?' });
+    check('писавший больше не может отвечать — уведомление остальным сотрудникам', free > 0 && all() - was === free && told(op) === '2:1', [free, all() - was]);
+    admin(`delete from public.hochu_suspensions where user_id = ${q(op)}; update public.notifications set read_at = now() where title = ${q(title)}`);
+    const fresh = support(buyer, 'ticket_create', { id: uuid(), subject: 'Второй вопрос', category: 'other', body: 'Как изменить город в профиле?' });
+    support(buyer, 'ticket_reply', { id: fresh.id, body: 'Город — Тюмень.' });
+    check('никто ещё не отвечал, «новое обращение» не прочитано — второго уведомления нет', count('public.notifications', `title = ${q('Поддержка · ответили по №' + fresh.number)}`) === 0);
+    admin(`update public.notifications set read_at = now() where title = 'Поддержка · новое обращение'`);
+    support(buyer, 'ticket_reply', { id: fresh.id, body: 'Подскажи, пожалуйста.' });
+    check('прочитали, но не ответили — уведомление всем, кому пришло обращение', count('public.notifications', `title = ${q('Поддержка · ответили по №' + fresh.number)}`) === free + 1, free);
+    admin(`delete from hochu_service_private.tickets where id = ${q(fresh.id)}; delete from hochu_service_private.replies where ticket_id = ${q(id1)} and body in ('И ещё: привезли не тот цвет.', 'Фото приложу в чат сделки.', 'Есть кто-нибудь?')`);
+  }
   support(op, 'ticket_status', { id: id1, status: 'resolved' });
   check('оператор отметил «Решено»: открытого обращения по сделке больше нет, автор уведомлён', help(buyer, 'state', { deal_id: A.deal }).open === null && admin(`select is_open from gimi_v123_private.deal_tickets where ticket_id = ${q(id1)}`) === 'f' && notes(buyer, 'Поддержка · статус №%') === 1);
   const id2 = uuid();

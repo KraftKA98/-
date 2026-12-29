@@ -95,6 +95,34 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('без сети: «…восстановления сети. Введённые данные…» — без двойной точки (п. 660)', /восстановления сети\. Введённые данные сохранены/.test(lost) && !/\.\./.test(lost), lost); await st.ctx.setOffline(false);
     check('телефон: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
 
+    /* ---------- аудит 164.3.118, п. 850: список всегда одного вида, видно загрузку и сбой ---------- */
+    for (const context of [{ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { viewport: { width: 1366, height: 860 } }]) {
+      const w = context.viewport.width, slow = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer, desktop: w > 700, context }); let delay = 1500, down = false;
+      await slow.ctx.route(/\/rest\/v1\//, async route => { if (down) return route.abort(); if (delay && route.request().method() !== 'OPTIONS') await new Promise(r => setTimeout(r, delay)); await route.fallback(); });
+      /* каждый вид списка, пока он на экране: пусто, загрузка, строки, прежняя карточка */
+      await slow.ctx.addInitScript(() => { window.seenList = []; const look = () => { const l = document.getElementById('chatList'); if (l && !l.hidden && l.checkVisibility()) { const t = l.innerText.trim(), s = /Открыть переписку →|Заявка/.test(t) ? 'старый' : !t ? 'пусто' : l.querySelector('.inbox-wait-v164') ? 'заготовка' : l.querySelector('.inbox-row-v158') ? (/Не удалось/.test(t) ? 'строки и сбой' : 'строки') : /Загружаем/.test(t) ? 'загрузка' : /Не удалось/.test(t) ? 'сбой' : t.slice(0, 60); if (window.seenList.at(-1) !== s) window.seenList.push(s); } requestAnimationFrame(look); }; requestAnimationFrame(look); });
+      const page = await slow.open(), told = () => page.evaluate(() => window.seenList.splice(0)), full = /Олег Седов[^]*Могу привезти вечером/;
+      const list = () => page.evaluate(() => document.getElementById('chatList').innerText), has = re => until(page, r => new RegExp(r).test(document.getElementById('chatList').innerText), re.source);
+      await until(page, () => typeof switchInboxV237 === 'function' && !!user); await page.evaluate(() => { navigate('inbox'); switchInboxV237('offers'); });
+      const first = await has(full), way = await told();
+      check(`п. 850, ${w}: первый вход, ответ через 1,5 с — загрузка и строки, без пустоты и старых карточек`, first && way.includes('строки') && way.some(x => ['загрузка', 'заготовка'].includes(x)) && !way.includes('пусто') && !way.includes('старый'), { way, text: first ? '' : await list() });
+      await page.evaluate(() => navigate('home')); await S.settle(page, 9000, 600); await told();
+      await page.evaluate(() => { gData.invalidate('messages'); navigate('inbox'); switchInboxV237('offers'); }); await S.settle(page, 9000, 600); const again = await told();
+      check(`п. 850, ${w}: повторный вход — прежний список держится, пока не придёт новый`, again.join() === 'строки', again);
+      await page.evaluate(() => navigate('home')); await S.settle(page, 6000, 500); down = true; delay = 0; await told(); await page.evaluate(() => { gData.invalidate('messages'); navigate('inbox'); switchInboxV237('offers'); });
+      const lostNow = await has(/Не удалось обновить чаты/), lostText = await list(), lostWay = await told();
+      check(`п. 850, ${w}: связи нет — прежние строки, «Не удалось обновить чаты» и «Повторить»`, lostNow && full.test(lostText) && /Повторить/.test(lostText) && !lostWay.includes('старый') && !lostWay.includes('пусто'), { lostWay, lostText });
+      if (process.argv[2]) await page.screenshot({ path: `${process.argv[2]}/850-fail-${w}.png` });
+      down = false; await page.click('#chatList [data-action="inbox-retry"]');
+      check(`п. 850, ${w}: «Повторить» убирает строку о сбое, строки на месте`, await until(page, () => !/Не удалось/.test(document.getElementById('chatList').innerText)) && full.test(await list()));
+      /* с самого начала сервер не отвечает: загрузка, через 8 секунд — слова о сбое, а не пустая страница */
+      down = true; await page.reload().catch(() => null); await until(page, () => typeof switchInboxV237 === 'function' && !!user); await page.evaluate(() => { navigate('inbox'); switchInboxV237('offers'); });
+      check(`п. 850, ${w}: свои данные не пришли — строка о сбое с кнопкой`, await has(/Не удалось обновить чаты[^]*Повторить/) && !(await told()).includes('пусто'), await list());
+      down = false; await page.click('#chatList [data-action="inbox-retry"]');
+      check(`п. 850, ${w}: связь вернулась, «Повторить» — список на месте`, await has(full), await list());
+      await slow.ctx.close();
+    }
+
     /* ---------- компьютер ---------- */
     ({ st, p } = await open(seller, { viewport: { width: 1280, height: 860 } }));
     await p.evaluate(id => openChat(id), offer); await until(p, () => document.querySelectorAll('#chatMessages .bubble').length === 5);
