@@ -43,11 +43,15 @@
     const c = d.card,
       type = d.report.target_type;
     // Материал уже скрыт (по другой жалобе или автоматически): остаётся закрыть жалобу как верную.
-    if (c?.hidden && (type === 'request' || type === 'review')) return { resolve: true, label: 'Закрыть: уже скрыто' };
+    if (c?.hidden && (type === 'request' || type === 'review'))
+      return { resolve: true, label: 'Закрыть: уже скрыто', note: 'Это уже скрыто. Если нарушения всё-таки нет — сначала верни публикацию в «Другие меры и история».' };
     if (c && type === 'request') return { kind: 'request', id: c.id, step: 'request', label: 'Скрыть желание' };
     if (c && type === 'review' && d.items_on) return { kind: 'review', id: c.id, step: 'review', label: 'Скрыть отзыв' };
     if (d.author && !d.author.limited) return { kind: 'seller', id: d.author.id, step: 'user', label: type === 'seller' ? 'Ограничить аккаунт' : 'Ограничить автора' };
-    return null;
+    // Аудит 118, п. 804: мера к автору уже действует (или аккаунта больше нет) — жалоба верная, её закрывают так же.
+    return d.author
+      ? { resolve: true, label: 'Закрыть: автор уже ограничен', note: 'Автор уже ограничен. Если и здесь он нарушил правила — закрой жалобу как верную: тому, кто пожаловался, придёт «приняты меры».' }
+      : { resolve: true, label: 'Закрыть: автора уже нет', note: 'Автор удалил аккаунт, меры к нему нет. Если он нарушил правила — закрой жалобу как верную: тому, кто пожаловался, придёт «приняты меры».' };
   }
   const undoBar = () =>
     q.pending
@@ -99,13 +103,13 @@
     const decided =
       r.status !== 'new'
         ? html`<p class="notice small">По этой жалобе уже есть решение: ${r.status === 'resolved' ? 'принята' : 'отклонена'}.</p>`
-        : m?.resolve
-          ? html`<p class="notice small">Это уже скрыто. Если нарушения всё-таки нет — сначала верни публикацию в «Другие меры и история».</p>`
+        : m.resolve
+          ? html`<p class="notice small">${m.note}</p>`
           : '';
     const buttons =
       r.status === 'new'
         ? html`<button type="button" class="btn gray" data-action="rr-clean">Нарушения нет</button>
-          ${m ? html`<button type="button" class="btn warn" data-action="rr-measure">${m.label}</button>` : html`<button type="button" class="btn warn" disabled>Автор уже ограничен</button>`}`
+          <button type="button" class="btn warn" data-action="rr-measure">${m.label}</button>`
         : html`<button type="button" class="btn" data-action="rr-next">Дальше</button>`;
     return html`<div class="rr-v164" data-rr="${r.id}">${undoBar()}${head}${decided}
       <blockquote class="rr-said-v164" data-rr-said>${r.details || 'Жалобщик ничего не дописал.'}</blockquote>${before(r.prev)}${material(d)}${author(d)}

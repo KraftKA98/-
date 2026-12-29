@@ -168,6 +168,23 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.waitForFunction(() => !document.querySelector('dialog.g-ask[open]'), null, { timeout: 10000 }).catch(() => null);
     await S.settle(p, 800);
     check('жалоба отклонена из общего списка', one(`select status from public.hochu_reports where id=${q(more)}`) === 'dismissed');
+    // Аудит 118, п. 804: автор уже ограничен по другой жалобе — эта закрывается как верная, заявитель узнаёт итог.
+    S.admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(seller.id)}, 'Проверка: уже ограничен')`);
+    const limited = report(who, 'seller', seller.id, 'fraud', 'И меня обманул');
+    await p.evaluate(() => loadAdminPanel());
+    await p.waitForSelector(`#adminReportsSection [data-action="report-review"][data-id="${limited}"]`, { timeout: 15000 });
+    await p.click(`#adminReportsSection [data-action="report-review"][data-id="${limited}"]`);
+    await waitFor(limited);
+    c = await cur();
+    const close = p.locator('#modal [data-action="rr-measure"]');
+    check('804: автор уже ограничен — вместо серой кнопки рабочая «Закрыть: автор уже ограничен»', c.buttons[1] === 'Закрыть: автор уже ограничен' && await close.isEnabled() && c.seen && c.wide <= 1, [c.buttons, c.seen, c.wide]);
+    await shot(p, 'review-390-limited');
+    await close.click();
+    await p.waitForFunction(() => /Жалобы разобраны/.test(document.querySelector('#modal .modalhead h2')?.textContent || ''), null, { timeout: 15000 }).catch(() => null);
+    await p.click('#modal [data-action="rr-close"]');
+    await p.waitForFunction(() => /Разобрать по одной\s*$/.test(document.querySelector('#adminReportsSection [data-action="report-review"]:not([data-id])')?.innerText || ''), null, { timeout: 15000 }).catch(() => null);
+    const told = one(`select gimmi_outbox.drain(); select count(*)||' '||max(body) from public.notifications where recipient_id=${q(who.id)} and ref=${q(limited)}`);
+    check('804: жалоба закрыта как верная, у заявителя одно сообщение «приняты меры»', one(`select status from public.hochu_reports where id=${q(limited)}`) === 'resolved' && /^1 Жалоба на продавца .*приняты меры/.test(told), told);
     check('нет ошибок страницы', !st.errors?.length, st.errors);
     await st.ctx.close();
 
