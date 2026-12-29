@@ -184,7 +184,8 @@
     const weekly = box.hasAttribute('data-push-weekly-v164'), trades = box.hasAttribute('data-push-trades-v164');
     (trades ? prefs(null, null, null, null, box.checked) : weekly ? prefs(null, box.checked) : prefs(box.checked))
       .then(() =>
-        toast(trades ? (box.checked ? 'Если цену перебьют в торгах до утра, сообщим сразу' : 'Торги будут ждать утра вместе с остальным') : weekly ? (box.checked ? 'Сводка раз в неделю включена' : 'Сводка раз в неделю отключена') : box.checked ? 'Тихие часы включены' : 'Тихие часы выключены')
+        toast(trades ? (box.checked ? 'Если цену перебьют в торгах до утра, сообщим сразу' : 'Торги будут ждать утра вместе с остальным')
+          : weekly ? (box.checked ? 'Сводка раз в неделю включена' : 'Сводка раз в неделю отключена') : box.checked ? 'Тихие часы включены' : 'Тихие часы выключены')
       )
       .catch(e => {
         box.checked = !box.checked;
