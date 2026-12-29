@@ -188,15 +188,23 @@
   function date(s, c, live, only) {
     const d = c.date;
     if (!d || !live) return '';
-    const place = p => (p ? H`<span class="g-deal-place">Место: ${p}</span>` : '');
-    if (d.proposal_at && !d.own && Date.parse(d.proposal_at) > Date.now())
-      return H`<div class="g-deal-date" data-deal-date="ask"><span class="small muted">${s.is_buyer ? 'Продавец' : 'Покупатель'} предлагает дату</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}
+    const place = p => (p ? H`<span class="g-deal-place">Место: ${p}</span>` : ''), peer = s.is_buyer ? 'Продавец' : 'Покупатель', open = d.proposal_at && (d.own || Date.parse(d.proposal_at) > Date.now());
+    /* Аудит 119, п. 818: перенос — было, стало, причина; до ответа действует прежняя дата, календарь при ней остаётся. */
+    if (open && d.agreed_at)
+      return H`<div class="g-deal-date" data-deal-date="${d.own ? 'sent' : 'ask'}"><span class="small muted">${d.own ? 'Ты просишь перенести — ждём ответа' : peer + ' просит перенести'}</span>
+        <span class="g-deal-place">Было: ${scheduleDateV32(d.agreed_at)}</span><b>Стало: ${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}${d.reason ? H`<p class="small qa-text">Причина: ${d.reason}</p>` : ''}
+        ${Date.parse(d.agreed_at) > Date.now() ? H`<p class="small">Пока нет ответа, договорённость на ${scheduleDateV32(d.agreed_at).replace(/^[СЗ]/, c => c.toLowerCase())} действует.</p>` : ''}
+        ${d.own ? '' : H`<div class="row"><button type="button" class="btn" ${H.raw(only ? MAIN : '')} data-action="deal-date-ok" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Перенести</button>
+        <button type="button" class="btn ghost" data-action="deal-date-ok" data-do="decline" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Оставить прежнюю</button></div>`}
+        <button type="button" class="mini-link" data-action="deal-calendar" data-deal="${s.deal_id}">Прежнюю дату — в календарь</button></div>`;
+    if (open && !d.own)
+      return H`<div class="g-deal-date" data-deal-date="ask"><span class="small muted">${peer} предлагает дату</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}
         <div class="row"><button type="button" class="btn" ${H.raw(only ? MAIN : '')} data-action="deal-date-ok" data-deal="${s.deal_id}" data-rev="${Number(d.revision)}">Подходит</button>
         <button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">Другая дата</button></div></div>`;
-    if (d.proposal_at && d.own)
+    if (open)
       return H`<div class="g-deal-date" data-deal-date="sent"><span class="small muted">Ты предложил дату — ждём ответа</span><b>${scheduleDateV32(d.proposal_at)}</b>${place(d.proposal_place)}</div>`;
     if (d.agreed_at)
-      return H`<div class="g-deal-date" data-deal-date="set"><span class="small muted">${s.service ? 'Договорились на' : 'Встреча'}</span><b>${scheduleDateV32(d.agreed_at)}</b>${place(d.place)}
+      return H`<div class="g-deal-date" data-deal-date="set"><span class="small muted">${d.kept ? 'Остаётся прежняя дата' : s.service ? 'Договорились на' : 'Встреча'}</span><b>${scheduleDateV32(d.agreed_at)}</b>${place(d.place)}
         <button type="button" class="mini-link" data-action="deal-calendar" data-deal="${s.deal_id}">Добавить в календарь</button></div>${near(d.agreed_at) ? H`<div class="g-tag-ask" data-deal-tag="${s.deal_id}" data-buyer="${s.is_buyer ? 1 : 0}"></div>` : ''}`;
     return '';
   }
@@ -227,6 +235,7 @@
       act += '<button type="button" class="btn ghost block" data-action="share-bought-v164">Рассказать, как получилось купить</button>';
     if (!s.is_buyer && s.stage === 'completed')
       act += buyerReviewV164(s.deal_id).replace('ghost block"', 'block" ' + MAIN);
+    act = String(wayAsk(s, act));
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
     const agreed = s.stage === 'selected' ? `Ты ${(s.is_buyer ? s.buyer_agreed : s.seller_agreed) ? 'согласен' : 'ещё не подтвердил условия'}, ${s.is_buyer ? 'продавец' : 'покупатель'} ${(s.is_buyer ? s.seller_agreed : s.buyer_agreed) ? 'согласен' : 'ещё не подтвердил'}` : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
@@ -235,7 +244,6 @@
     return String(H`${thing(s, c)}
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
-    act = String(wayAsk(s, act));
         ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
         ${date(s, c, live, !/data-main-action-v51/.test(act))}${H.raw(act)}
         <div class="g-deal-quick"><button type="button" class="btn ghost" data-action="deal-chat" data-offer="${s.offer_id}">Чат</button>${
@@ -300,7 +308,8 @@
     if (now.case && !was.case) return now.case.mine ? 'Спор открыт.' : `${peer} открыл спор.`;
     if (was.case && !now.case) return 'Спор закрыт.';
     if (Number(a.price) !== Number(b.price)) return `Цена сделки теперь ${money(b.price)}.`;
-    if (b.date?.proposal_at && !b.date.own && b.date.proposal_at !== a.date?.proposal_at) return `${peer} предлагает дату.`;
+    if (b.date?.proposal_at && !b.date.own && b.date.proposal_at !== a.date?.proposal_at) return `${peer} ${b.date.agreed_at ? 'просит перенести дату' : 'предлагает дату'}.`;
+    if (b.date?.kept && !a.date?.kept) return 'Остаётся прежняя дата.';
     if (b.date?.agreed_at && b.date.agreed_at !== a.date?.agreed_at) return 'Дата согласована.';
     return now.revision === was.revision ? '' : 'Этап сделки изменился.';
   }
@@ -373,12 +382,12 @@
   gimmiCore.actions.on('deal-date-ok', el =>
     workspaceBusy(el, async actor => {
       try {
-        await guidanceRpcV32('accept', { deal_id: el.dataset.deal, revision: Number(el.dataset.rev), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+        await guidanceRpcV32(el.dataset.do || 'accept', { deal_id: el.dataset.deal, revision: Number(el.dataset.rev), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
       } catch (e) {
         throw await stale(e, el.dataset.deal); // дату успели поменять — показываем новую
       }
       if (user?.id !== actor) return;
-      toast('Дата согласована');
+      toast(el.dataset.do ? 'Ответили: остаётся прежняя дата' : 'Дата согласована');
       attentionCacheV138 = null; // п. 650: дело о дате закрыто — число «Нужно сделать» меньше сразу
       void window.gimmiTasks?.load();
       if (el.isConnected) await openDealFlow(el.dataset.deal);

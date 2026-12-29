@@ -15,12 +15,13 @@
     const m = /^Место:[ \t]*([^\r\n]*)\r?\n?([\s\S]*)$/.exec(note || '');
     return m ? { place: m[1].trim(), text: m[2].trim() } : { place: '', text: (note || '').trim() };
   };
-  const placeOf = (s, at) => split(s.events.filter(e => e.kind === 'propose' && Date.parse(e.at) === Date.parse(at)).pop()?.note).place;
+  const wordsOf = (s, at) => split(s.events.filter(e => e.kind === 'propose' && Date.parse(e.at) === Date.parse(at)).pop()?.note);
+  const placeOf = (s, at) => wordsOf(s, at).place;
 
   gimmiCore.style(
     'deal-date-v164',
     '.g-date-now{margin:0 0 14px;padding:14px;border-radius:var(--g-radius-md,14px);background:var(--g-soft)}.g-date-now h3{margin:4px 0;font-size:var(--fs-22);overflow-wrap:anywhere}' +
-      '.g-date-now .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.g-date-now .btn{flex:1 1 120px}' +
+      '.g-date-now .row{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:10px}.g-date-now .btn{flex:1 1 120px}' +
       '.g-date-pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;border:0}.g-date-pick legend{padding:0;margin-bottom:6px}' +
       '.g-date-other{margin-bottom:12px}.g-date-more{margin:10px 0}.g-date-more>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:var(--fs-14)}',
     'screens'
@@ -55,12 +56,15 @@
 
   function render(s, id) {
     const mine = s.own_proposal === true, place = at => { const p = placeOf(s, at); return p ? H`<p class="small">Место: ${p}</p>` : ''; };
+    /* Аудит 119, п. 818: перенос — было, стало и причина; отказались или отозвали — остаётся прежняя дата. */
+    const move = !!(s.agreed_at && s.proposal_at), why = move && wordsOf(s, s.proposal_at).text, kept = ['decline', 'withdraw'].includes(s.events.at(-1)?.kind);
     const late = s.agreed_at && new Date(s.agreed_at) < new Date() && s.active;
     return String(H`<div data-date-panel data-deal="${id}" data-rev="${s.revision}">
-      ${s.proposal_at ? H`<section class="g-date-now" data-date-ask><span class="small muted">${mine ? 'Ты предложил — ждём ответа' : 'Вторая сторона предлагает'}</span><h3>${scheduleDateV32(s.proposal_at)}</h3>${place(s.proposal_at)}
+      ${s.proposal_at ? H`<section class="g-date-now" data-date-ask><span class="small muted">${move ? (mine ? 'Ты просишь перенести — ждём ответа' : 'Вторая сторона просит перенести') : mine ? 'Ты предложил — ждём ответа' : 'Вторая сторона предлагает'}</span>
+        ${move ? H`<p class="small">Было: ${scheduleDateV32(s.agreed_at)}</p>` : ''}<h3>${move ? 'Стало: ' : ''}${scheduleDateV32(s.proposal_at)}</h3>${place(s.proposal_at)}${move && why ? H`<p class="small qa-text">Причина: ${why}</p>` : ''}
         ${s.active ? H`<div class="row">${mine ? H`<button type="button" class="btn ghost" data-action="date-do" data-do="withdraw">Отозвать</button>`
-          : H`<button type="button" class="btn" data-action="date-do" data-do="accept">Подходит</button><button type="button" class="btn ghost" data-action="date-do" data-do="decline">Не подходит</button>`}</div>` : ''}</section>` : ''}
-      ${s.agreed_at ? H`<section class="g-date-now" data-date-set><span class="small muted">Договорились</span><h3>${scheduleDateV32(s.agreed_at)}</h3>${place(s.agreed_at)}
+          : H`<button type="button" class="btn" data-action="date-do" data-do="accept">${move ? 'Перенести' : 'Подходит'}</button><button type="button" class="btn ghost" data-action="date-do" data-do="decline">${move ? 'Оставить прежнюю' : 'Не подходит'}</button>`}</div>` : ''}</section>` : ''}
+      ${s.agreed_at ? H`<section class="g-date-now" data-date-set><span class="small muted">${move && !late ? 'Пока нет ответа, действует прежняя договорённость' : kept ? 'Остаётся прежняя дата' : 'Договорились'}</span><h3>${scheduleDateV32(s.agreed_at)}</h3>${place(s.agreed_at)}
         ${late ? H`<p class="small">Это время уже наступило. Получение подтверждается отдельно — в сделке.</p>` : ''}
         ${s.active ? H`<button type="button" class="mini-link" data-action="date-calendar">Добавить в календарь</button>` : ''}</section>` : ''}
       ${s.delay_note ? H`<p class="notice qa-text">Сообщение о задержке: ${s.delay_note}</p>` : ''}
@@ -142,7 +146,7 @@
     const panel = el.closest('[data-date-panel]'), id = panel.dataset.deal, stamp = accountStampV29(), what = el.dataset.do;
     return workspaceBusy(el, async () => {
       await guidanceRpcV32(what, { deal_id: id, revision: Number(panel.dataset.rev), tz: tz() });
-      if (accountCurrentV29(stamp) && el.isConnected) await after(id, { accept: 'Дата согласована', decline: 'Ответили: дата не подходит', withdraw: 'Дата отозвана' }[what]);
+      if (accountCurrentV29(stamp) && el.isConnected) await after(id, state?.agreed_at && what !== 'accept' ? 'Остаётся прежняя дата' : { accept: 'Дата согласована', decline: 'Ответили: дата не подходит', withdraw: 'Дата отозвана' }[what]);
     });
   });
 

@@ -7,6 +7,7 @@
 //  · п. 481: «Проведи, чтобы завершить»: отпустил на середине — в базе ничего не изменилось; клавиатура — два Enter;
 //    окна браузера нет; то же окно просит оценку с готовыми метками;
 //  · аудит 119, п. 817: «Как передать товар» — один вопрос, ответ виден второй стороне, до её согласия подготовки нет;
+//  · аудит 119, п. 818: перенос даты — было, стало, причина; до ответа действует прежняя, после отказа — остаётся;
 //  · п. 482: причина отмены одним нажатием, у сторон свои списки, «Другое» требует слов, кнопка отмены красная.
 // Запуск: STAND_DB=<стенд> node supabase/tests/deal_screen_browser.cjs [папка для снимков]
 const fs = require('fs');
@@ -465,6 +466,41 @@ const look = page => page.evaluate(() => {
         const v = await enter(browser, B, true, { context: { viewport: { width: 1280, height: 900 }, colorScheme: scheme } }); await openDeal(v.page, race.d); await shot(v.page, `817-seller-1280-${scheme}`); await v.ctx.close();
         const w = await enter(browser, B, false, { context: { colorScheme: scheme } }); await openDeal(w.page, race.d); await shot(w.page, `817-seller-390-${scheme}`); await w.ctx.close();
       }
+    }
+
+    if (part('п. 818. Перенос даты: было, стало, причина')) {
+      const [A, B] = pair(818), x = deal(A, B, 'Кроватка детская', 'agreed', 4680, 'Условия предложения:\nПолучение товара: Самовывоз\n\nНовая'), CARD = '.overlay.show #dealFlowPanel [data-deal-date]'; drain();
+      const move = (who, action, days, note = '') => { calm(); const d = new Date(Date.now() + days * 864e5); d.setUTCHours(13, 0, 0, 0); return S.rpc(who, 'hochu_guidance_v32', { p_action: action, p_data: { deal_id: x.d, revision: Number(admin(`select coalesce((select revision from hochu_guidance_private.schedule where deal_id = ${q(x.d)}), 0)`)), at: d.toISOString(), note, tz: 'Asia/Yekaterinburg' } }); };
+      move(B, 'propose', 2, 'Место: у фонтана'); move(A, 'accept', 2); const first = ms('agreed_at', x.d);
+      const sel = await enter(browser, B), sp = sel.page, buy = await enter(browser, A), bp = buy.page, day = (page, days) => page.evaluate(d => { const x = new Date(Date.now() + d * 864e5); x.setUTCHours(13, 0, 0, 0); return scheduleDateV32(x); }, days);
+      const was = await day(sp, 2), now = await day(sp, 3), low = t => t.replace(/^[СЗ]/, c => c.toLowerCase());
+      await openDeal(sp, x.d); await sp.click('.overlay.show .deal-next-v36 [data-action="deal-date"]'); await until(sp, () => !!document.querySelector('.overlay.show [data-date-form]'));
+      /* та же дата */
+      await sp.click('.overlay.show [data-date-time="other"]'); await sp.fill('.overlay.show [data-date-form] [name=at]', await sp.evaluate(t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }, first));
+      await sp.fill('.overlay.show [data-date-form] [name=note]', 'Так удобнее'); await sp.click('.overlay.show [data-date-submit]');
+      check('перенос на ту же дату не принят, причина понятна', await see(sp, /Вы уже договорились на эту дату и время\. Выбери другие\./) && ms('agreed_at', x.d) === first && admin(`select proposal_at is null from hochu_guidance_private.schedule where deal_id = ${q(x.d)}`) === 't', await text(sp));
+      await sp.fill('.overlay.show [data-date-form] [name=at]', await sp.evaluate(t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }, first + 864e5));
+      await sp.fill('.overlay.show [data-date-form] [name=note]', 'Заказ приедет позже'); await sp.click('.overlay.show [data-date-submit]');
+      check('просивший видит: было, стало, причина, прежняя действует, календарь на месте', await see(sp, /Ты просишь перенести — ждём ответа/, CARD) && (t => [`Было: ${was}`, `Стало: ${now}`, 'Причина: Заказ приедет позже', `договорённость на ${low(was)} действует`, 'в календарь'].every(k => t.includes(k)))(await text(sp, CARD)), [was, now, await text(sp, CARD)]);
+      await shot(sp, '818-sent');
+      await openDeal(bp, x.d);
+      check('вторая сторона видит то же и кнопки «Перенести» и «Оставить прежнюю»', await see(bp, /Продавец просит перенести/, CARD) && (t => [`Было: ${was}`, `Стало: ${now}`, 'Причина: Заказ приедет позже', `договорённость на ${low(was)} действует`, 'Перенести', 'Оставить прежнюю', 'в календарь'].every(k => t.includes(k)))(await text(bp, CARD)), await text(bp, CARD));
+      check('кнопки не ниже 44 px и не выходят за край', await bp.evaluate(c => [...document.querySelectorAll(c + ' .btn')].every(b => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; }), CARD));
+      await shot(bp, '818-ask');
+      const [file] = await Promise.all([bp.waitForEvent('download', { timeout: 12000 }), bp.click(CARD + ' [data-action="deal-calendar"]')]);
+      check('календарь — о прежней, действующей дате', fs.readFileSync(await file.path(), 'utf8').includes('DTSTART:' + new Date(first).toISOString().replace(/[-:]|\.\d{3}/g, '')));
+      await bp.evaluate(id => openDealScheduleV32(id), x.d);
+      check('окно даты: то же', await see(bp, /Вторая сторона просит перенести.*Было:.*Стало:.*Причина: Заказ приедет позже.*Перенести.*Оставить прежнюю.*действует прежняя договорённость/), await text(bp));
+      await shot(bp, '818-window'); await openDeal(bp, x.d); await bp.click(CARD + ' [data-do="decline"]');
+      check('«Оставить прежнюю»: остаётся прежняя дата', await see(bp, /Остаётся прежняя дата/, CARD) && (await text(bp, CARD)).includes(was) && ms('agreed_at', x.d) === first, await text(bp, CARD));
+      await openDeal(sp, x.d);
+      check('и у просившего', await see(sp, /Остаётся прежняя дата/, CARD) && (await text(sp, CARD)).includes(was), await text(sp, CARD));
+      await shot(sp, '818-kept');
+      move(B, 'propose', 4, 'Не успеваю'); await openDeal(bp, x.d); await bp.click(CARD + ' [data-action="deal-date-ok"]:not([data-do])');
+      check('«Перенести»: новая дата согласована', await see(bp, /^Встреча/, CARD) && ms('agreed_at', x.d) === first + 2 * 864e5, await text(bp, CARD));
+      check('818: ошибок на страницах нет', !clean(buy, sel).filter(e => !/уже договорились|400/.test(e)).length, clean(buy, sel));
+      await buy.ctx.close(); await sel.ctx.close();
+      if (SHOTS) { move(B, 'propose', 5, 'Не успеваю'); for (const scheme of ['light', 'dark']) { const v = await enter(browser, A, true, { context: { viewport: { width: 1280, height: 900 }, colorScheme: scheme } }); await openDeal(v.page, x.d); await shot(v.page, `818-ask-1280-${scheme}`); await v.ctx.close(); } }
     }
 
     if (part('п. 649. «Назад» при открытом вопросе отвечает «Отмена»')) {
