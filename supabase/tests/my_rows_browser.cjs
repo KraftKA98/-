@@ -1,4 +1,4 @@
-// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655; аудит 119, пп. 810, 814, 815, 822, 827, 828) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
+// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655; аудит 119, пп. 810, 814, 815, 822, 827, 828, 832, 834) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
 //   STAND_DB=<стенд> STAND_PORT=… PORT=… node supabase/tests/my_rows_browser.cjs [папка для снимков]     ONLY=653 — один раздел
 const pw = require('playwright');
 const S = require('./stand.cjs');
@@ -164,6 +164,66 @@ const parts = {
       check(`п. 814, ${size}: без ошибок страницы`, !pageErrors.length, pageErrors);
       await ctx.close();
       admin(`delete from public.notifications where recipient_id = ${q(B.id)} and subject = 'Утюг дорожный'`);
+    }
+  },
+
+  /* Аудит 119, п. 832: модератор скрыл желание — предложение уходит в «Архив» с названием, связаться нельзя; вернул — снова в работе. */
+  async 832(browser, n) {
+    const A = S.addUser('mh_a' + n), B = S.addUser('mh_b' + n), M = S.addUser('mh_m' + n, { moderator: true }), w = wish(A, 'Кресло-качалка плетёное'), o = offer(B, w);
+    const judge = hide => admin(`select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: M.id, role: 'authenticated' }))}, false); select gimmi_moderation.apply('request', ${q(w)}, ${hide}, ${hide ? "'forbidden', 'Тайная причина'" : 'null, null'}); select gimmi_outbox.drain()`);
+    const told = () => admin(`select string_agg(title || ' / ' || body, ' | ' order by created_at) from public.notifications where recipient_id = ${q(B.id)}`);
+    const { page: p, pageErrors, ctx } = await enter(browser, B);
+    await mine(p, 'offers');
+    await see(p, /^Ждём покупателя · 1 Кресло-качалка плетёное/, LIST);
+    judge(true);
+    check('п. 832: продавцу — одно сообщение, без причины', told() === 'Желание скрыто модератором / Желание «Кресло-качалка плетёное» скрыто модератором. Твоё предложение не действует, отвечать не нужно.', told());
+    await p.evaluate(() => gimiStatesV121.refresh());
+    check('п. 832: список открыт — предложение ушло из работы само', await see(p, /^Нет предложений в работе Архив 1/, LIST), await text(p, LIST));
+    await p.reload(); await p.waitForFunction(() => typeof user !== 'undefined' && !!user && refreshV164.own() && gimiStatesV121.loaded());
+    await p.evaluate(() => openNotifications());
+    check('п. 832: в колокольчике — «Открыть предложение»', await until(p, () => /отвечать не нужно.*Открыть предложение/s.test(document.getElementById('noticePanelV36')?.textContent)), await text(p, '#noticePanelV36'));
+    await p.evaluate(() => document.querySelector('#noticePanelV36 [data-action="notice-go"]').click());
+    check('п. 832: открывает «Архив» с названием и меткой', await see(p, /Предложения в работе Кресло-качалка плетёное Желание скрыто 9 000 ₽$/, LIST), await text(p, LIST));
+    await p.click(LIST + ' .offer-row-v164');
+    const card = LIST + ' .detailed-offer';
+    check('п. 832: в карточке — почему, без «Написать» и «Связаться»', await see(p, /Кресло-качалка плетёное Модератор скрыл это желание. Твоё предложение не действует, отвечать не нужно/, card) && !/Связаться|Написать|Переписка|Изменить/.test(await text(p, card)) && await p.evaluate(s => !document.querySelector(s + ' [data-contact-v122]'), card), await text(p, card));
+    await shot(p, '832-hidden');
+    judge(false);
+    check('п. 832: вернули — второе сообщение', /\| Желание вернули — предложение снова действует \/ Желание «Кресло-качалка плетёное» снова открыто\. [^|]*$/.test(told()), told());
+    await p.evaluate(() => setArchiveV34(false));
+    await p.evaluate(() => refreshAll());
+    check('п. 832: и снова «Ждём покупателя»', await see(p, /^Ждём покупателя · 1 Кресло-качалка плетёное/, LIST), await text(p, LIST));
+    check('п. 832: без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
+  /* Аудит 119, п. 834: 45 сделок, 20 ждут продавца — все 20 наверху первой страницы, дальше — «Показать ещё». */
+  async 834(browser, n) {
+    const A = S.addUser('dt_a' + n), B = S.addUser('dt_b' + n);
+    noNps(A, B);
+    admin(`set session_replication_role = replica;
+      with w as (insert into public.requests (buyer_id, title, category, city, budget, status, expires_at) select ${q(A.id)}, 'Заказ ' || lpad(n::text, 2, '0'), 'Стройка и ремонт', 'Тюмень', 9000, 'closed', now() + interval '20 days' from generate_series(1, 45) n returning id, title),
+           o as (insert into public.offers (request_id, seller_id, price, description) select id, ${q(B.id)}, 9000, 'Есть' from w returning id, request_id),
+           d as (insert into public.deals (request_id, offer_id, buyer_id, seller_id, status, selected_at) select o.request_id, o.id, ${q(A.id)}, ${q(B.id)}, 'selected', now() - (right(w.title, 2)::int || ' days')::interval from o join w on w.id = o.request_id returning id, request_id),
+           r as (insert into hochu_growth_private.receipts (deal_id, title, city, price, category, request_description, offer_description) select d.id, w.title, 'Тюмень', 9000, 'Стройка и ремонт', '', 'Есть' from d join w on w.id = d.request_id)
+      insert into hochu_workspace_private.flow (deal_id, stage, buyer_agreed, seller_agreed) select d.id, case when right(w.title, 2)::int > 25 then 'agreed' else 'shipped' end, true, true from d join w on w.id = d.request_id`);
+    for (const context of [PHONE, { viewport: { width: 1366, height: 800 }, colorScheme: 'dark' }]) {
+      const size = context === PHONE ? '390' : '1366', { page: p, pageErrors, ctx } = await enter(browser, B, context), heads = () => p.evaluate(() => [...document.querySelectorAll('#activityContent h3')].map(x => x.textContent));
+      await mine(p, 'deals');
+      check(`п. 834, ${size}: «Твой шаг · 20» и «Ждём покупателя · 25», как в «Нужно сделать»`, await see(p, /^Твой шаг · 20 Заказ 45 /, LIST) && (await heads()).join() === 'Твой шаг · 20,Ждём покупателя · 25' && await until(p, () => /^20\+?$/.test(document.getElementById('tasksNavV164').textContent)), [await heads(), await text(p, '#tasksNavV164')]);
+      check(`п. 834, ${size}: «Показать ещё 15» вместо «Назад / Дальше»`, await see(p, /Показать ещё 15$/, LIST) && !/Дальше|Всего:/.test(await text(p, LIST)), (await text(p, LIST)).slice(-120));
+      await shot(p, '834-' + size, size === '390');
+      await p.evaluate(() => document.querySelector('[data-action="deals-more"]').focus());
+      await p.keyboard.press('Enter');
+      check(`п. 834, ${size}: нажал — все 45, числа те же, фокус на первой новой`, await until(p, () => document.querySelectorAll('#activityContent .offer-row-v164').length === 45 && !document.querySelector('[data-action="deals-more"]')) && (await heads()).join() === 'Твой шаг · 20,Ждём покупателя · 25' && await until(p, () => document.activeElement === document.querySelectorAll('#activityContent .offer-row-v164')[30]), await heads());
+      await p.evaluate(() => refreshAll());
+      check(`п. 834, ${size}: после обновления показанное остаётся`, await until(p, () => document.querySelectorAll('#activityContent .offer-row-v164').length === 45));
+      check(`п. 834, ${size}: без ошибок страницы`, !pageErrors.length, pageErrors);
+      /* прежняя база: порядка и числа нет — делим то, что загружено */
+      await p.evaluate(() => { const base = growthRpc; growthRpc = async (...args) => { const v = structuredClone(await base(...args)); delete v.turns; for (const x of v.items || []) delete x.turn; return v; }; });
+      await p.evaluate(() => setActivityV34('deals'));
+      check(`п. 834, ${size}: прежняя база — счёт по показанному`, await until(p, () => [...document.querySelectorAll('#activityContent h3')].map(x => x.textContent).join() === 'Твой шаг · 20,Ждём покупателя · 10'), await heads());
+      await ctx.close();
     }
   },
 

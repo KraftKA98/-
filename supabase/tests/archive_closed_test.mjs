@@ -1,6 +1,7 @@
 // Аудит 116, п. 655: архив сделок по дате закрытия — месяц в списке не повторяется, у отменённой есть дата отмены.
 //   STAND_DB=<стенд> node supabase/tests/archive_closed_test.mjs
-import { q, admin, mkUser, tally, json, drain, elder, wish, offer, pick, dealOf, growth, step } from './deal_lib.mjs';
+import { createRequire } from 'node:module';
+import { q, admin, run, mkUser, tally, json, drain, elder, wish, offer, pick, dealOf, growth, step } from './deal_lib.mjs';
 const { check, done } = tally('archive_closed');
 const A = mkUser('buyer'), S = mkUser('seller'), X = mkUser('outsider');
 elder(A, S, X);
@@ -43,6 +44,35 @@ const R = D4, r = step(S, R, 'cancel', { reason: 'Продали' }); drain();
 const now = list(A, 'buyer').items[0];
 check('отменённая сегодня — первая, с сегодняшней датой', r.ok && now.id === R && age(now.closed_at) === 0, now);
 
-console.log('4. Название раздела в уведомлениях');
+console.log('4. Аудит 119, п. 834: сделки, которые ждут тебя, — первыми, давние выше, число — по всем страницам');
+{
+  const B2 = mkUser('turn_buyer'), S2 = mkUser('turn_seller'); elder(B2, S2);
+  /* 45 сделок в работе; ждут продавца 20 самых старых и вперемешку: этапы «согласовано» и «не подтверждено» */
+  admin(`set session_replication_role = replica;
+    with w as (insert into public.requests (buyer_id, title, category, city, budget, status, expires_at) select ${q(B2)}, 'Заказ ' || lpad(n::text, 2, '0'), 'Мебель', 'Пермь', 9000, 'closed', now() + interval '20 days' from generate_series(1, 45) n returning id, title),
+         o as (insert into public.offers (request_id, seller_id, price, description) select id, ${q(S2)}, 9000, 'Есть' from w returning id, request_id),
+         d as (insert into public.deals (request_id, offer_id, buyer_id, seller_id, status, selected_at) select o.request_id, o.id, ${q(B2)}, ${q(S2)}, 'selected', now() - (right(w.title, 2)::int || ' days')::interval from o join w on w.id = o.request_id returning id, request_id),
+         r as (insert into hochu_growth_private.receipts (deal_id, title, city, price, category, request_description, offer_description) select d.id, w.title, 'Пермь', 9000, 'Мебель', '', 'Есть' from d join w on w.id = d.request_id)
+    insert into hochu_workspace_private.flow (deal_id, stage, buyer_agreed, seller_agreed) select d.id, case when n % 2 = 0 then 'agreed' when n > 25 then 'selected' else 'shipped' end, true, n % 2 = 0 or n <= 25 from d join w on w.id = d.request_id cross join lateral (select case when right(w.title, 2)::int > 25 then right(w.title, 2)::int else 1 end as n) x`);
+  const turn = (who, role, offset = 0) => list(who, role, { status: 'selected', sort: 'turn', offset }), num = v => v.items.map(x => Number(x.title.slice(-2)));
+  const [a, b] = [turn(S2, 'seller'), turn(S2, 'seller', 30)], buyer = turn(B2, 'buyer');
+  check('45 сделок, 20 ждут продавца: все 20 — на первой странице, всего 45', a.total === 45 && a.turns === 20 && a.items.length === 30 && a.items.slice(0, 20).every(x => x.turn) && !a.items.slice(20).some(x => x.turn), [a.total, a.turns, num(a)]);
+  check('внутри — давние выше', num(a).slice(0, 20).join() === Array.from({ length: 20 }, (_, i) => 45 - i).join() && num(a)[20] === 25, num(a));
+  check('вторая страница — остальные 15, без повторов', b.items.length === 15 && new Set([...a.items, ...b.items].map(x => x.id)).size === 45 && b.turns === 20, num(b));
+  check('покупателю — его 25', buyer.turns === 25 && buyer.items.slice(0, 25).every(x => x.turn), buyer.turns);
+  const old = list(S2, 'seller', { status: 'selected' });
+  check('выложенный сайт (без sort) — прежний порядок: новые сверху', num(old)[0] === 1 && num(old)[29] === 30 && old.items.every(x => x.turn === null), num(old));
+  /* те же правила, что у сайта: состояния gimi_states_v121 и dealState */
+  const { dealState } = createRequire(import.meta.url)('../../clarity-v121.js');
+  for (const [who, role] of [[S2, 'seller'], [B2, 'buyer']]) {
+    const mine = new Map([...turn(who, role).items, ...turn(who, role, 30).items].map(x => [x.id, x.turn])), states = json(run(who, 'select public.gimi_states_v121()')).deals;
+    const off = states.filter(d => { const s = dealState(d, {}); return (['you', 'both'].includes(s.who) || s.tone === 'act') !== mine.get(d.deal_id); });
+    check(role + ': «твой шаг» на сервере и на сайте совпадает', states.length === 45 && !off.length, off);
+  }
+  admin(`insert into public.hochu_suspensions (user_id, reason) values (${q(B2)}, 'Проверка')`);
+  check('вторая сторона не может отвечать — шага нет', turn(S2, 'seller').turns === 0, turn(S2, 'seller').turns);
+}
+
+console.log('5. Название раздела в уведомлениях');
 check('«Мой спрос» в текстах базы нет', admin(`select count(*) from pg_proc where prosrc like '%Мой спрос%'`) === '0');
 done();

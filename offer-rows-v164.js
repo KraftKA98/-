@@ -44,6 +44,8 @@
   };
 
   const short = at => C.until(at).replace(/ · .*/, ''); // «завтра, 02:40» без «ещё 24 ч»
+  /* Аудит 119, п. 832: скрытое модератором желание продавцу не отдаётся — название и раздел приходят с состояниями. */
+  const wishOf = o => requests.find(x => x.id === o.request_id) || S.hidden(o.request_id);
   /* Что сейчас происходит и чей шаг. Сначала то, что ждёт ответа от продавца прямо сейчас. */
   function stateOf(o) {
     const m = tradeOfferMetaV55.get(o.id), s = S.offer(o), h = m?.hold;
@@ -65,7 +67,7 @@
     return [s.label, s.who === 'you' || s.who === 'both'];
   }
   function row([o, [text, you]]) {
-    const r = requests.find(x => x.id === o.request_id), open = opened === o.id;
+    const r = wishOf(o), open = opened === o.id;
     return H`<button type="button" class="offer-row-v164${you ? ' is-you' : ''}" data-action="offer-row" data-offer="${o.id}" aria-expanded="${open}">${pic(r)}<span class="offer-text-v164"><strong>${r?.title || 'Желание'}</strong><small>${text}</small></span><span class="offer-sum-v164"><b>${C.money(o.price)}</b></span></button>${open ? H.raw(offerCard(o)) : ''}`;
   }
   /* fresh — данные пришли заново: карточка рисуется новой. Иначе раскрытая карточка переносится как есть, вместе с набранным. */
@@ -135,8 +137,22 @@
 
   /* ---------- Своё предложение (п. 666) ---------- */
   const WORDS = { 'Предложение продавца': 'Твоё предложение', 'Цена продавца': 'Твоя цена', 'Когда можно получить': 'Когда передашь', 'Уточнить у продавца': 'Не указано', 'Профиль продавца': 'Твоя страница', 'Стоимость доставки уточняется': 'Стоимость доставки не указана', 'Доставка: цену нужно уточнить': 'Стоимость доставки не указана' };
+  function words(card) {
+    const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const word = WORDS[walk.currentNode.data.trim()]; if (word) walk.currentNode.data = word; else if (/Цена продавца|^Продавца · /.test(walk.currentNode.data)) walk.currentNode.data = walk.currentNode.data.replace('Цена продавца', 'цена').replace(/^Продавца/, 'Твоя'); }
+  }
   function ownCard(card, o) {
-    const brief = card.querySelector(':scope > .offer-brief-v59');
+    const brief = card.querySelector(':scope > .offer-brief-v59'), banned = !C.dealOf(o.request_id, o.id) && S.hidden(o.request_id);
+    if (banned && !card.dataset.own) {
+      /* п. 832: желания в данных нет — название берём из состояний; отвечать не нужно, поэтому и кнопок связи нет. */
+      card.dataset.own = '1';
+      const name = card.querySelector(':scope > .small.muted');
+      name.textContent = banned.title;
+      name.insertAdjacentHTML('afterend', H`<p>${S.offer(o).hint}</p>` + '');
+      card.querySelector(':scope > .row.between')?.remove();
+      if (!banned.check) card.querySelector(':scope > .card-primary-v34')?.remove();
+      return words(card);
+    }
     if (!brief || card.dataset.own) return;
     card.dataset.own = '1';
     const r = requests.find(x => x.id === o.request_id), t = offerTerms(o), goods = offerGoodsCategory(r?.category || ''), can = /offer-edit/.test(window.gimmiOffers?.tools(o) || '');
@@ -169,8 +185,7 @@
       if (menu && !menu.querySelector('button')) menu.remove();
       if (head && !head.childElementCount) head.remove();
     }
-    const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) { const word = WORDS[walk.currentNode.data.trim()]; if (word) walk.currentNode.data = word; else if (/Цена продавца|^Продавца · /.test(walk.currentNode.data)) walk.currentNode.data = walk.currentNode.data.replace('Цена продавца', 'цена').replace(/^Продавца/, 'Твоя'); }
+    words(card);
   }
   function ownHtml(html, o) {
     const t = document.createElement('template');
@@ -197,7 +212,8 @@
     const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, sum = auctionFeedSummaries.get(r.id), trade = auctionFeedPhase(sum) === 'active';
     const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
     const group = ask('group', r), what = group && Object.assign(document.createElement('template'), { innerHTML: group }).content.querySelector('.sv151-plaque-text')?.textContent, unit = ask('unit', r)?.label;
-    const held = ask('hold', r.id)?.label, more = [held !== s?.label && held, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'), ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
+    const held = ask('hold', r.id)?.label, more = [held !== s?.label && held, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'),
+      ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
       ask('corp', r) && 'корпоративный заказ', what].filter(Boolean).join(' · ');
     const side = deal ? '' : live ? C.plural(live, 'предложение', 'предложения', 'предложений') : r.status === 'open' ? 'нет ответов' : '';
     return line('wish-row', r.id, yours(s), pic(r), r.title, [(s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения') + (s?.action?.kind === 'again' ? ' · создать такое же' : ''), more], deal?.offer_price ? C.money(deal.offer_price) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
@@ -212,27 +228,34 @@
   }
   /* Аудит 119, п. 815: скрытое модератором желание, пока его можно исправить, — «Твой шаг»; на проверке — «Ждём модератора». */
   function wishTurn(r) {
-    const wait = !own.archive && r.is_hidden && gimmiSafetyV151.waits(r.id);
+    const wait = !own.archive && r.is_hidden && window.gimmiSafetyV151.waits(r.id);
     if (wait) return { label: wait === 'fix' ? 'Нужно исправить' : gimmiCard.ask('hold', r.id).label, who: wait === 'fix' ? 'you' : 'moderator' };
     const s = S.wish(r); // состояние сделки ещё не пришло — пусто
     return s && S.trade(r, s);
   }
   function drawWishes() {
     const { host, rows, archive, head, tail } = own, all = rows.map(r => [r, wishTurn(r)]), check = x => x[1]?.who === 'moderator';
-    put(host, head + H`<div class="offer-rows-v164">${archive ? all.map(wishRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), wishRow)}${part('Ждём модератора', all.filter(check), wishRow)}${part(TURN.Requests, all.filter(x => !yours(x[1]) && !check(x)), wishRow)}`}</div>${rows.length ? '' : H`<div class="empty">${archive ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`}` + tail);
+    put(host, head + H`<div class="offer-rows-v164">${archive ? all.map(wishRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), wishRow)}${part('Ждём модератора', all.filter(check), wishRow)}${
+      part(TURN.Requests, all.filter(x => !yours(x[1]) && !check(x)), wishRow)}`}</div>${rows.length ? '' : H`<div class="empty">${archive ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`}` + tail);
   }
   function dealRow([d, s]) {
     const at = d.status === 'selected' && S.row(d.id)?.agreed_at, r = { category: d.category, title: d.title, image_paths: d.photo ? [d.photo] : [] };
     const state = s?.label || { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[d.status] || 'В работе';
     return line('deal-row', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + short(at)].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
   }
-  function deals(host, items, role, archive, tail) {
-    dealing = { host, items, role, archive, tail };
+  function deals(host, page, role, archive) {
+    const at = document.activeElement?.dataset.action === 'deals-more' && host.querySelectorAll('.offer-row-v164').length;
+    dealing = { host, page, role, archive };
     drawDeals();
+    if (at) host.querySelectorAll('.offer-row-v164')[at]?.focus({ preventScroll: true });
   }
+  /* Аудит 119, п. 834: числа — по всем страницам. Сервер считает «твой шаг» сам; если в показанных строках шаг уже сменился, поправляем. */
   function drawDeals() {
-    const { host, items, role, archive, tail } = dealing, all = items.map(d => [d, S.ofDeal(d.id)]);
-    put(host, H`<div class="offer-rows-v164">${archive ? all.map(dealRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), dealRow)}${part(TURN[role], all.filter(x => !yours(x[1])), dealRow)}`}</div>${items.length ? '' : H`<p class="empty">Сделок в этом разделе пока нет</p>`}` + tail);
+    const { host, page, role, archive } = dealing, all = page.items.map(d => [d, S.ofDeal(d.id)]), my = x => (x[1] ? yours(x[1]) : !!x[0].turn), mine = all.filter(my), rest = all.filter(x => !my(x));
+    const turns = page.turns == null || archive ? mine.length : page.turns - page.items.filter(d => d.turn).length + mine.length, group = (name, n, list) => (list.length ? H`<h3>${name} · ${n}</h3>${list.map(dealRow)}` : '');
+    const next = page.next ? H`<button type="button" class="offer-rest-v164" data-action="deals-more"><span>Показать ещё</span><span class="muted">${page.next}</span></button>` : '';
+    const body = archive ? all.map(dealRow) : [group('Твой шаг', turns, mine), group(TURN[role], page.turns == null ? rest.length : page.total - turns, rest)];
+    put(host, H`<div class="offer-rows-v164">${body}${next}</div>${all.length ? '' : H`<p class="empty">Сделок в этом разделе пока нет</p>`}` + '');
   }
   /* Пришли состояния, отметки или итоги торгов — строки меняются на месте: зовёт модуль карточки, вместе с карточками. */
   const again = () => {

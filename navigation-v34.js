@@ -63,7 +63,8 @@ function archiveOfferV34(o) {
   if (d) return d.offer_id !== o.id || ['completed', 'cancelled'].includes(d.status);
   // Новый аудит, п. 588: желание на паузе (автор пока не может отвечать) — предложение остаётся «в работе».
   if (r && window.gimiStatesV121?.paused().includes(r.id)) return false;
-  return r ? archiveWishV34(r) : false;
+  const h = window.gimiStatesV121?.hidden(o.request_id); // аудит 119, п. 832: скрыто модератором; на проверке — ещё в работе
+  return h ? !h.check : r ? archiveWishV34(r) : false;
 }
 function moreMenuV34(label, body) {
   return `<details class="card-menu-v34"><summary aria-label="${esc(label)}" title="${esc(label)}">${uiIcon('more', 'only')}</summary><div class="card-menu-body-v34">${body}</div></details>`;
@@ -265,19 +266,24 @@ async function loadActivityDealsV34(host, serial) {
     offset = activityPageV34;
   if (!host.querySelector('[data-action="deal-row"]')) host.innerHTML = '<p class="loader" role="status">Загружаем сделки…</p>';
   try {
-    const [s, rows] = await Promise.all([growthRpc('archive', { role, status, offset, search: '' }), gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows)]);
+    /* Аудит 119, п. 834: сначала сделки, где шаг за тобой; «Показать ещё» добавляет следующие 30 — показанное остаётся. */
+    const pages = Array.from({ length: offset / 30 + 1 }, (_, i) => growthRpc('archive', { role, status, sort: 'turn', offset: i * 30, search: '' }));
+    const [rows, s, ...more] = await Promise.all([gimmiCore.lazy('offer-rows-v164.js', () => window.gimmiOfferRows), ...pages]);
     if (!accountCurrentV29(stamp) || serial !== activitySequenceV34 || !host.isConnected || activityMode !== 'deals')
       return;
-    rows.deals(host, s.items, role, activityArchiveV34, s.total > 30 ? growthPager(offset, s.total, 'pageActivityDealsV34') : '');
+    const items = new Map([s, ...more].flatMap(x => x.items).map(d => [d.id, d]));
+    rows.deals(host, { ...s, items: [...items.values()], next: offset + 30 < s.total ? s.total - offset - 30 : 0 }, role, activityArchiveV34);
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34 && host.isConnected)
       host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="renderActivity()">Повторить загрузку</button>`;
   }
 }
-function pageActivityDealsV34(offset) {
-  activityPageV34 = Math.max(0, Number(offset) || 0);
+gimmiCore.actions.on('deals-more', button => {
+  if (button.ariaBusy) return;
+  button.ariaBusy = 'true';
+  activityPageV34 += 30;
   renderActivity();
-}
+});
 function openPromotionV34() {
   return growthView(
     'Рекламные кампании магазинов',
