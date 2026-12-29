@@ -52,6 +52,8 @@ const parts = {
     check('и в счётчике списка', await see(p, /^2 предложения · отклонено 1/, '.g-room-hint'), await text(p, '.g-room-hint'));
     await p.click('.g-room-row.is-off');
     check('в листе — «Вернуть», а «Выбрать» нет', await until(p, () => !!document.querySelector('.g-room-off .g-room-back') && !document.querySelector('.g-room-pick')));
+    /* Лист выезжает снизу. Нажатие до остановки Playwright повторяет с прокруткой к кнопке и сам уводит ленту на соседнее предложение; человек так не может. */
+    await p.waitForFunction(() => document.querySelector('.g-room-sheet').getAnimations().every(a => a.playState === 'finished'));
     await p.click('.g-room-off .g-room-back');
     check('вернул — снова три, «Выбрать» на месте', await see(p, /Смотреть предложения · 3/, STEP) && await see(p, /^3 предложения/, '.g-room-hint') && await until(p, () => !!document.querySelector('.g-room-pick')), await text(p, STEP));
     check('на сервере отказа по нему больше нет', admin(`select count(*) from hochu_trade_private.feedback where offer_id = ${q(list[0])} and active`) === '0');
