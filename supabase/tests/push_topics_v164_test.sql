@@ -171,8 +171,8 @@ begin
 end $$;
 
 -- 8. Права и удаление вместе с аккаунтом.
-select pg_temp.ok(not has_function_privilege('anon', 'public.gimmi_push_prefs(text, boolean, boolean, jsonb, boolean)', 'execute') and not has_function_privilege('anon', 'public.gimmi_push_mute(uuid, text)', 'execute'), 'гостю настройки недоступны');
-select pg_temp.ok(has_function_privilege('authenticated', 'public.gimmi_push_prefs(text, boolean, boolean, jsonb, boolean)', 'execute') and has_function_privilege('authenticated', 'public.gimmi_push_mute(uuid, text)', 'execute'), 'вошедшему настройки доступны');
+select pg_temp.ok(not has_function_privilege('anon', 'public.gimmi_push_prefs(text, boolean, boolean, jsonb, boolean, boolean)', 'execute') and not has_function_privilege('anon', 'public.gimmi_push_mute(uuid, text)', 'execute'), 'гостю настройки недоступны');
+select pg_temp.ok(has_function_privilege('authenticated', 'public.gimmi_push_prefs(text, boolean, boolean, jsonb, boolean, boolean)', 'execute') and has_function_privilege('authenticated', 'public.gimmi_push_mute(uuid, text)', 'execute'), 'вошедшему настройки доступны');
 select pg_temp.ok(not has_table_privilege('authenticated', 'gimmi_push.muted', 'select') and not has_table_privilege('anon', 'gimmi_push.muted', 'select')
   and not has_function_privilege('authenticated', 'gimmi_push.skip(uuid, text, uuid)', 'execute'), 'таблица и внутренняя проверка закрыты');
 select pg_temp.ok(not exists (select 1 from gimmi_core.deletion_gaps()), 'deletion_gaps пуст');
