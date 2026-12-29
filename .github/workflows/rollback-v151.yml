@@ -23,7 +23,7 @@ on:
 permissions:
   contents: write
   pages: write
-  actions: write # после отката запускает «Deploy Pages v151», если сайт публикуется из Actions
+  actions: write # после отката запускает «Deploy Pages v151» (если сайт публикуется из Actions) и «CI v151»
 
 concurrency:
   group: rollback-v151
@@ -75,3 +75,12 @@ jobs:
           else
             gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Запрос сборки не принят — Pages опубликует main при следующем событии"
           fi
+      # Аудит 119, п. 861: коммит отката сам проверку не запускает (его сделал токен Actions), а без зелёного «CI v151» у вершины main
+      # публикация по расписанию пропускается — страницы желаний не обновлялись бы до следующей правки. Просим полную проверку сами.
+      - name: Запустить полную проверку кода
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci-v151.yml/dispatches" -f ref=main
+          echo "Полная проверка запущена: Actions → CI v151. Пока она не зелёная, страницы желаний не обновляются." | tee -a "$GITHUB_STEP_SUMMARY"
