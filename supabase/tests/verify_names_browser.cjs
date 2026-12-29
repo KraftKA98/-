@@ -71,7 +71,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       S.runAs(plain, `select public.hochu_direct_chat_open_v237(${q(mod.id)})`); S.runAs(plain, `select public.hochu_direct_chat_open_v237(${q(second.id)})`);
       const { st, p } = await enter(plain);
       await p.evaluate(() => openEditProfile()); await p.fill('#modal [name=name]', 'Поддержка ГИММИ'); await p.click('#modal form [type=submit], #modal form button:not([type])');
-      check('«Редактировать профиль»: «Поддержка ГИММИ» — отказ понятными словами', await wait(p, () => /Такое имя занято командой ГИММИ — выбери другое/.test(document.getElementById('toast').textContent)) && one(`select display_name from public.profiles where id=${q(plain.id)}`) === 'Мария Обычная ' + n, await p.textContent('#toast'));
+      check('«Редактировать профиль»: «Поддержка ГИММИ» — отказ понятными словами', await wait(p, () => /Такое имя занято командой ГИММИ — выбери другое/.test(document.querySelector('.overlay.show #modal form')?.innerText || '')) && one(`select display_name from public.profiles where id=${q(plain.id)}`) === 'Мария Обычная ' + n, await p.textContent('#toast'));
       await shot(p, 'n-refuse'); await p.evaluate(() => closeModal());
       const chat = id => one(`select id from public.hochu_direct_chats_v237 where ${q(plain.id)} in (user_low,user_high) and ${q(id)} in (user_low,user_high)`);
       await p.evaluate(id => openDirectChatV237(id), chat(mod.id));

@@ -33,7 +33,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('автор 390: нет ошибок на странице', st.pageErrors.length === 0, st.pageErrors);
       // AUDIT-037: «Чаты → По предложениям» — у каждой строки собеседник, последняя реплика сверху.
       await p.evaluate(() => closeModal()); await p.evaluate(() => { navigate('inbox'); switchInboxV237('offers'); });
-      const rows = await p.waitForFunction(() => { const r = [...document.querySelectorAll('#chatList .inbox-row-v158')]; return r.length === 3 && r.map(x => x.innerText.replace(/\s+/g, ' ')); }, null, { timeout: 10000 }).then(h => h.jsonValue(), () => null);
+      const rows = await p.waitForFunction(() => { const r = [...document.querySelectorAll('#chatList .inbox-list-v158:not([aria-busy]) .inbox-row-v158')]; return r.length === 3 && r.map(x => x.innerText.replace(/\s+/g, ' ')); }, null, { timeout: 10000 }).then(h => h.jsonValue(), () => null);
       check('переписки: три строки с именем собеседника и ролью', !!rows && rows.every(t => /продавец/.test(t)), rows);
       check('переписки: сверху — с последней репликой, видно имя и текст', !!rows && /Велолавка \d+/.test(rows[0]) && /Могу привезти завтра/.test(rows[0]), rows && rows[0]);
       await p.locator('#chatList .inbox-row-v158').first().click();

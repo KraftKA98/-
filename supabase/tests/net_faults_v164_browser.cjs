@@ -249,7 +249,7 @@ const view = p => p.evaluate(() => ({
       const note = re => until(p, s => new RegExp(s).test(document.querySelector('dialog.g-ask [role=alert]')?.textContent || ''), re, 20000);
       const gone = text => until(p, t => !document.querySelector('dialog.g-ask') && document.getElementById('toast').textContent === t, text, 20000);
       await p.evaluate(id => { void openCrowdV43(id); }, g);
-      await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]');
+      await p.click('.overlay.show [data-action="crowd-tell-all"]');
       calm(); await p.click(OK);
       check('пустой текст: окно открыто и просит написать', await note('Напиши сообщение') && !f.count(TELL), await ask());
       const body = 'Товар готов. Напиши, когда удобно забрать.';
@@ -266,7 +266,7 @@ const view = p => p.evaluate(() => ({
         check('прежняя база, без номера: сообщение уходит', await gone('Отправлено: 4 покупателя') && sent() === '4', { a: await ask(), n: sent() });
       }
       const calls = f.count(TELL);
-      await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]'); await p.fill(AREA, 'Второе сообщение'); f.on(TELL, 'hold', 1);
+      await p.click('.overlay.show [data-action="crowd-tell-all"]'); await p.fill(AREA, 'Второе сообщение'); f.on(TELL, 'hold', 1);
       await p.evaluate(s => { const b = document.querySelector(s); b.click(); b.click(); }, OK); await f.waiting(); await p.keyboard.press('Escape');
       const a = await ask();
       check('ждём ответа: окно с отметкой, второе нажатие и Esc ничего не делают', a?.busy && a.text === 'Второе сообщение' && f.count(TELL) === calls + 1, { a, n: f.count(TELL) - calls });
@@ -274,8 +274,8 @@ const view = p => p.evaluate(() => ({
       f.release();
       check('ответ пришёл: окно закрыто, сообщение ушло один раз', await gone('Отправлено: 4 покупателя') && sent() === '8', { a: await ask(), n: sent() });
       if (keyed) {
-        await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]'); await p.fill(AREA, 'Третье сообщение'); f.on(TELL, 'lost', 1); await p.click(OK); await note('Не знаем');
-        await p.click(ASK + ' button[value=cancel]'); await p.click('#crowdDealPanelV213 [data-action="crowd-tell-all"]');
+        await p.click('.overlay.show [data-action="crowd-tell-all"]'); await p.fill(AREA, 'Третье сообщение'); f.on(TELL, 'lost', 1); await p.click(OK); await note('Не знаем');
+        await p.click(ASK + ' button[value=cancel]'); await p.click('.overlay.show [data-action="crowd-tell-all"]');
         const kept = (await ask()).text; await p.evaluate(() => toast('…')); await p.click(OK);
         check('окно закрыли и открыли снова: текст на месте, повтор — без второй рассылки', kept === 'Третье сообщение' && await gone('Отправлено: 4 покупателя') && sent() === '12', { kept, n: sent() });
       }

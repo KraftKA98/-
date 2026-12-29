@@ -80,6 +80,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       check('ждём письмо: окно «Подтверди почту» с возвратом в карточку', /вернём тебя в карточку желания/.test(await text(p, '#modal')), await text(p, '#modal'));
       check('возврат привязан к этой почте (сохранён её отпечаток, не адрес)', await p.evaluate(m => { const v = localStorage.getItem('gimi_offer_return_v115') || ''; return /^[0-9a-f]{64}$/.test(JSON.parse(v).wait) && !v.includes(m); }, mail));
       // Удаление аккаунта без пароля: окно входа напоминает о нём и позволяет отменить.
+      await p.evaluate(() => deletionLoadV164()); // аудит 119, п. 819: файл по требованию
       await p.evaluate(() => { closeModal(); sessionStorage.setItem('gimi_delete_intent_v133', JSON.stringify({ id: '00000000-0000-4000-8000-000000000002', owner: '00000000-0000-4000-8000-000000000003', token: 'a'.repeat(64), expires_at: new Date(Date.now() + 6e5).toISOString() })); openAuth(); });
       check('подтверждение удаления: пояснение в окне входа', /Сам вход ничего не удаляет/.test(await text(p, '#modal')));
       await p.click(M + '[data-delete-cancel-v133]');
