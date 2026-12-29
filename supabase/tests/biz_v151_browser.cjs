@@ -103,7 +103,7 @@ const openIntegrations = async page => {
   const { createService } = await import(path.join(S.ROOT, 'supabase/functions/gimmi-integrations-v151/integrations-core.mjs'));
   const { createPostbackHandler } = await import(path.join(S.ROOT, 'supabase/functions/gimmi-partners-v151/partners-core.mjs'));
   postback = createPostbackHandler({ svc: postbackSvc, hmacSecrets: { cityads: HMAC }, isAdmin: isAdminToken, origins: ['https://site.example'] });
-  service = createService({ origins: ['https://site.example'], svc, userFromToken, key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
+  service = createService({ origins: ['https://site.example'], svc, userFromToken, secondStep: async () => 'ok', key: crypto.randomBytes(24).toString('hex'), bases: { moysklad: MOCK + '/api/remap/1.2' }, fetch });
   const server = await S.serve(PORT);
   const browser = await chromium.launch();
 

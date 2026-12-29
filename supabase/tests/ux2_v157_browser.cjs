@@ -79,7 +79,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       return b && { color: getComputedStyle(name).color, group: b.closest('.g-set-group')?.querySelector('h3')?.textContent, text: name.textContent.trim(), last: !b.nextElementSibling }; });
     check('«Удалить аккаунт» — последней строкой раздела «Данные», цвет #b3261e', !!del && del.color === 'rgb(179, 38, 30)' && del.group === 'Данные' && del.text === 'Удалить аккаунт' && del.last, del);
     // Новый аудит, п. 414: последняя кнопка окна удаления — мягкая красная, а не зелёная «Сохранить»; «Отмена» — через 8 px.
-    await p.evaluate(() => openAccountDeletionV31());
+    await p.evaluate(() => openAccountDeletionV31()); await p.waitForSelector("#modal form .btn.warn[type=submit]", { timeout: 10000 }).catch(() => null); // аудит 119, п. 819: окно — файл по требованию
     const last = await p.evaluate(() => { const b = document.querySelector('#modal form .btn.warn[type=submit]'), c = b && getComputedStyle(b), next = b?.closest('form').nextElementSibling;
       const rgb = c && c.backgroundColor.match(/\d+/g).map(Number);
       return b && { text: b.textContent.trim(), image: c.backgroundImage, red: rgb[0] > rgb[1] + 15 && rgb[0] > rgb[2] + 15, next: next?.textContent.trim(), gap: Math.round(next.getBoundingClientRect().top - b.getBoundingClientRect().bottom) }; });
