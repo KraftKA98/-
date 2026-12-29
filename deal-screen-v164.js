@@ -34,6 +34,8 @@
       '.g-deal-steps li{flex:1 1 0;height:4px;border-radius:var(--g-radius-pill,999px);background:var(--g-line)}' +
       '.g-deal-steps li.done{background:var(--g-pine)}.g-deal-steps li[aria-current]{background:var(--c-sand-76)}' +
       '.g-deal-stage{margin:0;font-size:var(--fs-14)}.g-deal-stage span{color:var(--g-muted)}' +
+      '.g-deal-verdict{margin:12px 0 0;padding:12px 14px;border:1px solid var(--g-line);border-left:4px solid var(--g-pine);border-radius:var(--g-radius-md,14px)}.g-deal-verdict p{margin:6px 0 0}' +
+      '.g-deal-verdict .qa-text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.g-deal-verdict .mini-link{min-height:44px;margin-right:16px}' +
       '.g-deal-date{margin-top:12px;padding-top:12px;border-top:1px solid var(--g-line)}.g-deal-date>b{display:block;font-size:var(--fs-18);overflow-wrap:anywhere}' +
       '.g-deal-place{display:block;font-size:var(--fs-14);overflow-wrap:anywhere}' +
       '.g-deal-date .row,.g-deal-quick{display:flex;gap:8px}.g-deal-date .btn,.g-deal-quick>.btn{flex:1 1 0;min-width:0;margin-top:8px}' +
@@ -124,7 +126,8 @@
     const host = panel(id), s = seen.get(id), at = host?.querySelector('[data-deal-ways],[data-step="agree"]');
     if (!at || !s?.card?.rev) return false;
     at.outerHTML = String(H`<form class="deal-way-v164" data-action-submit="deal-way-cost" data-deal="${id}" novalidate><b tabindex="-1">Как передадите товар?</b>${wayButton(s, 'pickup', 'Самовывоз')}${wayButton(s, s.is_buyer ? 'ship' : 'cost', 'Доставка')}
-      <div class="deal-way-cost-v164"${H.raw(cost ? '' : ' hidden')}><label class="fieldset"><span class="fieldlabel">Сколько стоит доставка, ₽</span><input class="field" name="cost" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="0 — бесплатно"></label><button class="btn block">${s.card.way ? 'Отправить ответ' : 'Подтвердить условия'}</button></div>${wayButton(s, 'chat', 'Договоримся в чате')}</form>`);
+      <div class="deal-way-cost-v164"${H.raw(cost ? '' : ' hidden')}><label class="fieldset"><span class="fieldlabel">Сколько стоит доставка, ₽</span><input class="field" name="cost" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="0 — бесплатно"></label>
+      <button class="btn block">${s.card.way ? 'Отправить ответ' : 'Подтвердить условия'}</button></div>${wayButton(s, 'chat', 'Договоримся в чате')}</form>`);
     const form = host.querySelector('form.deal-way-v164');
     form.querySelector(cost ? 'input' : 'b').focus({ preventScroll: true });
     form.scrollIntoView({ block: 'nearest' });
@@ -135,7 +138,7 @@
       const c = seen.get(id).card;
       el.dataset.key ||= crypto.randomUUID(); // повтор после обрыва не создаёт второй ответ
       try {
-        await gimmiCore.rpc('gimi_deal_terms_v122', { p_action: 'way', p_data: { deal_id: id, revision: c.rev, change_id: c.way?.id, way, cost, key: el.dataset.key } }, { retry: 0, module: 'deal-screen' });
+        await window.gimiSummaryV122.way({ deal_id: id, revision: c.rev, change_id: c.way?.id, way, cost, key: el.dataset.key });
       } catch (e) {
         throw await stale(e, id); // вторая сторона ответила раньше — показываем её ответ
       }
@@ -223,6 +226,23 @@
     return '';
   }
 
+  /* ---------- Аудит 119, п. 820: чем закончился спор ----------
+     Плашка стоит, пока сделку не завершили и не отменили. Исполнение решения она не обещает: деньги ГИММИ не хранит. */
+  const ruled = s => !!(s.verdict?.show && s.verdict.text && !OVER.includes(s.stage)); // решил модератор, сделка ещё идёт
+  function verdict(s) {
+    const v = s.verdict, live = !OVER.includes(s.stage);
+    if (!v?.show) return '';
+    return H`<section class="g-deal-verdict" data-deal-verdict><b>${window.gimmiDealRules.verdict(v)}</b>${v.text ? H`<p class="small qa-text">${v.text}</p>` : ''}
+      <p class="small muted">${v.text ? 'Решение выполняют сами стороны: ГИММИ деньги не хранит и не возвращает.' : ''}${live ? (v.text ? ' Сделку можно завершить, когда решение выполнено, или отменить.' : 'Теперь сделку можно завершить или отменить как обычно.') : ''}</p>
+      <div><button type="button" class="mini-link" data-action="deal-case" data-deal="${s.deal_id}">Подробнее</button>${
+        live && s.stage !== 'received' ? H`<button type="button" class="mini-link" data-action="deal-no" data-deal="${s.deal_id}" data-rev="${Number(s.revision)}">Отменить сделку</button>` : ''}</div></section>`;
+  }
+  /* История: этапы и итог спора — по времени. */
+  const story = s =>
+    [...(s.events || []).map(e => ({ ...e, title: dealStageLabels[e.stage] || e.stage, who: e.actor === 'buyer' ? 'Покупатель' : 'Продавец' })),
+      ...(s.verdict ? [{ title: window.gimmiDealRules.verdict(s.verdict), who: s.verdict.text ? 'Модератор' : 'Спор по сделке', created_at: s.verdict.at, note: s.verdict.text }] : [])]
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+
   const row = (s, name, title, note, body, cls = '') =>
     H`<details class="g-deal-row${H.raw(cls)}" data-deal-row="${name}" data-action-toggle="deal-row"${H.raw(opened.get(s.deal_id)?.has(name) ? ' open' : '')}><summary><span>${title}</span><small>${note}</small></summary>${body}</details>`;
 
@@ -236,12 +256,13 @@
     if (!s.is_buyer && s.stage === 'completed')
       act += buyerReviewV164(s.deal_id).replace('ghost block"', 'block" ' + MAIN);
     act = String(wayAsk(s, act));
+    if (ruled(s) && /data-step="received"/.test(act)) act = '<p class="small g-deal-note">По спору есть решение. Завершай сделку, когда оно выполнено.</p>' + act;
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
     const agreed = s.stage === 'selected' ? `Ты ${(s.is_buyer ? s.buyer_agreed : s.seller_agreed) ? 'согласен' : 'ещё не подтвердил условия'}, ${s.is_buyer ? 'продавец' : 'покупатель'} ${(s.is_buyer ? s.seller_agreed : s.buyer_agreed) ? 'согласен' : 'ещё не подтвердил'}` : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
     const bar = s.case || shut ? '' : progress(s);
-    const events = s.events || [];
-    return String(H`${thing(s, c)}
+    const events = story(s);
+    return String(H`${thing(s, c)}${verdict(s)}
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
         ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
@@ -254,11 +275,11 @@
       ${s.contact ? '' : row(s, 'handover', 'Передача', when, H.raw(handoverCardV55(s)))}
       ${row(s, 'docs', 'Чеки и гарантия', '', H`<section class="dm-dealdocs-v151" data-deal-docs-v151="${s.deal_id}"><p class="small muted">Загрузка…</p></section>`)}
       ${row(s, 'history', 'История', events.length ? gimmiCore.plural(events.length, 'событие', 'события', 'событий') : '', H`<ol class="deal-timeline">${
-        events.length ? events.map(e => H`<li><b>${dealStageLabels[e.stage] || e.stage}</b><p class="small muted">${e.actor === 'buyer' ? 'Покупатель' : 'Продавец'} · ${gimmiCore.when(e.created_at)}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
+        events.length ? events.map(e => H`<li><b>${e.title}</b><p class="small muted">${e.who} · ${gimmiCore.when(e.created_at)}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
           : H`<li>Сделка создана до включения истории этапов.</li>`}</ol>
         ${c.date ? H`<button type="button" class="btn ghost block" data-action="deal-date" data-deal="${s.deal_id}">История дат</button>` : ''}
         <button type="button" class="btn ghost block" data-action="deal-open" data-deal="${s.deal_id}">Обновить</button>`, ' deal-history-v36')}
-      ${row(s, 'trouble', 'Что-то не так', s.case ? 'идёт спор' : '', H`<button type="button" class="btn ghost block" data-action="deal-case" data-deal="${s.deal_id}">${s.case ? 'Открыть спор' : 'Спор по сделке: доказательства и претензия'}</button>
+      ${row(s, 'trouble', 'Что-то не так', s.case ? 'идёт спор' : s.verdict ? 'спор закрыт' : '', H`<button type="button" class="btn ghost block" data-action="deal-case" data-deal="${s.deal_id}">${s.case || s.verdict ? 'Открыть спор' : 'Спор по сделке: доказательства и претензия'}</button>
         <!--deal-help-->${!s.case && !['received', ...OVER].includes(s.stage) ? H`<button type="button" class="btn warn block" data-action="deal-no" data-deal="${s.deal_id}" data-rev="${Number(s.revision)}">Отменить сделку</button>` : ''}`)}`);
   }
   const uiIconRaw = name => H.raw(uiIcon(name));
@@ -306,7 +327,7 @@
     const peer = now.is_buyer ? 'Продавец' : 'Покупатель', e = fresh(was, now).pop(), a = was.card || {}, b = now.card || {};
     if (e && DID[e.stage]) return `${peer}${Date.now() - Date.parse(e.created_at) < 6e5 ? ' только что' : ''} ${e.note?.startsWith('Как передать товар') ? 'ответил. ' + e.note : DID[e.stage]}.`;
     if (now.case && !was.case) return now.case.mine ? 'Спор открыт.' : `${peer} открыл спор.`;
-    if (was.case && !now.case) return 'Спор закрыт.';
+    if (was.case && !now.case) return now.verdict ? window.gimmiDealRules.verdict(now.verdict) + '.' : 'Спор закрыт.';
     if (Number(a.price) !== Number(b.price)) return `Цена сделки теперь ${money(b.price)}.`;
     if (b.date?.proposal_at && !b.date.own && b.date.proposal_at !== a.date?.proposal_at) return `${peer} ${b.date.agreed_at ? 'просит перенести дату' : 'предлагает дату'}.`;
     if (b.date?.kept && !a.date?.kept) return 'Остаётся прежняя дата.';
@@ -458,7 +479,7 @@
 
   /* ---------- п. 481: «Проведи, чтобы завершить» ---------- */
   const SURE = {
-    received: s => (s.service ? 'Работа принята?' : 'Товар у тебя?') + ' Сделка завершится. Если нажал по ошибке, в течение часа её можно вернуть в работу.',
+    received: s => (s.service ? 'Работа принята?' : 'Товар у тебя?') + (ruled(s) ? ' По спору есть решение — завершай, когда оно выполнено.' : '') + ' Сделка завершится. Если нажал по ошибке, в течение часа её можно вернуть в работу.',
     settle: () => 'Вопрос решён? Твой спор закроется, сделка завершится.',
     complete: () => 'Сделка завершится, после этого можно оставить отзыв.'
   };

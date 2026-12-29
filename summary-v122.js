@@ -1207,6 +1207,7 @@
     review,
     decide,
     agree,
+    way: async data => keep(await call('gimi_deal_terms_v122', 'way', data)), // п. 817: вопрос рисует deal-screen-v164.js
     reload(button) {
       const host = button?.closest('[data-deal-terms-v122]');
       if (host) {
