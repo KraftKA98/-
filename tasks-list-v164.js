@@ -76,7 +76,7 @@
     if (x.source === 'fix') return { q: 'Желание скрыто — исправь или возрази', sub: r?.title, a: 'Открыть' };
     if (x.wish) return { q: x.label, sub: x.title, a: 'Сравнить' };
     /* «Новое сообщение по сделке» (сотруднику магазина) открывает своя кнопка уведомления */
-    if (/^Новое сообщение/.test(n.title)) return { q: n.title, sub: r?.title || n.body, a: n.offer_id && n.title === 'Новое сообщение' ? 'Ответить' : '' };
+    if (/^Новое сообщение/.test(n.title)) return { q: n.title, sub: r?.title || n.subject || n.body, a: n.offer_id && n.title === 'Новое сообщение' ? 'Ответить' : '' };
     if (n.qa_event === 'question_asked') return { q: 'Продавец задал вопрос', sub: r?.title || n.body, a: 'Ответить' };
     if (/^Новое предложение/.test(n.title) && r) return { q: 'Новое предложение', sub: r.title, a: 'Сравнить' };
     return { q: n.title, sub: n.body || r?.title || '' };
@@ -140,6 +140,11 @@
     if (x.wish || x.source === 'fix') return void showRequest(x.wish || x.id);
     if (x.source === 'notice') {
       const n = x.notice;
+      /* Аудит 119, п. 814: предмета уже нет — говорим об этом и гасим дело. */
+      if (!n.kind && !n.offer_id && !n.request_id && !n.question_id) {
+        toast(requests.some(r => r.buyer_id === user.id && r.title === n.subject) ? 'Предложение удалено' : 'Желание удалено');
+        return void markAuctionNoticeRead(n.id, user.id).then(() => view.recount(), e => gimmiCore.report('task-gone', 'tasks-list-v164', e));
+      }
       if (n.title === 'Новое сообщение' && n.offer_id && face(x).a) return void goFromNotification(n.offer_id, n.id);
       if (n.qa_event === 'question_asked') return void openQuestionNotification(n.id);
       if (face(x).a === 'Сравнить') return void showRequest(n.request_id);

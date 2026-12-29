@@ -142,6 +142,31 @@ const parts = {
     await ctx.close();
   },
 
+  /* Аудит 119, п. 814: покупатель удалил желание — у продавца нет дела «Новое сообщение», а прежнее, без предмета, гаснет нажатием. */
+  async 814(browser, n) {
+    const A = S.addUser('gn_a' + n), B = S.addUser('gn_b' + n), w = wish(A, 'Кофеварка капельная'), o = offer(B, w);
+    calm(); S.runAs(A, `insert into public.messages (offer_id, sender_id, body) values (${q(o)}, ${q(A.id)}, 'Ещё есть?') returning id`);
+    S.runAs(A, `select public.gimmi_wish_delete(${q(w)}::uuid, true)`); admin('select gimmi_outbox.drain()');
+    for (const context of [PHONE, { viewport: { width: 1366, height: 800 } }]) {
+      const size = context === PHONE ? '390' : '1366', { page: p, pageErrors, ctx } = await enter(browser, B, context); await mine(p);
+      await until(p, () => gimmiTasks.count() === 0 && document.getElementById('attentionV53'));
+      check(`п. 814, ${size}: в «Нужно сделать» ничего нет`, await until(p, () => document.getElementById('attentionV53')?.hidden && document.getElementById('tasksNavV164').hidden), await text(p, '#attentionV53'));
+      await p.evaluate(() => openNotifications());
+      check(`п. 814, ${size}: в колокольчике — «Уже неактуально» без кнопки, «Желание удалено» на месте`, await see(p, /Новое сообщение.*Уже неактуально/, '#noticePanelV36') && /Желание удалено/.test(await text(p, '#noticePanelV36')) && !/Ждёт твоего ответа/.test(await text(p, '#noticePanelV36')), await text(p, '#noticePanelV36'));
+      await shot(p, '814-' + size);
+      await p.evaluate(() => closeModal());
+      /* запись, оставшаяся от прежней базы */
+      admin(`set session_replication_role = replica; insert into public.notifications (recipient_id, title, body, subject) values (${q(B.id)}, 'Новое сообщение', 'Ответ ждёт в чате', 'Утюг дорожный')`);
+      await p.evaluate(() => loadNotifications().then(() => gimmiTasks.recount()));
+      await p.click('#attentionV53 [data-action="tasks-unfold"]');
+      await p.click('#attentionV53 [data-action="task-open"]');
+      check(`п. 814, ${size}: нажал на прежнее дело — «Желание удалено», дело погашено`, await until(p, () => /Желание удалено/.test(document.getElementById('toast')?.textContent) && gimmiTasks.count() === 0) && admin(`select count(*) from public.notifications where recipient_id = ${q(B.id)} and subject = 'Утюг дорожный' and read_at is null`) === '0', await text(p, '#toast'));
+      check(`п. 814, ${size}: без ошибок страницы`, !pageErrors.length, pageErrors);
+      await ctx.close();
+      admin(`delete from public.notifications where recipient_id = ${q(B.id)} and subject = 'Утюг дорожный'`);
+    }
+  },
+
   /* Аудит 119, п. 822: желаний в работе нет, а сделка есть — «Мои дела» открываются на ней. */
   async 822(browser, n) {
     const A = S.addUser('dl_a' + n), B = S.addUser('dl_b' + n); noNps(A, B); deal(A, B, 'Электронная книга');
