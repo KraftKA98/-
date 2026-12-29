@@ -11,6 +11,7 @@ import { handle } from "./voice-text-core.mjs";
 
 // 164.3.36 (аудит, п. 095): адрес сайта в CORS — из общего списка ../_shared/cors.ts (секрет SITE_ORIGINS), не «*».
 import { ALLOWED_ORIGINS } from "../_shared/cors.ts";
+import { NEED_CODE, secondStep, STEP_BUSY } from "../_shared/second-step.mjs";
 const ORIGINS = new Set(ALLOWED_ORIGINS);
 
 function cors(request: Request) {
@@ -36,6 +37,9 @@ Deno.serve(async (request) => {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: auth, error: authError } = await admin.auth.getUser(token);
   if (authError || !auth?.user) return reply({ status: "auth" }, 401);
+  // п. 858: включён код второго шага — без него голосовые не читаем и наружу ничего не отправляем.
+  const step = await secondStep({ base: url, apikey: Deno.env.get("SUPABASE_ANON_KEY") || key, token });
+  if (step !== "ok") return step === "need" ? reply({ status: "mfa", error: NEED_CODE, mfa_required: true }, 403) : reply({ status: "unavailable", reason: "second_step", error: STEP_BUSY }, 503);
 
   let body: { action?: unknown; kind?: unknown; message_id?: unknown };
   try { body = await request.json(); } catch { return reply({ status: "bad_request" }, 400); }

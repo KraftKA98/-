@@ -291,6 +291,7 @@
     "hooks_v159_browser.cjs",
     "type_v159_browser.cjs",
     "kit_v164_browser.cjs",
+    "shade_v164_browser.cjs",
     "wish_v159_browser.cjs",
     "frame_v160_browser.cjs",
     "room_v161_browser.cjs",
@@ -432,6 +433,7 @@
     "voice_text_v123_browser.cjs": "архив: модуль transcript-v123 не подключён",
     "voice_text_v123_test.mjs": "архив: нет схемы голосовых v123",
     "file_check_edge_test.mjs": "запускает серверную функцию в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno и supabase-js",
+    "second_step_edge_test.mjs": "запускает четыре серверные функции в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno; то же правило без Deno — crm_exchange_v164_test.mjs и edge_v157_test.mjs",
     "export_edge_v164_test.mjs": "запускает серверную функцию gimi-data-export-v144 в Deno (npx deno@2.9.6) против заменителя Supabase: нужна сеть для первой загрузки Deno"
   },
   "waitsMax": 176

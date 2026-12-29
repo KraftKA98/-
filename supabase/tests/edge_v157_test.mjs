@@ -38,6 +38,9 @@ for (const n of fns) {
   const open = deployed ? lock[n].verify_jwt === false : true;
   const ownAuth = /auth\.getUser|getUser\(|[Aa]uthorization/.test(code); // весь код функции: обработчик может лежать рядом с index.ts (п. 532)
   check(`${n}: без verify_jwt — своя проверка входа или причина`, !open || ownAuth || !!PUBLIC[n], 'добавьте проверку входа или причину в PUBLIC');
+  // Аудит 118, п. 858: служебный ключ минует проверку второго шага в базе — функция спрашивает её сама, до любых действий.
+  const person = /auth\/v1\/user|auth\.getUser/.test(code) && /SERVICE_ROLE/.test(code);
+  check(`${n}: вошедший без кода второго шага дальше не идёт`, !person || /_shared\/second-step\.mjs/.test(code) || /gimi_mfa_status_v144|mfa_required/.test(code), 'подключите secondStep из ../_shared/second-step.mjs сразу после проверки входа');
 }
 console.log(`edge_v157_test: пройдено ${passed}, не пройдено ${failed}`);
 if (failed) process.exitCode = 1;
