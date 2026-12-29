@@ -39,10 +39,11 @@
     task: ['Открыть задачи', n => openShopTasks(n.ref)],
     comment: ['Открыть комментарии', n => openSocialDiscussion('wish', n.request_id)],
     post: ['Открыть комментарии', n => openSocialDiscussion('post', n.ref)],
-    reported: ['Посмотреть жалобу', n => complaint(n.ref)]
+    reported: ['Посмотреть жалобу', n => complaint(n.ref)],
+    replied: ['Открыть отзыв', n => myReview(n.ref)]
   };
   /* Виды, которым нужен номер объекта: без него вести некуда. */
-  const NEEDS = { meet: 'ref', seat: 'ref', moved: 'ref', lead: 'ref', task: 'ref', post: 'ref', reported: 'ref', comment: 'request_id' };
+  const NEEDS = { meet: 'ref', seat: 'ref', moved: 'ref', lead: 'ref', task: 'ref', post: 'ref', reported: 'ref', replied: 'ref', comment: 'request_id' };
   const gone = new Set();
   const find = id => notifications.find(x => x.id === id);
 
@@ -58,6 +59,22 @@
         return data;
       },
       r => (r ? H`<p>${reportState(r)}</p><p class="small muted">Имя того, на кого ты жаловался, и принятые меры мы не раскрываем.</p>` : '<p class="empty">Жалоба уже удалена.</p>')
+    );
+
+  /* Аудит 119, п. 827: свой отзыв вместе с ответом продавца. */
+  const myReview = id =>
+    growthView(
+      'Твой отзыв',
+      async () => {
+        const { data, error } = await db.from('seller_reviews').select('seller_id,rating,comment,created_at').eq('id', id).eq('buyer_id', user.id).maybeSingle();
+        if (error) throw error;
+        if (!data) return null;
+        const [more, view] = await Promise.all([db.rpc('gimmi_review_extras', { p_seller: data.seller_id }), gimmiCore.lazy('review-reply-v164.js', () => window.gimmiReviewReplyV164)]);
+        if (more.error) throw more.error;
+        const reply = more.data?.replies?.find(a => a.review_id === id);
+        return { ...data, reply: reply ? view.block(reply) : '' };
+      },
+      r => (r ? H`<div class="trust-review"><b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> <span class="small muted">${gimmiCore.day(r.created_at)}</span><p>${r.comment || 'Без комментария'}</p>${r.reply}</div><button type="button" class="btn ghost block" data-on-click="showSeller('${r.seller_id}')">Страница продавца</button>` : '<p class="empty">Отзыв уже удалён.</p>')
     );
 
   function markup(n) {

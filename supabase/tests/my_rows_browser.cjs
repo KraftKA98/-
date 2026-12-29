@@ -167,6 +167,23 @@ const parts = {
     }
   },
 
+  /* Аудит 119, п. 827: ответ продавца на отзыв доходит до автора отзыва. */
+  async 827(browser, n) {
+    const A = S.addUser('rv_a' + n), B = S.addUser('rv_b' + n); noNps(A, B);
+    const d = deal(A, B, 'Чайник стеклянный', { status: 'completed', picked: 5, closed: 3 });
+    const review = admin(`set session_replication_role = replica; insert into public.seller_reviews (deal_id, buyer_id, seller_id, rating, comment) values (${q(d)}, ${q(A.id)}, ${q(B.id)}, 3, 'Долго ждал посылку') returning id`).split('\n')[0];
+    S.rpc(B, 'gimmi_review_reply', { p_review: review, p_body: 'Извини за задержку, верну 500 рублей' }); admin('select gimmi_outbox.drain()');
+    const { page: p, pageErrors, ctx } = await enter(browser, A);
+    await p.evaluate(() => openNotifications());
+    check('п. 827: в колокольчике — «Продавец ответил на твой отзыв» без текста ответа', await see(p, /Продавец ответил на твой отзыв/, '#noticePanelV36') && await until(p, () => /Открыть отзыв/.test(document.getElementById('noticePanelV36').textContent)) && !/500 рублей/.test(await text(p, '#noticePanelV36')), await text(p, '#noticePanelV36'));
+    await p.evaluate(() => [...document.querySelectorAll('#noticePanelV36 [data-action="notice-go"]')].find(b => /Открыть отзыв/.test(b.textContent)).click());
+    check('п. 827: открылся этот отзыв с ответом', await see(p, /Твой отзыв.*★★★☆☆.*Долго ждал посылку.*Ответ продавца.*Извини за задержку, верну 500 рублей/, '#modal'), await text(p, '#modal'));
+    check('п. 827: уведомление прочитано', await until(p, id => notifications.some(x => x.ref === id && x.read_at), review));
+    await shot(p, '827');
+    check('п. 827: без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
   /* Аудит 119, п. 822: желаний в работе нет, а сделка есть — «Мои дела» открываются на ней. */
   async 822(browser, n) {
     const A = S.addUser('dl_a' + n), B = S.addUser('dl_b' + n); noNps(A, B); deal(A, B, 'Электронная книга');
