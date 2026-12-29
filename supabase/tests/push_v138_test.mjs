@@ -164,7 +164,7 @@ console.log('PASS push UUID, new tab, existing app tab, invalid target');
   assert.deepEqual(bad,[],'старые слова об уведомлениях вернулись');
   const HINT='<gimmi-push-hint></gimmi-push-hint>';
   const PLACES=[['deal-date-v164.js','Напомним за сутки до срока и после него'],['seller-screens-v153.js','Сообщим в колокольчике и на телефоне'],
-    ['outcomes-v33.js','сообщим в колокольчике и на телефоне'],['index.src.html','О новых желаниях сообщим в колокольчике и на телефоне'],['index.src.html','Новые желания проверяем каждые 15 минут']];
+    ['insight-v151.js','сообщим в колокольчике и на телефоне'],['index.src.html','О новых желаниях сообщим в колокольчике и на телефоне'],['index.src.html','Новые желания проверяем каждые 15 минут']];
   for(const [f,phrase] of PLACES){
     const text=readFileSync(new URL(f,root),'utf8'), i=text.indexOf(phrase);
     assert.ok(i>=0,f+': нет текста «'+phrase+'»');
