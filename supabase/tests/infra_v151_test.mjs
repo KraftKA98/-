@@ -332,6 +332,13 @@ function makePage({ elements = {} } = {}) {
   check('live: новый чат → канал пересобран, чат в фильтре, старый удалён', nxt !== cur && removed.includes(cur.name) && nxt.bindings.some(x => x.table === 'hochu_direct_messages_v237' && x.filter.includes(NEWCHAT)), nxt.bindings.map(x => x.filter));
   const badge = P.count('dmRefreshBadgeV237'); nxt.status('SUBSCRIBED');
   check('live: после пересборки — бейдж личных сообщений догоняется', P.count('dmRefreshBadgeV237') === badge + 1 && live.state === 'live');
+  /* Аудит 164.3.118, п. 816: в списке уже 500 — новая переписка всё равно попадает в подписку. */
+  T.scope.chat.clear(); for (let i = 0; i < 500; i++) T.scope.chat.add('bbbbbbbb-0000-0000-0000-' + String(i).padStart(12, '0'));
+  const LATE = 'aaaaaaaa-0000-0000-0000-0000000000d1';
+  nxt.bindings.find(x => x.table === 'hochu_direct_chats_v237').cb({ eventType: 'INSERT', new: { id: LATE, user_low: UID, user_high: 'x' }, commit_timestamp: 'd' });
+  await wait(1700);
+  const full = channels[channels.length - 1]; full.status('SUBSCRIBED');
+  check('live: при 500 чатах новый попадает в подписку первым', full !== nxt && full.bindings.find(x => x.table === 'hochu_direct_messages_v237')?.filter.startsWith('chat_id=in.(' + LATE), full.bindings.map(x => x.filter.slice(0, 80)));
 }
 
 console.log(`\ninfra_v151_test.mjs: пройдено ${passed}, ошибок ${failed}`);

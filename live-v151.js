@@ -507,7 +507,10 @@
   /* Новое желание, предложение или чат — пополнить список и пересобрать канал (раз в 1,5 с). */
   function widen(kind, id) {
     if (!UUID.test(String(id || '')) || scope[kind].has(id)) return;
-    scope[kind].add(id);
+    /* п. 816: новое — в начало: на канал уходят первые 500 */
+    const old = [...scope[kind]];
+    scope[kind].clear();
+    for (const x of [id, ...old]) scope[kind].add(x);
     later('rebind', 1500, () => {
       if (channel && me() === channelUid) rebind();
     });
@@ -774,6 +777,7 @@
     flushDirty,
     seen,
     dirty,
+    scope,
     get lastSyncAt() {
       return lastSyncAt;
     },

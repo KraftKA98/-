@@ -529,10 +529,13 @@ async function openDirectChatV237(id){
 async function loadDirectMessagesV237(id,silent=false){return loadChatWindowV29('direct',id,{silent})}
 
 // v23.7.2: мягкий polling без дополнительного SQL и без подписок Realtime.
+/* Аудит 164.3.118, п. 816: мгновенной связи нет — открытую переписку по предложению перечитываем сами, как личный чат. Связь есть — не спрашиваем. */
+const offerChatReadV164=()=>{const id=$('chatMessages')?.dataset.offerId;if(id&&window.gimmiLiveV151?.state!=='live'&&$('overlay').classList.contains('show'))void loadChatWindowV29('offer',id,{silent:true})};
 function dmStartPollingV237(){
  if(dmPollTimerV237)return;
  dmPollTimerV237=setInterval(async()=>{
   if(!user||!db||document.hidden||window.pollGateV151&&!pollGateV151('dm',12000,60000))return;
+  offerChatReadV164();
   const chat=$('directMessagesV237');
   if(chat&&$('overlay')?.classList.contains('show')){
    await loadDirectMessagesV237(chat.dataset.chatId,true);
@@ -550,7 +553,7 @@ async function dmRefreshBadgeV237(){
  updateDirectBadgeV238();
  if(mode==='inbox'&&inboxModeV237==='direct')renderDirectInboxV238();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)dmRefreshBadgeV237()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user){offerChatReadV164();dmRefreshBadgeV237()}});
 dmStartPollingV237();
 
 async function showSeller(id){

@@ -89,6 +89,23 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const to = await nodes();
     console.log('  элементов страницы до и после 12 открытий чата: ' + from + ' → ' + to);
     check('12 раз открыть и закрыть чат: число элементов страницы не растёт', to - from < 400, { from, to });
+    /* ---------- аудит 164.3.118, п. 816: мгновенной связи нет — открытая переписка перечитывается сама ---------- */
+    await p.evaluate(id => { void openChat(id); }, offer);
+    await p.waitForFunction(() => document.getElementById('chatMessages')?.innerText.includes('Могу привезти завтра'), null, { timeout: 6000 });
+    await S.settle(p, 3000, 500);
+    const say = text => S.runAs(seller, `insert into public.messages (offer_id,sender_id,body) values (${q(offer)},${q(seller.id)},${q(text)})`);
+    const see = (text, timeout) => p.waitForFunction(t => document.getElementById('chatMessages')?.innerText.includes(t), text, { timeout }).then(() => true, () => false);
+    const chatReads = () => st.log.filter(x => x === 'GET messages').length, back = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    say('Без мгновенной связи ' + n);
+    check('п. 816: связи нет — сообщение появилось само за 12 секунд', await p.evaluate(() => gimmiLiveV151.state !== 'live') && await see('Без мгновенной связи ' + n, 14500));
+    say('Вернулся на вкладку ' + n); await back();
+    check('п. 816: вернулся на вкладку без связи — переписка перечитана сразу', await see('Вернулся на вкладку ' + n, 2500));
+    await p.evaluate(() => { gimmiLiveV151.state = 'live'; }); let was = chatReads(); await back(); await S.settle(p, 2000, 500);
+    check('п. 816: связь есть — ничего не спрашиваем', chatReads() === was, { was, now: chatReads() });
+    await p.evaluate(() => { gimmiLiveV151.state = 'connecting'; Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); }); was = chatReads(); await back(); await S.settle(p, 1500, 500);
+    check('п. 816: вкладка скрыта — ничего не спрашиваем', chatReads() === was);
+    await p.evaluate(() => { delete document.hidden; closeModal(); }); await S.settle(p, 4000, 600);
+
     check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
   } catch (error) { failed++; console.log('FAIL исключение ' + (error.stack || error)); }
