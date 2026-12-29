@@ -6,6 +6,7 @@
 //  · п. 519: место встречи видно второй стороне; «Добавить в календарь» — файл с вещью, временем и местом, без имён;
 //  · п. 481: «Проведи, чтобы завершить»: отпустил на середине — в базе ничего не изменилось; клавиатура — два Enter;
 //    окна браузера нет; то же окно просит оценку с готовыми метками;
+//  · аудит 119, п. 817: «Как передать товар» — один вопрос, ответ виден второй стороне, до её согласия подготовки нет;
 //  · п. 482: причина отмены одним нажатием, у сторон свои списки, «Другое» требует слов, кнопка отмены красная.
 // Запуск: STAND_DB=<стенд> node supabase/tests/deal_screen_browser.cjs [папка для снимков]
 const fs = require('fs');
@@ -395,6 +396,75 @@ const look = page => page.evaluate(() => {
       check('передумали встречаться: «Отправил доставкой» отмечает отправку', await until(sp, () => document.querySelector('.overlay.show #dealFlowPanel')?.dataset.flowStage === 'shipped') && /Товар отправлен · дальше — получение/.test((await see657(sp)).t), await see657(sp));
       check('657: ошибок на страницах нет', !clean(buy, sel).length, clean(buy, sel));
       await buy.ctx.close(); await sel.ctx.close();
+    }
+
+    if (part('п. 817. Как передать товар: один вопрос, ответ в сделке, вторая сторона соглашается')) {
+      const [A, B] = pair(817), NEXT = '.overlay.show #dealFlowPanel .deal-next-v36', lines = d => admin(`select stage || ' ' || buyer_agreed || ' ' || seller_agreed from hochu_workspace_private.flow where deal_id = ${q(d)}`);
+      const one = deal(A, B, 'Стол письменный'), two = deal(A, B, 'Шкаф для книг'), chat = deal(A, B, 'Лампа настольная'), ship = deal(A, B, 'Диван угловой'), race = deal(A, B, 'Кресло мягкое'); drain();
+      const buy = await enter(browser, A), sel = await enter(browser, B), bp = buy.page, sp = sel.page;
+      const inbox = who => Number(admin(`select count(*) from public.notifications where recipient_id = ${q(who.id)}`)), lastOf = who => admin(`select title || ' | ' || body from public.notifications where recipient_id = ${q(who.id)} order by created_at desc, id desc limit 1`);
+      const press = (page, sel) => page.click(NEXT + ' ' + sel), want = (page, re) => see(page, re, NEXT);
+      const buttons = page => page.evaluate(n => [...document.querySelectorAll(n + ' .btn, ' + n + ' .mini-link')].filter(b => b.checkVisibility()).map(b => b.innerText.trim()).join('|'), NEXT);
+      const dark = page => page.evaluate(n => [...document.querySelectorAll(n + ' .btn')].filter(b => b.checkVisibility() && getComputedStyle(b).backgroundImage !== 'none').map(b => b.innerText.trim()).join('|'), NEXT);
+      const ask = async (page, d) => { calm(); await openDeal(page, d); await press(page, '[data-step="agree"]'); return until(page, () => !!document.querySelector('.overlay.show form.deal-way-v164')); };
+      /* оба «Самовывоз» */
+      let n = [inbox(A), inbox(B)];
+      check('покупателю — один вопрос: самовывоз, доставка, в чате', await ask(bp, one.d) && await buttons(bp) === 'Самовывоз|Доставка|Договоримся в чате|Чат|Дата', await buttons(bp));
+      await press(bp, '[data-way="pickup"]');
+      check('ответ записан: «Ждём ответа продавца», вопроса больше нет', await want(bp, /Ты ответил, как передать товар: самовывоз\. Ждём ответа продавца/) && lines(one.d) === 'selected true false' && !/Подтвердить/.test(await buttons(bp)), await text(bp, NEXT));
+      await openDeal(sp, one.d);
+      check('продавец видит ответ покупателя и две кнопки, а не тот же вопрос', await want(sp, /Покупатель ответил, как передать товар.*Покупатель хочет забрать сам/) && await buttons(sp) === 'Согласен|Предложить другое|Чат|Дата' && await dark(sp) === 'Согласен', [await text(sp, NEXT), await buttons(sp), await dark(sp)]);
+      check('строка «Условия» не раскрыта сама: отвечают в карточке', await until(sp, () => /ждёт ответа/.test(document.querySelector('.overlay.show [data-deal-row="terms"] small')?.textContent || '')) && await sp.evaluate(() => !document.querySelector('.overlay.show [data-deal-row="terms"]').open));
+      await shot(sp, '817-seller-answer');
+      await press(sp, '[data-way="accept"]');
+      check('«Согласен» — условия согласованы, подготовка, повторной проверки нет', await want(sp, /Условия согласованы/) && lines(one.d) === 'agreed true true' && /Готов к передаче/.test(await buttons(sp)), [await text(sp, NEXT), lines(one.d)]);
+      check('строка «Условия» после ответа на месте', await sp.locator('.overlay.show [data-deal-terms-v122]').count() === 1);
+      await openDeal(bp, one.d);
+      check('у покупателя то же: согласовано, продавец готовит', await want(bp, /Условия согласованы/) && await want(bp, /Продавец готовит заказ/), await text(bp, NEXT));
+      check('по одному уведомлению каждой стороне', inbox(A) === n[0] + 1 && inbox(B) === n[1] + 1 && /^Условия сделки согласованы \| Как передать товар: самовывоз/.test(lastOf(A)), [inbox(A) - n[0], inbox(B) - n[1], lastOf(A)]);
+
+      /* «Самовывоз» и «Доставка 900 ₽» */
+      n = [inbox(A), inbox(B)]; await ask(bp, two.d); await press(bp, '[data-way="pickup"]'); await want(bp, /Ждём ответа продавца/);
+      calm(); await openDeal(sp, two.d); await press(sp, '[data-way="edit"]'); await press(sp, '[data-way="cost"]');
+      await sp.fill(NEXT + ' input[name=cost]', 'много'); await press(sp, '.deal-way-cost-v164 .btn');
+      check('цена не числом — понятная ошибка, в базе прежний ответ', /Целое число рублей/.test(await text(sp, NEXT)) && lines(two.d) === 'selected true false', await text(sp, NEXT));
+      await shot(sp, '817-seller-cost');
+      await sp.fill(NEXT + ' input[name=cost]', '900'); await press(sp, '.deal-way-cost-v164 .btn');
+      check('продавец: ждём покупателя, готовить заказ нельзя', await want(sp, /Ты ответил, как передать товар: доставка за 900 ₽\. Ждём ответа покупателя/) && lines(two.d) === 'selected false true' && !/Готов к передаче/.test(await buttons(sp)), [await text(sp, NEXT), lines(two.d)]);
+      await openDeal(bp, two.d);
+      check('покупатель: «Продавец предлагает: доставка за 900 ₽» — главный шаг', await want(bp, /Продавец предлагает: доставка за 900 ₽/) && await dark(bp) === 'Согласен', [await text(bp, NEXT), await dark(bp)]);
+      await shot(bp, '817-buyer-cost');
+      await press(bp, '[data-way="accept"]');
+      check('согласился — условия согласованы, цена доставки в условиях', await want(bp, /Условия согласованы/) && lines(two.d) === 'agreed true true' && /Стоимость доставки, ₽: 900/.test(admin(`select offer_description from public.deals where id = ${q(two.d)}`)), lines(two.d));
+      check('уведомлений: покупателю одно, продавцу два — по одному на каждый ответ покупателя', inbox(A) === n[0] + 1 && inbox(B) === n[1] + 2, [inbox(A) - n[0], inbox(B) - n[1]]);
+
+      /* «Договоримся в чате» */
+      n = [inbox(A), inbox(B)]; await ask(bp, chat.d); await press(bp, '[data-way="chat"]'); await want(bp, /Продавец подтверждает условия/);
+      await openDeal(sp, chat.d);
+      check('продавец видит: «решить в чате, как передать товар»', await want(sp, /Покупатель предлагает решить в чате, как передать товар/) && await dark(sp) === 'Согласен', await text(sp, NEXT));
+      await press(sp, '[data-way="chat"]');
+      check('согласен — «Цена согласована, доставку решите в чате»', await want(sp, /Цена согласована, доставку решите в чате/) && lines(chat.d) === 'agreed true true', await text(sp, NEXT));
+      check('по одному уведомлению', inbox(A) === n[0] + 1 && inbox(B) === n[1] + 1, [inbox(A) - n[0], inbox(B) - n[1]]);
+
+      /* доставка без цены: цену называет продавец; покупатель передумал */
+      await ask(bp, ship.d); await press(bp, '[data-way="ship"]'); await want(bp, /Ты ответил, как передать товар: доставка\. Ждём/);
+      calm(); await openDeal(sp, ship.d);
+      check('покупатель просит доставку — продавцу «Указать цену доставки»', await want(sp, /Покупатель просит доставку/) && await dark(sp) === 'Указать цену доставки', [await text(sp, NEXT), await dark(sp)]);
+      await press(sp, '[data-way="cost"]'); await sp.fill(NEXT + ' input[name=cost]', '0'); await press(sp, '.deal-way-cost-v164 .btn');
+      check('бесплатно — сразу согласовано', await want(sp, /Условия согласованы/) && lines(ship.d) === 'agreed true true', await text(sp, NEXT));
+
+      /* одновременно: обе стороны видят вопрос, покупатель ответил первым */
+      await ask(bp, race.d); await ask(sp, race.d); await press(bp, '[data-way="pickup"]'); await want(bp, /Ждём ответа/);
+      await press(sp, '[data-way="cost"]'); await sp.fill(NEXT + ' input[name=cost]', '500'); await press(sp, '.deal-way-cost-v164 .btn');
+      check('ответы разошлись одновременно: второй видит ответ первого, ничего не затёрто', await want(sp, /Покупатель хочет забрать сам/) && lines(race.d) === 'selected true false' && /ответил\. Как передать товар: самовывоз/.test(await text(sp)), [await text(sp), lines(race.d)]);
+      await openDeal(bp, race.d); await press(bp, '[data-way="edit"]');
+      check('«Изменить ответ» — тот же вопрос', await until(bp, () => !!document.querySelector('.overlay.show form.deal-way-v164')));
+      check('817: ошибок на страницах нет', !clean(buy, sel).filter(e => !/40001|уже ответила/.test(e)).length, clean(buy, sel));
+      await buy.ctx.close(); await sel.ctx.close();
+      if (SHOTS) for (const scheme of ['light', 'dark']) {
+        const v = await enter(browser, B, true, { context: { viewport: { width: 1280, height: 900 }, colorScheme: scheme } }); await openDeal(v.page, race.d); await shot(v.page, `817-seller-1280-${scheme}`); await v.ctx.close();
+        const w = await enter(browser, B, false, { context: { colorScheme: scheme } }); await openDeal(w.page, race.d); await shot(w.page, `817-seller-390-${scheme}`); await w.ctx.close();
+      }
     }
 
     if (part('п. 649. «Назад» при открытом вопросе отвечает «Отмена»')) {

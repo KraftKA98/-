@@ -165,7 +165,7 @@ async function dealsFlow(browser) {
   await tab(p, 'requests', 'activityArchiveV34 = true');
   check('сделка без известной доставки: «Нужно согласовать доставку»', await cardChip(p, U.wish) === 'Нужно согласовать доставку', await cardChip(p, U.wish));
   await openWish(p, U.wish); let blk = await blockOf(p, M + ' aside.next-step-v58');
-  check('в карточке желания со сделкой без доставки: нужны обе стороны; действие — «Открыть переписку»; кнопка сделки осталась в карточке', blk.chip === 'Нужно согласовать доставку' && blk.who === 'Нужны обе стороны' && blk.action === 'Открыть переписку' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal button[data-on-click^="showDeal("]')), blk);
+  check('в карточке желания со сделкой без доставки: свой шаг, способ передачи выбирают в сделке (аудит 119, п. 817); кнопка сделки осталась в карточке', blk.chip === 'Нужно согласовать доставку' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal button[data-on-click^="showDeal("]')), blk);
   await openWish(p, A.wish); blk = await blockOf(p, M + ' aside.next-step-v58');
   check('в карточке желания со сделкой: главное действие — существующая кнопка сделки, перенесённая к статусу (новая кнопка не создаётся)', blk.chip === 'Требуется подтверждение условий' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]') && !document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > [data-state-action-v121]')), blk);
   await press(p, M + ' aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]', 2600);

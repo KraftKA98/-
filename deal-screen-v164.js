@@ -39,7 +39,7 @@
       '.g-deal-date .row,.g-deal-quick{display:flex;gap:8px}.g-deal-date .btn,.g-deal-quick>.btn{flex:1 1 0;min-width:0;margin-top:8px}' +
       '.g-deal-sent{display:block;min-height:44px;margin:0 auto}' +
       '.g-deal-date .btn.ghost{flex:0 0 auto;white-space:nowrap}' +
-      '.deal-next-v36:has(.g-deal-note,>.notice) .state-hint-v121{display:none}' + // одна фраза: своё пояснение карточки важнее общего
+      '.deal-way-v164>.btn,.deal-way-cost-v164>.btn{margin:0}.deal-next-v36:has(.g-deal-note,.deal-way-v164,>.notice) .state-hint-v121{display:none}' + // одна фраза: своё пояснение карточки важнее общего
       '.g-deal-row,.g-deal-row.deal-history-v36{margin:0;padding:0;border-top:1px solid var(--g-line)}.g-deal-row:last-of-type{border-bottom:1px solid var(--g-line)}' +
       '.g-deal-row>summary,.g-deal-row.deal-history-v36>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0;font-weight:600;cursor:pointer;list-style:none}' +
       '.g-deal-row>summary::-webkit-details-marker{display:none}' +
@@ -102,6 +102,63 @@
     const c = s.card || {}, way = wayOf(s);
     return !s.service && (way === 'Самовывоз' || !!(c.date?.agreed_at && (c.date.place || way !== 'Доставка')));
   }
+
+  /* ---------- Аудит 119, п. 817: «Как передадите товар?» — один вопрос, ответ хранится в сделке (card.way), вторая сторона соглашается ----------
+     Мой ответ — ждём; ответ второй стороны — «Согласен» или «Предложить другое». Пока ответы не совпали, сервер подготовку не начинает. */
+  const wayName = w => (w.way === 'pickup' ? 'самовывоз' : (w.way === 'both' ? 'самовывоз или доставка' : 'доставка') + (w.cost == null ? '' : w.cost ? ' за ' + money(w.cost) : ' бесплатно'));
+  const wayButton = (s, name, text, main) =>
+    H`<button type="button" class="${main ? 'btn block' : 'btn ghost block'}" ${H.raw(main ? MAIN : '')} data-action="deal-way" data-way="${name}" data-deal="${s.deal_id}">${text}</button>`;
+  function wayAsk(s, act) {
+    const w = s.card?.way, peer = s.is_buyer ? 'Продавец' : 'Покупатель';
+    if (s.stage !== 'selected' || !w) return act;
+    if (w.own)
+      return H`<div data-deal-ways="sent"><p class="small g-deal-note">Ты ответил, как передать товар: ${wayName(w)}. Ждём ответа ${s.is_buyer ? 'продавца' : 'покупателя'}, потом начнётся подготовка.</p>
+        <button type="button" class="mini-link" data-action="deal-way" data-way="edit" data-deal="${s.deal_id}">Изменить ответ</button></div>`;
+    const cost = !s.is_buyer && w.way === 'ship' && w.cost == null; // покупатель просит доставку — цену называет продавец
+    const said = w.way === 'chat' ? `${peer} предлагает решить в чате, как передать товар` : w.way === 'pickup' ? (s.is_buyer ? 'Продавец предлагает самовывоз' : 'Покупатель хочет забрать сам')
+      : cost ? 'Покупатель просит доставку' : `${peer} предлагает: ${wayName(w)}`;
+    return H`<div class="deal-way-v164" data-deal-ways="ask"><b>${said}</b>${cost ? wayButton(s, 'cost', 'Указать цену доставки', 1) : wayButton(s, w.way === 'chat' ? 'chat' : 'accept', 'Согласен', 1)}${wayButton(s, 'edit', 'Предложить другое')}</div>`;
+  }
+  /* Сам вопрос — на месте кнопки. false: сделки на экране нет или прежний сервер ответа не хранит — условия подтверждаются без вопроса. */
+  function askWay(id, cost) {
+    const host = panel(id), s = seen.get(id), at = host?.querySelector('[data-deal-ways],[data-step="agree"]');
+    if (!at || !s?.card?.rev) return false;
+    at.outerHTML = String(H`<form class="deal-way-v164" data-action-submit="deal-way-cost" data-deal="${id}" novalidate><b tabindex="-1">Как передадите товар?</b>${wayButton(s, 'pickup', 'Самовывоз')}${wayButton(s, s.is_buyer ? 'ship' : 'cost', 'Доставка')}
+      <div class="deal-way-cost-v164"${H.raw(cost ? '' : ' hidden')}><label class="fieldset"><span class="fieldlabel">Сколько стоит доставка, ₽</span><input class="field" name="cost" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="0 — бесплатно"></label><button class="btn block">${s.card.way ? 'Отправить ответ' : 'Подтвердить условия'}</button></div>${wayButton(s, 'chat', 'Договоримся в чате')}</form>`);
+    const form = host.querySelector('form.deal-way-v164');
+    form.querySelector(cost ? 'input' : 'b').focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  const sendWay = (el, id, way, cost) =>
+    workspaceBusy(el, async actor => {
+      const c = seen.get(id).card;
+      el.dataset.key ||= crypto.randomUUID(); // повтор после обрыва не создаёт второй ответ
+      try {
+        await gimmiCore.rpc('gimi_deal_terms_v122', { p_action: 'way', p_data: { deal_id: id, revision: c.rev, change_id: c.way?.id, way, cost, key: el.dataset.key } }, { retry: 0, module: 'deal-screen' });
+      } catch (e) {
+        throw await stale(e, id); // вторая сторона ответила раньше — показываем её ответ
+      }
+      if (user?.id !== actor) return;
+      attentionCacheV138 = null;
+      void window.gimmiTasks?.load();
+      const s = await renew(id, true);
+      toast(s.stage === 'selected' ? 'Ответ отправлен' : 'Условия согласованы');
+    });
+  gimmiCore.actions.on('deal-way', el => {
+    const { deal, way } = el.dataset, box = el.closest('form')?.querySelector('.deal-way-cost-v164');
+    if (way === 'edit') return void askWay(deal);
+    if (way !== 'cost') return sendWay(el, deal, way);
+    if (!box) return void askWay(deal, true);
+    box.hidden = false;
+    box.querySelector('input').focus();
+  });
+  gimmiCore.actions.on('deal-way-cost', (form, event) => {
+    event.preventDefault();
+    const field = form.elements.cost, text = field.value.replace(/\s/g, '');
+    if (!/^\d{1,10}$/.test(text) || Number(text) > 1e9) return fieldErrorV54(field, 'Целое число рублей; бесплатно — 0');
+    return sendWay(form.querySelector('.deal-way-cost-v164 .btn'), form.dataset.deal, 'ship', text);
+  });
 
   /* ---------- Полоска этапов: подписаны только текущий и следующий ---------- */
   function progress(s) {
@@ -178,6 +235,7 @@
     return String(H`${thing(s, c)}
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
+    act = String(wayAsk(s, act));
         ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
         ${date(s, c, live, !/data-main-action-v51/.test(act))}${H.raw(act)}
         <div class="g-deal-quick"><button type="button" class="btn ghost" data-action="deal-chat" data-offer="${s.offer_id}">Чат</button>${
@@ -238,7 +296,7 @@
   const fresh = (was, now) => (now.events || []).slice((was.events || []).length).filter(e => (e.actor === 'buyer') !== now.is_buyer);
   function news(was, now) {
     const peer = now.is_buyer ? 'Продавец' : 'Покупатель', e = fresh(was, now).pop(), a = was.card || {}, b = now.card || {};
-    if (e && DID[e.stage]) return `${peer}${Date.now() - Date.parse(e.created_at) < 6e5 ? ' только что' : ''} ${DID[e.stage]}.`;
+    if (e && DID[e.stage]) return `${peer}${Date.now() - Date.parse(e.created_at) < 6e5 ? ' только что' : ''} ${e.note?.startsWith('Как передать товар') ? 'ответил. ' + e.note : DID[e.stage]}.`;
     if (now.case && !was.case) return now.case.mine ? 'Спор открыт.' : `${peer} открыл спор.`;
     if (was.case && !now.case) return 'Спор закрыт.';
     if (Number(a.price) !== Number(b.price)) return `Цена сделки теперь ${money(b.price)}.`;
@@ -246,11 +304,11 @@
     if (b.date?.agreed_at && b.date.agreed_at !== a.date?.agreed_at) return 'Дата согласована.';
     return now.revision === was.revision ? '' : 'Этап сделки изменился.';
   }
-  const filling = host => [...host.querySelectorAll('input:not([type=hidden]),textarea')].some(f => f === document.activeElement || (/^(checkbox|radio)$/.test(f.type) ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
+  const filling = host => !!host.querySelector('form.deal-way-v164') || [...host.querySelectorAll('input:not([type=hidden]),textarea')].some(f => f === document.activeElement || (/^(checkbox|radio)$/.test(f.type) ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
   function repaint(s, host) {
     const text = news(JSON.parse(host.dealShown), s), box = host.closest('#modal') || host.parentElement, top = box.scrollTop;
     const now = document.activeElement, mark = host.contains(now) && (now.closest('[data-deal-row]')?.dataset.dealRow || 'next');
-    host.innerHTML = markup(s);
+    host.innerHTML = dealFlowMarkup(s); // с дополнениями кабинета: условия (summary-v122), помощь, магазин
     if (text) host.querySelector('.deal-next-v36').insertAdjacentHTML('beforebegin', String(H`<p class="notice small" role="status" data-deal-news>${text}</p>`));
     after(s, host);
     box.scrollTop = top;
@@ -571,5 +629,5 @@
     return s ? String(H`<div class="g-deal-thing">${pic(s, s.card || {})}${what(s, s.card || {})}</div>`) : '';
   };
 
-  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale };
+  window.gimmiDealScreen = { markup, after, cancel, finish, steps, head, reread, stale, askWay };
 })();

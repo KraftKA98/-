@@ -37,7 +37,8 @@
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
         if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
-        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'both', 'Способ и стоимость получения не указаны. Договорись в переписке, затем подтверди условия в сделке.', chat, 'act');
+        if (!mine && d.way) return make('deal_way', (buyer ? 'Продавец' : 'Покупатель') + ' ответил, как передать товар', 'you', 'Согласись или предложи другое в сделке.', open); // п. 817
+        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'you', 'Подтверди условия и выбери в сделке, как передать товар.', open, 'act');
         if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open);
         if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, buyer ? 'Ждём, когда продавец подтвердит условия.' : 'Ждём, когда покупатель подтвердит условия.', chat);
         return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear');
