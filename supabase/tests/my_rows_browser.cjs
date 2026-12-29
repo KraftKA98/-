@@ -1,4 +1,4 @@
-// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
+// ГИММИ (аудит 164.3.115, пп. 653, 663, 689, 686, 666, 646, 655; аудит 119, пп. 810, 828) на закрытом стенде, Chromium: «Мои дела» строками и свои предложения.
 //   STAND_DB=<стенд> STAND_PORT=… PORT=… node supabase/tests/my_rows_browser.cjs [папка для снимков]     ONLY=653 — один раздел
 const pw = require('playwright');
 const S = require('./stand.cjs');
@@ -66,6 +66,50 @@ const parts = {
     await shot(w, '653-seller', true);
     check('продавец: без ошибок страницы', !s.pageErrors.length, s.pageErrors);
     await s.ctx.close();
+  },
+
+  /* Аудит 119: торги в «Моих делах» — теми же словами, что на странице желания. */
+  async 810(browser, n) {
+    const A = S.addUser('au_a' + n), B = S.addUser('au_b' + n), trade = id => S.rpc(A, 'hochu_auction_start_v244', { p_request_id: id, p_hours: 24, p_min_step: 500 });
+    const tv = wish(A, 'Телевизор большой', { budget: 50000 }), printer = wish(A, 'Принтер лазерный'), plain = wish(A, 'Самокат');
+    trade(tv); trade(printer); offer(B, tv, 45000); offer(B, plain);
+    admin(`set session_replication_role = replica; update hochu_auction_private.auctions set starts_at = now() - interval '25 hours', ends_at = now() - interval '1 hour' where request_id = ${q(printer)}`);
+    const { page: p, pageErrors, ctx } = await enter(browser, A);
+    await p.evaluate(() => { window.seen810 = []; const list = document.getElementById('activityContent'); new MutationObserver(() => window.seen810.push(list.innerText.replace(/\s+/g, ' '))).observe(list, { childList: true, subtree: true }); });
+    await mine(p);
+    const WANT = /^Твой шаг · 2 (?=.*Принтер лазерный Торги завершены · создать такое же)(?=.*Самокат Выбери предложение).*Ждём продавцов · 1 Телевизор большой Идут торги лучшая цена 45 000 ₽ · до завтра, [\d:]+/;
+    check('п. 810: «Идут торги» — ждём, «Торги завершены · создать такое же» — твой шаг, число — без торгов', await see(p, WANT, LIST), await text(p, LIST));
+    check('п. 810: сразу верно — «Выбери предложение» у торгов не мелькало', await p.evaluate(() => !window.seen810.some(x => /Телевизор большой Выбери|Принтер лазерный Ждём/.test(x))), await p.evaluate(() => window.seen810));
+    await shot(p, '810');
+    for (const [id, re] of [[tv, /Идут торги/], [printer, /Торги завершены.*Создать такое же/]]) {
+      await p.evaluate(id => showRequest(id), id);
+      check('п. 810: страница желания говорит то же — ' + re.source, await see(p, re, '#modal aside.next-step-v58'), await text(p, '#modal aside.next-step-v58'));
+      await p.evaluate(() => closeModal());
+    }
+    check('п. 810: без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
+  },
+
+  async 828(browser, n) {
+    const A = S.addUser('ap_a' + n), [B, C] = ['b', 'c'].map(x => S.addUser('ap_' + x + n)), w = wish(A, 'Ноутбук рабочий', { budget: 50000 });
+    S.rpc(A, 'hochu_auction_start_v244', { p_request_id: w, p_hours: 24, p_min_step: 500 });
+    const mineOne = offer(B, w, 45000); offer(C, w, 42000); offer(B, wish(A, 'Гантели'));
+    const { page: p, pageErrors, ctx } = await enter(browser, B); await mine(p, 'offers');
+    check('п. 828: перебили — «Твой шаг», цена и срок', await see(p, /^Твой шаг · 1 Ноутбук рабочий Цену перебили: 42 000 ₽ · до завтра, [\d:]+ 45 000 ₽ Ждём покупателя · 1 Гантели/, LIST), await text(p, LIST));
+    await shot(p, '828-low');
+    await p.evaluate(id => showRequest(id), w);
+    check('п. 828: на странице желания — те же слова и «Снизить цену»', await see(p, /Цену перебили.*Снизить цену/, '#modal aside.next-step-v58'), await text(p, '#modal aside.next-step-v58'));
+    await p.evaluate(() => closeModal());
+    S.rpc(B, 'hochu_auction_lower_v244', { p_offer_id: mineOne, p_price: 41000, p_expected_price: 45000 });
+    await p.focus(`#activityContent [data-offer="${mineOne}"]`);
+    check('п. 828: снизил — строка сама ушла в «Ждём покупателя»', await p.waitForFunction(() => /^Ждём покупателя · 2 .*Ноутбук рабочий Твоя цена лучшая · торги до завтра, [\d:]+/.test(document.getElementById('activityContent').innerText.replace(/\s+/g, ' ')), null, { timeout: 35000 }).then(() => true, () => false), await text(p, LIST));
+    check('п. 828: фокус остался на той же строке', await p.evaluate(id => document.activeElement.dataset.offer === id, mineOne));
+    await shot(p, '828-best');
+    admin(`set session_replication_role = replica; update hochu_auction_private.auctions set starts_at = now() - interval '25 hours', ends_at = now() - interval '1 hour' where request_id = ${q(w)}`);
+    await p.reload(); await p.waitForFunction(() => typeof user !== 'undefined' && !!user && refreshV164.own()); await mine(p, 'offers');
+    check('п. 828: торги кончились — «покупатель выбирает»', await see(p, /^Ждём покупателя · 2 .*Ноутбук рабочий Торги завершены · покупатель выбирает/, LIST), await text(p, LIST));
+    check('п. 828: без ошибок страницы', !pageErrors.length, pageErrors);
+    await ctx.close();
   },
 
   async 663(browser, n) {

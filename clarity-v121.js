@@ -200,7 +200,8 @@
     return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Войди, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
   }
   /* Аудит 164.3.117, п. 760: страница желания, пока идут торги. Рамка говорит о торгах и сроке, перебитому продавцу — что есть цена
-     ниже. Свою цену и лидера сервер отдаёт только на странице, поэтому в карточках лент — прежняя метка «Идут торги». */
+     ниже. Свою цену и лидера сервер отдаёт только на странице, поэтому в карточках лент — прежняя метка «Идут торги».
+     Аудит 119, пп. 810, 828: те же слова — в строках «Моих дел» (offer-rows-v164.js). */
   function tradeState(r, s) {
     const over = s.key === 'wish_auction_over' && safe(() => auctionOverV164(r), null);
     if (over) return over.best_price == null ? s : { ...s, stage: 2 };
@@ -210,7 +211,7 @@
     if (s.key === 'offer_wait_buyer') {
       if (t.own_price == null) return { ...s, ...trade };
       if (t.is_leader) return { ...make('offer_trade_best', 'Твоя цена лучшая', 'none', `Идут торги, ${till}. Покупатель выберет продавца после них.`, s.action, 'wait'), ...trade };
-      return { ...make('offer_trade_low', 'Есть цена ниже', 'you', `Идут торги, ${till}. ${price}`, t.can_bid ? { kind: 'lower', id: t.own_offer_id, label: 'Снизить цену' } : s.action), ...trade };
+      return { ...make('offer_trade_low', 'Цену перебили', 'you', `Идут торги, ${till}. ${price}`, t.can_bid ? { kind: 'lower', id: t.own_offer_id, label: 'Снизить цену' } : s.action), ...trade };
     }
     if (r.buyer_id === me()) return { ...make('wish_trade', 'Идут торги', 'sellers', `Идут торги, ${till}. ${price} Выбор продавца — после них.`, s.action), ...trade };
     return { ...make('wish_trade', 'Идут торги', 'none', `Идут торги, ${till}. ${price}`, { ...s.action, label: 'Предложить цену' }, 'open'), ...trade };
@@ -606,6 +607,6 @@
   for (const point of ['request:shown', 'auction:shown']) root.gimmiCore.hooks.on(point, () => safe(paintWishDetail, null), { order: 10, module: 'clarity-v121' });
 
   root.gimmiDeclined = declined; // п. 779: полоса своего желания
-  root.gimiStatesV121 = { wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
+  root.gimiStatesV121 = { trade: tradeState, wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
     asked: () => (st.actor === me() ? st.asked : []), extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

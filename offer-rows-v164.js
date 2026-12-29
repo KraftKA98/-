@@ -43,6 +43,7 @@
     return H`${list.slice(0, limit).map(draw)}${left > 0 ? H`<button type="button" class="offer-rest-v164" data-action="offer-more" data-part="${name}"><span>Показать ещё</span><span class="muted">${left}</span></button>` : ''}`;
   };
 
+  const short = at => C.until(at).replace(/ · .*/, ''); // «завтра, 02:40» без «ещё 24 ч»
   /* Что сейчас происходит и чей шаг. Сначала то, что ждёт ответа от продавца прямо сейчас. */
   function stateOf(o) {
     const m = tradeOfferMetaV55.get(o.id), s = S.offer(o), h = m?.hold;
@@ -53,6 +54,13 @@
       if (s?.key === 'offer_declined') return ['Покупатель отклонил' + (/^(other|unspecified)$/.test(m.feedback.reason) ? '' : ': ' + (feedbackLabelsV55[m.feedback.reason] || 'причина не указана').toLowerCase()), false, true];
       if (h?.answer && Date.parse(h.until) > Date.now()) return ['Держишь ' + (window.gimmiPact?.till(h.until) || 'предложение'), false];
     }
+    /* Аудит 119, п. 828: торги — теми же словами, что на странице желания и в «Моих торгах». */
+    const r = requests.find(x => x.id === o.request_id), t = s && r && !view.archive ? S.trade(r, s) : s;
+    if (t?.trade && t.key !== s.key) {
+      const a = cachedAuction(r.id), till = short(a.ends_at);
+      return t.key === 'offer_trade_low' ? [`${t.label}: ${C.money(a.best_price)} · до ${till}`, true] : [`${t.label} · торги до ${till}`, false];
+    }
+    if (s?.key === 'offer_wait_buyer' && !view.archive && auctionOverV164(r)?.best_price != null) return ['Торги завершены · покупатель выбирает', false];
     if (!s || s.key === 'offer_wait_buyer' || s.key === 'offer_unclear') return ['Отправлено ' + C.ago(o.created_at), false];
     return [s.label, s.who === 'you' || s.who === 'both'];
   }
@@ -64,6 +72,8 @@
   function draw(fresh) {
     const { host, rows, archive, rest } = view, all = rows.map(o => [o, stateOf(o)]);
     if (!rows.some(o => o.id === opened)) opened = '';
+    const held = host.contains(document.activeElement) && document.activeElement.dataset.offer;
+    view.sig = sig();
     const kept = !fresh && opened && host.querySelector(`.offer-rows-v164>.detailed-offer[data-offer-id="${opened}"]`);
     host.rowsV164 = '';
     host.innerHTML = String(H`<div class="offer-rows-v164">${archive ? H`<button type="button" class="offer-rest-v164" data-action="offer-archive">← Предложения в работе</button>${rows.length ? some('Архив', all, row) : H`<div class="empty">В архиве пока нет предложений</div>`}`
@@ -71,16 +81,43 @@
     queueRequestPhotos();
     if (kept) host.querySelector('.offer-rows-v164>.detailed-offer').replaceWith(kept);
     else if (opened) { loadOfferGallery(opened); void hydrateTradeOffersV55(rows.filter(o => o.id === opened)); }
+    if (held && !host.contains(document.activeElement)) host.querySelector(`.offer-row-v164[data-offer="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
   }
+  const sig = () => view.rows.map(o => stateOf(o).join()).join('|');
   const same = v => view === v && v.host.isConnected && activityMode === 'offers' && !!v.host.querySelector('.offer-rows-v164');
   function paint(host, rows, archive, rest) {
     const v = (view = { host, rows, archive, rest });
     draw(true);
     /* Срок, просьбы и состояния приходят отдельно: перерисовываем, если что-то изменилось, и не трогаем раскрытую карточку. */
-    const was = () => rows.map(o => stateOf(o).join()).join('|'), old = was();
-    if (rows.length) Promise.all([hydrateTradeOffersV55(rows), window.gimmiOffers?.pact(), S.loaded() || S.refresh()])
-      .then(() => same(v) && was() !== old && draw())
+    if (rows.length) Promise.all([hydrateTradeOffersV55(rows), window.gimmiOffers?.pact(), S.loaded() || S.refresh(), archive || myTrades()])
+      .then(() => same(v) && sig() !== v.sig && draw())
       .catch(e => C.report('offer-rows', 'offer-rows-v164', e));
+  }
+  /* п. 828: своя цена и лидер есть только в «Моих торгах» — оттуда же берём их и сюда, не чаще раза в 15 секунд. Идущие торги — первыми. */
+  let tradesAt = 0, tradesOf = '';
+  async function myTrades() {
+    const owner = user.id;
+    if (tradesOf === owner && Date.now() - tradesAt < 14500) return;
+    tradesOf = owner;
+    tradesAt = Date.now();
+    try {
+      for (let from = 0; from < 200; from += 50) {
+        const { data, error } = await db.rpc('hochu_my_auctions_v245', { p_filter: 'all', p_limit: 50, p_offset: from });
+        if (error) throw error;
+        if (user?.id !== owner) return;
+        for (const x of data.items) auctionStore(x.state, owner);
+        if (!data.has_more) break;
+      }
+    } catch (e) {
+      tradesAt = 0;
+      C.report('my-trades', 'offer-rows-v164', e); // строки остаются с прежними словами
+    }
+  }
+  /* Раз в 15 секунд зовёт auction-discovery.js: перечитываем, только пока на экране есть идущие торги. */
+  function trades() {
+    if (activityMode === 'requests') return void loadAuctionFeed(true, true);
+    if (activityMode === 'offers' && view && !view.archive && same(view) && view.rows.some(o => { const a = cachedAuction(o.request_id); return a?.status === 'active' && a.own_price != null; }))
+      void myTrades().then(again);
   }
   C.actions.on('offer-row', el => {
     const id = el.dataset.offer;
@@ -153,27 +190,30 @@
     queueRequestPhotos();
   }
   function wishRow([r, s]) {
-    const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, trade = auctionFeedPhase(auctionFeedSummaries.get(r.id)) === 'active';
+    const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, sum = auctionFeedSummaries.get(r.id), trade = auctionFeedPhase(sum) === 'active';
     const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
     const group = ask('group', r), what = group && Object.assign(document.createElement('template'), { innerHTML: group }).content.querySelector('.sv151-plaque-text')?.textContent, unit = ask('unit', r)?.label;
-    const more = [ask('hold', r.id)?.label, trade && 'идут торги', ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
+    const more = [ask('hold', r.id)?.label, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'), ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
       ask('corp', r) && 'корпоративный заказ', what].filter(Boolean).join(' · ');
     const side = deal ? '' : live ? C.plural(live, 'предложение', 'предложения', 'предложений') : r.status === 'open' ? 'нет ответов' : '';
-    return line('wish-row', r.id, yours(s), pic(r), r.title, [s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения', more], deal?.offer_price ? C.money(deal.offer_price) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
+    return line('wish-row', r.id, yours(s), pic(r), r.title, [(s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения') + (s?.action?.kind === 'again' ? ' · создать такое же' : ''), more], deal?.offer_price ? C.money(deal.offer_price) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
   }
   /* head и tail — пояснение архива и кнопка «Загрузить более ранние желания»: их передаёт navigation-v34.js. */
   function wishes(host, rows, archive, head, tail) {
-    own = { host, rows, archive, head, tail };
-    drawWishes();
+    const v = (own = { host, rows, archive, head, tail }), feed = loadAuctionFeed();
+    if (archive || host.querySelector('[data-action="wish-row"]') || !rows.some(r => r.status === 'open' && !auctionFeedSeen.has(r.id))) return drawWishes();
+    /* Аудит 119, п. 810: о торгах ещё не спрашивали — сначала ответ (не дольше 1,5 с), чтобы строка не переезжала из части в часть. */
+    host.innerHTML = '<div class="loader">Загружаем твои дела…</div>';
+    void Promise.race([feed, new Promise(done => setTimeout(done, 1500))]).then(() => own === v && host.isConnected && activityMode === 'requests' && !gimmiDrafts.view.open && drawWishes());
   }
   function drawWishes() {
-    const { host, rows, archive, head, tail } = own, all = rows.map(r => [r, S.wish(r)]);
+    const { host, rows, archive, head, tail } = own, all = rows.map(r => [r, S.trade(r, S.wish(r))]);
     put(host, head + H`<div class="offer-rows-v164">${archive ? all.map(wishRow) : H`${part('Твой шаг', all.filter(x => yours(x[1])), wishRow)}${part(TURN.Requests, all.filter(x => !yours(x[1])), wishRow)}`}</div>${rows.length ? '' : H`<div class="empty">${archive ? 'В архиве пока нет желаний' : 'Нет желаний в работе'}</div>`}` + tail);
   }
   function dealRow([d, s]) {
     const at = d.status === 'selected' && S.row(d.id)?.agreed_at, r = { category: d.category, title: d.title, image_paths: d.photo ? [d.photo] : [] };
     const state = s?.label || { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[d.status] || 'В работе';
-    return line('deal-row', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + C.until(at).replace(/ · .*/, '')].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
+    return line('deal-row', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + short(at)].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
   }
   function deals(host, items, role, archive, tail) {
     dealing = { host, items, role, archive, tail };
@@ -187,10 +227,12 @@
   const again = () => {
     if (mode !== 'activity') return;
     if (activityMode === 'requests' && own?.host.querySelector('.offer-rows-v164') && !gimmiDrafts.view.open) drawWishes();
+    if (activityMode === 'offers' && view && !gimmiDrafts.view.open && same(view) && sig() !== view.sig) draw();
     if (activityMode === 'deals' && dealing?.host.querySelector('.offer-rows-v164') && !gimmiDrafts.view.open) drawDeals();
   };
   C.hooks.on('states:loaded', again, { module: 'offer-rows-v164' });
   document.addEventListener('gimmi:states', again);
+  document.addEventListener('gimmi:auctions', again);
   C.actions.on('offer-more', el => {
     const { part: name } = el.dataset, box = el.closest('.offer-rows-v164').parentElement, at = [...box.querySelectorAll('.offer-row-v164')].indexOf(el.previousElementSibling);
     more.set(name, (more.get(name) || PAGE) + PAGE);
@@ -199,5 +241,5 @@
   });
   C.actions.on('wish-row', el => void showRequest(el.dataset.id));
   C.actions.on('deal-row', el => void openArchivedDeal(el.dataset.id));
-  window.gimmiOfferRows = { paint, wishes, deals, again, own: ownHtml, ownAll };
+  window.gimmiOfferRows = { paint, wishes, deals, again, trades, own: ownHtml, ownAll };
 })();
