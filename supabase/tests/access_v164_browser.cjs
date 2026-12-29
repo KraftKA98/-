@@ -453,6 +453,8 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
     const order = page => page.evaluate(() => { const at = s => { const x = document.querySelector('#mfaPanelV144 ' + s); return x ? Math.round(x.getBoundingClientRect().top) : null; }; return { app: at('[data-mfa-app]'), href: document.querySelector('[data-mfa-app]')?.href || '', qr: at('.mfa-qr-v144'), key: at('.mfa-secret-v144'), text: document.getElementById('mfaPanelV144').innerText.replace(/\s+/g, ' ') }; });
     const near = await order(p);
     check('825: на телефоне первой — «Открыть в приложении для кодов» (otpauth), ниже ключ, ещё ниже QR с подписью «для другого устройства»', near.app !== null && near.app < near.key && near.key < near.qr && near.href.startsWith('otpauth://totp/') && near.href.includes('secret=' + main) && /Открыть в приложении для кодов/.test(near.text) && /Скопировать ключ/.test(near.text) && /Если включаешь для другого устройства/.test(near.text), near);
+    const face = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-mfa-app]')); return [c.textDecorationLine, c.textAlign, c.justifyContent]; });
+    check('825: ссылка выглядит кнопкой — без подчёркивания, по центру', face.join() === 'none,center,center', face);
     await shot(p, '825-phone-390');
     {
       const t = await start({ startAs: person('wide'), desktop: true, context: { viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false } });
