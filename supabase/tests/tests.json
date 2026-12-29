@@ -201,7 +201,7 @@
     "shop_api_guide_v164_test.mjs",
     "deal_again_test.mjs",
     "deal_price_test.mjs",
-    "deal_way_test.mjs", "deal_card_test.mjs",
+    "deal_way_test.mjs", "case_notices_test.mjs", "deal_card_test.mjs",
     "deal_finish_test.mjs",
     "deal_claim_test.mjs",
     "deal_contact_test.mjs",
