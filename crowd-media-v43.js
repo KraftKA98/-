@@ -262,7 +262,7 @@ async function loadMyCrowdV43(host, serial) {
     void queueCrowdPhotosV43(host);
   } catch (e) {
     if (accountCurrentV29(stamp) && serial === activitySequenceV34)
-      host.innerHTML = `<p role="alert">${esc(e.message || e)}</p><button class="btn ghost" data-on-click="renderActivity()">Повторить</button>`;
+      host.innerHTML = `<p role="alert">${esc(gimmiCore.humanError(e.message || e))}</p><button class="btn ghost" data-on-click="renderActivity()">Повторить</button>`;
   }
 }
 function pageCrowdV43(step) {

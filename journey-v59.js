@@ -43,7 +43,7 @@ async function loadReminderPreferencesV59(host) {
       } catch (e) {
         if (accountCurrentV29(stamp) && host.isConnected) {
           input.checked = !input.checked;
-          host.querySelector('[role=status]').textContent = e.message || 'Не удалось сохранить';
+          host.querySelector('[role=status]').textContent = gimmiCore.humanError(e.message || 'Не удалось сохранить');
         }
       } finally {
         if (input.isConnected) input.disabled = false;

@@ -62,7 +62,7 @@ async function loadRequestQuestions(id, focusId = null, provided = null) {
     }
   } catch (error) {
     if (host.isConnected && host.qaSequence === sequence && (user?.id || 'guest') === viewer)
-      host.innerHTML = `<h2>Вопросы и ответы</h2><p class="small muted">${esc(error.message || 'Вопросы временно недоступны')}</p><button class="btn ghost" data-on-click="loadRequestQuestions('${id}')">Повторить</button>`;
+      host.innerHTML = `<h2>Вопросы и ответы</h2><p class="small muted">${esc(gimmiCore.humanError(error.message || 'Вопросы временно недоступны'))}</p><button class="btn ghost" data-on-click="loadRequestQuestions('${id}')">Повторить</button>`;
   }
 }
 function toggleQuestionReply(id) {
@@ -100,7 +100,7 @@ async function submitQuestionText(event, rpc, params, field, id) {
     }
     toast(rpc === 'hochu_question_ask_v249' ? 'Вопрос опубликован' : 'Ответ опубликован');
   } catch (error) {
-    if (form.isConnected && user?.id === actor) alert.textContent = error.message || 'Не удалось опубликовать';
+    if (form.isConnected && user?.id === actor) alert.textContent = gimmiCore.humanError(error.message || 'Не удалось опубликовать');
   } finally {
     delete form.dataset.busy;
     if (form.isConnected) button.disabled = false;
@@ -150,7 +150,7 @@ function openQuestionReport(qid, id) {
           toast('Жалоба отправлена модератору');
         }
       } catch (error) {
-        if (form.isConnected && user?.id === actor) form.querySelector('[role=alert]').textContent = error.message;
+        if (form.isConnected && user?.id === actor) form.querySelector('[role=alert]').textContent = gimmiCore.humanError(error.message);
       } finally {
         delete form.dataset.busy;
         if (form.isConnected) button.disabled = false;
@@ -197,7 +197,7 @@ async function loadQuestionReports(status, offset) {
     $('questionReportsPager').innerHTML =
       `<button class="btn ghost" ${offset === 0 ? 'disabled' : ''} data-on-click="loadQuestionReports('${status}',${Math.max(0, offset - 30)})">← Назад</button><span class="small">Всего: ${questionReportView.total}</span><button class="btn ghost" ${offset + 30 >= questionReportView.total ? 'disabled' : ''} data-on-click="loadQuestionReports('${status}',${offset + 30})">Дальше →</button>`;
   } catch (error) {
-    if (host.isConnected && user?.id === actor) host.textContent = error.message || 'Не удалось загрузить жалобы';
+    if (host.isConnected && user?.id === actor) host.textContent = gimmiCore.humanError(error.message || 'Не удалось загрузить жалобы');
   }
 }
 async function reviewQuestionReport(id, action, button) {

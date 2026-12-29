@@ -146,7 +146,7 @@
       }
       openDeletionProgressV31();
     } catch (error) {
-      if (form.isConnected) form.querySelector('[role=alert]').textContent = error.message;
+      if (form.isConnected) form.querySelector('[role=alert]').textContent = gimmiCore.humanError(error.message);
     } finally {
       if (button.isConnected) button.disabled = false;
     }

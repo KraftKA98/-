@@ -179,7 +179,7 @@ if (typeof document !== 'undefined')
         <p role="alert" class="small"></p><button type="submit" class="btn block">Сохранить</button></form>
         <button type="button" class="btn ghost block" data-corp-orders-v145>Открыть корпоративные заказы</button><button type="button" class="btn ghost block" data-on-click="openSubscriptionEditor()">Добавить подписку: категория и город</button>`;
       } catch (error) {
-        if (host.isConnected) host.innerHTML = `<p role="alert">${esc(error.message || 'Не удалось загрузить')}</p>`;
+        if (host.isConnected) host.innerHTML = `<p role="alert">${esc(gimmiCore.humanError(error.message || 'Не удалось загрузить'))}</p>`;
       }
     }
     async function openOrders() {
@@ -216,7 +216,7 @@ if (typeof document !== 'undefined')
         <h3>Открытые заказы</h3>${open.map(card).join('') || '<p class="empty">Сейчас открытых корпоративных заказов нет. Мы пришлём уведомление, когда появятся.</p>'}
         <h3>Мои отклики</h3>${mine.map(card).join('') || '<p class="empty">Откликов на корпоративные заказы пока нет</p>'}`;
       } catch (error) {
-        if (host.isConnected) host.innerHTML = `<p role="alert">${esc(error.message || 'Не удалось загрузить')}</p>`;
+        if (host.isConnected) host.innerHTML = `<p role="alert">${esc(gimmiCore.humanError(error.message || 'Не удалось загрузить'))}</p>`;
       }
     }
 
@@ -256,7 +256,7 @@ if (typeof document !== 'undefined')
           toast('Сохранено');
           alert.textContent = '';
         } catch (error) {
-          alert.textContent = error.message || 'Не удалось сохранить';
+          alert.textContent = gimmiCore.humanError(error.message || 'Не удалось сохранить');
         } finally {
           if (button.isConnected) button.disabled = false;
         }
@@ -280,7 +280,7 @@ if (typeof document !== 'undefined')
           toast('Настройки сохранены');
           alert.textContent = '';
         } catch (error) {
-          alert.textContent = error.message || 'Не удалось сохранить';
+          alert.textContent = gimmiCore.humanError(error.message || 'Не удалось сохранить');
         } finally {
           if (button.isConnected) button.disabled = false;
         }

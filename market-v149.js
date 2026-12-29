@@ -69,7 +69,7 @@ async function watchV149(action='list',data={}){
    <label>Город<input name="city" class="field" value="${esc(f.city||'')}" placeholder="Любой город" maxlength="90"></label>
    <button class="btn">Сообщить о наборе</button></form>${res.watches.map(w=>`<div class="row between hint149"><b>${esc(w.term)} · ${esc(w.city||'Любой город')}</b>
    <button class="mini-link" data-on-click="watchV149('unwatch',{id:'${w.id}'})">Отменить</button></div>`).join('')}`;
- }catch(e){panel.textContent=e.message||'Не удалось сохранить подписку'}
+ }catch(e){panel.textContent=gimmiCore.humanError(e.message||'Не удалось сохранить подписку')}
 }
 function laterV149(id){
  if(!requireAuth())return;
@@ -88,7 +88,7 @@ async function saveLaterV149(id,form){
  const b=form.querySelector('[type=submit]');if(b.disabled)return;b.disabled=true;
  try{const saved=await marketV149('later',{id,at:new Date(form.elements.at.value).toISOString()});
   if(form.isConnected){if(queue149?.current===id){queue149.later=saved.later;queue149.list.splice(queue149.index,1);nextV149(0)}else closeModal();toast('Напоминание сохранено')}
- }catch(e){form.querySelector('[role=alert]').textContent=e.message||'Не удалось сохранить напоминание'}
+ }catch(e){form.querySelector('[role=alert]').textContent=gimmiCore.humanError(e.message||'Не удалось сохранить напоминание')}
  finally{b.disabled=false}
 }
 let queue149;
@@ -103,7 +103,7 @@ async function queueV149(cancel){
   const list=matchingRequests.filter(r=>r.status==='open'&&!r.is_hidden&&requestIsCurrent(r)&&workspaceRequestVisible(r)&&r.buyer_id!==user.id&&!myOfferForRequest(r.id)&&!later.has(r.id)).map(rankedMatch).sort((a,b)=>b.score-a.score).map(x=>x.r);
   queue149={stamp,list,index:0,later:res.later};
   nextV149(0);
- }catch(e){host.textContent=e.message||'Не удалось загрузить желания'}
+ }catch(e){host.textContent=gimmiCore.humanError(e.message||'Не удалось загрузить желания')}
 }
 function nextV149(move=1){
  const q=queue149;if(!q||!accountCurrentV29(q.stamp))return;

@@ -89,7 +89,7 @@
       }).select('reported_user_id').single();
       if (user?.id !== actor || !form.isConnected) return;
       if (error) {
-        status.textContent = error.code === '23505' ? 'Жалоба на это уже отправлена' : String(error.message || 'Не удалось отправить жалобу');
+        status.textContent = error.code === '23505' ? 'Жалоба на это уже отправлена' : gimmiCore.humanError(error.message || 'Не удалось отправить жалобу');
         button.disabled = false;
         /* Новый аудит, п. 473: вместо отказа — что с прежней жалобой и когда она отправлена. */
         if (error.code === '23505' && !(await mine(form.dataset.type, form.dataset.id, form))) {

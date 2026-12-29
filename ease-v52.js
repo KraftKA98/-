@@ -24,8 +24,10 @@ function failSubmitV52(form, message) {
     el.dataset.submitFeedbackV52 = '';
     el.className = 'notice submit-error-v52';
     el.setAttribute('role', 'alert');
-    form.append(el);
   }
+  /* аудит 119, п. 805: причина — рядом с кнопкой и на экране, пока человек не исправит форму или не повторит */
+  const row = form.querySelector('.wizard-actions-v59 [type=submit]')?.parentElement;
+  row ? row.before(el) : form.append(el);
   /* п. 756: ошибка — словами сайта; повторить советуем, только если повтор поможет (не дошло из-за связи) */
   const text = gimmiCore.humanError(message || 'Не удалось отправить').replace(/\.$/, ''),
     kind = /Нет (?:связи|соединения)|слишком долго|не ответил/i.test(text)
@@ -48,6 +50,7 @@ function failSubmitV52(form, message) {
     more.addEventListener('click', () => openDiscovery(wish));
     el.append(' ', more);
   }
+  el.scrollIntoView({ block: row ? 'center' : 'nearest' });
 }
 function endSubmitV52(feedback, retry) {
   if (!feedback) return;

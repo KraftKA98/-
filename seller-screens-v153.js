@@ -379,7 +379,7 @@ async function previewCatalogImportImpl153(input, shop) {
   } catch (e) {
     window.businessImportPreview = null;
     if (host.isConnected) {
-      host.textContent = e.message;
+      host.textContent = gimmiCore.humanError(e.message);
       $('catalogImportSave').disabled = true;
     }
   }

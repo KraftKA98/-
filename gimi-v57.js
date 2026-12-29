@@ -237,7 +237,7 @@ function offerUndoV57(message, work, back) {
     } catch (e) {
       if (accountCurrentV29(item.stamp)) {
         button.disabled = false;
-        label.textContent = e.message || 'Не удалось отменить. Попробуй ещё раз.';
+        label.textContent = gimmiCore.humanError(e.message || 'Не удалось отменить. Попробуй ещё раз.');
       }
     }
   };

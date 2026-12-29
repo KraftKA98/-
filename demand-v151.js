@@ -35,7 +35,7 @@
   async function render() {
     skeleton();
     try { const m = await load(); if (isOpen()) m.render(document.getElementById('demandRootV151')); }
-    catch (e) { const root = document.getElementById('demandRootV151'); if (root && isOpen()) root.innerHTML = `<div class="empty"><p>${esc(e.message || 'Раздел не загрузился')}</p><button class="btn ghost" type="button" data-on-click="openDemandV151()">Повторить</button></div>`; }
+    catch (e) { const root = document.getElementById('demandRootV151'); if (root && isOpen()) root.innerHTML = `<div class="empty"><p>${esc(gimmiCore.humanError(e.message || 'Раздел не загрузился'))}</p><button class="btn ghost" type="button" data-on-click="openDemandV151()">Повторить</button></div>`; }
   }
   function sync() {
     /* Новый аудит, п. 401: адрес #demand ставит и снимает route-v164.js. */

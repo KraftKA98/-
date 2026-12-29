@@ -15,6 +15,8 @@ submitRequestEditor = async function (event) {
     state = requestEditorState;
   if (!state || state.busy || wishPreviewV42?.form === form) return;
   if (!form.reportValidity()) return;
+  /* аудит 119, п. 805: связь оборвалась и в форме ничего не меняли — «Повторить отправку» отправляет сразу, без второго предпросмотра */
+  if (form.querySelector('[data-submit-feedback-v52=lost]') && state.sentV164 === previewFingerprintV42(form, state)) return submitRequestBaseV42(event);
   try {
     const f = new FormData(form),
       record = {
@@ -52,12 +54,7 @@ submitRequestEditor = async function (event) {
     const shown = wishPreviewV42;
     if (form.elements.detail_brand?.value) gimmiCore.lazy('wish-match-v164.js', () => window.gimmiWishMatch).then(m => m.show(shown)).catch(e => gimmiCore.report('wish-match', 'publication-v42', e));
   } catch (e) {
-    toast(e.message || 'Проверь желание');
-    const host = $('requestEditorError');
-    if (host) {
-      host.hidden = false;
-      host.textContent = e.message;
-    }
+    failSubmitV52(form, e.message || 'Проверь желание');
   }
 };
 function fixPreviewFieldV53(name) {
@@ -85,6 +82,7 @@ async function confirmWishV42(button) {
     return toast('Данные изменились. Проверь предпросмотр заново.');
   }
   button.disabled = true;
+  p.state.sentV164 = p.fingerprint;
   backWishPreviewV42();
   return submitRequestBaseV42({ preventDefault() {}, target: p.form });
 }

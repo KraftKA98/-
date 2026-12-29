@@ -281,11 +281,12 @@ async function saveProfile(e){
  e.preventDefault();const form=e.target,f=new FormData(form),btn=form.querySelector('button[type=submit],button:not([type])');btn.disabled=true;
  try{
   const update={display_name:String(f.get('name')).trim(),city:String(f.get('city')).trim(),about:String(f.get('about')).trim(),seller_type:String(f.get('seller_type'))};
+  if(!update.display_name){fieldErrorV54(form.elements.name,'Укажи имя');return form.elements.name.focus()} // аудит 119, п. 805: одни пробелы
   if(!await sellerStatus164.nameOk(update.display_name))return;
   const file=f.get('avatar');if(file&&file.size){validateImage(file,3);const path=`${user.id}/${crypto.randomUUID()}.${imageExt(file)}`;const up=await uploadFileV54('hochu-avatars',path,file,form);if(up.error)throw up.error;update.avatar_path=path;}
   const {error}=await db.from('profiles').update(update).eq('id',user.id);if(error)throw error;
   closeModal();toast('Профиль сохранён');await refreshAll();
- }catch(err){toast('Не удалось сохранить: '+err.message)}finally{btn.disabled=false}
+ }catch(err){failSubmitV52(form,err.message)}finally{btn.disabled=false}
 }
 function openRequest(prefill={}){openRequestEditor(null,prefill)}
 async function createRequest(e){return submitRequestEditor(e)}
@@ -516,7 +517,7 @@ async function loadDirectInboxV237(silent=false){
   directInboxV237=Array.isArray(data)?data:[];
   updateDirectBadgeV238();
   renderDirectInboxV238();
- }catch(e){if(accountCurrentV29(stamp)&&!silent&&host.isConnected)host.innerHTML='<div class="notice">Не удалось загрузить личные чаты: '+esc(e.message||e)+'</div>'}
+ }catch(e){if(accountCurrentV29(stamp)&&!silent&&host.isConnected)host.innerHTML='<div class="notice">Не удалось загрузить личные чаты: '+esc(gimmiCore.humanError(e.message||e))+'</div>'}
  finally{if(accountCurrentV29(stamp)){dmInboxBusyV237=false;gimmiCore.again('dm',()=>void loadDirectInboxV237(true))}}
 }
 async function openDirectChatV237(id){
