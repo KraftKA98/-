@@ -230,11 +230,11 @@
     const note=document.createElement('p');note.className='small muted';note.textContent='Данные прошлого предложения перенесены. Проверь цену, описание, доставку и фотографии перед отправкой.';
     form.prepend(note);
   }
-  const reuseAction=(action,work)=>C.actions.on(action,el=>{el.disabled=true;void work(el).catch(e=>{C.report('offer-reuse','offer-edit-v164',e);toast(C.humanError(e));}).finally(()=>{el.disabled=false;});});
-  reuseAction('offer-reuse',reuseOpen);
-  reuseAction('offer-reuse-find',reuseFind);
-  reuseAction('offer-reuse-draft',reuseDraft);
-  reuseAction('offer-reuse-sold',async el=>{const stamp=accountStampV29();await reuseRpc('sold',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){hideReuse(el.dataset.offer);closeModal();toast('Больше не будем спрашивать об этой вещи');}});
-  reuseAction('offer-reuse-watch',async el=>{const stamp=accountStampV29();await reuseRpc('watch',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){closeModal();toast('Сообщим о подходящих желаниях в течение 60 дней');}});
+  const reuseAction=work=>el=>{el.disabled=true;void work(el).catch(e=>{C.report('offer-reuse','offer-edit-v164',e);toast(C.humanError(e));}).finally(()=>{el.disabled=false;});};
+  C.actions.on('offer-reuse',reuseAction(reuseOpen));
+  C.actions.on('offer-reuse-find',reuseAction(reuseFind));
+  C.actions.on('offer-reuse-draft',reuseAction(reuseDraft));
+  C.actions.on('offer-reuse-sold',reuseAction(async el=>{const stamp=accountStampV29();await reuseRpc('sold',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){hideReuse(el.dataset.offer);closeModal();toast('Больше не будем спрашивать об этой вещи');}}));
+  C.actions.on('offer-reuse-watch',reuseAction(async el=>{const stamp=accountStampV29();await reuseRpc('watch',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){closeModal();toast('Сообщим о подходящих желаниях в течение 60 дней');}}));
   window.gimmiOfferEdit = { open, off, reuseOpen, reuseButton, reuseRefresh, reuseNotice, reuseNotices };
 })();

@@ -384,7 +384,7 @@
       <details class="summary-all-v164"><summary>Что будет дальше</summary>${next.replace('<b>Что будет дальше</b>', '')}</details>
       ${load}`;
     const absence = ctx?.state?.absence;
-    const wait = absence ? `<label class="notice small"><input type="checkbox" data-absence-wait> Продавец ответит ${safe(new Date(absence.return_on + 'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))}. Готов подождать? ${safe(absence.note||'')}</label>` : '';
+    const wait = absence ? `<label class="notice small"><input type="checkbox" data-absence-wait> Продавец ответит ${safe(gimmiCore.day(absence.return_on + 'T12:00:00'))}. Готов подождать? ${safe(absence.note||'')}</label>` : '';
     return { html: html + wait, plain, ask: !!ask };
   }
   const listRow = id => {

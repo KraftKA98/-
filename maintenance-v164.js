@@ -14,7 +14,7 @@
     }
     const time = status.until_at && new Date(status.until_at);
     const until = time && Number.isFinite(time.getTime()) && !status.overdue
-      ? ' до '+time.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}) : '';
+      ? ' до '+gimmiCore.clock(time) : '';
     banner.textContent='Идут работы'+until+'. Смотреть можно, публиковать — чуть позже. Черновики сохраняются.';
   }
   async function refresh(first) {

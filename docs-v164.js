@@ -70,7 +70,7 @@
       } catch (error) { toast(error.message || 'Не удалось сохранить'); button.disabled = false; }
     });
   }
-  const day = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const day = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? gimmiCore.day(d + 'T12:00:00', 'full') : '';
   const link = d => gimmiCore.html`<a href="./${d.doc}.html" target="_blank" rel="noopener">${d.title}</a>`;
   function notice(notices, seen) {
       modal({

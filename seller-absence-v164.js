@@ -2,7 +2,7 @@
 (() => {
   const C = gimmiCore, safe = C.esc;
   const rpc = (action, data = {}) => C.rpc('gimmi_seller_absence', { p_action: action, p_data: data });
-  const date = s => new Date(s + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const date = s => gimmiCore.day(s + 'T12:00:00');
   const phrase = a => 'Ответит ' + date(a.return_on);
   const own = () => user?.id;
   const report = e => C.report('seller-absence', 'seller-absence-v164', e);
