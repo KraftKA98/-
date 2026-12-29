@@ -120,8 +120,10 @@ console.log('4. п. 668: «Мои группы» — все группы чел�
   const anon = run(null, `select public.hochu_crowd_v43('my', '{}'::jsonb)`);
   check('гостю «Мои» закрыты — «Войди в аккаунт»', refused(anon, 'Войди в аккаунт'), anon);
   check('лента гостя работает и личных полей не несёт', (crowd(null, 'feed').items || []).length > 0 && !('needs_reply' in crowd(null, 'feed').items[0]), crowd(null, 'feed').items?.[0]);
+  const plain = group(B, 'Без подтверждения'); join(D, plain);
   admin(`insert into hochu_workspace_private.blocks (owner_id, other_id) values (${q(B)}, ${q(D)})`);
-  check('чёрный список организатора действует и здесь', !mine(D).some(x => x.id === wait));
+  check('чёрный список организатора действует и здесь', !mine(D).some(x => x.id === plain));
+  check('аудит 118, п. 838: сторона подтверждения группу не теряет — организатор помечен недоступным', mine(D).find(x => x.id === wait)?.organizer_out === true);
   admin(`delete from hochu_workspace_private.blocks where owner_id = ${q(B)}`);
 }
 
