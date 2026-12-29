@@ -1,5 +1,5 @@
 import {cover} from './scripts/preview.mjs';
-import { brief, cityKey, cityNames, commonest, each, personal, personalWords, prepare, publicLines, slugCut, tooMany } from './scripts/wish-pages-v164.mjs';
+import { brief, cityKey, cityNames, cityShown, commonest, each, personal, personalWords, prepare, publicLines, slugCut, tooMany } from './scripts/wish-pages-v164.mjs';
 // Гимми 140 — публичные страницы для поисковиков и превью в мессенджерах.
 //   node build-seo.mjs            — собрать wish/<id>/index.html, wish/pages.json, open/index.html, category/<имя>/index.html и sitemap.xml
 //   node build-seo.mjs --check    — ничего не писать; код 1, если страницы устарели
@@ -118,7 +118,7 @@ function wishPage(w) {
   const ld = { '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, category:w.category, ...(Number(w.budget)>0?{priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget), priceCurrency: 'RUB' }}:{}), ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
   return page({ path: wishPath(w), depth: 2, title, description, image: SITE+wishPath(w)+"cover.png", body, ld });
 }
-function categoryPage(c, wishes) {
+function categoryPage(c, wishes, duplicate = false) {
   const mine = wishes.filter(w => parentOf(w.category) === c);
   const [about, whose, authors, sellers] = section(c), title = `${c.name}: ${about} — ${whose} | ГИММИ`;
   const description = cut(`${c.name}: ${mine.length ? `сейчас ищут — ${mine.slice(0, 4).map(w => w.title).join(', ')}.` : 'опубликуй желание — продавцы сами предложат варианты и цену.'} ${c.subs.length ? c.subs.slice(0, 6).join(', ') + '.' : ''}`, 250);
@@ -127,7 +127,7 @@ ${mine.length ? `<ul class="list">${mine.map(w => wishCard(w, '../../')).join(''
 <div class="actions"><a class="btn" href="${feed('../../', c)}">Смотреть желания: ${esc(c.name)}</a><a class="btn ghost" href="../../">Написать, что ${about.includes('купить') ? 'хочу купить' : 'мне нужно'}</a><a class="btn ghost" href="../../prodavcam/">Я продавец</a></div>
 ${c.subs.length ? `<h2>Что входит в категорию</h2><p class="lead">${esc(c.subs.join(' · '))}</p>` : ''}
 <h2>Другие категории</h2><ul class="cats">${TREE.filter(x => x !== c).map(x => `<li><a href="../../${catPath(x)}">${esc(x.name)}</a></li>`).join('')}</ul>`;
-  return page({ path: catPath(c), depth: 2, title, description, body, ld:collection(mine), noindex: !mine.length });
+  return page({ path: catPath(c), depth: 2, title, description, body, ld:collection(mine), noindex: !mine.length || duplicate });
 }
 function categoryIndex(wishes) {
   const body = `<p class="crumbs"><a href="../">ГИММИ</a> › Категории</p><h1>Категории желаний</h1>${cityLinks.length?'<ul class="cats">'+cityLinks.join("")+"</ul>":""}<p class="lead">Выбери раздел. Все открытые желания — в каталоге ГИММИ.</p><div class="actions"><a class="btn" href="${feed('../')}">Смотреть все желания</a><a class="btn ghost" href="../">Написать, что хочу купить</a><a class="btn ghost" href="../prodavcam/">Я продавец</a></div><ul class="cats">${TREE.map(c => `<li><a href="../${catPath(c)}">${esc(c.name)}${wishes.some(w => parentOf(w.category) === c) ? ' · ' + wishes.filter(w => parentOf(w.category) === c).length : ''}</a></li>`).join('')}</ul>${wishes.length ? `<h2>Свежие желания</h2><ul class="list">${wishes.slice(0, 60).map(w => wishCard(w, '../')).join('')}</ul>` : ''}`;
@@ -228,7 +228,7 @@ guideTitles.set('shop-api', 'Как подключить магазин');
 guideTitles.set('check', 'Проверить сообщение');
 for (const a of editorial) {
   if (!/^[a-z]+(-[a-z]+)*$/.test(a.id) || guideTitles.has(a.id) || !a.title || !a.description ||
-      !a.summary || !a.intro || !Array.isArray(a.sections) || a.sections.length < 3 ||
+      !a.summary || !a.intro || !/^\d{4}-\d{2}-\d{2}$/.test(a.reviewed) || (a.sources || []).some(x => !x.label || !/^https:\/\/support\.apple\.com\/ru-ru\/\d+$/.test(x.url)) || !Array.isArray(a.sections) || a.sections.length < 3 ||
       a.sections.some(s => !s.heading || !Array.isArray(s.points) || s.points.length < 2 || s.points.some(t => typeof t !== 'string' || !t.trim())) ||
       !Array.isArray(a.related) || a.related.length < 2 || a.cta !== 'buyer') throw Error('Проверь редакционную статью ' + a.id);
   editorialIds.add(a.id);
@@ -243,10 +243,11 @@ function editorialPage(a) {
   const path = 'guide/' + a.id + '/';
   return page({ path, depth: 2, title: /ГИММИ/.test(a.title) ? a.title : a.title + ' | ГИММИ',
     description: a.description, noindex: !editorialIndex,
-    ld: { '@type': 'Article', headline: a.title, author: { '@type': 'Organization', name: 'ГИММИ' }, url: SITE + path },
+    ld: { '@type': 'Article', headline: a.title, author: { '@type': 'Organization', name: 'ГИММИ' }, url: SITE + path, datePublished: a.published, dateModified: a.reviewed },
     body: '<p class="crumbs"><a href="../">Справочник</a> › ' + esc(a.title) + '</p><article class="guide"><h1>' + esc(a.title) +
-      '</h1><p class="lead">' + esc(a.intro) + '</p>' + a.sections.map(s => '<h2>' + esc(s.heading) + '</h2><ul>' +
+      '</h1><p>Проверено: <time datetime="' + esc(a.reviewed) + '">' + esc(a.reviewed.split('-').reverse().join('.')) + '</time></p><p class="lead">' + esc(a.intro) + '</p>' + a.sections.map(s => '<h2>' + esc(s.heading) + '</h2><ul>' +
       s.points.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>').join('') +
+      (a.sources?.length ? '<h2>Справка Apple</h2><ul>' + a.sources.map(x => '<li><a href="' + esc(x.url) + '">' + esc(x.label) + '</a></li>').join('') + '</ul>' : '') +
       '<div class="actions"><a class="btn" href="../../">Написать желание</a><a class="btn ghost" href="../../?go=catalog">Смотреть каталог</a></div>' +
       relatedGuides(a.related) + '</article>' });
 }
@@ -306,28 +307,40 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
 files.set('guide/shop-api/index.html', shopApiPage());
 files.set('guide/check/index.html', checkPage());
 for (const a of editorial) files.set('guide/' + a.id + '/index.html', editorialPage(a));
-const cityLinks=[];
+const cityLinks=[], citySets=new Set();
+const cardSet = rows => rows.map(w=>w.id).sort().join(',');
 /* п. 565: город — по ключу без регистра, «ё» и лишних пробелов; на странице — самое частое написание. Сбой на одном городе
    оставляет без страницы только его: совпавший адрес или ошибка — предупреждение, а не остановка сборки. */
+async function cityReady(key) {
+ if (SAMPLE) return loaded.some(w => cityKey(cityShown(w.city,CITIES)) === key && w.seo_city_ready === true);
+ try {
+   const r = await fetch(supabaseUrl+'/rest/v1/rpc/gimmi_seo_city_ready', {
+     method:'POST', headers:{apikey:supabaseKey,'content-type':'application/json'},
+     body:JSON.stringify({p_city:key}), signal:AbortSignal.timeout(10000)
+   });
+   return r.ok && await r.json() === true;
+ } catch (e) { warnings.push('Не подтверждён порог авторов для города '+key+': '+brief(e)); return false; }
+}
 const byCity=new Map(); for(const w of wishes){const key=cityKey(w.city); byCity.set(key,[...(byCity.get(key)||[]),w]);}
-for(const local of byCity.values()){
+for(const [key,local] of byCity){
  const city=commonest(local.map(w=>w.city)), name=slugCut(slug(city)), base='category/city/'+name+'/';
- const enough=rows=>new Set(rows.map(r=>r.title.trim().toLowerCase())).size>=3;
- if(!name||!enough(local))continue;
+ const enough=rows=>new Set(rows.map(r=>r.title.trim().toLowerCase())).size>=5;
+ if(!name||!enough(local)||!await cityReady(key))continue;
  if(files.has(base+'index.html')){warnings.push(`Страница города не собрана: адрес ${base} уже занят другим городом (желаний: ${local.length})`);continue}
  try{
   const links=[], made=[];
   for(const c of [...TREE,null]){
    const rows=c?local.filter(w=>parentOf(w.category)===c):local;
-   if(!enough(rows))continue;
+   if(!enough(rows)||c&&(['Работа','Другое'].includes(c.name)||rows.length===local.length||cardSet(rows)===cardSet(wishes.filter(w=>parentOf(w.category)===c))))continue;
    const path=base+(c?slug(c.name)+'/':''),up=c?'../../../../':'../../../';
    const label=(c?c.name+' · ':(rows.every(w=>wording(w)===GOODS)?'Что хотят купить · ':'Что ищут · '))+city;
    const description='Открытые желания покупателей · '+(c?c.name+' · ':'')+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
    made.push([path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
-     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">${c&&!section(c)[0].includes('купить')?'Предложить свой вариант':'Предложить товар местным покупателям'}</a>`})]);
+     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><div class="actions"><a class="btn" href="${up}prodavcam/">${c&&!section(c)[0].includes('купить')?'Предложить свой вариант':'Предложить товар местным покупателям'}</a></div>`})]);
    if(c)links.push('<li><a href="./'+slug(c.name)+'/">'+esc(c.name)+'</a></li>');
   }
   for(const [f,body] of made)files.set(f,body);
+  citySets.add(cardSet(local));
   cityLinks.push('<li><a href="../'+base+'">'+esc(city)+'</a></li>');
  }catch(e){warnings.push(`Страница города не собрана (адрес ${base}): ${brief(e)}`)}
 }
@@ -344,7 +357,7 @@ files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTit
 // 164.3.58 (п. 010): обложка «Продавцам» — фирменная, по шаблону «Бизнесу» (рисует scripts/covers-v164.mjs).
 files.set('prodavcam/cover.png',readFileSync('icon/og-prodavcam.png'));
 
-for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes));
+for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes, citySets.has(cardSet(wishes.filter(w=>parentOf(w.category)===c)))));
 files.set('category/index.html', categoryIndex(wishes));
 files.set('biznesu/index.html', businessPage());
 /* Документы берутся из docs-src/docs.json — новый документ попадает в карту сайта сам, с датой редакции. */
@@ -352,7 +365,7 @@ const DOCS = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).
 const DOC_DATE = new Map(DOCS.map(d => [d.slug + '.html', d.revision]));
 DOC_DATE.set('docs.html', DOCS.map(d => d.revision).sort().pop());
 const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', ...DOCS.map(d => d.slug + '.html'), 'category/'];
-files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1]))).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
+files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1]))).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)&&!citySets.has(cardSet(wishes.filter(w=>parentOf(w.category)===c)))).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
 /* п. 565: что пропущено — в журнал; в GitHub ещё и в выходные значения шага: по ним задача «Желания без страницы» сообщает владельцу. */
 const many = tooMany(skipped.length, loaded.length);

@@ -13,7 +13,7 @@
   'use strict';
   const W = window, KEY = 'gimmi_boot_v156', TTL = 120000, CLAIM_MS = 20000;
   const cfg = W.HOCHU_CONFIG || {};
-  const ready = /^https:\/\/[^/]+\.supabase\.co\/?$/.test(cfg.supabaseUrl || '') && !!cfg.supabaseKey && !String(cfg.supabaseKey).startsWith('PASTE');
+  const origin = W.gimmiBackendOrigin(cfg), ready = !!origin;
   let state = null;          // { uid, promise, data, fresh, at, used:Set }
   let attempted = new Set(); // аккаунты, для которых запрос уже был на этой странице
 
@@ -21,8 +21,7 @@
   /* Сессия supabase-js в localStorage: { uid } для гостя, { uid, token } для действующего входа, null — непонятно (ждём проверки). */
   function storedSession() {
     try {
-      const ref = new URL(cfg.supabaseUrl).hostname.split('.')[0];
-      const raw = W.localStorage.getItem('sb-' + ref + '-auth-token');
+      const raw = W.localStorage.getItem(W.gimmiBackendStorageKey(cfg));
       if (!raw) return { uid: null };
       const s = JSON.parse(raw), exp = Number(s && s.expires_at) * 1000;
       if (!s || !s.access_token || !s.user || !s.user.id) return null;
@@ -30,12 +29,12 @@
     } catch { return { uid: null }; }
   }
   function save(uid, data) {
-    try { const copy = { ...data }; delete copy.now; delete copy.roles; W.sessionStorage.setItem(KEY, JSON.stringify({ uid, at: Date.now(), data: copy })); } catch { /* хранилище недоступно — ожидаемо */ }
+    try { const copy = { ...data }; delete copy.now; delete copy.roles; W.sessionStorage.setItem(KEY, JSON.stringify({ origin, uid, at: Date.now(), data: copy })); } catch { /* хранилище недоступно — ожидаемо */ }
   }
   function cached(uid) {
     try {
       const saved = JSON.parse(W.sessionStorage.getItem(KEY) || 'null');
-      if (saved && saved.uid === uid && Date.now() - saved.at < TTL && saved.data && saved.data.v === 156) return saved.data;
+      if (saved && saved.origin === origin && saved.uid === uid && Date.now() - saved.at < TTL && saved.data && saved.data.v === 156) return saved.data;
     } catch { /* нет сохранённой копии */ }
     return null;
   }
@@ -53,7 +52,7 @@
   }
   function viaFetch(session) {
     const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined;
-    return fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/gimmi_home_bootstrap_v156', {
+    return fetch(origin + '/rest/v1/rpc/gimmi_home_bootstrap_v156', {
       method: 'POST', body: '{}', signal, credentials: 'omit',
       headers: { apikey: cfg.supabaseKey, Authorization: 'Bearer ' + (session.token || cfg.supabaseKey), 'Content-Type': 'application/json' }
     }).then(r => r.ok ? r.json() : null);
@@ -141,16 +140,16 @@
      Это те же открытые желания, что видны в ленте; при смене аккаунта копия удаляется. */
   const OFFLINE = 'gimmi_feed_v156', OFFLINE_MS = 7 * 86400000;
   function keep(uid, rows, total) {
-    try { if (Array.isArray(rows) && rows.length) W.localStorage.setItem(OFFLINE, JSON.stringify({ uid: uid || null, at: Date.now(), rows: rows.slice(0, 40), total: Number(total) || rows.length })); } catch { /* нет места — без копии */ }
+    try { if (Array.isArray(rows) && rows.length) W.localStorage.setItem(OFFLINE, JSON.stringify({ origin, uid: uid || null, at: Date.now(), rows: rows.slice(0, 40), total: Number(total) || rows.length })); } catch { /* нет места — без копии */ }
   }
   function offline(uid) {
     try {
       const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null');
-      if (saved && saved.uid === (uid || null) && Date.now() - saved.at < OFFLINE_MS && Array.isArray(saved.rows) && saved.rows.length) return { rows: saved.rows, total: Number(saved.total) || saved.rows.length, at: saved.at };
+      if (saved && saved.origin === origin && saved.uid === (uid || null) && Date.now() - saved.at < OFFLINE_MS && Array.isArray(saved.rows) && saved.rows.length) return { rows: saved.rows, total: Number(saved.total) || saved.rows.length, at: saved.at };
     } catch { /* нет копии */ }
     return null;
   }
-  function unkeep(uid) { try { const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null'); if (saved && saved.uid !== (uid || null)) W.localStorage.removeItem(OFFLINE); } catch { /* нет копии */ } }
+  function unkeep(uid) { try { const saved = JSON.parse(W.localStorage.getItem(OFFLINE) || 'null'); if (saved && (saved.origin !== origin || saved.uid !== (uid || null))) W.localStorage.removeItem(OFFLINE); } catch { /* нет копии */ } }
   /* ГИММИ 157.5 (CL2-PERF-01): peek() — ответ стартового запроса для ранней отрисовки ленты, ничего не расходует. */
   const peek = () => state ? { uid: state.uid, promise: state.promise } : null;
   /* 164.3.111: «Повторить» при зависшей загрузке — ленту читаем новым запросом, а не ждём стартовый. */

@@ -69,7 +69,7 @@ function offerMarksV33(all) {
     return known.length >= least && top.length === 1 ? top[0][0] : null;
   };
   return {
-    cheap: one(o => offerTotalV33(o) ?? Number(o.price), 2),
+    cheap: one(offerTotalV33, Math.max(2, all.length)),
     fast: one(offerDaysV33, Math.max(2, Math.floor(all.length / 2) + 1))
   };
 }

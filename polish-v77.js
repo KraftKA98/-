@@ -287,7 +287,8 @@
   if (tools && header && 'IntersectionObserver' in window) {
     const sentinel = document.createElement('div');
     sentinel.className = 'stick-sentinel-v77'; tools.before(sentinel);
-    const place = () => document.documentElement.style.setProperty('--header-h-v77', header.offsetHeight + 'px');
+    const place = () => { const style = document.documentElement.style; style.setProperty('--header-h-v77', header.offsetHeight + 'px'); style.setProperty('--search-h-v77', tools.offsetHeight + 'px'); };
+    if ('ResizeObserver' in window) { const observer = new ResizeObserver(place); observer.observe(header); observer.observe(tools); }
     place(); addEventListener('resize', place);
     new IntersectionObserver(([entry]) => tools.classList.toggle('stuck-v77', !entry.isIntersecting && entry.boundingClientRect.top < header.offsetHeight + 4), { rootMargin: '-64px 0px 0px 0px' }).observe(sentinel);
   }

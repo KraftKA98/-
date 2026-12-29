@@ -51,7 +51,7 @@ export default [
       'no-unreachable': 'error', 'no-sparse-arrays': 'error', 'no-const-assign': 'error',
       'no-unsafe-finally': 'error', 'valid-typeof': 'error', 'use-isnan': 'error', 'no-compare-neg-zero': 'error',
       'no-dupe-class-members': 'error', 'no-unsafe-negation': 'error', 'no-self-assign': 'error', 'getter-return': 'error',
-      'no-loss-of-precision': 'error', 'no-constant-binary-expression': 'error', 'no-unsafe-optional-chaining': 'error'
+      'no-loss-of-precision': 'error', 'no-constant-binary-expression': 'error', 'no-unsafe-optional-chaining': 'error', 'no-use-before-define': ['error', { variables: false, functions: false, classes: false }]
     }
   },
   // Собранные разделы lazy/ состоят из тех же файлов корня — их отдельно не проверяем.

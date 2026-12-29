@@ -131,7 +131,7 @@ function noticePicV164(n) {
 function noticeEntryV164(n, lead = true) {
   const name = lead ? noticeWishV164(n)?.title || n.subject || '' : '', turn = noticeNeedsReplyV36(n);
   /* Название уже стоит строкой выше: в тексте его не повторяем. */
-  const own = String(n.body || ''), body = name && own.startsWith(`«${name}»: `) ? own.slice(name.length + 4).replace(/^./, c => c.toUpperCase()) : own;
+  const own = window.gimmiNoticePast?.state(n) || String(n.body || ''), body = name && own.startsWith(`«${name}»: `) ? own.slice(name.length + 4).replace(/^./, c => c.toUpperCase()) : own;
   return `<article class="notif${n.read_at ? ' read' : turn ? ' is-turn' : ''}"><button type="button" class="notice-row-v164" data-action="notice-row" data-notice="${esc(n.id)}">${lead ? noticePicV164(n) : ''}<span class="notice-text-v164"><span class="notice-top-v164"><b>${esc(n.title)}</b>${gimmiCore.when(n.created_at)}</span>${name ? `<span class="notice-wish-v164"><span class="notice-title-v164">${esc(name)}</span></span>` : ''}<span class="notice-body-v164 small muted">${esc(body)}</span>${n.read_at ? '' : `<span class="sr-only">${turn ? 'Ждёт твоего ответа' : 'Новое'}</span>`}</span></button><span class="notice-acts-v164">${notificationActionMarkup(n)}</span></article>`;
 }
 function noticeGroupV164(g) {
@@ -177,6 +177,7 @@ gimmiCore.actions.on('notice-row', async el => {
 function renderNotificationsV36() {
   const host = $('noticePanelV36');
   if (!host) return;
+  window.gimmiNoticePast?.read();
   host.innerHTML = `<div id="noticeTasksV164" class="notice-tasks-v164">${window.gimmiTasks?.bellLine() || ''}</div><p class="small muted">13 декабря обновили <a href="./privacy.html#s5" target="_blank" rel="noopener">политику обработки данных</a>. Уточнили, где хранятся голосовые сообщения и как проверяются пароли.</p><p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" data-on-click="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
     noticeGroupsV36(notifications)
       .map(noticeGroupV164)

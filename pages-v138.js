@@ -243,6 +243,7 @@ function filterPayloadV138(source,f){
     soon:!!auctionFeedFilters[source]?.soon,hidden:[...workspaceHidden],blocked:[...workspaceBlocks]};
 }
 async function addProductFilterV138(filter,f){
+  if(!f.brand&&!f.model&&!Object.values(f.details||{}).some(Boolean))return;
   const kind=modelCategoryKind(f.category);
   if(f.model && kind)await lazyScriptV138(kind+'-model-data.js').catch(()=>{});
   const exact=!!(f.model&&modelRecord(f.category,f.brand,f.model));
@@ -367,9 +368,10 @@ const previewsV138=new Map();
 function previewCountV138(source,f,button,note){
   const previous=previewsV138.get(source);
   if(previous)cancelPageV138(previous);
+  if(!button.getClientRects().length){previewsV138.delete(source);return;}
   const stamp=accountStampV29(),entry={controller:new AbortController()};
   const current=()=>previewsV138.get(source)===entry && accountCurrentV29(stamp) &&
-    button.isConnected && !button.disabled && !button.closest('[hidden]') &&
+    button.isConnected && !button.disabled && !button.closest('[hidden]') && button.getClientRects().length > 0 &&
     (source==='home'||catalogKindV60==='wishes') && JSON.stringify(f)===JSON.stringify(filterStateV54(source,true));
   previewsV138.set(source,entry);
   button.textContent='Показать результаты';

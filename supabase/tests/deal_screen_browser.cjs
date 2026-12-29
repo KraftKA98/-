@@ -179,6 +179,20 @@ const look = page => page.evaluate(() => {
       check('кнопка предложения видна без прокрутки (390 px)', await until(sp, () => { const b = document.querySelector('.overlay.show [data-date-submit]'); return !!b && b.getBoundingClientRect().bottom <= innerHeight; }), await sp.evaluate(() => [document.querySelector('.overlay.show [data-date-submit]')?.getBoundingClientRect().bottom, innerHeight]));
       check('окно даты: шесть дней и готовые часы, кнопка называет итог', await until(sp, r => new RegExp(r).test(document.querySelector('.overlay.show [data-date-submit]')?.textContent || ''), re('^Предложить завтра, DAY, 18:00$').source)
         && await sp.evaluate(() => document.querySelectorAll('.overlay.show [data-date-day]').length === 6 && document.querySelectorAll('.overlay.show [data-date-time]').length === 6 && document.querySelector('.overlay.show .g-date-other').hidden), await text(sp));
+      // A repeated visit must not take the reader back to an already visited date form.
+      for (let i = 0; i < 2; i++) {
+        await sp.click('.overlay.show [data-date-panel] [data-action="deal-open"]');
+        await until(sp, () => !!document.querySelector('.overlay.show #dealFlowPanel [data-action="deal-date"]'));
+        await sp.click('.overlay.show [data-action="deal-date"]');
+        check('повторно открытая дата: кнопка подписана', await until(sp, () => /Предложить завтра,.*18:00/.test(document.querySelector('.overlay.show [data-date-submit]')?.textContent || '')));
+      }
+      await sp.click('.overlay.show [data-date-panel] [data-action="deal-open"]');
+      await until(sp, () => !!document.querySelector('.overlay.show #dealFlowPanel'));
+      await sp.click('.overlay.show .back-arrow-v50');
+      check('после повторных переходов в дату: стрелка закрывает сделку', await until(sp, () => !document.querySelector('.overlay.show')));
+      await openDeal(sp, x.d);
+      await sp.click('.overlay.show [data-action="deal-date"]');
+      await until(sp, () => !!document.querySelector('.overlay.show [data-date-submit]'));
       await shot(sp, '468-form-390');
       await sp.click('.overlay.show [data-date-submit]'); // нажатие 2
       const want = await sp.evaluate(() => { const d = new Date(Date.now() + 864e5); d.setHours(18, 0, 0, 0); return d.toISOString(); });

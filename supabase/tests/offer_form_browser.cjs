@@ -28,6 +28,13 @@ const said = page => page.evaluate(() => document.getElementById('unitTotalV122'
       await p.waitForFunction(id => typeof user !== 'undefined' && !!user && requests.some(r => r.id === id), work);
       const T = `${width} · ${colorScheme}: `;
       await open(p, work);
+      await p.locator(F + ' [type=submit]').last().click();
+      check(T + 'пустая цена: своя ошибка и фокус', await until(p, () => {
+        const f = document.querySelector('.overlay.show #modal form'), price = f.elements.price;
+        return price.getAttribute('aria-invalid') === 'true' && document.activeElement === price && !!document.getElementById(price.dataset.errorV54)?.textContent;
+      }), await p.evaluate(() => { const p = document.querySelector('.overlay.show [name=price]'); return { invalid: p.getAttribute('aria-invalid'), active: document.activeElement?.name, note: document.getElementById(p.dataset.errorV54)?.textContent, value: p.value }; }));
+      await p.fill(F + ' [name=price]', '38000');
+      check(T + 'после цены ошибка снята', await until(p, () => !document.querySelector('.overlay.show [name=price]').hasAttribute('aria-invalid')));
       check(T + 'у услуги нет поля марки', await p.evaluate(f => !document.querySelector(f).elements.detail_brand, F));
       await p.click(F + ' [data-quick-v91]:has-text("−5 %")');
       check(T + '«−5 %» ставит цену, рядом разница словами', await p.inputValue(F + ' [name=price]') === '38000' && /на 2 000 ₽ меньше бюджета/.test(await said(p)), await said(p));

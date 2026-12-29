@@ -13,11 +13,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
     insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values
       (${q(buyer.id)},'Коляска 3 в 1 ${n}','Люлька и прогулка','Коляски и автокресла','Екатеринбург',45000,now()+interval '20 days','open'),
       (${q(buyer.id)},'Велосипед городской ${n}','Семь скоростей','Велосипеды','Екатеринбург',30000,now()+interval '10 days','open'),
+      (${q(buyer.id)},'Сборка кухни ${n}','Собрать шкаф','Ремонт и отделка','Екатеринбург',20000,now()+interval '10 days','open'),
       (${q(buyer.id)},'Починить стиральную машину ${n}','Не сливает воду','Ремонт техники','Екатеринбург',5000,now()+interval '5 days','open');
-    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s1.id)}, 27500, 'Новый, привезём завтра' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
-    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s2.id)}, 24000, 'Один сезон, самовывоз' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
-    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s3.id)}, 29900, 'Гарантия 2 года, магазин' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s1.id)}, 27500, 'Условия предложения:\nПолучение товара: Самовывоз\n\nНовый, привезём завтра' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s2.id)}, 24000, 'Условия предложения:\nПолучение товара: Самовывоз\n\nОдин сезон, самовывоз' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s3.id)}, 29900, 'Условия предложения:\nПолучение товара: Самовывоз\n\nГарантия 2 года, магазин' from public.requests where buyer_id=${q(buyer.id)} and title like 'Велосипед%';
     insert into public.offers (request_id,seller_id,price,description) select id, ${q(s1.id)}, 3800, 'Выезд сегодня' from public.requests where buyer_id=${q(buyer.id)} and title like 'Починить%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s1.id)}, 900, 'Условия предложения:\nЕдиница цены: за час\nЦена за единицу, ₽: 900\n\nСборка' from public.requests where buyer_id=${q(buyer.id)} and title like 'Сборка%';
+    insert into public.offers (request_id,seller_id,price,description) select id, ${q(s2.id)}, 12000, 'Условия предложения:\nЕдиница цены: за всю работу\n\nСборка' from public.requests where buyer_id=${q(buyer.id)} and title like 'Сборка%';
     insert into public.messages (offer_id,sender_id,body) select o.id, o.seller_id, 'Крылья и багажник уже стоят ${n}' from public.offers o join public.requests r on r.id=o.request_id where r.buyer_id=${q(buyer.id)} and o.price=27500;
     insert into public.notifications (recipient_id,offer_id,title,body) select ${q(buyer.id)}, o.id, 'Новое сообщение', 'Продавец написал тебе' from public.offers o join public.requests r on r.id=o.request_id where r.buyer_id=${q(buyer.id)} and o.price=27500;
     insert into public.offer_images (offer_id,path) select o.id, o.seller_id || '/' || o.id || '/' || gen_random_uuid() || '.jpg' from public.offers o join public.requests r on r.id=o.request_id, generate_series(1,2) where r.buyer_id=${q(buyer.id)} and o.price in (27500, 24000);
@@ -131,6 +134,38 @@ const S = require('./stand.cjs'), pw = require('playwright');
       // Желание без предложений — без «комнаты»
       await openWish(p, w['Коляска']);
       check('желание без предложений — обычный вид', !(await roomInfo(p)).room);
+      await openWish(p, w['Сборка'], 2);
+      await p.click('.g-room-seg-b[data-view="feed"]');
+      const rate = p.locator('.g-room-row').filter({hasText:'900 ₽ за час'});
+      check('897: строка со ставкой за час без метки дешевого предложения', await rate.count() === 1 && !(await p.locator('.g-room-list').innerText()).includes('Дешевле всех'));
+      await rate.click();
+      check('897: кнопка выбора уточняет единицу', /Выбрать: 900 ₽ за час/.test((await p.locator('.g-room-pick').innerText()).replace(/\s/g,' ')));
+      await p.click('.g-room-x');
+      await p.click('.g-room-seg-b[data-view="cmp"]');
+      await p.locator('#gRoomHours').focus();
+      await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+      const estimate = { first:(await p.locator('.g-room-line').first().innerText()).replace(/\s/g,' '), boundary:await p.locator('[data-estimate-boundary]').innerText(), best:await p.locator('.g-room-line.is-best').count(), hours:await p.locator('#gRoomHours').inputValue() };
+      check('934: прикидка 6 часов, граница 13, без метки настоящей цены', estimate.first.includes('5 400') && estimate.boundary.includes('13') && !estimate.best && estimate.hours==='6', estimate);
+      await p.waitForFunction(rid => !!JSON.parse(localStorage.getItem('gimmi-room-changes')||'{}')[user.id+':'+rid], w['Сборка']);
+      const service = w['Сборка'], freshSeller = S.addUser('rmnew'+n);
+      S.admin("set session_replication_role=replica; update public.offers set price=11500 where request_id="+q(service)+" and price=12000; insert into public.offers (request_id,seller_id,price,description) values ("+q(service)+","+q(s3.id)+",13000,'Предложение A'),("+q(service)+","+q(freshSeller.id)+",14000,'Предложение B'); insert into public.messages (offer_id,sender_id,body) select id,seller_id,'Новый ответ' from public.offers where request_id="+q(service)+" and price=11500; set session_replication_role=origin");
+      await p.evaluate(()=>closeModal());
+      await p.evaluate(async () => { const result=await db.from('offers').select('*'); if(!result.error)offers=result.data; });
+      await openWish(p, service, 4);
+      await p.waitForFunction(()=>document.querySelector('.g-room-wrap [role=status]')?.textContent.includes('новый ответ'));
+      const summary=await p.locator('.g-room-wrap [role=status]').first().innerText();
+      check('930: новые предложения, снижение цены и ответ за время отсутствия', /2 новых предложения/.test(summary) && /500 ₽/.test(summary) && /новый ответ/.test(summary), summary);
+      await p.evaluate(()=>closeModal());
+      await openWish(p, service, 4);
+      await p.waitForFunction(()=>document.querySelector('.g-room-wrap [role=status]')?.textContent==='');
+      check('930: следующее открытие без изменений — без строки', !(await p.locator('.g-room-wrap [role=status]').first().innerText()));
+      await p.evaluate(()=>closeModal());
+      S.admin("set session_replication_role=replica; delete from public.offers where request_id="+q(service)+" and seller_id="+q(freshSeller.id)+"; set session_replication_role=origin");
+      await p.evaluate(async()=>{const result=await db.from('offers').select('*');if(!result.error)offers=result.data;});
+      await openWish(p,service,3);
+      await p.waitForFunction(()=>document.querySelector('.g-room-wrap [role=status]')?.textContent.includes('предложение недоступно'));
+      check('930: снятое предложение больше не в списке, изменение видно', (await p.locator('.g-room-row').count())===3);
+
       check('нет ошибок страницы (телефон)', st.pageErrors.length === 0, st.pageErrors);
       await st.context?.close?.();
     }

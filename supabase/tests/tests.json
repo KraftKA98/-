@@ -1,8 +1,10 @@
 {
   "comment": "ГИММИ 157 (CL2-FIX-04): каждый файл supabase/tests — в одном списке. ci_* запускает scripts/ci/run-tests-v151.sh; manual — с причиной. Новый тест без записи здесь роняет CI (scripts/ci/tests-manifest-v157.mjs).",
   "ci_unit": [
+    "final54_ui_test.mjs",
     "docs_pdf_v164_test.mjs",
     "build_v164_test.mjs",
+    "backend_url_v164_test.mjs",
     "alice_v146_test.mjs",
     "corp_v145_test.mjs",
     "csp_static_v164_test.mjs",
@@ -22,6 +24,7 @@
     "motion_v164_test.mjs",
     "edge_lock_v164_test.mjs",
     "money_v121_test.mjs",
+    "flow_final54_test.mjs",
     "payments_v144_test.mjs",
     "photo_auth_v147_client_test.mjs",
     "photo_auth_v147_test.mjs",
@@ -231,6 +234,7 @@
     "search_words_v164_test.mjs"
   ],
   "ci_browser": [
+    "final54_layout_browser.cjs",
     "auth_v164_browser.cjs",
     "access_v164_browser.cjs",
     "alice_entry_v156_browser.cjs",

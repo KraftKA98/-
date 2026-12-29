@@ -204,6 +204,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const st = await S.openBrowser(browser, { origin, startAs: seller, desktop: true, context: { viewport: { width: 1280, height: 860 } } }), p = await st.open();
       await toCatalog(p);
       await p.waitForSelector('#catalogSideV159 #catalogCityV2321', { timeout: 10000 });
+      const productCalls = [];
+      p.on('request',req=>{ if(/rpc\/gimi_catalog_v138/.test(req.url())) productCalls.push(req.postDataJSON()?.p_filter); });
+
       const side = await p.evaluate(() => ({ show: document.querySelector('#catalogSideV159 .mobile-filter-footer .btn:not(.ghost)').getClientRects().length, reset: document.querySelector('#catalogSideV159 .mobile-filter-footer .btn').textContent.trim() }));
       check('407 · компьютер: в колонке нет кнопки «Показать» — она не нужна, «Сбросить» осталась', side.show === 0 && side.reset === 'Сбросить', side);
       await p.fill('#catalogCityV2321', 'Казань');
@@ -230,6 +233,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('426 · компьютер: жеста нет, сердечко на фото у каждой строки, «Следить» и «Скрыть из ленты» — в «⋯»', desk.rows === 9 && desk.hearts === 9 && deskMenu.texts.includes('Следить') && deskMenu.texts.includes('Скрыть из ленты') && !desk.panel, { desk, menu: deskMenu.texts });
       check('426 · компьютер: меню «⋯» строка не обрезает, в каждый пункт можно попасть', deskMenu.reach, deskMenu);
       await p.keyboard.press('Escape');
+      check('907 · компьютер: нет запросов каталога с пустым product', productCalls.every(f=>!f?.product || f.product.brands.length || f.product.model || Object.values(f.product.details).some(Boolean)),productCalls);
       check('407 · компьютер: ошибок страницы нет', !st.pageErrors.length && !st.unhandled.length, st.pageErrors.concat(st.unhandled));
       await st.ctx.close();
     }

@@ -84,6 +84,30 @@ const SHOTS = process.argv[2] || '';
     b = await badges(p);
     check('открыл переписку и увидел последнее сообщение — сервер запомнил отметку, уведомления погашены', marks(buyer) === '1' && unreadNotes() === 0, { marks: marks(buyer), notes: unreadNotes() });
     check('число у «Чатов» погасло, дел стало на одно меньше', b.nav === '' && Number(b.tasks || 0) === tasksBefore - 1, b);
+    // Audit: the compact send icon must survive a lost response and a rejected message.
+    const composer = '#modal form.chat-composer', sendButton = composer + ' button[aria-label="Отправить сообщение"]';
+    for (const width of [390, 1280]) {
+      await p.setViewportSize({ width, height: 844 });
+      for (const failure of ['network', 'reject']) {
+        await p.route('**/rest/v1/rpc/hochu_comfort_v54', async route => {
+          if (route.request().postDataJSON().p_action !== 'send') return route.fallback();
+          if (failure === 'network') return route.abort('failed');
+          return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'Сообщение отклонено' }) });
+        });
+        await p.fill(composer + ' [name=body]', 'Проверка отправки ' + width + failure);
+        await p.locator(sendButton).click();
+        await p.waitForSelector(composer + ' [data-submit-feedback-v52]', { timeout: 15000 });
+        const icon = () => p.locator(sendButton).evaluate(b => (!!b.querySelector('svg') && !b.innerText.trim()) || /^[➤→]$/.test(b.innerText.trim()));
+        check(width + ': стрелка после ' + failure, await icon());
+        await p.unroute('**/rest/v1/rpc/hochu_comfort_v54');
+        if (failure === 'network') {
+          await p.locator(sendButton).click();
+          await p.waitForFunction(sel => !document.querySelector(sel + ' [name=body]')?.value && !document.querySelector(sel)?.hasAttribute('aria-busy'), composer, { timeout: 15000 });
+          check(width + ': стрелка после успешного повтора', await icon());
+        }
+      }
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
     await shut(p); await p.evaluate(() => navigate('activity')); await settle(p);
     check('дело «ответить» исчезло', await task() === 0);
     await p.evaluate(() => { navigate('inbox'); switchInboxV237('offers'); }); await settle(p);
@@ -185,6 +209,18 @@ const SHOTS = process.argv[2] || '';
     for (let i = 0; i < 120 && missed() > 0; i++) await pause(250);
     await p.waitForFunction(() => /Пропущенных звонков нет/.test(document.getElementById('attentionCallsV53')?.innerText || ''), null, { timeout: 15000 }).catch(() => null); await settle(p);
     check('«Отметить все» снимает все непросмотренные (и те, что не поместились на страницу)', missed() === 0 && await p.evaluate(() => /Пропущенных звонков нет/.test(document.getElementById('attentionCallsV53').innerText)), missed());
+    await shut(p);
+    /* п. 899: closed deal notifications remain in the history, but the old request and unread badge disappear. */
+    const oldNotice = admin(`insert into public.notifications(recipient_id,offer_id,request_id,title,body) select ${q(buyer.id)},d.offer_id,d.request_id,'Заказ отправлен','Когда получишь заказ — подтверди получение в сделке.' from public.deals d where d.id=${q(A1)} returning id`);
+    const finalNotice = admin(`insert into public.notifications(recipient_id,offer_id,request_id,title,body) select ${q(buyer.id)},d.offer_id,d.request_id,'Сделка завершена','Сделка закрыта.' from public.deals d where d.id=${q(A1)} returning id`);
+    await p.evaluate(async () => { await refreshAll(); await openNotificationsV36(); });
+    await p.waitForSelector(`#notificationsList [data-notice="${oldNotice}"]`, { state: 'attached', timeout: 15000 });
+    for (let i = 0; i < 40 && admin(`select read_at is null from public.notifications where id=${q(oldNotice)}`) === 't'; i++) await pause(250);
+    const oldRow = p.locator(`#notificationsList [data-notice="${oldNotice}"]`);
+    check('закрытая сделка: старое действие прочитано и заменено состоянием, событие остаётся', await oldRow.locator('.notice-body-v164').textContent() === 'Сделка завершена'
+      && await oldRow.locator('xpath=..').evaluate(e => e.classList.contains('read'))
+      && admin(`select (read_at is not null)::text from public.notifications where id=${q(oldNotice)}`) === 'true'
+      && admin(`select (read_at is null)::text from public.notifications where id=${q(finalNotice)}`) === 'true');
     await shut(p);
     check('страница без ошибок и горизонтальной прокрутки', !st.pageErrors.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), st.pageErrors);
     await st.ctx.close();

@@ -149,7 +149,7 @@ function priorityV149(r,a){
    return {id:o.id,value:offerUnavailableV55(o)||o.valid_until&&Date.parse(o.valid_until)<=Date.now()?null:value};
  });
  const best=Math.min(...scores.map(s=>s.value).filter(Number.isFinite));
- const winners=new Set(scores.filter(s=>s.value===best).map(s=>s.id));
+ const winners=choice==='sum' ? new Set([offerMarksV33(a.filter(o=>!offerUnavailableV55(o))).cheap].filter(Boolean)) : new Set(scores.filter(s=>s.value===best).map(s=>s.id));
  return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" data-key="${esc(key)}" data-action-change="offer-priority" data-request="${r.id}">
  ${[['','Без приоритета'],['sum','Ниже итог с доставкой'],['time','Быстрее передача'],['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
  ${choice?`<p class="small muted">${winners.size?'Выделены лучшие варианты среди полных данных.':'Для выбора пока не хватает подтверждённых условий.'} Сверь детали перед выбором.</p>`:''}`};

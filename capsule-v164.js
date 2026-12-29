@@ -19,7 +19,7 @@
       '.g-cap-mini{position:absolute;inset:auto 0 0;height:64px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:0 10px 0 14px}' +
       '.g-cap button{font:inherit;color:inherit}.g-cap :focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}' +
       '.g-cap-tx{display:grid;align-content:center;min-width:0;height:100%;padding:0;border:0;background:none;text-align:start;cursor:pointer}' +
-      '.g-cap-tx>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}.g-cap-tx b{font-weight:600}.g-cap-tx span{font-size:var(--fs-14);opacity:.86}' +
+      '.g-cap-tx b{font-weight:600;white-space:normal;overflow-wrap:break-word;line-height:1.3}.g-cap-tx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;font-size:var(--fs-14);opacity:.86}' +
       '.g-cap .g-cap-go{min-height:44px;max-width:132px;padding:0 14px;border:0;border-radius:var(--g-radius-md,14px);background:var(--g-moss);color:var(--g-green-deep);font-weight:600;cursor:pointer}' +
       '.g-cap-mark{width:34px;height:34px;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.g-cap-mark path{stroke:currentColor;opacity:.28;transition:opacity var(--motion-base)}' +
       '.g-cap-mark .ok{opacity:1}.g-cap-mark .me{opacity:1;stroke:var(--c-sand-76)}' +
@@ -31,8 +31,8 @@
       '.g-cap-acts .g-cap-go,.g-cap-acts>:last-child:nth-child(even){grid-column:1/-1}.g-cap-acts .g-cap-go{max-width:none}' +
       /* место под капсулу в конце страницы и над сообщениями: ничего не закрывает и ничего не двигает;
          в открытом окне капсулы не видно — сообщение стоит ниже и не ложится на главную кнопку (п. 773) */
-      'html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule]:not(:has(.overlay.show)) :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}' +
-      '@media(min-width:1024px){.g-cap{left:auto;right:24px;bottom:24px;width:400px;margin:0}.g-cap.is-small:not(.is-away){translate:336px 0}html[data-deal-capsule]:not(:has(.overlay.show)) :is(.toast,.push-offer-v72){bottom:104px}}' +
+      `html[data-deal-capsule]{scroll-padding-bottom:calc(var(--dock-h,68px) + ${MINI + 44}px + env(safe-area-inset-bottom))}html[data-deal-capsule] #main{padding-bottom:92px}html[data-deal-capsule]:not(:has(.overlay.show)) :is(.toast,.push-offer-v72){bottom:calc(var(--dock-h) + 112px + env(safe-area-inset-bottom))}` +
+      `@media(min-width:1024px){html[data-deal-capsule]{scroll-padding-bottom:${MINI + 32}px}.g-cap{left:auto;right:24px;bottom:24px;width:460px;margin:0}.g-cap.is-small:not(.is-away){translate:396px 0}html[data-deal-capsule]:not(:has(.overlay.show)) :is(.toast,.push-offer-v72){bottom:104px}}` +
       '@media(max-width:350px){.g-cap-mini{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding-left:10px}.g-cap-mark{width:28px;height:28px}.g-cap .g-cap-go{padding:0 10px}}' +
       'html[data-motion-v64=off] .g-cap{transition:none}@media(prefers-reduced-motion:reduce){.g-cap{transition:none}}', 'screens');
 
@@ -64,8 +64,8 @@
     else if (!buyer && row.stage === 'started') act = ['work_done', 'Сделал'];
     const names = ['Условия', work ? 'Начало' : 'Сборка', work ? 'Работа' : 'Готово', work ? 'Проверка' : 'В пути', work ? 'Приёмка' : 'Получил'];
     const step = row.stage === 'received' ? 4 : order.indexOf(row.stage), near = live ? gimmiCore.until(at) : '';
-    return { d, r, row, act, names, step, at: live ? at : 0, you: state.who === 'you' || act[0] !== 'chat', label: state.label, hint: state.hint,
-      when: near && (work ? 'договорились на ' : 'встреча ') + near, sig: [d.id, row.stage, row.agreed_at, row.buyer_agreed, row.seller_agreed, row.date_proposed, row.dispute].join() };
+    return { d, r, row, act, names, step, at: live ? at : 0, you: state.who === 'you' || act[0] !== 'chat', label: state.label, mini: state.capsuleLabel || state.label, hint: state.hint,
+      when: near && (work ? 'договорились на ' : 'встреча ') + near, sig: [d.id, row.stage, row.agreed_at, row.buyer_agreed, row.seller_agreed, row.date_proposed, row.dispute, state.label].join() };
   }
   /* Ближайшая по времени; без времени — сначала там, где ждут тебя, потом новее. */
   const list = () => deals.filter(d => d.status === 'selected').map(describe).filter(Boolean)
@@ -94,7 +94,7 @@
         <ol class="g-cap-steps" aria-label="Этапы сделки">${x.names.map((n, i) => H.raw(`<li class="${i < x.step ? 'ok' : i === x.step ? 'me' : ''}"${i === x.step ? ' aria-current="step"' : ''}>${n}</li>`))}</ol>
         <div class="g-cap-acts">${first}<button type="button" data-action="capsule-act" data-step="open">Открыть сделку</button>${
           x.act[0] === 'chat' ? '' : H`<button type="button" data-action="capsule-act" data-step="chat">Написать</button>`}<button type="button" data-action="capsule-list">${more ? 'Все сделки · ' + (more + 1) : 'В «Мои дела»'}</button><button type="button" data-action="capsule-fold">Свернуть</button></div></div>
-      <div class="g-cap-mini">${mark(x.step)}<button type="button" class="g-cap-tx" data-action="capsule-open" aria-expanded="false" aria-controls="dealCapsuleMore" aria-label="${x.label}. ${sub}. Показать этапы и действия"><b>${x.label}</b><span>${sub}</span></button>${first}</div>`);
+      <div class="g-cap-mini">${mark(x.step)}<button type="button" class="g-cap-tx" data-action="capsule-open" aria-expanded="false" aria-controls="dealCapsuleMore" aria-label="${x.label}. ${sub}. Показать этапы и действия"><b>${x.mini}</b><span>${sub}</span></button>${first}</div>`);
     put(open);
   }
   /* t: 0 — строка, 1 — лист. Меняются только обрезка и прозрачность: экран под капсулой не двигается. */

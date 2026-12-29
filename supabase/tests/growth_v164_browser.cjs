@@ -57,10 +57,20 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     await join(`novichok${n}@example.test`);
     check('новый аккаунт — «Зарегистрировались», один раз', await wait(() => /signup:phone:1/.test(sums('vk_ads'))), sums('vk_ads'));
 
+    // 911: consented anonymous guest and signed-in seller are two unique views.
+    const S911 = await S.openBrowser(browser, { origin: ORIGIN, startAs: seller }), seller911 = await S911.open('');
+    await until(seller911, () => !!user);
+    await seller911.evaluate(id => showRequest(id), w);
+    const count911 = () => Number(S.admin("select count(*) from gimi_v143_private.wish_views where request_id="+q(w)));
+    check('911: гость с согласием и продавец дали две уникальные отметки', await wait(()=>count911()===2), count911());
+    await S911.ctx.close();
     console.log('2. Покупатель');
     const B = await S.openBrowser(browser, { origin: ORIGIN, startAs: buyer, cookieChoice: null }), b = await B.open('');
     await until(b, () => !!user && !!profile);
     await b.locator('[data-cookie-accept]').click();
+    await b.evaluate(id => showRequest(id), w);
+    check('911: автор получает два уникальных просмотра', await until(b, () => /2\s+уникальных посетителя всего, с гостями/.test(document.querySelector('.insight-body-v151')?.textContent || '')));
+    await b.evaluate(() => closeModal());
     await b.evaluate(id => openChat(id), o);
     check('открытая переписка — шаг «чат»', await wait(() => /chat:phone:1/.test(sums('direct'))), sums('direct'));
     await b.evaluate(id => { closeModal(); selectOffer(id); }, o);

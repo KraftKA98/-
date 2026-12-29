@@ -125,11 +125,11 @@
       old?.remove();
       return;
     }
-    const { n, sent } = got;
+    const { n, sent: invites } = got;
     const text = n
       ? `Желание ${form(n, 'открыл', 'открыли', 'открыли')} ${n} ${form(n, 'человек', 'человека', 'человек')}`
       : 'Желание пока никто не открывал';
-    paintInvites(box, row, sent);
+    paintInvites(box, row, invites);
     if (old) {
       if (old.dataset.viewsV143 !== id || old.textContent !== text) {
         old.dataset.viewsV143 = id;
@@ -351,8 +351,8 @@
     for (const step of [paintViews, paintSafety, paintCity, paintBudget]) {
       try {
         step();
-      } catch {
-        /* каждая часть необязательна */
+      } catch (error) {
+        gimmiCore.report('extras-paint', 'extras-v143', error);
       }
     }
   };

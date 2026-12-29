@@ -37,10 +37,26 @@ function clearFieldErrorV54(field) {
     field.removeAttribute('aria-invalid');
   } else if (note) note.textContent = friendlyFieldErrorV54(field);
 }
+let firstInvalidV54 = null;
 document.addEventListener(
   'invalid',
   e => {
-    if (e.target.matches?.('input,textarea,select')) fieldErrorV54(e.target);
+    const field = e.target;
+    if (!field.matches?.('input,textarea,select')) return;
+    fieldErrorV54(field);
+    if (!document.getElementById(field.dataset.errorV54)?.textContent) return;
+    e.preventDefault();
+    if (firstInvalidV54) return;
+    firstInvalidV54 = field;
+    // Chromium performs microtask checkpoints between native invalid events. Retain the first field for the whole validation task.
+    setTimeout(() => {
+      const first = firstInvalidV54;
+      firstInvalidV54 = null;
+      if (first?.isConnected && !first.validity.valid) {
+        if (first.form?.wizardV59 && first.name) focusWishFieldV53(first.form, first.name);
+        else first.focus();
+      }
+    }, 0);
   },
   true
 );

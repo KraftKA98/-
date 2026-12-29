@@ -14,6 +14,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 seal() { gpg --batch --trust-model always --recipient "$GIMMI_RECIPIENT" --output "$tmp/$1.gpg" --encrypt; }
 pg_dump --no-password -Fc --exclude-schema=vault --exclude-schema=net | seal postgres.dump
 pg_dumpall --no-password --roles-only --no-role-passwords | seal roles.sql
+"$(dirname "$0")/role-settings-v164.sh" sql "$PGDATABASE" | seal role-settings.sql
 git archive HEAD | seal source.tar
 rclone lsjson -R --files-only "$GIMMI_STORAGE" | seal objects.json
 # "crypt" remote encrypts file contents and names using an independent key.

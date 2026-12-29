@@ -16,6 +16,13 @@ const server = http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':mime,'Content-Encoding':'gzip','Cache-Control':'max-age=600'}).end(gzip.get(file));
 });
 const baseline = require('./perf-budget.json');
+// Shared with the authenticated, production-isolated browser stand. The guest probe does not fake an account.
+function observeVitals(){
+  window.vitals={lcp:0,cls:0};
+  new PerformanceObserver(list=>{for(const e of list.getEntries())window.vitals.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true});
+  new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.vitals.cls+=e.value}).observe({type:'layout-shift',buffered:true});
+}
+module.exports={observeVitals,consentCLS:0.1};
 async function run(browser,origin,mobile){
   const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,serviceWorkers:'block'});
   try{
@@ -30,11 +37,7 @@ async function run(browser,origin,mobile){
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:400000,uploadThroughput:120000});
       await cdp.send('Emulation.setCPUThrottlingRate',{rate:2});
     }
-    await p.addInitScript(()=>{
-      window.vitals={lcp:0,cls:0};
-      new PerformanceObserver(list=>{for(const e of list.getEntries())window.vitals.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true});
-      new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.vitals.cls+=e.value}).observe({type:'layout-shift',buffered:true});
-    });
+    await p.addInitScript(observeVitals);
     await p.goto(origin,{timeout:30000});
     await p.waitForSelector('#home.active',{timeout:5000});
     await p.waitForTimeout(900);
@@ -56,7 +59,7 @@ async function run(browser,origin,mobile){
     return stats;
   } finally{await ctx.close()}
 }
-(async()=>{
+if(require.main===module)(async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch();
   const report={version:require('../../version.json'),sizes:require('../../performance.json'),tests:{},errors:[]};

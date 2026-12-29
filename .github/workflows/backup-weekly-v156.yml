@@ -69,6 +69,11 @@ jobs:
           pg_dump "$DB" --no-owner --quote-all-identifiers \
             --exclude-schema='pg_*' --exclude-schema=information_schema --exclude-schema=extensions \
             --exclude-table-data='cron.job_run_details' --exclude-table-data='net._http_response' > "$RUNNER_TEMP/db.sql"
+          scripts/role-settings-v164.sh sql "$DB" > "$RUNNER_TEMP/role-settings.sql"
+          R=gimmi-role-settings-$(date -u +%Y-%m-%d).sql.gpg
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$R" "$RUNNER_TEMP/role-settings.sql" 3<<<"$PASS"
+          test -s "$R"
+          echo "ROLE_FILE=$R" >> "$GITHUB_ENV"
           F=gimmi-db-$(date -u +%Y-%m-%d).sql.gz.gpg
           gzip -9 -c "$RUNNER_TEMP/db.sql" | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$F" 3<<<"$PASS"
           test -s "$F"
@@ -84,7 +89,7 @@ jobs:
           PGPORT: '5432'
           PGUSER: postgres
           PGPASSWORD: restore-check
-        run: scripts/backup-restore-check-v157.sh "$RUNNER_TEMP/db.sql"
+        run: scripts/backup-restore-check-v157.sh "$RUNNER_TEMP/db.sql" "$RUNNER_TEMP/role-settings.sql"
       - name: Копия файлов Storage, шифрование
         if: ${{ !cancelled() && env.FILE != '' }}
         env:
@@ -114,6 +119,7 @@ jobs:
           name: gimmi-backup-${{ github.run_id }}
           path: |
             ${{ env.FILE }}
+            ${{ env.ROLE_FILE }}
             ${{ env.STORAGE_FILE }}
           retention-days: 56
           if-no-files-found: error

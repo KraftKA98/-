@@ -30,10 +30,12 @@ const dump = execFileSync('pg_dump', ['-d', DB, ...flags], { env, encoding: 'utf
 check('копия снята ключами из backup-weekly-v156.yml', flags.includes('--no-owner') && !flags.includes('--no-privileges') && dump.includes('COPY "public"."messages"'), flags.join(' '));
 
 // fresh = 0: записи теста созданы только что, сверяем их все (в задаче копирования — 60 минут допуска на новые записи).
-const verify = (name, text, fresh = '0') => {
+const settings = execFileSync('scripts/role-settings-v164.sh',['sql', DB],{ env, encoding:'utf8' });
+const verify = (name, text, fresh = '0', roleSettings = settings) => {
   const file = join(dir, name + '.sql'), note = join(dir, name + '.env');
-  writeFileSync(file, text); writeFileSync(note, '');
-  const r = spawnSync('scripts/backup-restore-check-v157.sh', [file], { env: { ...env, RESTORE_FRESH_MINUTES: fresh, GITHUB_ENV: note }, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const settingsFile=join(dir, name + '-settings.sql');
+  writeFileSync(file, text); writeFileSync(note, ''); writeFileSync(settingsFile, roleSettings);
+  const r = spawnSync('scripts/backup-restore-check-v157.sh', [file, settingsFile], { env: { ...env, RESTORE_FRESH_MINUTES: fresh, GITHUB_ENV: note }, encoding: 'utf8', maxBuffer: 1 << 26 });
   return { code: r.status, out: r.stdout + r.stderr, note: readFileSync(note, 'utf8') };
 };
 const noRows = table => { // убрать из копии строки одной таблицы
@@ -46,6 +48,11 @@ let r = verify('whole', dump);
 check('целая копия проходит', r.code === 0 && /копия совпадает с рабочей базой/.test(r.out), r.out);
 check('в итог записано, сколько восстановлено правил и записей', /^RESTORE_NOTE=таблиц \d+ .*правил доступа \d+, триггеров \d+.*люди 3, .*желания 2, .*сообщения 2/m.test(r.note), r.note);
 check('ожидаемые «уже существует» на заглушках Supabase провалом не считаются', /«уже существует» \(заглушки\): [1-9]\d*, в служебных схемах Supabase: \d+, в разделах сайта: 0/.test(r.out), r.out);
+
+if (settings.includes('pgrst.db_pre_request')) {
+  r = verify('missing-role-setting', dump, '0', '');
+  check('копия без pre_request — провал', r.code === 1 && /настройки ролей/.test(r.out), r.out + r.note);
+}
 
 r = verify('no-messages', noRows('"public"."messages"'));
 check('копия без сообщений — провал, названа таблица', r.code === 1 && /не хватает записей — сообщения: в базе 2, в копии 0/.test(r.out), r.out);

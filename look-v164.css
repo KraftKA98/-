@@ -232,7 +232,6 @@ h2{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:-.03em;line-
   .social-feed,#catalogRequests{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px;align-items:start}
   .social-feed>:not(.card),#catalogRequests>:not(.card){grid-column:1/-1}
   .home-search{max-width:640px}
-  .catalog-tools-v37{max-width:760px}
 }
 
 /* ---------- Экономия движения ---------- */

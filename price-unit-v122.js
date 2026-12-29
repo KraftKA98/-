@@ -462,6 +462,7 @@
 
   const CORE = {
     wishBudget,
+    offerBaseText(o) { const i = parse(o.price, o.description); return i?.declared && !i.error && i.open ? minorText(i.rateKop) + ' за час' : gimmiCore.money(o.price); },
     UNITS,
     LABELS: L,
     UNKNOWN,
@@ -1006,7 +1007,13 @@
     offerTotalV33 = function (offer) {
       try {
         const info = parse(offer?.price, offer?.description);
-        if (info.declared && !info.error && info.open) return null;
+        if (info.declared) {
+          if (info.error || info.open) return null;
+          const request = requests.find(r => r.id === offer.request_id);
+          if (!request) return null;
+          const total = totals(info, shipping(offer.description), { goods: isGoods(request.category) }).totalKop;
+          return total == null ? null : total / 100;
+        }
       } catch (e) {
         reportError('caught_error', 'price-unit-v122', 'offerTotal', e);
       }

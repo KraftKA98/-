@@ -66,8 +66,8 @@ ${S}.same-box-v108>p.muted,${R} .decline-row-v151>div>span{display:none}
 ${R} .decline-v151{padding:8px 14px}
 ${S}.wbar-v164{order:99;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;margin:12px -18px 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--milk-2,var(--g-milk));border-top:1px solid var(--g-line)}
 ${S}.wbar-v164[hidden]{display:none}
-/* п. 801: торги кончились — на телефоне «Связаться» одна, в полосе внизу; рамка только говорит, что случилось */
-${R}:has(.wbar-v164:not([hidden])) .next-step-v58[data-state-v121=wish_auction_over] .state-action-v121{display:none}
+/* Главное действие не дублируется, пока его зеркальная кнопка в нижней полосе видна. */
+${R}:has(.wbar-v164:not([hidden])) .next-step-v58 .state-action-v121 [data-wbar-source-v164]{display:none}
 ${R}:has(.wbar-v164:not([hidden])){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 ${S}.wbar-v164>.btn{flex:1;min-width:0;margin:0;padding-inline:8px;white-space:nowrap}
 ${S}.wbar-v164 .quick-card-actions-v45{flex:none;margin:0}
@@ -180,6 +180,7 @@ ${R} .wact-v164>.wcount-v164{text-align:center}
     let bar = q('.wbar-v164');
     const source = phone.matches ? mainAction() : null,
       icons = q('.wbar-v164 .quick-card-actions-v45') || price.querySelector('.quick-card-actions-v45');
+    for (const b of q('aside.next-step-v58')?.querySelectorAll('[data-wbar-source-v164]') || []) if (b !== source) delete b.dataset.wbarSourceV164;
     if (!source) {
       if (bar) {
         if (icons && icons.parentElement === bar) price.append(icons);
@@ -199,6 +200,8 @@ ${R} .wact-v164>.wcount-v164{text-align:center}
       label = source.textContent.trim();
     if (go.textContent !== label) go.textContent = label;
     if (icons && icons.parentElement !== bar) bar.append(icons);
+    go.disabled = source.disabled;
+    source.dataset.wbarSourceV164 = '1';
     bar.hidden = false;
   }
   core.actions.on('wish-bar-go', () => mainAction()?.click());
@@ -263,7 +266,7 @@ ${R} .wact-v164>.wcount-v164{text-align:center}
       if (!box.classList.contains('wish-reader-v158') || !q('.wish-side-v157')) return watch.disconnect();
       sync();
     });
-    for (const node of [q('aside.next-step-v58'), q('.wish-activity-v32'), q('#requestOffers'), q('.wact-v164')]) if (node) watch.observe(node, { childList: true, subtree: true, characterData: true });
+    for (const node of [q('aside.next-step-v58'), q('.wish-activity-v32'), q('#requestOffers'), q('.wact-v164')]) if (node) watch.observe(node, { childList: true, subtree: true, characterData: true, ...(node.matches('aside.next-step-v58') ? { attributes: true, attributeFilter: ['disabled','hidden'] } : {}) });
     for (const node of [side, q('.wish-main-v157')]) if (node) watch.observe(node, { childList: true });
   }
   phone.addEventListener('change', () => {

@@ -37,6 +37,7 @@
   const chips = (name, list, picked) =>
     list.map(([value, label, off]) => H`<button type="button" class="chip" data-action="date-pick" data-date-${H.raw(name)}="${value}" aria-pressed="${String(value === picked)}"${H.raw(off ? ' disabled' : '')}>${label}</button>`);
 
+  const dateTitle = d => 'Предложить ' + scheduleDateV32(d).replace(/^[СЗ]/, c => c.toLowerCase());
   function form(s) {
     const moved = !!s.agreed_at;
     return H`<h3>${moved ? 'Перенести' : 'Предложить дату'}</h3>
@@ -48,7 +49,7 @@
         <p class="small muted">Адрес квартиры не пиши. Место увидите только вы двое.</p>
         ${moved ? H`<label class="fieldset"><span class="fieldlabel">Причина переноса</span><textarea class="field" name="note" maxlength="360" minlength="4" required></textarea></label>` : ''}
         <p class="qa-error" role="alert"></p>
-        <button class="btn block" type="submit" data-date-submit></button>
+        <button class="btn block" type="submit" data-date-submit>${dateTitle(moment(1, '18:00'))}</button>
         ${moved ? '' : H`<details class="g-date-more"><summary>Добавить комментарий</summary><textarea class="field" name="note" maxlength="360" aria-label="Комментарий"></textarea></details>`}
         <p class="small muted">Встречайся в людном месте и проверь вещь до оплаты.</p>
       </form>`;
@@ -90,7 +91,7 @@
     }
     f.querySelector('.g-date-other').hidden = !other;
     f.elements.at.required = other;
-    f.querySelector('[data-date-submit]').textContent = ok ? 'Предложить ' + scheduleDateV32(d).replace(/^[СЗ]/, c => c.toLowerCase()) : 'Предложить дату';
+    f.querySelector('[data-date-submit]').textContent = ok ? dateTitle(d) : 'Предложить дату';
     return ok ? d : null;
   }
   /* Сегодня вечером готовые часы уже прошли — ставим первое свободное время, а если его нет, завтрашний день. */

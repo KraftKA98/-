@@ -413,6 +413,7 @@ function feedWaitV164() {
   }
 }
 function refreshSingleFlightV601() {
+  if (typeof configured !== "undefined" && !configured) { showLoadFailureV601("Подключение к базе не настроено. Попробуй позже.", true); return Promise.resolve(false); }
   // п. 114: refresh:done — один раз на проход
   const current = accountStampV29(),
     flight = refreshFlightV601;

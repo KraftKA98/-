@@ -68,6 +68,11 @@
         const value = String(catalogFilterV2321[field] || '');
         if (value && !(field === 'sort' && value === 'new')) q.set(name, value.slice(0, 100));
       }
+    if (!uid() && aim?.own && $('modal')?.querySelector('.auth-form-v65')?.isConnected && overlayOpen()) {
+      if (aim.page) q.set('go', aim.page);
+      if (aim.tab) q.set('tab', aim.tab);
+      if (aim.kind && UUID.test(aim.id)) q.set(WINDOWS[aim.kind].name, aim.id);
+    }
     if (win && UUID.test(id)) q.set(win.name, id);
     else if (extra.has(windowKey())) q.set(...extra.get(windowKey()));
     /* Чужие разовые метки (ссылка «Отписаться» из письма, приглашение в команду) не трогаем: их читает и убирает свой модуль,
@@ -88,7 +93,7 @@
     const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h2').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
-    unlisted(['request', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));
+    unlisted(!!(!uid() && aim?.own && overlayOpen()) || ['request', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));
   }
   /* Запрет показа в поиске: первым его ставит feed-early-v157.js по адресу, дальше — по открытому экрану */
   function unlisted(on) {
@@ -275,15 +280,19 @@
   /* Аудит 164.3.109, п. 2: гость шёл в переписку — по ссылке, ярлыку или кнопке. Держим это до входа в этой же вкладке (в хранилище
      не пишем); откроется только своё: чужую переписку сервер не отдаст. Вход, открытый для другого дела, намерение отменяет. */
   const CHATS = ['offer-chat', 'direct-chat'];
+  const PRIVATE_LINKS = { 'deal-flow': 'сделку', activity: '«Мои дела»', profile: 'профиль', demand: '«Мои покупки»' };
   let aim = null;
   function later(kind, id) { aim = { kind, id, page: '', at: Date.now() }; }
   gimmiCore.hooks.on('auth:opened', () => { if (aim && mode !== 'inbox' && Date.now() - aim.at > 1000) aim = null; }, { module: 'route-v164' });
-  gimmiCore.hooks.on('refresh:done', () => {
+  const followAim = () => {
     const want = uid() && aim;
-    if (!want) return;
+    if (!want || overlayOpen()) return;
     aim = null;
-    if (!overlayOpen()) restore(want).catch(error => gimmiCore.report('route-aim', 'route-v164', error));
-  }, { order: 910, module: 'route-v164' });
+    restore(want).catch(error => gimmiCore.report('route-aim', 'route-v164', error));
+  };
+  gimmiCore.hooks.on('refresh:done', followAim, { order: 910, module: 'route-v164' });
+  gimmiCore.hooks.on('auth:done', followAim, { module: 'route-v164' });
+  gimmiCore.hooks.on('navigate:after', () => { if (!uid() && aim?.own && !overlayOpen()) aim = null; }, { module: 'route-v164' });
   async function restore(want) {
     if (!want) return;
     /* входные окна письма (новый пароль, удаление аккаунта) важнее экрана из адреса */
@@ -292,6 +301,13 @@
       later(want.kind, want.id);
       navigate('inbox');
       return switchInboxV237(want.kind === 'offer-chat' ? 'offers' : 'direct');
+    }
+    if (!uid() && want.own && PRIVATE_LINKS[want.kind || want.page]) {
+      aim = { ...want, at: Date.now() };
+      openAuth();
+      const lead = $('modal').querySelector('.auth-lead-v65');
+      if (lead) lead.textContent = 'Войди, чтобы открыть ' + PRIVATE_LINKS[want.kind || want.page] + '.';
+      return;
     }
     if (want.own && (!uid() || (owner && owner !== uid()))) return;
     const was = moved; // переходы ниже — наши, не человека

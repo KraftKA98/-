@@ -19,3 +19,19 @@ window.HOCHU_CONFIG = {
   // адреса Hugging Face сами уходят из политики содержимого (аудит, п. 197).
   speechModelBase: ''
 };
+
+// Один критерий подключения для основного клиента и опережающих запросов.
+window.gimmiBackendOrigin = function (cfg = window.HOCHU_CONFIG || {}) {
+  try {
+    const u = new URL(cfg.supabaseUrl);
+    const key = cfg.supabaseKey;
+    if (u.protocol !== 'https:' || !u.hostname || u.username || u.password ||
+        u.pathname !== '/' || u.search || u.hash || typeof key !== 'string' ||
+        !key.trim() || key.trim() !== key || key.startsWith('PASTE')) return '';
+    return u.origin;
+  } catch { return ''; }
+};
+window.gimmiBackendStorageKey = function (cfg = window.HOCHU_CONFIG || {}) {
+  const origin = window.gimmiBackendOrigin(cfg);
+  return origin ? 'sb-' + new URL(origin).hostname.split('.')[0] + '-auth-token' : '';
+};

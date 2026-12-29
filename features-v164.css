@@ -270,7 +270,9 @@ html[data-motion-v64="off"] .meet-card-v101,html[data-motion-v64="off"] .meet-ba
 /* Гимми 116 — точечные правки вёрстки на узких экранах. */
 /* Длинное имя в ссылке-кнопке обрезается многоточием, а не посередине буквы. */
 /* Нижняя панель закреплена поверх страницы: при переходе клавишей Tab и при прокрутке к элементу он не должен прятаться под ней. */
+html{scroll-padding-top:var(--header-h-v77,58px)}
 @media (max-width:1023px){html{scroll-padding-bottom:calc(var(--dock-h,68px) + 28px + env(safe-area-inset-bottom))}}
+@media(max-width:700px){html{scroll-padding-top:calc(var(--header-h-v77,58px) + var(--search-h-v77,0px))}}
 
 /* ===== features-v117 ===== */
 /* Гимми 117 — альтернативы, доставка в совместных покупках, объединение желаний, итоги закрытия.
@@ -1473,7 +1475,7 @@ label.growth-check{min-height:44px;align-items:center}
 }
 /* AUDIT-096: на компьютере полоса «Мы обновили документы» стоит в колонке содержимого, справа от боковой панели. */
 @media (min-width:1280px){
-  body:has(#workNav:not([hidden])) .consent-bar-v157{width:min(calc(100% - 320px),1280px);max-width:none;margin-left:max(288px,calc(50% - 520px));margin-right:0}
+  body:has(#workNav:not([hidden])) .consent-bar-v157{left:calc(50% + 136px);bottom:24px;width:calc(100% - 320px);max-width:1280px}
 }
 /* AUDIT-103: пустая строка статуса активности не занимает место. */
 [data-presence-v41]:empty{display:none}

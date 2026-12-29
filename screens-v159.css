@@ -288,6 +288,7 @@
   .page-back-row-v50>button{position:absolute;top:8px;left:16px}
   .page-back-row-v50:has(button:not([hidden]))~#main>.page.active :is(.page>h2:first-child,.page>.row:first-child>h2){padding-left:52px}
   #catalog>.row.between{min-height:44px} /* кнопка «Группа» появляется — вкладки под ней не двигаются */
+  @media(max-width:1279px){.page-back-row-v50:has(~#main>:is(#profile,#matches).active){max-width:760px}}
   @media(min-width:900px){
     :is(#matches,#profile,#activity,#inbox,#saved-sellers,#my-auctions).page{padding-top:20px}
     .page-back-row-v50>button{top:14px;left:24px}
@@ -472,11 +473,12 @@
   /* пояснение переносится целиком, без «висящих» коротких слов */
   .wf-facts-v157 i{font-style:normal;white-space:nowrap}
   @media(min-width:900px){.wf-facts-v157{margin:0 0 16px}}
-  /* Телефон: демонстрация, подпись шага и «Пауза» остаются в первом экране листа — пункты стоят под сценой. */
+  /* Телефон: демонстрация, подпись шага и кнопки остаются в первом экране листа — пункты стоят под сценой. */
   @media(max-width:899.98px){
     .wf-card-v157>.wf-left-v157{display:contents}
     .wf-card-v157>.wf-right-v157{order:1}
     .wf-card-v157 .wf-facts-v157{order:2;margin:4px 0 0;padding-top:12px;border-top:1px solid rgba(31,51,39,.1)}
+    .wf-card-v157 .wf-steps-v157{order:3}
   }
 
   /* ---------- Подвал главной: название, две строки ссылок без разделителей, служебная строка ---------- */

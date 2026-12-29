@@ -88,4 +88,16 @@ const marksOf = rows => { ctx.rows = rows.map((o, i) => ({ ...o, id: String(i), 
 ok(marksOf([term(day(25), 'завтра'), term(day(25), '', 4), term(day(25), '')]).fast, '0', 'срок известен у двух из трёх — победитель есть, и срок словами видит');
 ok(marksOf([term(day(25), 'завтра'), term(day(25), '', 4), term(day(1), 'завтра'), term(day(25), '')]).fast, null, 'известен у половины — отметки нет');
 ok(marksOf([term(day(25), '', 4), term(day(25), '', 4), term(day(25), '', 9)]).fast, null, 'двое наравне — отметки нет');
+// 897: no winner when even one comparable total is unknown.
+ctx.requests = [{ id: 'r', category: 'Электроника' }];
+ctx.rows = [{id:'a',request_id:'r',price:30000,description:'Товар'}, {id:'b',request_id:'r',price:30500,description:'Условия предложения:\nПолучение: Самовывоз'}];
+ok(run('offerMarksV33(rows).cheap'), null, 'неизвестные итоги исключают метку');
+ctx.requests = [{ id: 'r', category: 'Ремонт и отделка' }];
+ctx.HTMLInputElement = class { get value() { return ''; } set value(v) {} };
+ctx.requestAnimationFrame = () => 0; ctx.gimmiCard={ from() {} };
+vm.runInContext(read('price-unit-v122.js'), ctx, { filename:'price-unit-v122.js' });
+ctx.rows = [{id:'a',request_id:'r',price:900,description:'Условия предложения:\nЕдиница цены: за час\nЦена за единицу, ₽: 900\n\nРабота'}, {id:'b',request_id:'r',price:12000,description:'Условия предложения:\nЕдиница цены: за всю работу\n\nРабота'}];
+ok(run('offerTotalV33(rows[0])'), null,'часовая ставка без часов не является итогом');
+ok(run('offerMarksV33(rows).cheap'), null,'нет метки при неизвестном количестве часов');
+ok(run('gimiPriceUnitV122.offerBaseText(rows[0])').replace(/\s/g,' '),'900 ₽ за час','ставка явно подписана в сравнении');
 console.log(`offer_hints: проверок ${n}, все пройдены`);

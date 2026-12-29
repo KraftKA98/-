@@ -6,6 +6,7 @@
 // Только локальный стенд. Снимки: node supabase/tests/docs_update_v164_browser.cjs [папка]
 const S = require('./stand.cjs'), pw = require('playwright'), path = require('path');
 const SHOTS = process.argv[2] || '';
+const { observeVitals, consentCLS } = require('../../scripts/ci/performance-v155.cjs');
 const DOC = Object.fromEntries(require('../../docs-src/docs.json').docs.map(d => [d.slug, d]));
 const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 (async () => {
@@ -17,7 +18,9 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 700))); if (!ok) failed++; };
   const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
   const enter = async who => {
-    const st = await S.openBrowser(browser, { origin, startAs: who, context: phone }), p = await st.open();
+    const st = await S.openBrowser(browser, { origin, startAs: who, context: phone });
+    await st.ctx.addInitScript(observeVitals);
+    const p = await st.open();
     await p.waitForFunction(() => typeof user !== 'undefined' && !!user, null, { timeout: 20000 });
     return { st, p };
   };
@@ -28,6 +31,8 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     /* ---------- старый аккаунт ---------- */
     let { st, p } = await enter(old);
     await p.waitForSelector(BAR, { timeout: 15000 });
+    const layout = await p.evaluate(() => ({ cls: window.vitals.cls, position: getComputedStyle(document.querySelector('[data-consent-bar-v157]')).position }));
+    check('вошедший покупатель: CLS ≤ 0,1, уведомление поверх страницы', layout.cls <= consentCLS && layout.position === 'fixed', layout);
     check('старый аккаунт: просим принять, скрыть строку нельзя', /прими новую редакцию/.test(await p.textContent(BAR)) && await p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
     await p.click(BAR + ' [data-consent-open-v157]');
     const form = p.locator('#modal [data-consent-form-v157]');

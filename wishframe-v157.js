@@ -31,6 +31,7 @@
   const shade = document.createElement('div');
   shade.className = 'wf-shade-v157';
   shade.hidden = true;
+  shade.setAttribute('aria-hidden', 'true');
   document.body.append(shade);
 
   /* Три читаемых кадра из той же фирменной сцены; зритель не ждёт завершения движения. */
@@ -127,10 +128,11 @@
     stage.textContent = '';
     const W = stage.clientWidth,
       H = stage.clientHeight,
-      desk = W >= 560;
-    x = { W, H, desk };
-    x.k = desk ? 2.05 : 1.45;
-    x.c = desk ? { x: W * 0.33, y: H * 0.5 } : { x: W / 2, y: H * 0.41 };
+      desk = W >= 560,
+      compact = desk && H < 230;
+    x = { W, H, desk, compact };
+    x.k = desk ? Math.min(2.05, H / 140) : Math.min(1.45, H / 190);
+    x.c = desk ? { x: W * (compact ? 0.4 : 0.33), y: H * 0.5 } : { x: W / 2, y: H * 0.41 };
     const svg = sv(stage, 'svg', {
       class: 'wf-svg-v157',
       width: W,
@@ -159,7 +161,11 @@
     );
     x.wW = x.wish.offsetWidth;
     x.wH = x.wish.offsetHeight;
-    const tagW = desk ? 168 : Math.min(112, Math.floor(W * 0.32));
+    if (!desk) {
+      x.k = Math.max(0.35, Math.min(x.k, (H - x.wH - 80) / 90));
+      x.c.y = Math.max(H * 0.41, 45 * x.k + x.wH + 14);
+    }
+    const tagW = desk ? Math.min(168, Math.floor(W / 3) - 6) : Math.min(112, Math.floor(W / 3) - 4);
     x.tags = OFFERS.map(o => {
       const e = mk(
         stage,
@@ -172,25 +178,27 @@
     x.tW = tagW;
     x.wait = desk
       ? OFFERS.map((_, i) => ({ x: W * 0.64, y: H * (0.2 + i * 0.3), k: x.k * 0.4 }))
-      : OFFERS.map((_, i) => ({ x: W * (0.18 + i * 0.32), y: H * 0.68, k: x.k * 0.34 }));
+      : OFFERS.map((_, i) => ({ x: W * (i + 0.5) / 3, y: Math.min(H * 0.68, H - 65), k: x.k * 0.34 }));
     x.from = desk
       ? OFFERS.map((_, i) => ({ x: W + 90, y: H * (0.1 + i * 0.4) }))
       : OFFERS.map((_, i) => ({ x: W * (0.18 + i * 0.32) + (i - 1) * 40, y: H + 90 }));
     x.order = [0, 2, 1]; /* в каком порядке продавцы «примеряются» к рамке */
-    const k2 = desk ? 1.45 : 1.05,
-      wordW = desk ? 270 : Math.min(150, W * 0.45),
+    /* В коротком альбомном окне логотип и итог рядом, под ними три цены. */
+    const k2 = compact ? Math.min(0.75, H / 190) : desk ? 1.25 : Math.min(1.05, H / 250),
+      wordW = compact ? Math.min(160, W * 0.2) : desk ? 270 : Math.min(150, W * 0.45),
       gap = desk ? 22 : 14,
-      tot = 90 * k2 + gap + wordW;
-    x.fin = { x: (W - tot) / 2 + 45 * k2, y: desk ? H * 0.42 : H * 0.36, k: k2 };
+      tot = 90 * k2 + gap + wordW,
+      left = ((compact ? W / 2 : W) - tot) / 2;
+    x.fin = { x: left + 45 * k2, y: compact ? H * 0.24 : Math.max(45 * k2 + 4, H * (H < 270 ? 0.2 : 0.28)), k: k2 };
     x.word = mk(stage, 'wf-x-v157 wf-word-v157', WORD);
     x.word.style.width = wordW + 'px';
-    x.wordPos = { x: (W - tot) / 2 + 90 * k2 + gap, y: x.fin.y - (wordW * 46) / 302 / 2 };
+    x.wordPos = { x: left + 90 * k2 + gap, y: x.fin.y - (wordW * 46) / 302 / 2 };
     x.finT = mk(
       stage,
       'wf-x-v157 wf-fin-v157',
       `<b>Сделка заключена — <em>желание исполнено</em></b><span>Продавец 2 · пример · ${rub(39990)}</span>`
     );
-    x.finT.style.width = Math.min(W - 24, 420) + 'px';
+    x.finT.style.width = Math.min((compact ? W / 2 : W) - 24, 420) + 'px';
     x.fW = x.finT.offsetWidth;
   }
 
@@ -203,7 +211,7 @@
       );
     const F = eio(seg(t, 0.8, 0.92)),
       cx = lerp(x.c.x, x.fin.x, F),
-      cy = lerp(x.c.y, x.fin.y, F),
+      cy = lerp(!x.desk && t <= 0.13 ? Math.max(x.c.y, x.H * 0.60) : x.c.y, x.fin.y, F),
       k = lerp(x.k, x.fin.k, F);
     /* 1. Золотая точка — желание появляется. */
     const dq = back(seg(t, 0, 0.08)),
@@ -252,19 +260,19 @@
       G(g, X, Y, K, r);
       g.style.opacity = o;
       const tg = x.tags[i],
-        end = beside.matches ? seg(t, 0.92, 1) : 0; /* первый экран: в последнем кадре под сделкой видно, из чего выбирали */
+        end = seg(t, 0.92, 1); /* под сделкой на любом экране видно, из чего выбирали */
       flag(tg, 'why', end > 0 || (u > 0.15 && (best ? t < 0.8 : t < 0.64)));
       flag(tg, 'win', end > 0 && best);
-      const tx = end ? x.wait[i].x - x.tW / 2 : x.desk ? X + 45 * K + 12 : X - x.tW / 2,
-        ty = end ? x.H * 0.72 : x.desk ? Y - 26 : Y + 45 * K + 6;
+      const tx = end ? x.W * (i + 0.5) / 3 - x.tW / 2 : x.desk ? X + 45 * K + 12 : X - x.tW / 2,
+        ty = end ? Math.min(x.H * 0.72, x.H - (x.compact ? 65 : 82)) : x.desk ? Y - 26 : Y + 45 * K + 6;
       tf(tg, tx, ty, 1, end ? end * (best ? 1 : 0.6) : fi * (best ? 1 - Eo : (1 - 0.8 * Eo) * (1 - F)));
     });
     const wq = seg(t, 0.03, 0.1);
-    tf(x.wish, cx - x.wW / 2, cy - 45 * k - x.wH - (x.desk ? 16 : 10), 1, wq * (1 - seg(t, 0.78, 0.84)));
+    tf(x.wish, x.compact ? 8 : cx - x.wW / 2, x.compact ? (x.H - x.wH) / 2 : cy - 45 * k - x.wH - (x.desk ? 16 : 10), 1, wq * (1 - seg(t, 0.78, 0.84)));
     /* 6. Рамка замкнулась — сделка; знак складывается в логотип ГИММИ. */
     const wd = seg(t, 0.86, 0.96);
     tf(x.word, x.wordPos.x - (1 - eo(wd)) * 14, x.wordPos.y, 1, wd);
-    tf(x.finT, (x.W - x.fW) / 2, x.fin.y + 45 * x.fin.k + (x.desk ? 26 : 18), 1, seg(t, 0.9, 1));
+    tf(x.finT, (x.W - x.fW) / 2 + (x.compact ? x.W / 4 : 0), x.compact ? Math.max(2, x.fin.y - x.finT.offsetHeight / 2) : x.fin.y + 45 * x.fin.k + (x.H < 270 ? 4 : 12), 1, seg(t, 0.9, 1));
   }
 
   function setStep(i) {
@@ -283,9 +291,11 @@
     txt(capNum, '0' + (step + 1));
     txt(capText, `Шаг ${step + 1} из 3: ${CAPS[step]}`);
     stage.setAttribute('aria-label', PICTURES[step]);
-    prevBtn.disabled = step === 0;
-    nextBtn.setAttribute('aria-label', step === FRAMES.length - 1 ? 'Сначала: первый этап' : 'Следующий этап');
+    const moveFocus = step === 0 && document.activeElement === prevBtn;
+    nextBtn.setAttribute('aria-label', step === FRAMES.length - 1 ? 'Сначала: первый этап' : 'Далее: следующий этап');
     nextBtn.textContent = step === FRAMES.length - 1 ? 'Сначала ↺' : 'Далее →';
+    prevBtn.disabled = step === 0;
+    if (moveFocus) nextBtn.focus({ preventScroll: true });
     host.dataset.stepV157 = String(step + 1);
     host.dataset.playV157 = 'manual';
   }
@@ -293,7 +303,34 @@
   /* Где раскрывается карточка: на телефоне — сразу под кнопкой, на компьютере — во всю ширину под первым экраном. */
   const wide = matchMedia('(min-width:900px)');
   const sheet = () => !wide.matches;
+  let inerted = null, priorOverflow = '';
+  function sheetModal(on) {
+    if (on && !inerted) {
+      inerted = [];
+      priorOverflow = document.body.style.overflow;
+      /* Лист вложен в главную: блокируем соседей на каждом уровне, но не его предков. */
+      for (let node = panel; node && node !== document.body; node = node.parentElement) {
+        for (const el of node.parentElement.children) if (el !== node && el !== shade && el instanceof HTMLElement && !el.inert) {
+          el.inert = true; inerted.push(el);
+        }
+      }
+      document.body.style.overflow = 'hidden';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      panel.removeAttribute('aria-labelledby');
+      panel.setAttribute('aria-label', button.textContent.trim());
+    } else if (!on && inerted) {
+      for (const el of inerted) el.inert = false;
+      inerted = null;
+      document.body.style.overflow = priorOverflow;
+      panel.removeAttribute('role');
+      panel.removeAttribute('aria-modal');
+      panel.removeAttribute('aria-label');
+      panel.setAttribute('aria-labelledby', 'wishFrameTitleV157');
+    }
+  }
   function place() {
+    if (!sheet()) sheetModal(false);
     panel.classList.toggle('wf-sheet-v157', sheet());
     shade.hidden = !(isOpen && sheet());
     const home = beside.matches ? hero : card,
@@ -302,6 +339,10 @@
     if (wide.matches && left && left !== host) {
       if (panel.previousElementSibling !== left) left.after(panel);
     } else if (panel.parentElement !== host) host.append(panel);
+    if (isOpen && sheet()) {
+      sheetModal(true);
+      if (!panel.contains(document.activeElement)) bar.querySelector('button').focus({ preventScroll: true });
+    }
   }
   /* Исходная сцена, тот же шаг при смене ширины и настройки движения. */
   function begin(i = 0) {
@@ -322,17 +363,20 @@
     if (!beside.matches) enableSwipe();
     if (sheet()) {
       shade.hidden = false;
+      sheetModal(true);
       panel.scrollTop = 0;
       bar.querySelector('button').focus({ preventScroll: true });
     } else reveal();
   }
   function close() {
+    const restoreFocus = panel.contains(document.activeElement);
     isOpen = false;
+    sheetModal(false);
     panel.hidden = true;
     button.setAttribute('aria-expanded', 'false');
     host.dataset.openV157 = 'false';
     shade.hidden = true;
-    if (panel.contains(document.activeElement)) button.focus({ preventScroll: true });
+    if (restoreFocus) button.focus({ preventScroll: true });
     if (beside.matches) return; /* сцена на первом экране остаётся на выбранном пользователем кадре */
     step = 0;
     host.dataset.playV157 = 'stopped';
@@ -368,7 +412,7 @@
     if (isOpen) close();
   });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && isOpen && sheet()) close();
+    if (e.key === 'Escape' && isOpen && sheet()) { e.preventDefault(); close(); }
   });
   tryBtn.addEventListener('click', () => {
     if (isOpen) close();
@@ -407,12 +451,12 @@
     }).catch(e => { swipe = false; gimmiCore.report('lazy_failed', 'wishframe-v157', e); });
   }
   /* Смена ширины — пересобираем сцену, не сбрасывая выбранный этап. */
-  let rt = 0, lastW = innerWidth;
+  let rt = 0, lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
-      if (innerWidth === lastW) return;
-      lastW = innerWidth;
+      if (innerWidth === lastW && innerHeight === lastH) return;
+      lastW = innerWidth; lastH = innerHeight;
       place();
       if (!isOpen && !beside.matches) {
         x = null;
@@ -432,7 +476,7 @@
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', motionChanged);
 
   function wake() {
-    if (beside.matches && active() && !x) begin(step);
+    if (active() && stage.clientWidth && stage.clientHeight && (!x || x.W !== stage.clientWidth || x.H !== stage.clientHeight)) begin(step);
   }
   place();
   gimmiCore.hooks.on('navigate:before', ({ page }) => {
@@ -440,6 +484,7 @@
   }, { module: 'wishframe-v157' });
   gimmiCore.hooks.on('navigate:after', wake, { module: 'wishframe-v157' });
   new IntersectionObserver(wake, { threshold: 0.3 }).observe(hero);
+  if ('ResizeObserver' in window) new ResizeObserver(wake).observe(stage);
   /* Живые карточки коллажа (stage-v95.js) нужны только там, где он виден, — на экранах уже 1024 px. */
   const collage = () => {
     if (!beside.matches) gimmiCore.lazy('stage-v95.js').catch(e => gimmiCore.report('lazy_failed', 'wishframe-v157', e));

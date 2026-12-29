@@ -42,8 +42,10 @@
     else {origin=document.activeElement;focus(filter.querySelector('button'))}
   }).observe(filter,{attributeFilter:['hidden']});
   document.addEventListener('keydown', event => {
-    if (!filter.hidden && event.key==='Tab'){
-      const items=[...filter.querySelectorAll(control)].filter(visible);
+    const sheet = document.querySelector('.wf-sheet-v157[aria-modal="true"]:not([hidden])');
+    const layer = sheet || (!filter.hidden && filter);
+    if (layer && event.key==='Tab'){
+      const items=[...layer.querySelectorAll(control)].filter(visible);
       const idx=items.indexOf(document.activeElement);
       if(idx<0 || (event.shiftKey?idx===0:idx===items.length-1)){
         event.preventDefault();focus(event.shiftKey?items.at(-1):items[0]);

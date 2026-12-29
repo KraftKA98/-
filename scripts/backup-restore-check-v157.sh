@@ -1,6 +1,6 @@
 #!/bin/bash
 # ГИММИ 157.4.0 (CL2-DB-01): пробное восстановление копии базы в чистый PostgreSQL и сверка с рабочей базой.
-#   SRC_DB=<строка подключения к рабочей базе> PGHOST=… PGUSER=… scripts/backup-restore-check-v157.sh dump.sql
+#   SRC_DB=<строка подключения к рабочей базе> PGHOST=… PGUSER=… scripts/backup-restore-check-v157.sh dump.sql role-settings.sql
 # Новый аудит, п. 524: раньше сверялись четыре числа (таблицы и функции public и кому они доступны) — копия без единой
 # записи и без правил доступа проходила. Теперь проверка падает, если:
 #   1) восстановление оборвалось или дало ошибку в разделах сайта (кроме ожидаемой «уже существует»);
@@ -15,6 +15,7 @@
 # Итог пишется в RESTORE_NOTE (журнал копий, CONTROL → Резервные копии) и при успехе, и при провале.
 set -euo pipefail
 DUMP=$(realpath "${1:?укажите файл копии}")
+SETTINGS=$(realpath "${2:?укажите отдельный файл настроек ролей}")
 cd "$(dirname "$0")/.."
 TARGET=${RESTORE_DB:-gimmi_restore_check}
 FRESH=${RESTORE_FRESH_MINUTES:-60}
@@ -39,6 +40,18 @@ LOG="$WORK/restore.log"
 CODE=0
 psql -X -q -d "$TARGET" -f "$DUMP" > "$LOG" 2>&1 || CODE=$?
 [ "$CODE" -eq 0 ] || problem "восстановление оборвалось (код psql $CODE): $(tail -n 1 "$LOG" | cut -c1-200)"
+
+# Настройки PostgREST pg_dump не сохраняет: отсутствие или подмена должны провалить проверку.
+if ! psql -X -q -v ON_ERROR_STOP=1 -d "$TARGET" -f "$SETTINGS" > "$WORK/settings.log" 2>&1; then
+  problem "не удалось восстановить настройки ролей"
+fi
+scripts/role-settings-v164.sh sql "$SRC_DB" > "$WORK/src-settings-sql"
+if ! cmp -s "$WORK/src-settings-sql" "$SETTINGS"; then problem "файл настроек ролей не совпадает с источником"; fi
+scripts/role-settings-v164.sh manifest "$SRC_DB" > "$WORK/src-settings"
+scripts/role-settings-v164.sh manifest "$TARGET" > "$WORK/dst-settings"
+if ! cmp -s "$WORK/src-settings" "$WORK/dst-settings"; then
+  problem "настройки ролей PostgREST не совпадают"
+fi
 
 # К каждой ошибке — объект копии, на котором она случилась: ближайший заголовок pg_dump выше строки ошибки.
 { grep -E '^psql:.*:[0-9]+: (ERROR|FATAL|PANIC):' "$LOG" || true; } | sed -E 's/^psql:.*:([0-9]+): (ERROR|FATAL|PANIC): +/\1\t/' > "$WORK/errors.tsv"

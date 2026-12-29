@@ -64,17 +64,18 @@
 .c156-stat span{font-size:13px;opacity:.85}
 .c156-bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
 .c156-bar i{display:block;height:10px;border-radius:var(--g-radius-sm,10px);background:var(--forest,#2f4a3a);opacity:.75;min-width:2px}
-.c156-bar span:first-child{overflow-wrap:anywhere}
+.c156-bar span:first-child{overflow-wrap:break-word}
 .c156-meter{height:12px;border-radius:var(--g-radius-sm,10px);background:var(--milk-2,#ece8dc);overflow:hidden}
 .c156-meter i{display:block;height:100%;background:var(--g-sage,#86a58c)}
 .c156-meter i.warn{background:var(--g-amber,#c9a25a)}.c156-meter i.bad{background:#b5543c}
-.c156-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+:is(.c156-wrap,.c156-scroll){overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;background:linear-gradient(to left,var(--g-paper) 40%,transparent) right/36px 100% local,linear-gradient(to left,rgba(0,0,0,.2),transparent) right/12px 100% scroll;background-repeat:no-repeat}
 .c156 table{border-collapse:collapse;width:100%;font-size:13px}
 .c156 th,.c156 td{padding:6px 8px;border-bottom:1px solid var(--line,#e2ddcf);text-align:right;white-space:nowrap}
+.c156 th{white-space:normal;overflow-wrap:break-word}
 .c156 th:first-child,.c156 td:first-child{text-align:left}
 .c156 td.wrap{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .c156-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.c156-scroll{overflow-x:auto}.c156-scroll th,.c156-scroll td{padding:6px 10px;text-align:left;white-space:nowrap}
+.c156-scroll{overflow-x:auto}.c156-scroll th,.c156-scroll td{padding:6px 10px;text-align:left;white-space:nowrap}.c156-scroll th{white-space:normal}
 .c156-row .btn{min-height:40px;padding:8px 14px}
 .c156-note{font-size:13px;color:var(--muted,#6f6a5f)}
 .c157-uhead{display:none}.c157-urow .c157-uname{display:grid;gap:2px}.c157-uid{font-size:13px;word-break:break-all}.c157-urow>[data-c156-card]{grid-column:1/-1}
@@ -119,7 +120,8 @@
 .c165-act span+span::before{content:" · "}
 @media (min-width:900px){
 /* Аудит 116, п. 667: CONTROL — на ту же ширину, что модерация (п. 636); в строке человека всё на своих местах, кнопки внутри */
-#admin.active:has(.c156){width:min(calc(100% - 64px),1200px);max-width:none}
+#admin.active:has(.c156){width:min(calc(100% - 64px),1440px);max-width:none}
+@media(min-width:1280px){#workNav:not([hidden])~#main>#admin.active:has(.c156){width:min(calc(100% - 320px),1440px)}}
 .c156-bar,.c156-meter,.c156-note{max-width:820px}
 .c157-urow{gap:6px 12px;padding:12px 14px}
 .c157-urow .c157-uname,.c157-urow .c157-uid{min-width:0;overflow:hidden}
@@ -410,7 +412,7 @@
     ['ask', 'Увидели уточняющие вопросы', 'Вопросы'],
     ['asked', 'Ответили хотя бы на один', 'Ответ'],
     ['login', 'Открыли вход', 'Вход'], // аудит 119, п. 862
-    ['signup', 'Зарегистрировались', 'Регистрация'],
+    ['signup', 'Регистрация', 'Регистрация'],
     ['publish', 'Опубликовали желание', 'Желание'],
     ['chat', 'Открыли переписку', 'Переписка'],
     ['offer', 'Отправили предложение', 'Предложение'],
@@ -1059,7 +1061,10 @@
         <p class="small">Отправлено: <b>${num(d.push.sent)}</b> · потеряно: <b>${num(d.push.lost)}</b> · адрес устарел: ${num(d.push.gone)} · ждут повтора: ${num(d.push.wait)}</p>
         <p class="c156-note">«Потеряно» — служба доставки не приняла уведомление за три попытки; событие осталось в колокольчике. «Адрес устарел» — устройство отписалось, его запись удалена.</p></section>`
       : '';
-    return `${push}<section class="c156-card"><h3>Использование лимитов</h3>
+    const gate = d.auth_gate;
+    const gateFault = gate?.flag === true && !['gimmi_access.pre_request','gimmi_access.pre_request()'].includes(gate.pre_request);
+    const gateHealth = gateFault ? '<section class="c156-card" role="alert" data-gate-health><h3>Критическая ошибка проверки сеансов</h3><p class="c156-chip err">Защита включена, но PostgREST не вызывает проверку. Публикацию и восстановление необходимо остановить.</p></section>' : '';
+    return `${gateHealth}${push}<section class="c156-card"><h3>Использование лимитов</h3>
         <div><div class="c156-row small"><b>База данных</b> ${size(d.db_bytes)} из ${size(d.db_limit)} · ${Number(d.db_percent)}%</div>${meter(d.db_percent)}</div>
         <div><div class="c156-row small"><b>Хранилище файлов</b> ${size(d.storage_bytes)} из ${size(d.storage_limit)} · ${Number(d.storage_percent)}%</div>${meter(d.storage_percent)}</div>
         <p class="c156-note">Лимиты бесплатного тарифа, проверь свой тариф. Это ориентир: база 500 МБ, хранилище 1 ГБ.</p>

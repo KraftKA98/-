@@ -36,3 +36,36 @@
     if (panel) tidy(panel);
   }).observe(modal, { childList: true, subtree: true });
 })();
+
+/* Closed actions remain in history, but no longer ask for a step that is impossible. */
+window.gimmiNoticePast = (() => {
+  function state(n) {
+    const r = noticeWishV164(n), d = deals.find(x => x.offer_id === n.offer_id && n.offer_id);
+    if (d && ['completed', 'cancelled'].includes(d.status) && /^(Заказ (?:отправлен|готов к передаче|получен)|Вторая сторона согласилась|Условия сделки согласованы|Продавец начал работу|Работа выполнена|Сделка перешла на новый этап|Получилось\?|Сделка ждёт|Срок сделки|Наступил согласованный срок|Напоминание о сроке|(?:Покупатель|Продавец) подтвердил)/.test(n.title || ''))
+      return d.status === 'completed' ? 'Сделка завершена' : 'Сделка отменена';
+    if (/^Новое предложение/.test(n.title || '')) {
+      const deal = d || deals.find(x => r && x.request_id === r.id && x.status !== 'cancelled');
+      if (deal) return deal.status === 'completed' ? 'Сделка завершена' : deal.status === 'cancelled' ? 'Сделка отменена' : 'Продавец выбран';
+      if (r?.status === 'closed') return 'Желание закрыто';
+    }
+    return '';
+  }
+  function read() {
+    if (!user) return;
+    const stale = notifications.filter(n => !n.read_at && state(n));
+    if (stale.length) {
+      const actor = user.id, readAt = new Date().toISOString();
+      for (const n of stale) n.read_at = readAt;
+      updateBadge();
+      db.from('notifications').update({ read_at: readAt }).eq('recipient_id', actor).in('id', stale.map(n => n.id)).is('read_at', null)
+        .then(({ error }) => { if (error) throw error; })
+        .catch(error => {
+          if (user?.id === actor) { for (const n of stale) if (n.read_at === readAt) n.read_at = null; updateBadge(); }
+          gimmiCore.report('notice-read', 'notices-v157', error);
+        });
+    }
+  }
+  return { state, read };
+})();
+gimmiCore.hooks.on('notices:loaded', window.gimmiNoticePast.read, { module: 'notices-v157' });
+gimmiCore.hooks.on('refresh:done', window.gimmiNoticePast.read, { module: 'notices-v157', order: 190 });

@@ -227,7 +227,23 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await g.waitForFunction(() => !!window.gimmiRoute && requestsReadyV138);
     await calm(g);
     a = await at(g);
-    check('гость по адресу сделки: окна нет, адрес очищен', !a.key && a.url === '', a);
+    check('гость по адресу сделки: только приглашение войти, номер в адресе', /Войди, чтобы открыть сделку/.test(await g.locator('#modal').textContent()) && new URLSearchParams(a.url).get('deal') === deal && !await g.locator('#dealFlowPanel').count(), a);
+    for (const [address, who, done, label] of [
+      ['?deal=' + deal, buyer, () => !!document.querySelector('#dealFlowPanel .deal-next-v36'), 'своя сделка'],
+      ['?deal=' + deal, other, () => /недоступна/.test(document.querySelector('#dealFlowPanel')?.textContent || ''), 'чужая сделка недоступна'],
+      ['?go=activity', buyer, () => mode === 'activity', 'мои дела'],
+      ['?go=profile', buyer, () => mode === 'profile', 'профиль'],
+      ['#demand', buyer, () => mode === 'demand', 'мои покупки']
+    ]) {
+      const session = await S.openBrowser(browser, { origin: ORIGIN });
+      const p = await session.open(address);
+      await p.waitForSelector('#modal .auth-form-v65');
+      await p.fill('#modal [name=email]', who.email);
+      await p.fill('#modal [name=password]', 'valid-password');
+      await p.click('#modal button[value=login]');
+      check('вход по ссылке: ' + label, await p.waitForFunction(done, null, { timeout: 20000 }).then(() => true, () => false), await at(p));
+      await session.ctx.close();
+    }
     await g.goto(ORIGIN + '?wish=' + foreign, { waitUntil: 'load' });
     check('гость по ссылке на желание: окно желания', await opened('request:' + foreign, g), await at(g).catch(e => String(e)));
     await calm(g);

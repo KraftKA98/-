@@ -28,6 +28,7 @@ const layout = page => page.evaluate(() => {
     details: top('.request-details-v51'), buyer: top('.buyer-identity-v50'), activity: top('.wish-activity-v32'), state: top('aside.next-step-v58'), steps: top('ol.g-steps'), passport: top('details.passport154'),
     specs: specs.map(x => x.textContent.replace(/\s+/g, ' ').trim()), lastSpec, prose: (box.querySelector('.request-details-v51 .request-prose-v51, .request-details-v51 p') || {}).textContent || '',
     bar: barBox && { top: Math.round(barBox.top), bottom: Math.round(barBox.bottom), main: bar.querySelector('button[data-action="wish-bar-go"]').textContent.trim(), fav: !!bar.querySelector('[data-on-click^="toggleFavorite("]'), share: !!bar.querySelector('[data-on-click^="shareWish("]'), pressed: bar.querySelector('[data-on-click^="toggleFavorite("]')?.getAttribute('aria-pressed') },
+    visiblePrimary: [...box.querySelectorAll("aside.next-step-v58 .state-action-v121 button, .wbar-v164 [data-action=wish-bar-go]")].filter(b => vis(b) && b.textContent.trim() === bar?.querySelector("[data-action=wish-bar-go]")?.textContent.trim()).length,
     iconsInPrice: !!box.querySelector('.request-price-v49 .quick-card-actions-v45'),
     photoWidth: photos.length ? Math.round(photos[0].getBoundingClientRect().width) : 0, photoCount: photos.length, inner: Math.round(box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight)),
     activityText: (box.querySelector('.wish-activity-v32') || {}).textContent || '', offersText: (box.querySelector('#requestOffers') || {}).textContent || '',
@@ -80,6 +81,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       check(`${tag}: требования видны без прокрутки — над закреплённой полосой`, v.specs.length === 2 && /Состояние ?Новое/.test(v.specs[0]) && /Получение ?Доставка/.test(v.specs[1]) && v.bar && v.lastSpec <= v.bar.top + 1, v);
       check(`${tag}: внизу закреплены «Предложить вариант», «В избранное» и «Поделиться»`, v.bar && v.bar.main === 'Предложить вариант' && v.bar.fav && v.bar.share && Math.abs(v.bar.bottom - v.vh) <= 1 && !v.iconsInPrice, v);
       check(`${tag}: «1 предложение · видит только покупатель», а не «Предложений пока нет»`, /1 предложение · видит только покупатель/.test(v.activityText) && /Чужие предложения видит только покупатель/.test(v.offersText) && !/Предложений пока нет/.test(v.text), [v.activityText, v.offersText]);
+      check(`${tag}: только одна видимая главная кнопка`, v.visiblePrimary === 1, v);
       check(`${tag}: страница помещается по ширине`, !v.wide, v);
       await page.evaluate(() => { document.getElementById('modal').scrollTop = 700; }); await S.settle(page, 400);
       v = await layout(page);
@@ -121,6 +123,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       const page = await st.open('');
       await open(page, WP);
       const v = await layout(page);
+      check('гость: единственная главная кнопка', v.visiblePrimary === 1, v);
       check('гость: тот же порядок и закреплённая полоса', v.reader && inOrder([v.photo, v.price, v.until, v.meta, v.details, v.buyer]) && v.bar && v.bar.main === 'Предложить вариант' && v.bar.fav && v.bar.share && v.lastSpec <= v.bar.top + 1, v);
       await page.click(M + ' .wbar-v164 [data-action="wish-bar-go"]');
       await S.settle(page, 1500);

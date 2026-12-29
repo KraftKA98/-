@@ -45,13 +45,13 @@ for (const [name, title] of [['U+FFFE', 'Чайник \uFFFE с редким з�
 
 // 4. Сборка страниц целиком — на проверочных желаниях
 let n = 0;
-const wish = (title, city, more = {}) => ({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, title, description: 'Цвет: зелёный\nНужен в хорошем состоянии', category: 'Электроника', city, budget: 15000 + n, created_at: '2026-12-01T10:00:00Z', image_paths: [], expires_at: null, quantity: 1, ...more });
+const wish = (title, city, more = {}) => ({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, title, description: 'Цвет: зелёный\nНужен в хорошем состоянии', category: 'Электроника', city, seo_city_ready: true, budget: 15000 + n, created_at: '2026-12-01T10:00:00Z', image_paths: [], expires_at: null, quantity: 1, ...more });
 const usual = [...['Ноутбук для учёбы', 'Монитор 27 дюймов', 'Наушники с шумоподавлением', 'Игровая мышь'].map(t => wish(t, 'Казань')), wish('Диван угловой', 'Тверь', { category: 'Мебель' })];
 const moscow = [...['Телефон Samsung', 'Планшет для рисования', 'Умные часы'].map(t => wish(t, 'Москва')), ...['Фотоаппарат зеркальный', 'Колонка умная', 'Робот-пылесос'].map(t => wish(t, 'москва')),
   ...['Электросамокат', 'Клавиатура механическая', 'Роутер Wi-Fi 6'].map(t => wish(t, 'Москва ')), wish('Проектор для дома', 'г. Москва'), wish('Микрофон студийный', 'МОСКВА.')];
 const rare = [wish('Чайник \uFFFE с редким знаком', 'Казань'), wish('Утюг\u0007 со звонком и \u202Eразворотом', 'Казань')];
-const long = ['Кофемашина', 'Блендер', 'Тостер'].map(t => wish(t, 'щ'.repeat(100), { category: 'Бытовая техника' }));
-const twins = [...['Лыжи беговые', 'Санки детские', 'Коньки хоккейные'].map(t => wish(t, 'Орёл')), ...['Ласты', 'Маска для плавания', 'Трубка для плавания'].map(t => wish(t, 'Orel'))]; // разные города, один адрес папки
+const long = ['Кофемашина', 'Блендер', 'Тостер', 'Миксер', 'Печь'].map(t => wish(t, 'щ'.repeat(100), { category: 'Бытовая техника' }));
+const twins = [...['Лыжи беговые', 'Санки детские', 'Коньки хоккейные', 'Сноуборд', 'Шлем'].map(t => wish(t, 'Орёл')), ...['Ласты', 'Маска для плавания', 'Трубка для плавания', 'Ласты детские', 'Очки для плавания'].map(t => wish(t, 'Orel'))]; // разные города, один адрес папки
 const empty = [wish('\uFFFE\uFFFE\uFFFE\uFFFE', 'Казань'), wish('Пылесос', ' \u200B\u200B ')];
 const hidden = [wish('Позвони 8 900 123-45-67', 'Казань')]; // личные данные: молча не публикуется, как и раньше
 
@@ -67,18 +67,22 @@ const buildWithEnv = (rows, env, ...args) => {
 };
 
 const rows = [...usual, ...moscow, ...rare, ...long, ...twins, ...empty, ...hidden];
+const small = build([wish('A','Казань'),wish('B','Казань'),wish('C','Казань')]);
+ok('910: три желания не создают страницу города', !small.files.some(f=>f.startsWith('category/city/')));
+const oneAuthor = build(['A','B','C','D','E'].map(t=>wish(t,'Казань',{seo_city_ready:false})));
+ok('910: отсутствие положительного ответа по авторам запрещает городские страницы', !oneAuthor.files.some(f=>f.startsWith('category/city/')));
 const b = build(rows);
-ok('сборка с необычными желаниями доходит до конца (код 0)', b.code === 0 && /Желаний: 27, без страницы: 2,/.test(b.log), b.log.slice(-600));
+ok('сборка с необычными желаниями доходит до конца (код 0)', b.code === 0 && /Желаний: 33, без страницы: 2,/.test(b.log), b.log.slice(-600));
 const pages = JSON.parse(b.read('wish/pages.json'));
-ok('страницу получили все желания, кроме двух пустых после чистки и одного с личными данными', pages.length === 27 && [...usual, ...moscow, ...rare, ...long, ...twins].every(w => pages.includes(w.id) && b.files.includes(`wish/${w.id}/index.html`) && b.files.includes(`wish/${w.id}/cover.png`)) && [...empty, ...hidden].every(w => !pages.includes(w.id) && !b.files.includes(`wish/${w.id}/index.html`)));
+ok('страницу получили все желания, кроме двух пустых после чистки и одного с личными данными', pages.length === 33 && [...usual, ...moscow, ...rare, ...long, ...twins].every(w => pages.includes(w.id) && b.files.includes(`wish/${w.id}/index.html`) && b.files.includes(`wish/${w.id}/cover.png`)) && [...empty, ...hidden].every(w => !pages.includes(w.id) && !b.files.includes(`wish/${w.id}/index.html`)));
 ok('пропущенные желания названы в предупреждениях с причиной, желание с личными данными — нет', empty.every(w => b.log.includes(`::warning::Желание ${w.id} осталось без страницы для поиска: в `)) && /в названии не осталось букв/.test(b.log) && /в городе не осталось букв/.test(b.log) && !b.log.includes(hidden[0].id));
-ok('шаг сообщает число пропусков: skipped=2, total=31, many=false; предупреждения — в сводке запуска', b.outputs.skipped === '2' && b.outputs.total === String(rows.length) && b.outputs.many === 'false' && !/::error::/.test(b.log) && b.summary.includes('предупреждения (3)') && b.summary.includes(empty[0].id));
+ok('шаг сообщает число пропусков: skipped=2, total=37, many=false; предупреждения — в сводке запуска', b.outputs.skipped === '2' && b.outputs.total === String(rows.length) && b.outputs.many === 'false' && !/::error::/.test(b.log) && b.summary.includes('предупреждения (3)') && b.summary.includes(empty[0].id));
 const cities = readdirSync(join(b.out, 'category/city')).sort();
 ok('«Москва», «москва», «Москва », «г. Москва», «МОСКВА.» — одна папка и одна страница со всеми одиннадцатью желаниями', cities.filter(c => c.startsWith('mosk')).join() === 'moskva' && (b.read('category/city/moskva/index.html').match(/<li><a href="[^"]*wish\//g) || []).length === 11 && b.read('category/city/moskva/index.html').includes('<h1>Что хотят купить · Москва</h1>'), cities);
 ok('на странице желания город записан как в справочнике', b.read(`wish/${moscow[4].id}/index.html`).includes('<li>Москва</li>') && b.read(`wish/${moscow[10].id}/index.html`).includes('<li>Москва</li>'));
 ok('редкий знак в название страницы не попадает', b.read(`wish/${rare[0].id}/index.html`).includes('<h1>Чайник с редким знаком</h1>') && !/[\uFFFE\u0007\u202E]/.test(b.read(`wish/${rare[0].id}/index.html`) + b.read(`wish/${rare[1].id}/index.html`)));
 ok(`город из ста букв: папка не длиннее ${SLUG_MAX} знаков, название на странице — не длиннее ${CITY_MAX}`, cities.every(c => c.length <= SLUG_MAX) && cities.some(c => c.length === SLUG_MAX && /^(sch)+$/.test(c)) && b.files.every(f => f.split('/').every(part => part.length <= 80)) && b.read(`wish/${long[0].id}/index.html`).includes('<li>' + 'щ'.repeat(CITY_MAX - 1) + '…</li>'), cities);
-ok('два разных города с одним адресом папки: страница одного собрана, про второй — предупреждение, сборка идёт', cities.includes('orel') && /::warning::Страница города не собрана: адрес category\/city\/orel\/ уже занят другим городом \(желаний: 3\)/.test(b.log) && twins.every(w => pages.includes(w.id)));
+ok('два разных города с одним адресом папки: страница одного собрана, про второй — предупреждение, сборка идёт', cities.includes('orel') && /::warning::Страница города не собрана: адрес category\/city\/orel\/ уже занят другим городом \(желаний: 5\)/.test(b.log) && twins.every(w => pages.includes(w.id)));
 ok('карта сайта: страница города — один раз, пропущенных желаний в ней нет', (s => s.split('category/city/moskva/</loc>').length === 2 && pages.every(id => s.includes(`wish/${id}/`)) && empty.every(w => !s.includes(w.id)))(b.read('sitemap.xml')));
 ok('страницы категорий и справочника собраны как обычно', ['category/index.html', 'category/elektronika/index.html', 'guide/index.html', 'prodavcam/index.html', 'biznesu/index.html', 'open/index.html'].every(f => b.files.includes(f)) && b.read('category/elektronika/index.html').includes('Ноутбук для учёбы'));
 
@@ -217,6 +221,7 @@ ok('пропал список слов в same-v108.js — сборка оста
   ok('после согласования переноса: только HTTPS и явный флаг добавляют редакционные страницы в sitemap', allowed.code === 0 &&
     paths.every((path, i) => !parsed(allowed, path).querySelector('meta[name=robots]') && allowed.read('sitemap.xml').includes('https://gimmi.example/guide/' + ids[i] + '/')));
   const pages = paths.map(path => parsed(demo, path));
+  ok('909: редакционные даты, справка Apple и точные инструкции', pages.every(p=>p.querySelector('time[datetime]')) && !JSON.stringify(source).includes('с пробегом') && pages.some(p=>p.querySelector('a[href^="https://support.apple.com/ru-ru/"]') && p.body.textContent.includes('Об этом устройстве')));
   const article = p => [...p.querySelectorAll('script[type="application/ld+json"]')].map(el => JSON.parse(el.textContent)).flatMap(x => x['@graph']);
   ok('все материалы — разные содержательные статьи с одним H1, уникальными title и description, корректным canonical и без разметки товара/отзыва/цены',
     pages.length >= 4 && new Set(pages.map(p => p.title)).size === pages.length &&

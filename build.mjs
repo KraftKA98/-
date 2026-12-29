@@ -5,7 +5,7 @@
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
-import { sitePolicy } from './scripts/csp-v164.mjs';
+import { sitePolicy, backendOrigin } from './scripts/csp-v164.mjs';
 import { collect, problems, stamp } from './scripts/handler-calls-v164.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -40,7 +40,8 @@ const vendorJs = readdirSync('vendor').filter(f => /^supabase-js-\d+\.\d+\.\d+\.
 if (vendorJs.length !== 1) { console.error('В vendor/ должен быть ровно один файл supabase-js-<версия>.js, найдено: ' + vendorJs.length); process.exit(1); }
 const SUPABASE_JS = 'vendor/' + vendorJs[0];
 const SUPABASE_SRI = 'sha384-' + createHash('sha384').update(readFileSync(SUPABASE_JS)).digest('base64');
-const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE).replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
+const origin = backendOrigin(readFileSync('config.js', 'utf8'));
+const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE).replace('%BACKEND_PRECONNECT%', origin ? '<link rel="preconnect" href="' + origin + '" crossorigin>' : '').replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);

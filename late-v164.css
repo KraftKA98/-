@@ -797,7 +797,25 @@ article.wish-card[data-safety-v151] .wish-top .state-chip-v121{display:none}
 .wf-sheet-v157 .wf-grip-v157{width:40px;height:5px;border-radius:3px;background:rgba(31,51,39,.22)}
 .wf-sheet-v157 .wf-close-v157{position:absolute;right:2px;top:2px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--g-radius-lg,20px);background:rgba(31,51,39,.07);color:var(--c-green-32);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wf-sheet-v157 .wf-close-v157 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.wf-sheet-v157 .wf-card-v157{animation:none}
+.wf-sheet-v157 .wf-card-v157{animation:none;overflow:visible;padding:10px 10px 8px;gap:6px}
+.wf-sheet-v157 .wf-k-v157{font-size:13px;letter-spacing:.01em;gap:4px}
+.wf-sheet-v157 .wf-demo-v157{font-size:13px;letter-spacing:0;padding:2px 2px}
+.wf-sheet-v157 .wf-h-v157{font-size:18px}
+.wf-sheet-v157 .wf-stage-v157{height:clamp(128px,calc(92dvh - 280px),330px)}
+.wf-sheet-v157 .wf-foot-v157{margin-top:4px}
+.wf-sheet-v157 .wf-cap-v157{display:grid;grid-template-columns:auto minmax(0,1fr);line-height:1.3}
+.wf-sheet-v157 .wf-ct-v157{min-height:3.9em}
+.wf-sheet-v157 .wf-nav-v157{grid-column:1/-1}
+.wf-sheet-v157 .wf-next-v157{min-width:94px}
+.wf-sheet-v157 .wf-tag-v157{padding-inline:3px}
+.wf-sheet-v157 .wf-tag-v157.win{border-color:var(--g-green)}
+.wf-sheet-v157 .wf-tag-v157 em{transition:none}
+@media (min-width:560px){
+  .wf-sheet-v157 .wf-stage-v157{height:clamp(110px,calc(92dvh - 210px),330px)}
+  .wf-sheet-v157 .wf-cap-v157{grid-template-columns:auto minmax(0,1fr) auto;min-height:44px}
+  .wf-sheet-v157 .wf-ct-v157{min-height:2.6em}
+  .wf-sheet-v157 .wf-nav-v157{grid-column:auto}
+}
 .wf-sheet-v157 .wf-try-v157{display:flex;justify-content:center;width:100%;min-height:48px;margin-top:10px}
 @media(prefers-reduced-motion:reduce){.wf-panel-v157.wf-sheet-v157,.wf-shade-v157{animation:none}}
 html[data-theme=dark] .wf-panel-v157.wf-sheet-v157,html[data-theme=dark] .wf-sheet-v157 .wf-sheetbar-v157{background:var(--g-ink)}
@@ -809,7 +827,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .auth-policy-v157 a,.rec-note-v157 a,.consent-v157 a{color:var(--forest);text-underline-offset:3px}
 .consent-v157 p{margin:0 0 12px;line-height:1.5;color:var(--c-green-43)}
 .consent-v157 .btn+.btn{margin-top:8px}
-.consent-bar-v157{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px auto 0;padding:10px 12px 10px 16px;max-width:1120px;width:calc(100% - 24px);box-sizing:border-box;border:1px solid rgba(47,74,58,.16);border-radius:var(--g-radius-md,14px);background:var(--g-soft);color:var(--g-green);font-size:14px;line-height:1.4}
+.consent-bar-v157{position:fixed;z-index:19;bottom:calc(var(--dock-h) + 22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;padding:10px 12px 10px 16px;max-width:1120px;width:calc(100% - 24px);box-sizing:border-box;border:1px solid rgba(47,74,58,.16);border-radius:var(--g-radius-md,14px);background:var(--g-soft);color:var(--g-green);font-size:14px;line-height:1.4}
 .consent-bar-v157 span{flex:1 1 220px;min-width:0}
 .consent-bar-v157 .btn{min-height:36px;padding:6px 14px;font-size:14px}
 .consent-x-v157{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--g-muted);font-size:22px;line-height:1;cursor:pointer}
@@ -845,8 +863,12 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 /* Новый аудит, п. 426: меню «⋯» выше короткой строки — пока оно открыто, строка не обрезает то, что выступает за её край (верхние пункты, «Следить») */
 #catalogRequests>.wcard-v152:has(.wmore-v152[open]){content-visibility:visible}
 /* 152.7: верхняя строка — категория и статус целиком; при нехватке места статус переходит ниже целиком */
-.wtop-v152{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;min-width:0;font-size:13px;flex-wrap:wrap}
-.wtop-v152 .pill-v152{display:inline-block;line-height:26px;min-height:26px;padding:0 10px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);color:var(--forest,var(--g-green));font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+/* Compact labels are visual only; the full status remains accessible. */
+.wish-card .wish-top{justify-content:flex-start;container-type:inline-size}
+.wish-card .wish-top>.chip{margin-inline:0}
+@container(max-width:350px){.wish-top [data-short-v54]>.full-v54{display:none}.wish-top [data-short-v54]:not([data-short-v54=""])::after{content:attr(data-short-v54);font-size:var(--fs-13)}}
+.wtop-v152{display:flex;align-items:center;gap:6px 8px;min-width:0;font-size:13px;flex-wrap:wrap}
+.wtop-v152 .pill-v152{display:inline-block;line-height:26px;min-height:26px;padding:0 10px;border-radius:var(--g-radius-pill,999px);background:var(--g-moss);color:var(--forest,var(--g-green));font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:normal}
 /* Под названием: город полностью и время; если не помещаются в строку — время целиком переходит ниже */
 .wloc-v152{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:4px 0 0;font-size:14px;line-height:1.35;color:var(--muted)}
 .wloc-v152 .where-v152{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--g-muted-2);white-space:nowrap}

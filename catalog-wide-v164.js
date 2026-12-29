@@ -54,15 +54,19 @@
     [' .wacts-v152 .primary-v152', 'padding:0 10px']
   ];
   const near = act => `grid-template:"ph ti ti mo" 20px "ph ti ti te" 20px "ph lo lo ac" 18px "ph t1 t2 ac" 18px "ph t3 t4 ac" 18px/64px minmax(0,1fr) fit-content(55%) ${act};height:116px`;
-  const wide = act => `grid-template:"ph ti mo t1 fa ac" 18px "ph ti mo t2 fa ac" 18px "ph lo te t3 fa ac" 18px "ph lo te t4 fa ac" 18px/64px minmax(0,1fr) 136px minmax(164px,.7fr) 44px ${act};height:92px`;
+  const wide = act => `grid-template:"ph ti mo t1 fa ac" 18px "ph ti mo t1 fa ac" 18px "ph lo te t2 fa ac" 18px "ph lo te t3 fa ac" 18px "ph lo te t4 fa ac" 18px/64px minmax(0,1fr) 136px minmax(245px,1.15fr) 44px ${act};height:110px`;
   const apart = [
+    [' .wtop-v152', 'flex-wrap:wrap;justify-content:flex-start;align-items:center;align-content:center;gap:0 6px;min-width:0'],
+    [' .wtop-v152 .pill-v152', 'flex:0 0 100%;white-space:normal;overflow:visible'],
+    [':not(:has(.wchance-v152,.sv151-plaque,[data-wsame-v152]:not(:empty))) .wish-activity-v32:has(>b+span)', 'grid-row:4/6;display:grid;align-content:center;gap:0;white-space:normal'],
+    [':not(:has(.wchance-v152,.sv151-plaque,[data-wsame-v152]:not(:empty))) .wish-activity-v32:has(>b+span)>span', 'white-space:normal;overflow:visible;text-overflow:clip'],
     [' .price-tools153 .wfav-v152', 'grid-area:fa;place-self:center;margin:0'],
-    [' .wtags-v152:has(.feed-auction-badge)', 'grid-area:2/4/5/5'],
-    [':has(.feed-auction-badge)', 'height:auto;min-height:92px;grid-template-rows:18px 18px 18px minmax(18px,auto);row-gap:0'],
+    [' .wtags-v152:has(.feed-auction-badge)', 'grid-area:3/4/6/5'],
+    [':has(.feed-auction-badge)', 'height:auto;min-height:110px;grid-template-rows:18px 18px 18px 18px minmax(18px,auto);row-gap:0'],
     [' .feed-auction-badge', 'display:block'],
     [' .feed-auction-badge>*', 'display:block'],
     /* меток нет — раздел и состояние своего желания занимают две верхние строки и стоят вплотную к числу предложений */
-    [':not(:has(.tag-v152,.feed-auction-badge,.corp-card-v145)) .wtop-v152', 'grid-row:1/3;align-self:end;flex-wrap:wrap']
+    [':not(:has(.tag-v152,.feed-auction-badge,.corp-card-v145)) .wtop-v152', 'grid-row:1/3;align-self:center;flex-wrap:wrap']
   ];
   const guest = ':not(:has(.wmore-v152,.wshare-v164))'; // у гостя одно действие — столбец уже
   gimmiCore.style('catalog-wide-v164', `@media (min-width:1024px){

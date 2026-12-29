@@ -6,12 +6,12 @@ function crowdProgressV52(c) {
 }
 function beginSubmitV52(form, label) {
   const button = form.querySelector('button[type="submit"],button:not([type])');
-  const feedback = { form, button, label: button?.textContent, html: button?.innerHTML, disabled: button?.disabled };
+  const feedback = { form, button, label: button?.textContent, html: button?.innerHTML, disabled: button?.disabled, icon: !!button && ((!!button.querySelector('svg') && !button.textContent.trim()) || (button.getAttribute('aria-label') === 'Отправить сообщение' && /^[➤→]$/.test(button.textContent.trim()))) };
   form.setAttribute('aria-busy', 'true');
   const old = form.querySelector('[data-submit-feedback-v52]');
   if (old) old.remove();
   if (button) {
-    button.textContent = label;
+    if (!feedback.icon) button.textContent = label;
     button.disabled = true;
   }
   return feedback;
@@ -54,11 +54,11 @@ function failSubmitV52(form, message) {
 }
 function endSubmitV52(feedback, retry) {
   if (!feedback) return;
-  const { form, button, label, html, disabled } = feedback;
+  const { form, button, label, html, disabled, icon } = feedback;
   form.removeAttribute('aria-busy');
   if (button?.isConnected) {
     button.disabled = disabled;
-    if (retry) button.textContent = form.querySelector('[data-submit-feedback-v52=lost]') ? 'Повторить отправку' : label;
+    if (retry && !icon) button.textContent = form.querySelector('[data-submit-feedback-v52=lost]') ? 'Повторить отправку' : label;
     else if (html != null) button.innerHTML = html;
   }
 }

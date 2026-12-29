@@ -21,7 +21,7 @@
     if (!uid || !item) return null;
     if (kind === 'deal') {
       if (!item.other_off || item.status !== 'selected') return null;
-      const s = S.make('deal_off', 'Вторая сторона пока не может отвечать', 'none', 'Сделка не отменена. Когда вторая сторона вернётся, пришлём уведомление.', { kind: 'support', id: '', label: 'Поддержка' }, 'unclear');
+      const s = S.make('deal_off', 'Вторая сторона пока не может отвечать', 'none', 'Сделка не отменена. Когда вторая сторона вернётся, пришлём уведомление.', { kind: 'support', id: '', label: 'Поддержка' }, 'unclear', 'Пока нет ответа');
       s.why = 'Уже заплатил, ждёшь товар или что-то идёт не так?';
       return s;
     }

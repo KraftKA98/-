@@ -134,9 +134,9 @@
     if (input.disabled) { input.setCustomValidity(''); input.removeAttribute('aria-invalid'); hint.textContent = ''; hint.classList.remove('bad'); return result; }
     const wrong = !result.ok && !result.empty;
     input.setCustomValidity(wrong ? result.error : '');
-    if (wrong) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
     /* Если под полем уже есть общая строка ошибки формы, причина показывается в ней — без повтора. */
     const shared = input.dataset.errorV54 ? document.getElementById(input.dataset.errorV54) : null;
+    if (wrong || (shared?.textContent && input.validity.valueMissing)) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
     if (shared && !result.empty) { const note = wrong ? result.error : ''; if (shared.textContent !== note) shared.textContent = note; }
     hint.classList.toggle('bad', wrong && !shared);
     const text = wrong ? (shared ? '' : result.error) : result.empty ? '' : 'Сумма: ' + result.text;

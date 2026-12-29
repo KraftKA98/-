@@ -118,6 +118,11 @@ const S = require('./stand.cjs'), pw = require('playwright');
         return { cards: cards.length, rows: new Set(tops.map(Math.round)).size, heights: [...new Set(cards.map(c => c.offsetHeight))], bad };
       });
       check(`696: ${name} — одно желание в строке, высота одна, «Предложить» целиком`, list.cards > 5 && list.rows === list.cards && list.heights.length === 1 && list.heights[0] <= 116 && !list.bad.length, list);
+      const widths = await p.evaluate(() => {
+        const edge = sel => document.querySelector(sel)?.getBoundingClientRect().right;
+        return { delta: Math.abs(edge('#catalog .catalog-tools-v37') - edge('#catalogRequests')), cut: [...document.querySelectorAll('#catalogRequests>.wcard-v152 .pill-v152')].some(e => e.scrollWidth > e.clientWidth + 1) };
+      });
+      check(`887: ${name} — поиск совпадает по ширине с лентой, категория целиком`, widths.delta <= 2 && !widths.cut, widths);
       await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       const at = [await place()];
       await p.evaluate(() => setCatalogKindV60('crowd')); await S.settle(p); at.push(await place());

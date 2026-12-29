@@ -32,15 +32,17 @@
   }
   /* Метка состояния: значок этапа, подпись и тон. Ею же пользуются карточки предложений и сделок (clarity-v121). */
   const stage = s => W.gimmiCore.stageOf(s.key);
-  const inside = s => (stage(s) ? W.gimmiCore.statusMark(stage(s), s.who === 'you') : '') + esc(s.label);
+  const inside = (s, shorten) => (stage(s) ? W.gimmiCore.statusMark(stage(s), s.who === 'you') : '') + (shorten && compact(s) ? `<span class="full-v54">${esc(s.label)}</span>` : esc(s.label));
+  const compact = s => { const count = s?.action?.label?.match(/ · (\d+)$/)?.[1]; return s?.key === 'wish_choose' ? (count ? 'Есть ' + count : 'Выбор') : /^(wish_wait_offers|wish_open)$/.test(s?.key || '') ? 'Ждёт цен' : ''; };
   function setChip(chip, s) {
+    if (chip.closest('.wish-top')) chip.dataset.shortV54 = compact(s);
     if (chip.dataset.stateV121 === s.key && chip.textContent === s.label && chip.dataset.tone === s.tone) return;
-    chip.innerHTML = inside(s);
+    chip.innerHTML = inside(s, !!chip.closest('.wish-top'));
     chip.dataset.stateV121 = s.key; chip.dataset.tone = s.tone;
     chip.classList.add('state-chip-v121'); chip.setAttribute('aria-label', s.aria);
   }
   const statusChip = (s, text, cls = '') => (s
-    ? `<span class="chip ${cls} state-chip-v121" data-state-v121="${esc(s.key)}" data-tone="${esc(s.tone)}" aria-label="${esc(s.aria)}">${inside(s)}</span>`
+    ? `<span class="chip ${cls} state-chip-v121" data-state-v121="${esc(s.key)}" data-tone="${esc(s.tone)}" data-short-v54="${esc(compact(s))}" aria-label="${esc(s.aria)}">${inside(s, true)}</span>`
     : `<span class="chip ${cls}">${esc(text)}</span>`);
 
   const shade = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
@@ -76,7 +78,7 @@
     };
     const trade = W.gimmiTradePhase?.(r); // место метки занято сразу: ответ о торгах меняет слова, а не высоту карточки
     p.offers = n == null ? '' : offersMark(n, !mine && p.open && ['none', 'wait'].includes(trade), tradeMark(r), trade === 'wait');
-    p.key = hash([s ? s.key + s.label + s.tone : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, p.keep, sources.has('art'), trade === 'wait'].join('|'));
+    p.key = hash([s ? s.key + s.label + s.tone + compact(s) : '', p.holdChip, p.unit, p.activity, p.updates, p.offers, p.corp, p.group, p.keep, sources.has('art'), trade === 'wait'].join('|'));
     return p;
   }
   /* Этап и «чей шаг» — на самой карточке, для уголков рамки (ГИММИ 160): так стили не пересчитываются через :has(). */

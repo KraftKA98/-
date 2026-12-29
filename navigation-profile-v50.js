@@ -76,7 +76,9 @@ function enterViewV50(key, open, modalView = true) {
     const previous = viewCurrentV50 || pageViewV50(mode);
     if (previous.key !== key) {
       const frame = viewLooseV50 || captureViewV50(previous);
-      if (viewFramesV50.at(-1)?.key === frame.key) viewFramesV50[viewFramesV50.length - 1] = frame;
+      const prior = modalView ? viewFramesV50.findLastIndex(v => v.modal && v.key === key && v.page === next.page && v.stamp === next.stamp) : -1;
+      if (prior >= 0) viewFramesV50.length = prior;
+      else if (viewFramesV50.at(-1)?.key === frame.key) viewFramesV50[viewFramesV50.length - 1] = frame;
       else viewFramesV50.push(frame);
       if (viewFramesV50.length > 30) viewFramesV50.shift();
     }

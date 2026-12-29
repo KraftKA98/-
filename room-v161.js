@@ -73,6 +73,9 @@
       return null;
     }
   };
+  const hourInfo = o => window.gimiPriceUnitV122?.parse(o.price, o.description);
+  const openHours = o => { const i = hourInfo(o); return i?.declared && !i.error && i.open; };
+  const displayPrice = o => openHours(o) ? gimiPriceUnitV122.offerBaseText(o) : C.money(costOf(o));
   const sellerOff = o => !!window.gimiStatesV121?.row(o.id)?.seller_off;
   const unavailable = o => (typeof offerUnavailableV55 === 'function' ? offerUnavailableV55(o) : '');
   const declined = o => !!tradeOfferMetaV55.get(o.id)?.feedback; // новый аудит, п. 653: отклонил сам — это не «Недоступно» и не «новое»
@@ -173,9 +176,52 @@
 
   const BACK = o => h`<button type="button" class="g-btn g-btn--ghost g-room-back" data-action="room-back" data-offer="${o.id}" aria-label="Вернуть предложение на рассмотрение">Вернуть</button>`;
   const TAGS = { sum: 'Лучший итог', time: 'Раньше всех', exact: 'Точное совпадение' };
+  const CHANGES_KEY = 'gimmi-room-changes';
+  function snapshot(r, value) {
+    const store = seenStore(undefined, CHANGES_KEY), k = me() + ':' + r.id;
+    if (!value) return store[k];
+    delete store[k]; store[k] = value;
+    for (const id of Object.keys(store).slice(0, -100)) delete store[id];
+    seenStore(store, CHANGES_KEY);
+  }
+  function updateSnapshot(r, all, best) {
+    const prev = room.baseline, before = prev?.offers || {};
+    const now = Object.fromEntries(all.map(o => {
+      const i = hourInfo(o);
+      const last = room.msgsReady ? room.msgs.get(o.id)?.filter(m => m.sender_id !== me()).at(-1)?.id : before[o.id]?.[3];
+      return [o.id, [totalOf(o), [i?.unit, i?.hours, i?.count, i?.kit, offerTerms(o).delivery, offerShippingCost(o)].join('|'), !!unavailable(o), last || null]];
+    }));
+    snapshot(r, { at: Date.now(), offers: now, best });
+    const changes = room.changes = new Map();
+    if (!prev) return '';
+    let added=0, lowered=0, reduction=0, answers=0, removed=0;
+    for (const [id,[price,basis,off,last]] of Object.entries(now)) {
+      const was = before[id], [old,terms,oldOff,oldLast] = was || [], labels=[];
+      if (off && was && !oldOff) { removed++; labels.push('Недоступно'); }
+      else if (!off) {
+        if (!was || oldOff) { added++; labels.push('новое'); }
+        else if (terms === basis && old != null && price != null && price < old) {
+          lowered++; reduction += old-price; labels.push('было '+C.money(old)+', стало '+C.money(price));
+        }
+      }
+      if (!off && last && oldLast!==last && room.msgsReady) { answers++; labels.push('Новый ответ'); }
+      if (labels.length) changes.set(id,labels);
+    }
+    removed += Object.keys(before).filter(id=>!now[id]&&!before[id][2]).length;
+    const winner = best && (prev.best!==best || before[best]?.[0]!==now[best][0]);
+    if (winner && !changes.has(best)) changes.set(best,['Теперь дешевле всех']);
+    const details=[added&&C.plural(added,'новое предложение','новых предложения','новых предложений'),
+      lowered&&(C.plural(lowered,'подешевело','подешевели','подешевели')+(lowered===1?' на '+C.money(reduction):'')),
+      answers&&C.plural(answers,'новый ответ','новых ответа','новых ответов'),
+      removed&&C.plural(removed,'предложение недоступно','предложения недоступны','предложений недоступны'),
+      winner&&'Теперь дешевле всех — '+C.money(now[best][0])].filter(Boolean);
+    const first = changes.keys().next().value, summary='С прошлого просмотра: '+details.join(' · ');
+    return details.length ? (first ? h`<button type="button" class="g-btn g-btn--ghost g-btn--block" data-action="room-open" data-offer="${first}">${summary}</button>` : h`<p class="g-room-note">${summary}</p>`).toString() : '';
+  }
   function tagsOf(o, mk, prio, winners) {
-    if (unavailable(o)) return [declined(o) ? 'Ты отклонил' : tradeOfferMetaV55.get(o.id)?.again?.reason ? 'Снято продавцом' : 'Недоступно'];
+    if (unavailable(o)) return [...(room.changes?.get(o.id)||[]), declined(o) ? 'Ты отклонил' : tradeOfferMetaV55.get(o.id)?.again?.reason ? 'Снято продавцом' : 'Недоступно'];
     return [
+      ...(room.changes?.get(o.id)||[]),
       window.gimiOfferUpdatesV124?.mark(o.id) && 'Обновлено',
       room.kept === o.id && 'Запомнено',
       winners?.has(o.id) && TAGS[prio],
@@ -184,9 +230,8 @@
     ].filter(Boolean);
   }
 
-  function rowsMarkup(r, all) {
-    const mk = offerMarksV33(all.filter(o => !unavailable(o))),
-      prio = prioOf(r),
+  function rowsMarkup(r, all, mk) {
+    const prio = prioOf(r),
       winners = prio ? priorityV149(r, all).winners : null;
     wantPhotos(all.flatMap(o => photosOf(o).slice(0, 1)));
     return all.map((o, i) => {
@@ -199,7 +244,7 @@
         h`<button type="button" class="g-room-row${unavailable(o) ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
           <span class="g-room-pic" aria-hidden="true">${pic}</span>
           <b class="g-room-item">${itemOf(o, r).title}</b>
-          <span class="g-room-price"><b>${C.money(o.price)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
+          <span class="g-room-price"><b>${gimiPriceUnitV122.offerBaseText(o)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
           <span class="g-room-who"><span class="g-room-terms">${termsLine(o, r)}</span><span class="g-room-seller">${sellerLine(o, i)}</span>${reputeLine(o)}
           ${last ? h`<span class="g-room-last">${last}</span>` : ''}${tags.length ? h`<span class="g-room-tags">${tags.map(t => h`<span class="g-room-tag">${t}</span>`)}</span>` : ''}</span></button>${declined(o) ? BACK(o) : ''}`.toString()
       ];
@@ -252,7 +297,7 @@
     return h`<div class="g-room-seg" role="group" aria-label="Вид предложений">${seg('feed', 'Лента')}${seg('cmp', 'Сравнить', all.length < 2)}</div><p class="g-room-hint">${barCount(all)}</p>`.toString();
   }
 
-  function cmpMarkup(r, all) {
+  function cmpMarkup(r, all, cheapId) {
     const best = (vals, dir = 1) => {
       const ok = vals.filter(v => v != null && Number.isFinite(v));
       if (ok.length < 2) return null;
@@ -263,7 +308,8 @@
     const warranty = typeof offerWarrantyCategory === 'function' && offerWarrantyCategory(r.category);
     const terms = o => (typeof offerTerms === 'function' ? offerTerms(o) : {});
     const rows = [
-      ['Цена', o => C.money(o.price), o => Number(o.price), 1],
+      ...(!goods && all.some(openHours) ? [['Прикидка', o=>openHours(o)?estimateText(o):totalOf(o)==null?'Не определён':C.money(totalOf(o)), null, 0]] : []),
+      ['Цена', o => gimiPriceUnitV122.offerBaseText(o), null, 0],
       [
         'Итого',
         o => (typeof offerTotalText === 'function' ? offerTotalText(o, r.category) : C.money(o.price)),
@@ -318,9 +364,11 @@
       ]
     ];
     const body = rows.map(([label, text, num, dir]) => {
-      const b = num ? best(all.map(num), dir) : null;
+      const available = all.filter(o => !unavailable(o));
+      const cheap = label === 'Итого' && available.find(o=>o.id===cheapId);
+      const b = label === 'Итого' ? (cheap ? totalOf(cheap) : null) : num ? best(available.map(num), dir) : null;
       return h`<tr><th scope="row">${label}</th>${all.map(o => {
-        const win = b != null && num(o) === b;
+        const win = b != null && !unavailable(o) && num(o) === b;
         return h`<td class="${win ? 'is-best' : ''}">${text(o)}</td>`;
       })}</tr>`;
     });
@@ -342,28 +390,61 @@
     rate: { label: 'Оценка', of: rateOf, dir: -1, text: v => '★ ' + v.toFixed(1).replace('.', ','), none: () => 'пока нет', first: 'Сначала самая высокая оценка' }
   };
   const byNow = r => (BY[room.by] && (room.by !== 'warranty' || offerWarrantyCategory(r.category)) ? room.by : 'sum');
+  const HOURS = { ...BY.sum, ask: 'сколько часов займёт работа', about: 'длительности работы' };
+  const activeBy = (r, all) => byNow(r) === 'sum' && all.some(openHours) ? HOURS : BY[byNow(r)];
   const questionOf = by => 'Подскажи, пожалуйста: ' + by.ask + '?';
   /* Кого спросить: условие не названо, и этот вопрос ему ещё не задавали. */
   const toAsk = (all, by) =>
     by.ask && room.msgsReady
-      ? all.filter(o => !unavailable(o) && by.of(o) == null && !(by === BY.warranty && refused(o)) && !room.msgs.get(o.id)?.some(m => m.sender_id === me() && m.body === questionOf(by)))
+      ? all.filter(o => !unavailable(o) && by.of(o) == null && (by !== HOURS || openHours(o)) && !(by === BY.warranty && refused(o)) && !room.msgs.get(o.id)?.some(m => m.sender_id === me() && m.body === questionOf(by)))
       : [];
-  function putBars(r, all) {
+  function estimateOf(o) {
+    const i = hourInfo(o);
+    return openHours(o) ? (i.extras != null && i.extrasKop == null ? null : (i.rateKop * room.estimateHours + (i.extrasKop || 0)) / 100) : totalOf(o);
+  }
+  function answeredHours(o) {
+    const msgs = room.msgs.get(o.id) || [];
+    const ask = msgs.findLastIndex(m=>m.sender_id === me() && m.body === questionOf(HOURS));
+    const reply = ask < 0 ? null : msgs.slice(ask+1).find(m=>m.sender_id!==me());
+    const hours = Number(reply?.body?.trim().match(/^(\d{1,3})\s*(?:час(?:а|ов)?|ч\.?)$/i)?.[1]);
+    return hours >= 1 && hours <= 168 ? hours : null;
+  }
+  function estimateControls(r, all) {
+    const active = all.filter(o => !unavailable(o)), hourly = active.filter(openHours);
+    const show = room.view === 'cmp' && !goodsOf(r) && hourly.length > 0;
+    room.estimate.hidden = !show;
+    if (!show) return;
+    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="1" max="168" step="1"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
+    const replies = new Set(hourly.map(answeredHours).filter(Boolean));
+    if (!room.estimateTouched && replies.size === 1) room.estimateHours = [...replies][0];
+    const hours = room.estimateHours;
+    room.estimate.querySelector('input').value = hours;
+    room.estimate.querySelector('output').value = hours + ' ч';
+    const fixed = active.filter(o => !openHours(o) && hourInfo(o)?.unit !== 'hour' && totalOf(o) != null);
+    const i = hourly.length === 1 && hourInfo(hourly[0]);
+    const ratio = i && fixed.length === 1 && estimateOf(hourly[0]) != null ? (totalOf(fixed[0])*100-(i.extrasKop||0))/i.rateKop : 0;
+    room.estimate.querySelector('[data-estimate-boundary]').textContent = ratio > 0 ? 'До ' + Math.floor(ratio) + ' ч дешевле почасовая оплата' + (Number.isInteger(ratio) ? ', в '+ratio+' ч цены равны' : '') + ', дальше — цена за всё.' : '';
+    put(room.estimate.querySelector('[data-estimate-ask]'), toAsk(all,HOURS).length ? h`<button type="button" class="g-btn g-btn--secondary g-btn--block" data-action="room-ask-hours">Спросить мастера, сколько часов</button>`.toString() : '');
+  }
+  const estimateText = o => openHours(o) && estimateOf(o) != null ? '≈ ' + C.money(estimateOf(o)) + ' за ' + room.estimateHours + ' ч' : displayPrice(o);
+  function putBars(r, all, cheapId) {
     const key = byNow(r),
-      by = BY[key],
+      by = activeBy(r, all),
+      guess = key === 'sum' && by === HOURS,
+      value = o => guess ? estimateOf(o) : by.of(o),
       budget = Number(r.budget) || 0,
       sum = key === 'sum',
-      known = all.filter(o => !unavailable(o) && by.of(o) != null).map(by.of),
-      best = known.length > 1 && new Set(known).size > 1 ? Math[by.dir > 0 ? 'min' : 'max'](...known) : null,
-      top = sum ? budget || Math.max(...all.map(costOf)) : Math.max(1, ...known);
-    const rank = o => (unavailable(o) ? 2 : by.of(o) == null ? 1 : 0);
+      known = all.filter(o => !unavailable(o) && value(o) != null).map(value),
+      best = sum ? (guess || !cheapId ? null : Math.min(...known)) : known.length > 1 && new Set(known).size > 1 ? Math[by.dir > 0 ? 'min' : 'max'](...known) : null,
+      top = sum ? budget || Math.max(1, ...known) : Math.max(1, ...known);
+    const rank = o => (unavailable(o) ? 2 : value(o) == null ? 1 : 0);
     const rows = [...all]
-      .sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : by.dir * (by.of(a) - by.of(b))) || costOf(a) - costOf(b) || String(a.id).localeCompare(String(b.id)))
+      .sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : by.dir * (value(a) - value(b))) || costOf(a) - costOf(b) || String(a.id).localeCompare(String(b.id)))
       .map(o => {
-        const v = by.of(o),
+        const v = value(o),
           win = v != null && v === best && !unavailable(o),
-          price = (totalOf(o) == null ? 'от ' : '') + C.money(costOf(o)),
-          size = sum ? costOf(o) : v || 0,
+          price = openHours(o) ? (guess ? estimateText(o) : displayPrice(o)) : (totalOf(o) == null ? 'от ' : '') + C.money(costOf(o)),
+          size = v || 0,
           over = sum && budget && size > budget,
           photo = room.photos.get(photosOf(o)[0]);
         const about = unavailable(o)
@@ -385,7 +466,7 @@
     const [seg, note, lines, asks] = cmp.children,
       ask = toAsk(all, by);
     put(seg, h`${Object.entries(BY).filter(([k]) => k !== 'warranty' || offerWarrantyCategory(r.category)).map(([k, x]) => h`<button type="button" class="g-room-seg-b" data-action="room-by" data-by="${k}" aria-pressed="${k === key}">${x.label}</button>`)}`.toString());
-    put(note, sum ? (budget ? `Цена с доставкой · полоса — доля бюджета ${C.money(budget)}` : 'Цена с доставкой · чем длиннее полоса, тем дороже') : by.first);
+    put(note, guess ? 'Прикидка: полосы сравнивают расчётные и известные итоги.' : sum ? (budget ? `Известный итог · полоса — доля бюджета ${C.money(budget)}` : 'Известный итог · чем длиннее полоса, тем дороже') : by.first);
     // Условие сменили — строки едут со старых мест на новые; при «меньше движения» просто встают.
     const from = lines.dataset.by && lines.dataset.by !== key && !still() ? new Map([...lines.querySelectorAll('li')].map(li => [li, li.getBoundingClientRect().top])) : null;
     lines.dataset.by = key;
@@ -395,13 +476,13 @@
         const dy = y - li.getBoundingClientRect().top;
         if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
-    put(asks, h`${ask.length ? h`<button type="button" class="g-btn g-btn--secondary g-btn--block" data-action="room-ask-all">Спросить о ${by.about} · ${ask.length}</button>` : ''}<button type="button" class="g-btn g-btn--ghost g-btn--block" data-action="room-detail-cmp">Подробное сравнение с фото и описаниями</button>`.toString());
+    put(asks, h`${ask.length && by !== HOURS ? h`<button type="button" class="g-btn g-btn--secondary g-btn--block" data-action="room-ask-all">${by === HOURS ? 'Спросить, сколько часов' : 'Спросить о ' + by.about} · ${ask.length}</button>` : ''}<button type="button" class="g-btn g-btn--ghost g-btn--block" data-action="room-detail-cmp">Подробное сравнение с фото и описаниями</button>`.toString());
   }
   /* Один вопрос каждому, кто не назвал условие: текст виден до отправки, уходит в переписку. */
-  async function askAll(el) {
+  async function askAll(el, override) {
     const { rid } = room,
       r = reqOf(rid),
-      by = BY[byNow(r)],
+      by = override || activeBy(r, offersOf(r)),
       body = questionOf(by),
       ids = toAsk(offersOf(r), by).map(o => o.id);
     if (!ids.length || !approveMessageText(body)) return;
@@ -449,10 +530,10 @@
      При выключенных анимациях — только подсветка без движения (screens-v159.css). */
   const SEEN_KEY = 'gimmi-room-seen-v164';
   const FRESH_MS = 3 * 864e5; // первый просмотр желания: новыми считаем предложения за последние трое суток
-  function seenStore(value) {
+  function seenStore(value, key = SEEN_KEY) {
     try {
-      if (value === undefined) return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {};
-      localStorage.setItem(SEEN_KEY, JSON.stringify(value));
+      if (value === undefined) return JSON.parse(localStorage.getItem(key) || '{}') || {};
+      localStorage.setItem(key, JSON.stringify(value));
     } catch (e) {
       C.report('room-seen', 'room-v161', e);
     }
@@ -542,9 +623,12 @@
     room.wrap.dataset.view = room.view;
     put(room.bar, barMarkup(r, all));
     put(room.order, orderMarkup(r, all));
-    putRows(room.rows, rowsMarkup(r, all));
+    const marks = offerMarksV33(all.filter(o=>!unavailable(o)));
+    put(room.seen, updateSnapshot(r, all, marks.cheap));
+    putRows(room.rows, rowsMarkup(r, all, marks));
     celebrate(r, all);
-    if (room.view === 'cmp') narrow.matches ? putBars(r, all) : put(room.cmp, cmpMarkup(r, all));
+    estimateControls(r, all);
+    if (room.view === 'cmp') narrow.matches ? putBars(r, all, marks.cheap) : put(room.cmp, cmpMarkup(r, all, marks.cheap));
     if (room.nav) put(room.nav, navMarkup(r));
   }
   const later = () => {
@@ -621,7 +705,7 @@
     if (room.kept === o.id) return h`<p class="g-room-diff">Запомнено, сравниваем с ним</p>`;
     if (!k) return '';
     const known = totalOf(o) != null && totalOf(k) != null,
-      money = known ? costOf(o) - costOf(k) : o.price - k.price,
+      money = known ? costOf(o) - costOf(k) : 0,
       days = daysOf(o) != null && daysOf(k) != null ? daysOf(o) - daysOf(k) : 0,
       months = Number(offerTerms(o).warranty_months || 0) - Number(offerTerms(k).warranty_months || 0);
     const out = [
@@ -629,7 +713,7 @@
       days && ['на ' + C.plural(Math.abs(days), 'день', 'дня', 'дней') + (days > 0 ? ' позже' : ' раньше'), days < 0],
       months && ['гарантия на ' + Math.abs(months) + ' мес. ' + (months > 0 ? 'дольше' : 'короче'), months > 0]
     ].filter(Boolean);
-    return h`<ul class="g-room-diff" aria-label="Чем отличается от запомненного">${out.length ? out.map(([t, good]) => h`<li class="${good ? 'is-good' : ''}">${t}</li>`) : h`<li>цена и срок как у запомненного</li>`}</ul>`;
+    return h`<ul class="g-room-diff" aria-label="Чем отличается от запомненного">${out.length ? out.map(([t, good]) => h`<li class="${good ? 'is-good' : ''}">${t}</li>`) : h`<li>${known ? "Цена и срок как у запомненного" : "Итоги для сравнения нужно уточнить"}</li>`}</ul>`;
   }
   function factsMarkup(o, r) {
     const t = offerTerms(o),
@@ -660,7 +744,7 @@
       off = unavailable(o),
       long = item.prose.length > 150 || item.prose.split('\n').length > 3;
     return h`${mediaMarkup(o, r)}<div class="g-room-in">${h.raw(window.gimiOfferUpdatesV124?.host(o.id) || '')}
-      <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${C.money(costOf(o))}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
+      <div class="g-room-lead"><h3 class="g-room-name">${item.title}</h3><p class="g-room-cost">${displayPrice(o)}</p><p class="g-room-note">${costNote(o, r).join(' · ')}</p>${diffMarkup(o, r)}</div>
       <div class="offer-status-v55">${h.raw(window.gimmiOffers?.changed(o, true) || '')}</div>${off ? h`<div class="g-room-off">${declined(o) ? h`Ты отклонил это предложение.${BACK(o)}` : off}</div>` : ''}${factsMarkup(o, r)}
       <button type="button" class="g-room-by" data-action="room-seller" data-seller="${o.seller_id}" aria-label="${nameOf(o, i)}: профиль и отзывы"><span class="g-room-ava" aria-hidden="true">${initial(nameOf(o, i))}</span><span class="g-room-pt"><b>${nameOf(o, i)}${verified(o) ? CHECK : ''}</b><span>${trustLine(o)}</span></span>${h.raw(uiIcon('right'))}</button>${reputeLine(o, '. В рейтинг ГИММИ не входит.')}
       ${item.prose && item.prose !== item.title ? h`<p class="g-room-prose${long && !room.whole.has(o.id) ? ' is-short' : ''}">${item.prose}</p>${long && !room.whole.has(o.id) ? h`<button type="button" class="mini-link g-room-whole" data-action="room-whole" data-offer="${o.id}">Показать целиком</button>` : ''}` : ''}${h.raw(window.gimmiOffers?.hold(o) || '')}</div>`.toString();
@@ -682,7 +766,7 @@
       pick = r.status === 'open' && !r.is_hidden && !off && !declined(o) && !late; // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
-      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать за ${C.money(costOf(o)).replace(/\s/g, '\u00a0')}</button>` : ''}${late && !off && !declined(o) ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать${openHours(o) ? ': ' : ' за '}${displayPrice(o).replace(/\s/g, '\u00a0')}</button>` : ''}${late && !off && !declined(o) ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
   }
 
   /* ---- Лента предложений (новый аудит, п. 429). На телефоне слайды стоят в ряд, сдвиг вбок — родная прокрутка браузера
@@ -770,8 +854,8 @@
       const scale = $in('.g-room-scale');
       room.dots = dots(all);
       put(scale.firstElementChild, h`${room.dots.map((x, n) => h`<i class="${room.tape[n] === room.kept ? 'is-kept' : ''}" style="--x:${x.toFixed(4)}"></i>`)}`.toString());
-      scale.querySelector('b').textContent = C.money(costOf(o));
-      const attrs = { valuemax: room.tape.length, valuenow: i + 1, valuetext: `${C.money(costOf(o))}, ${name}, ${i + 1} из ${room.tape.length}` };
+      scale.querySelector('b').textContent = displayPrice(o);
+      const attrs = { valuemax: room.tape.length, valuenow: i + 1, valuetext: `${displayPrice(o)}, ${name}, ${i + 1} из ${room.tape.length}` };
       for (const [k, v] of Object.entries(attrs)) scale.setAttribute('aria-' + k, v);
     }
     const foot = $in('.g-room-foot'),
@@ -1004,9 +1088,12 @@
       teardown();
       return;
     }
-    const same = room && room.rid === request.id;
+    const same = room && room.rid === request.id && room.account === me();
     const keep = same
       ? {
+          baseline: room.baseline,
+          estimateHours: room.estimateHours,
+          estimateTouched: room.estimateTouched,
           msgs: room.msgs,
           msgsReady: room.msgsReady,
           photos: room.photos,
@@ -1030,10 +1117,14 @@
     const view = remember() === 'cmp' ? 'cmp' : 'feed';
     room = {
       rid: request.id,
+      account: me(),
       list: host,
       open: null,
       raf: 0,
       view: keep?.view || view,
+      baseline: keep ? keep.baseline : snapshot(request),
+      estimateHours: keep?.estimateHours || 4,
+      estimateTouched: !!keep?.estimateTouched,
       msgs: keep?.msgs || new Map(),
       msgsReady: !!keep?.msgsReady,
       photos: keep?.photos || new Map(),
@@ -1048,11 +1139,16 @@
     room.bar = document.createElement('div');
     room.bar.className = 'g-room-bar';
     room.order = document.createElement('div');
+    room.seen = document.createElement('div');
+    room.seen.setAttribute('role','status');
     room.rows = document.createElement('div');
     room.rows.className = 'g-room-list';
     room.cmp = document.createElement('div');
     room.cmp.className = 'g-room-cmp';
-    room.wrap.append(room.bar, room.order, room.rows, room.cmp);
+    room.estimate = document.createElement('div');
+
+    room.wrap.append(room.bar, room.order, room.seen, room.rows, room.estimate, room.cmp);
+    room.estimate.addEventListener('input', e => { if (e.target.matches('input[type=range]')) { room.estimateTouched = true; room.estimateHours = Number(e.target.value); sync(); } });
     host.after(room.wrap);
     room.pane = document.createElement('div');
     room.pane.className = 'g-room-pane';
@@ -1161,6 +1257,8 @@
     room.cmp.querySelector('[data-by="' + room.by + '"]')?.focus({ preventScroll: true });
   });
   C.actions.on('room-ask-all', el => room && askAll(el));
+  C.actions.on('room-ask-hours', el => room && askAll(el,HOURS));
+  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = Math.max(1,Math.min(168,room.estimateHours+Number(el.dataset.step))); sync(); } });
   C.actions.on('room-select', el => {
     if (typeof selectOffer === 'function') selectOffer(el.dataset.offer);
   });
@@ -1335,6 +1433,7 @@
   }
 
   /* Сравнение на месте. */
+  .g-room-estimate-controls input { flex: 1 1 120px; min-width: 0; }
   .g-room-cmp { display: none; }
   .g-room-wrap[data-view="cmp"] .g-room-list { display: none; }
   .g-room-wrap[data-view="cmp"] .g-room-cmp { display: grid; gap: 12px; }

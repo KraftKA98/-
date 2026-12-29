@@ -15,7 +15,7 @@
   'use strict';
 
   const WHO = { you: 'Твой шаг', seller: 'Шаг продавца', buyer: 'Шаг покупателя', sellers: 'Шаг продавцов', both: 'Нужны обе стороны', members: 'Шаг участников', none: '' };
-  const make = (key, label, who, hint, action, tone) => ({ key, label, who, whoText: WHO[who] || '', hint: hint || '', action: action || null, tone: tone || (who === 'you' ? 'act' : who === 'none' ? 'done' : 'wait') });
+  const make = (key, label, who, hint, action, tone, capsuleLabel) => ({ key, label, ...(capsuleLabel ? { capsuleLabel } : {}), who, whoText: WHO[who] || '', hint: hint || '', action: action || null, tone: tone || (who === 'you' ? 'act' : who === 'none' ? 'done' : 'wait') });
 
   /* Новый аудит, п. 588: состояния «вторая сторона пока не может отвечать» добавляет модуль кабинета
      (paused-v164.js) через gimiStatesV121.extend — гостю этот код не нужен. */
@@ -36,24 +36,24 @@
       case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? (ctx.reviewed ? 'Спасибо за отзыв.' : 'Можно оставить отзыв продавцу.') : 'История сделки сохранена.', open, 'done');
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
-        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open);
-        if (!mine && d.way) return make('deal_way', (buyer ? 'Продавец' : 'Покупатель') + ' ответил, как передать товар', 'you', 'Согласись или предложи другое в сделке.', open); // п. 817
-        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'you', 'Подтверди условия и выбери в сделке, как передать товар.', open, 'act');
-        if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open);
-        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, buyer ? 'Ждём, когда продавец подтвердит условия.' : 'Ждём, когда покупатель подтвердит условия.', chat);
-        return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear');
+        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open, undefined, 'Подтверди дату');
+        if (!mine && d.way) return make('deal_way', (buyer ? 'Продавец' : 'Покупатель') + ' ответил, как передать товар', 'you', 'Согласись или предложи другое в сделке.', open, undefined, 'Согласуй передачу'); // п. 817
+        if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'you', 'Подтверди условия и выбери в сделке, как передать товар.', open, 'act', 'Согласуй доставку');
+        if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open, undefined, 'Подтверди условия');
+        if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, buyer ? 'Ждём, когда продавец подтвердит условия.' : 'Ждём, когда покупатель подтвердит условия.', chat, undefined, buyer ? 'Ждём продавца' : 'Ждём покупателя');
+        return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear', 'Уточни условия');
       }
       case 'agreed':
-        if (d.availability === 'expected' && d.overdue) return make('deal_arrival_overdue', 'Срок поступления требует уточнения', buyer ? 'seller' : 'you', buyer ? 'Ожидаемая дата поступления прошла. Спроси продавца о новом сроке.' : 'Ожидаемая дата поступления прошла. Сообщи покупателю новый срок.', chat);
-        if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметь в сделке, когда заказ будет готов.'), buyer ? chat : open);
-        if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметь начало работы', 'you', 'Условия согласованы. Отметь в сделке, когда начнёте работу.', open);
-        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', (ctx.deliveryUnknown ? 'Цена согласована, доставку решите в чате. ' : 'Условия согласованы. ') + 'Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat) : make('deal_prepare_you', 'Подготовь заказ к передаче', 'you', (ctx.deliveryUnknown ? 'Цена согласована, доставку решите в чате. ' : 'Условия согласованы. ') + 'Отметь в сделке, когда заказ готов или отправлен.', open);
-      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получи заказ, проверь его и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Заказ отмечен как готовый. Покупатель подтвердит получение.', chat);
-      case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверь заказ и подтверди получение в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Отправка отмечена. Покупатель подтвердит получение.', chat);
-      case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat) : make('deal_work_you', 'Отметь выполнение работы', 'you', 'Когда работа будет готова, отметь это в сделке.', open);
-      case 'work_done': return buyer ? make('deal_check', 'Проверь результат работы', 'you', 'Продавец отметил выполнение. Проверь результат и подтверди его в сделке.', open) : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Выполнение работы отмечено. Покупатель проверит результат.', chat);
-      case 'received': return buyer ? make('deal_finish', 'Заверши сделку', 'you', 'Получение подтверждено. Заверши сделку — после этого можно оставить отзыв.', open) : make('deal_wait_finish', 'Покупатель завершает сделку', 'buyer', 'Получение подтверждено. Осталось завершение сделки покупателем.', chat);
-      default: return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Не удалось определить этап сделки. Открой её, чтобы увидеть подробности.', open, 'unclear');
+        if (d.availability === 'expected' && d.overdue) return make('deal_arrival_overdue', 'Срок поступления требует уточнения', buyer ? 'seller' : 'you', buyer ? 'Ожидаемая дата поступления прошла. Спроси продавца о новом сроке.' : 'Ожидаемая дата поступления прошла. Сообщи покупателю новый срок.', chat, undefined, 'Уточни срок');
+        if (d.availability === 'expected') return make('deal_arrival', 'Ожидаем поступление товара', buyer ? 'seller' : 'you', (ctx.period ? 'Продавец ожидает поступление: ' + ctx.period + '. ' : '') + (buyer ? 'Продавец сообщит, когда заказ будет готов.' : 'Отметь в сделке, когда заказ будет готов.'), buyer ? chat : open, undefined, 'Ждём поступления');
+        if (ctx.service) return buyer ? make('deal_work_wait', 'Ждём начала работы', 'seller', 'Условия согласованы. Продавец отметит начало работы.', chat) : make('deal_work_start', 'Отметь начало работы', 'you', 'Условия согласованы. Отметь в сделке, когда начнёте работу.', open, undefined, 'Начни работу');
+        return buyer ? make('deal_prepare', 'Продавец готовит заказ', 'seller', (ctx.deliveryUnknown ? 'Цена согласована, доставку решите в чате. ' : 'Условия согласованы. ') + 'Продавец сообщит, когда заказ будет готов к передаче или отправлен.', chat, undefined, 'Продавец готовит') : make('deal_prepare_you', 'Подготовь заказ к передаче', 'you', (ctx.deliveryUnknown ? 'Цена согласована, доставку решите в чате. ' : 'Условия согласованы. ') + 'Отметь в сделке, когда заказ готов или отправлен.', open, undefined, 'Подготовь заказ');
+      case 'ready': return buyer ? make('deal_receive', 'Заказ готов к передаче', 'you', 'Получи заказ, проверь его и подтверди получение в сделке.', open, undefined, 'Заказ готов') : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Заказ отмечен как готовый. Покупатель подтвердит получение.', chat, undefined, 'Ждём получения');
+      case 'shipped': return buyer ? make('deal_receive', 'Заказ отправлен', 'you', 'После получения проверь заказ и подтверди получение в сделке.', open, undefined, 'Заказ отправлен') : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Отправка отмечена. Покупатель подтвердит получение.', chat, undefined, 'Ждём получения');
+      case 'started': return buyer ? make('deal_work', 'Продавец выполняет работу', 'seller', 'Продавец отметит, когда работа будет выполнена.', chat, undefined, 'Идёт работа') : make('deal_work_you', 'Отметь выполнение работы', 'you', 'Когда работа будет готова, отметь это в сделке.', open, undefined, 'Отметь готовность');
+      case 'work_done': return buyer ? make('deal_check', 'Проверь результат работы', 'you', 'Продавец отметил выполнение. Проверь результат и подтверди его в сделке.', open, undefined, 'Проверь результат') : make('deal_wait_receive', 'Ждём подтверждения получения', 'buyer', 'Выполнение работы отмечено. Покупатель проверит результат.', chat, undefined, 'Ждём получения');
+      case 'received': return buyer ? make('deal_finish', 'Заверши сделку', 'you', 'Получение подтверждено. Заверши сделку — после этого можно оставить отзыв.', open) : make('deal_wait_finish', 'Покупатель завершает сделку', 'buyer', 'Получение подтверждено. Осталось завершение сделки покупателем.', chat, undefined, 'Ждём завершения');
+      default: return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Не удалось определить этап сделки. Открой её, чтобы увидеть подробности.', open, 'unclear', 'Уточни условия');
     }
   }
 
@@ -146,7 +146,7 @@
     if (local.status === 'completed') return make('deal_completed', 'Сделка завершена', 'none', '', open, 'done');
     if (local.status === 'cancelled') return make('deal_cancelled', 'Сделка отменена', 'none', '', open, 'stop');
     if (!participant) return make('wish_chosen', 'Продавец выбран', 'none', '', null, 'done');
-    return st.ok ? make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear') : null;
+    return st.ok ? make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear', 'Уточни условия') : null;
   }
   function offerState(o, request) {
     const uid = me(); request = request || requestOf(o.request_id);

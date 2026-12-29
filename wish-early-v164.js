@@ -13,13 +13,13 @@
   const W = window, cfg = W.HOCHU_CONFIG || {}, core = W.gimmiCore;
   const id = ((location.search.match(/[?&]wish=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:&|$)/i) || [])[1] || '').toLowerCase();
   const state = W.gimmiWishEarly = { id, closed: false, shown: false };
-  const base = String(cfg.supabaseUrl || '').replace(/\/$/, '');
-  if (!id || !core || !/^https:\/\/[^/]+\.supabase\.co$/.test(base) || !cfg.supabaseKey || String(cfg.supabaseKey).startsWith('PASTE')) return;
+  const base = W.gimmiBackendOrigin(cfg);
+  if (!id || !core || !base) return;
 
   /* Действующий вход из хранилища supabase-js (как в boot-v156.js); истёкший — запрос уйдёт как от гостя. */
   function token() {
     try {
-      const s = JSON.parse(W.localStorage.getItem('sb-' + new URL(base).hostname.split('.')[0] + '-auth-token') || 'null');
+      const s = JSON.parse(W.localStorage.getItem(W.gimmiBackendStorageKey(cfg)) || 'null');
       return s && s.access_token && Number(s.expires_at) * 1000 > Date.now() + 60000 ? s.access_token : '';
     } catch { return ''; }
   }

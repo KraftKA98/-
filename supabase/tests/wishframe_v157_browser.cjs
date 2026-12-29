@@ -73,6 +73,10 @@ async function scenario(browser, origin, desktop, who) {
   const final = await page.locator(root + ' .wf-fin-v157').evaluate(e => +getComputedStyle(e).opacity);
   assert.equal(final, 1, T + ': видна выбранная сделка');
   await prev.click(); await verify(2);
+  await prev.focus(); await page.keyboard.press('Enter'); await verify(1);
+  assert(await next.evaluate(e => e === document.activeElement), T + ': фокус после возврата на первый шаг');
+  assert.match(await next.getAttribute('aria-label'), /^Далее/);
+  await page.keyboard.press('ArrowRight'); await verify(2);
   await prev.focus(); await page.keyboard.press('Home'); await verify(1);
   await next.focus(); await page.keyboard.press('ArrowRight'); await verify(2);
   await page.keyboard.press('End'); await verify(3);
@@ -88,14 +92,30 @@ async function scenario(browser, origin, desktop, who) {
   console.log('ok  ' + T + ': этапы вручную, назад/сначала, клавиатура, остановка и открытие');
 
   /* Клавиатура: Enter и пробел, состояние для экранных читалок. */
-  await page.locator('#wishFrameBtnV157').focus();
-  await page.keyboard.press('Enter');
+  if (desktop) {
+    await page.locator('#wishFrameBtnV157').focus();
+    await page.keyboard.press('Enter');
+  } else {
+    const panel = page.locator('#wishFramePanelV157');
+    assert.equal(await panel.getAttribute('role'), 'dialog');
+    assert.equal(await panel.getAttribute('aria-modal'), 'true');
+    assert.equal(await panel.getAttribute('aria-label'), 'Как работает ГИММИ?');
+    const background = page.locator('#wishFrameBtnV157');
+    assert(await background.evaluate(e => !!e.closest('[inert]')));
+    for (const key of ['Tab', 'Shift+Tab']) for (let n = 0; n < 14; n++) {
+      await page.keyboard.press(key);
+      assert(await panel.evaluate(el => el.contains(document.activeElement)), T + ': Tab вышел из модального листа');
+    }
+    await page.keyboard.press('Escape');
+    assert(await background.evaluate(e => e === document.activeElement));
+    assert(!await background.evaluate(e => !!e.closest('[inert]')));
+  }
   assert.equal((await state(page)).expanded, 'false');
   await page.locator('#wishFrameBtnV157').focus();
   await page.keyboard.press('Space');
   assert.equal((await state(page)).expanded, 'true');
   assert.equal(await page.locator('#wishFrameBtnV157').getAttribute('aria-controls'), 'wishFramePanelV157');
-  assert.equal(await page.locator('#wishFramePanelV157').getAttribute('aria-labelledby'), 'wishFrameTitleV157');
+  assert.equal(await page.locator('#wishFramePanelV157').getAttribute(desktop ? 'aria-labelledby' : 'aria-label'), desktop ? 'wishFrameTitleV157' : 'Как работает ГИММИ?');
   await page.locator(desktop ? '#wishFrameBtnV157' : '.wf-close-v157').focus();
   await page.keyboard.press('Enter');
   assert.equal((await state(page)).expanded, 'false');
@@ -164,6 +184,19 @@ async function firstScreen(browser, origin) {
   await next.click(); assert.equal((await state(page)).step, 3);
   const end = () => page.evaluate(() => { const o = e => +getComputedStyle(e).opacity, h = document.querySelector('#wishFrameHeroV164'); return { deal: o(h.querySelector('.wf-fin-v157')), tags: [...h.querySelectorAll('.wf-tag-v157')].map(o), win: h.querySelectorAll('.wf-tag-v157.win').length }; });
   assert.deepEqual(await end(), { deal: 1, tags: [.6, 1, .6], win: 1 }, T + ': последний кадр');
+  /* Смена окна в другом разделе не должна оставлять сцену прежней ширины. */
+  await page.evaluate(() => navigate('catalog'));
+  await page.setViewportSize({ width: 1040, height: 900 });
+  await stand.settle(page, 500);
+  await page.evaluate(() => navigate('home'));
+  await page.waitForFunction(() => { const stage = document.querySelector('#wishFrameHeroV164 .wf-stage-v157'); return stage.clientWidth === +stage.querySelector('svg')?.getAttribute('width'); });
+  assert.equal((await state(page)).step, 3);
+  await page.evaluate(() => navigate('catalog'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stand.settle(page, 500);
+  await page.evaluate(() => navigate('home'));
+  await page.waitForFunction(() => { const stage = document.querySelector('#wishFrameHeroV164 .wf-stage-v157'); return stage.clientWidth === +stage.querySelector('svg')?.getAttribute('width'); });
+  assert.equal((await state(page)).step, 3);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await stand.settle(page, 500);
   assert.equal((await state(page)).step, 3);
@@ -201,6 +234,38 @@ async function firstScreen(browser, origin) {
   console.log('ok  ' + T + ': телефон — три шага одной строкой, пример открывает «Как работает ГИММИ?»');
 }
 
+/* Модальный лист без перемещения кнопок между кадрами, включая альбомную ориентацию. */
+async function compactSheet(browser, origin) {
+  for (const [width, height] of [[320,568],[390,844],[844,390]]) {
+    const st = await stand.openBrowser(browser, { origin, context: { viewport: { width, height }, reducedMotion: 'reduce' } });
+    const page = await st.open();
+    await page.locator('#wishFrameBtnV157').click();
+    await stand.settle(page, 500);
+    // В уменьшенном движении также сохраняется видимый ручной показ.
+    const panel = page.locator('#wishFramePanelV157'), next = panel.locator('.wf-next-v157');
+    const measure = () => panel.evaluate(p => {
+      const box = s => p.querySelector(s).getBoundingClientRect();
+      const stage = box('.wf-stage-v157'), caption = box('.wf-ct-v157'), nav = box('.wf-next-v157'), sheet = p.getBoundingClientRect();
+      const top = Math.max(0, sheet.top), bottom = Math.min(innerHeight, sheet.bottom);
+      const visible = r => r.top >= top - 1 && r.bottom <= bottom + 1 && r.left >= 0 && r.right <= innerWidth + 1;
+      const tags = [...p.querySelectorAll('.wf-tag-v157')].map(e => ({ opacity: +getComputedStyle(e).opacity, win: e.classList.contains('win'), left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right, top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom }));
+      return { stage: visible(stage), caption: visible(caption), nav: visible(nav), ordered: stage.bottom <= caption.top && (innerWidth >= 560 || caption.bottom <= nav.top + 1), y: nav.top, x: nav.left, tags, area: {left:stage.left,right:stage.right,top:stage.top,bottom:stage.bottom} };
+    });
+    const frames = [];
+    for(let i=0;i<3;i++) {
+      const m = await measure(); frames.push(m);
+      assert(m.stage && m.caption && m.nav && m.ordered, `${width}×${height}: шаг ${i+1}, сцена/подпись/кнопка вне листа ${JSON.stringify(m)}`);
+      if (i < 2) await next.click();
+    }
+    assert(Math.max(...frames.map(x=>x.y))-Math.min(...frames.map(x=>x.y)) <= 1 && Math.max(...frames.map(x=>x.x))-Math.min(...frames.map(x=>x.x)) <= 1, `${width}×${height}: кнопка смещается между этапами`);
+    const {tags, area} = frames[2];
+    assert(tags.length === 3 && tags.filter(t=>t.win).length === 1 && tags.every(t=>t.opacity>0&&t.left>=area.left-1&&t.right<=area.right+1&&t.top>=area.top-1&&t.bottom<=area.bottom+1), `${width}×${height}: не все варианты выбора помещаются ${JSON.stringify(tags)}`);
+    assert.deepEqual(st.pageErrors, []);
+    await st.ctx.close();
+    console.log(`ok  ${width}×${height}: видимый и устойчивый шаг, три предложения в финале`);
+  }
+}
+
 (async () => {
   const port = Number(process.env.STAND_PORT || 9157), origin = 'http://localhost:' + port + '/';
   const server = await stand.serve(port);
@@ -209,6 +274,7 @@ async function firstScreen(browser, origin) {
     const buyer = stand.addUser('wf157buyer');
     if (buyer) stand.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${stand.q(buyer.id)}, 'Велосипед для города', 'Состояние: Новое', 'Велосипеды и самокаты', 'Екатеринбург', 30000)`);
     await firstScreen(browser, origin);
+    await compactSheet(browser, origin);
     for (const desktop of [false, true]) {
       await scenario(browser, origin, desktop, null);
       if (buyer) await scenario(browser, origin, desktop, buyer);
