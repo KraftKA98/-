@@ -19,11 +19,16 @@ function remainingV149(end){
   return ms>0?Math.ceil(ms/86400000):0;
 }
 // Keep model numbers exact. Allow one mistake only in long words.
-function searchWordsV149(t){
+/* Аудит 119, п. 826: названия по-русски и латиницей. Тот же словарь — в базе (gimmi_words_v149): дополняешь здесь — новая миграция
+   с этой же строкой; равенство держит search_words_v164_test.mjs. Меняем только целое слово, с обычным окончанием или без. */
+const NAMES_V164='ipad|айпад|айпед;macbook|макбук;airpods|аирподс|эйрподс|эирподс|аирпод|эйрпод;imac|аймак;playstation|плейстейшен|плейстейшн|плейстешен|плейстешн|плэйстейшен|плэйстейшн;xbox|иксбокс|эксбокс;nintendo|нинтендо;roborock|роборок;xiaomi|ксиаоми|ксиоми|шаоми;redmi|редми;galaxy|галакси;huawei|хуавей|хуавэй;honor|хонор;lenovo|леново;asus|асус;acer|эйсер|асер;sony|сони;dyson|дайсон;bosch|бош;philips|филипс;karcher|керхер|кархер|kärcher;makita|макит;gopro|гопро;ikea|икеа|икея|икеи|икею;lego|лего;nike|найк;adidas|адидас;canon|кэнон;nikon|никон;toyota|тойот;hyundai|хендай|хендэ|хундай';
+const nameWordsV164=new Map(NAMES_V164.split(';').flatMap(row=>row.split('|').slice(1).map(x=>[x,row.split('|',1)[0]])));
+/* names = false — слова как набраны: запрос по словарю приводит сервер. */
+function searchWordsV149(t,names=true){
   return directoryNormalize(t).replace(/айфон(?:ы|а|ов)?/g,'iphone').replace(/самсун[гк]/g,'samsung')
     .replace(/к?сяоми/g,'xiaomi').replace(/эпп?л/g,'apple')
     .replace(/([а-яa-z])(\d)/g,'$1 $2').replace(/(\d)([а-яa-z])/g,'$1 $2')
-    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').map(x=>({__proto__:null,про:'pro',макс:'max',мини:'mini',ультра:'ultra',плюс:'plus',промакс:'pro max',promax:'pro max'})[x]||x).join(' ');
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').map(x=>({__proto__:null,про:'pro',макс:'max',мини:'mini',ультра:'ultra',плюс:'plus',промакс:'pro max',promax:'pro max'})[x]||names&&(nameWordsV164.get(x)||nameWordsV164.get(x.replace(/(?:а|у|е|ы|и|ом|ой|ов|ами|ах)$/,'')))||x).join(' ');
 }
 function matchesV149(r,q){
   if(searchBaseV58(r,q))return true;

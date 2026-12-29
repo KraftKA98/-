@@ -187,6 +187,7 @@
     "deal_sign_test.mjs",
     "deal_rules_v164_test.mjs",
     "audit117_db_test.mjs",
+    "search_words_v164_test.mjs",
     "standing_test.mjs",
     "repute_test.mjs",
     "offer_edit_test.mjs",
