@@ -90,25 +90,41 @@ const wishPath = w => `wish/${w.id}/`;
 const corpMark = w => w.corp ? `<span class="corp">🏢 Корпоративный заказ · ${Number(w.corp.quantity).toLocaleString('ru-RU').replace(/\u00a0|\u202f/g, ' ')} шт.</span>` : '';
 const wishCard = (w, up) => `<li><a href="${up}${wishPath(w)}">${corpMark(w)}<b>${esc(w.title)}</b><span>${esc(w.city)} · ${esc(w.category)}</span><strong>до ${esc(rub(w.budget))}</strong></a></li>`;
 
+/* Аудит 119, п. 867: услуги, работу и аренду не «покупают». Слова по разделу: want — хвост заголовка, who — кто пишет, price — подпись к цене,
+   sell — подсказка тому, кто отвечает, kind — надпись на обложке. Товары — прежние слова. */
+const GOODS = { want: 'хочу купить', who: 'Покупатель', price: 'бюджет покупателя', sell: 'Продаёшь такое? Открой желание в ГИММИ и отправь покупателю цену и условия.', kind: 'ЖЕЛАНИЕ ПОКУПАТЕЛЯ' };
+const RENT = /^(?:Аренда|Жильё посуточно)/;
+function wording(w) {
+  const root = parentOf(w.category).name;
+  if (root === 'Услуги') return { ...GOODS, want: 'ищу исполнителя', who: 'Заказчик', price: 'бюджет заказчика', sell: 'Делаешь такое? Открой желание в ГИММИ и отправь заказчику цену и условия.', kind: 'НУЖЕН ИСПОЛНИТЕЛЬ' };
+  if (root === 'Работа') return { ...GOODS, want: /^Ищу /.test(w.category) ? w.category.toLowerCase() : 'работа', who: 'Автор желания', price: 'оплата', sell: 'Подходит? Открой желание в ГИММИ и ответь автору.', kind: 'РАБОТА' };
+  if (RENT.test(w.category) || root === 'Недвижимость' && /^Что нужно: Снять /m.test(w.description || ''))
+    return { ...GOODS, want: root === 'Авто' ? 'возьму в аренду' : 'хочу снять', who: 'Арендатор', price: 'бюджет арендатора', sell: 'Сдаёшь такое? Открой желание в ГИММИ и отправь цену и условия.', kind: root === 'Авто' ? 'НУЖНА АРЕНДА' : 'ХОЧУ СНЯТЬ' };
+  return GOODS;
+}
+/* Раздел целиком: о чём страница и кто на ней пишет и отвечает. */
+const SECTIONS = { 'Услуги': ['что нужно сделать', 'желания заказчиков', 'заказчики', 'Исполнители'], 'Работа': ['кого и что ищут', 'желания', 'люди', 'Другие'], 'Недвижимость': ['что хотят купить и снять', 'желания покупателей и арендаторов', 'покупатели и арендаторы', 'Продавцы и собственники'] };
+const section = c => SECTIONS[c.name] || ['что хотят купить', 'желания покупателей', 'покупатели', 'Продавцы'];
 function wishPage(w) {
+  const say = wording(w);
   const cat = parentOf(w.category), d = describe(w.description), img = null; /* CL2-LAW-10/12: на страницах для поисковиков фото желаний не показываются (Политика, разд. 2) */
   const until = w.expires_at ? new Date(w.expires_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }) : null;
   const n = Number(w.quantity) > 1 ? Number(w.quantity) : 0;
-  const title = cut(`${w.title} — хочу купить, ${w.city}, до ${rub(w.budget)} | ГИММИ`, 110);
-  const description = cut(`Покупатель ищет: ${w.title}. ${w.city}, бюджет до ${rub(w.budget)}. ${d.facts.map(([k, v]) => `${k}: ${v}`).join('. ').replace(/[^.!?…]$/, '$&.')} Предложи свой вариант и цену на ГИММИ.`, 250);
+  const title = cut(`${w.title} — ${say.want}, ${w.city}, до ${rub(w.budget)} | ГИММИ`, 110);
+  const description = cut(`${say.who} ищет: ${w.title}. ${w.city}, бюджет до ${rub(w.budget)}. ${d.facts.map(([k, v]) => `${k}: ${v}`).join('. ').replace(/[^.!?…]$/, '$&.')} Предложи свой вариант и цену на ГИММИ.`, 250);
   const app = `../../?wish=${w.id}`; // новый аудит, п. 740: same=1 — сразу форма «Хочу такое же» (route-v164.js)
   const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › <a href="../../${catPath(cat)}">${esc(cat.name)}</a>${cat.name !== w.category ? ' › ' + esc(w.category) : ''}</p>
-<article class="card wish"${w.expires_at ? ` data-until="${esc(new Date(w.expires_at).toISOString())}"` : ''}>${img ? `<img class="photo" src="${esc(img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<div>${corpMark(w)}<h1>${esc(w.title)}</h1><p class="price">до ${esc(rub(w.budget))}<small>бюджет покупателя${n ? ` за ${n} шт.` : ''}</small></p><ul class="meta"><li>${esc(w.city)}</li><li>${esc(w.category)}</li>${until ? `<li>актуально до ${esc(until)}</li>` : ''}${w.corp ? `<li>нужно к ${esc(new Date(w.corp.need_by + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}</li>` : ''}</ul>${d.facts.length ? `<dl class="facts">${d.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${d.free ? `<p class="text">${esc(d.free)}</p>` : ''}<div class="actions"><a class="btn" href="${app}">Предложить свой вариант</a><a class="btn ghost" href="${app}&amp;same=1">Хочу такое же</a></div><p class="hint">Продаёшь такое? Открой желание в ГИММИ и отправь покупателю цену и условия. Ищешь то же самое — создай своё желание в один шаг.</p></div></article><script src="../../${OPEN_JS}"></script>`; // п. 509: метка share=1 из ссылки — кнопкам «Открыть в ГИММИ»
+<article class="card wish"${w.expires_at ? ` data-until="${esc(new Date(w.expires_at).toISOString())}"` : ''}>${img ? `<img class="photo" src="${esc(img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<div>${corpMark(w)}<h1>${esc(w.title)}</h1><p class="price">до ${esc(rub(w.budget))}<small>${say.price}${n ? ` за ${n} шт.` : ''}</small></p><ul class="meta"><li>${esc(w.city)}</li><li>${esc(w.category)}</li>${until ? `<li>актуально до ${esc(until)}</li>` : ''}${w.corp ? `<li>нужно к ${esc(new Date(w.corp.need_by + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}</li>` : ''}</ul>${d.facts.length ? `<dl class="facts">${d.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${d.free ? `<p class="text">${esc(d.free)}</p>` : ''}<div class="actions"><a class="btn" href="${app}">Предложить свой вариант</a><a class="btn ghost" href="${app}&amp;same=1">Хочу такое же</a></div><p class="hint">${say.sell} Ищешь то же самое — создай своё желание в один шаг.</p></div></article><script src="../../${OPEN_JS}"></script>`; // п. 509: метка share=1 из ссылки — кнопкам «Открыть в ГИММИ»
   const ld = { '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, category:w.category, ...(Number(w.budget)>0?{priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget), priceCurrency: 'RUB' }}:{}), ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
   return page({ path: wishPath(w), depth: 2, title, description, image: SITE+wishPath(w)+"cover.png", body, ld });
 }
 function categoryPage(c, wishes) {
   const mine = wishes.filter(w => parentOf(w.category) === c);
-  const title = `${c.name}: что хотят купить — желания покупателей | ГИММИ`;
-  const description = cut(`${c.name}: ${mine.length ? `сейчас покупатели ищут — ${mine.slice(0, 4).map(w => w.title).join(', ')}.` : 'опубликуй желание — продавцы сами предложат варианты и цену.'} ${c.subs.length ? c.subs.slice(0, 6).join(', ') + '.' : ''}`, 250);
-  const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › Категории</p><h1>${esc(c.name)}: что хотят купить</h1><p class="lead">Здесь покупатели пишут, что им нужно и сколько они готовы заплатить. Продавцы отвечают своими вариантами и ценой.</p>
+  const [about, whose, authors, sellers] = section(c), title = `${c.name}: ${about} — ${whose} | ГИММИ`;
+  const description = cut(`${c.name}: ${mine.length ? `сейчас ищут — ${mine.slice(0, 4).map(w => w.title).join(', ')}.` : 'опубликуй желание — продавцы сами предложат варианты и цену.'} ${c.subs.length ? c.subs.slice(0, 6).join(', ') + '.' : ''}`, 250);
+  const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › Категории</p><h1>${esc(c.name)}: ${about}</h1><p class="lead">Здесь ${authors} пишут, что им нужно и сколько они готовы заплатить. ${sellers} отвечают своими вариантами и ценой.</p>
 ${mine.length ? `<ul class="list">${mine.map(w => wishCard(w, '../../')).join('')}</ul>` : `<div class="empty">Желания этого раздела — в каталоге ГИММИ.</div>`}
-<div class="actions"><a class="btn" href="${feed('../../', c)}">Смотреть желания: ${esc(c.name)}</a><a class="btn ghost" href="../../">Написать, что хочу купить</a><a class="btn ghost" href="../../prodavcam/">Я продавец</a></div>
+<div class="actions"><a class="btn" href="${feed('../../', c)}">Смотреть желания: ${esc(c.name)}</a><a class="btn ghost" href="../../">Написать, что ${about.includes('купить') ? 'хочу купить' : 'мне нужно'}</a><a class="btn ghost" href="../../prodavcam/">Я продавец</a></div>
 ${c.subs.length ? `<h2>Что входит в категорию</h2><p class="lead">${esc(c.subs.join(' · '))}</p>` : ''}
 <h2>Другие категории</h2><ul class="cats">${TREE.filter(x => x !== c).map(x => `<li><a href="../../${catPath(x)}">${esc(x.name)}</a></li>`).join('')}</ul>`;
   return page({ path: catPath(c), depth: 2, title, description, body, ld:collection(mine), noindex: !mine.length });
@@ -142,7 +158,7 @@ async function load() {
 async function wishFiles(w) {
   const html = wishPage(w); wishCard(w, '../');
   /* CL2-LAW-12: обложка собирается без фото покупателя — фото не попадает в git и удаляется вместе с желанием. */
-  const png = await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':'ЖЕЛАНИЕ ПОКУПАТЕЛЯ',price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url:null});
+  const png = await cover({title:w.title,kind:w.corp?'ЗАКУПКА ДЛЯ КОМПАНИИ':wording(w).kind,price:Number(w.budget)>0?'до '+rub(w.budget):'Бюджет обсуждается',subtitle:w.city+' · '+w.category,url:null});
   return [[wishPath(w) + 'index.html', html], [wishPath(w) + 'cover.png', png]];
 }
 
@@ -269,10 +285,10 @@ for(const local of byCity.values()){
    const rows=c?local.filter(w=>parentOf(w.category)===c):local;
    if(!enough(rows))continue;
    const path=base+(c?slug(c.name)+'/':''),up=c?'../../../../':'../../../';
-   const label=(c?c.name+' · ':'Что хотят купить · ')+city;
+   const label=(c?c.name+' · ':(rows.every(w=>wording(w)===GOODS)?'Что хотят купить · ':'Что ищут · '))+city;
    const description='Открытые желания покупателей · '+(c?c.name+' · ':'')+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
    made.push([path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
-     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">Предложить товар местным покупателям</a>`})]);
+     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><a class="btn" href="${up}prodavcam/">${c&&!section(c)[0].includes('купить')?'Предложить свой вариант':'Предложить товар местным покупателям'}</a>`})]);
    if(c)links.push('<li><a href="./'+slug(c.name)+'/">'+esc(c.name)+'</a></li>');
   }
   for(const [f,body] of made)files.set(f,body);

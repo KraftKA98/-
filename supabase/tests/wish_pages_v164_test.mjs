@@ -85,7 +85,7 @@ ok('страницы категорий и справочника собраны
 const tree = {}; vm.runInNewContext(readFileSync(new URL('../../categories.js', import.meta.url), 'utf8') + '\n;globalThis.__t = categoryTree;', tree);
 const sections = b.files.filter(f => /^category\/[^/]+\/index\.html$/.test(f)).map(b.read), cats = [...tree.__t].map(c => c[1]);
 const target = html => new URL(new JSDOM(html).window.document.querySelector('.actions a.btn:not(.ghost)').getAttribute('href'), 'https://s.test/-/category/x/');
-ok('24 раздела: главная кнопка — каталог с этим разделом, рядом прежние две', sections.length === 24 && sections.map(h => target(h).searchParams.get('cat')).sort().join() === cats.sort().join() && sections.every(h => target(h).pathname === '/-/' && target(h).searchParams.get('go') === 'catalog' && /Написать, что хочу купить<\/a>.*Я продавец<\/a>/.test(h)));
+ok('24 раздела: главная кнопка — каталог с этим разделом, рядом прежние две', sections.length === 24 && sections.map(h => target(h).searchParams.get('cat')).sort().join() === cats.sort().join() && sections.every(h => target(h).pathname === '/-/' && target(h).searchParams.get('go') === 'catalog' && (/<h1>(?:Услуги|Работа):/.test(h) ? /Написать, что мне нужно<\/a>.*Я продавец<\/a>/ : /Написать, что хочу купить<\/a>.*Я продавец<\/a>/).test(h)));
 ok('фразы «пока нет открытых желаний» нет ни на одной странице; пустой раздел — честный текст и запрет показа в поиске', b.files.filter(f => f.endsWith('.html')).every(f => !/пока нет открытых желаний/i.test(b.read(f))) && /Желания этого раздела — в каталоге ГИММИ/.test(b.read('category/avto/index.html')) && /name="robots" content="noindex"/.test(b.read('category/avto/index.html')) && !/noindex/.test(b.read('category/elektronika/index.html')));
 ok('общая страница разделов тоже ведёт в каталог', target(b.read('category/index.html')).search === '?go=catalog');
 
@@ -167,6 +167,19 @@ ok('пропал список слов в same-v108.js — сборка оста
   const every = p.files.filter(f => /\.(html|xml|json)$/.test(f) && /^(wish|category|prodavcam|sitemap)/.test(f)).map(f => p.read(f)).join('\n');
   const found = PRIVATE_LINES.map(l => l.replace(/^[^:]{1,9}:\s*(?=.{5})/, '')).filter(l => every.includes(l));
   ok('ни одна личная строка из набора не нашлась ни на одной странице', found.length === 0, found);
+}
+
+// 8. Аудит 119, п. 867: «купить» — только у товаров; услуги, работа и аренда названы своими словами
+{
+  const T = [['Няня для ребёнка 3 лет', 'Няни и сиделки', 'ищу исполнителя', 'бюджет заказчика'], ['Ремонт кухни 9 м²', 'Услуги', 'ищу исполнителя', 'бюджет заказчика'], ['Продавец в пекарню', 'Ищу сотрудника', 'ищу сотрудника', 'оплата'],
+    ['Курьер на выходные', 'Курьеры и водители', 'работа', 'оплата'], ['Квартира у парка', 'Аренда жилья на длительный срок', 'хочу снять', 'бюджет арендатора'], ['Комната для студента', 'Комнаты', 'хочу снять', 'бюджет арендатора'], ['Диван угловой', 'Мебель', 'хочу купить', 'бюджет покупателя'], ['Квартира в новостройке', 'Новостройки', 'хочу купить', 'бюджет покупателя']];
+  const list = T.map(([title, category]) => wish(title, 'Казань', { category, description: category === 'Комнаты' ? 'Что нужно: Снять на длительный срок' : 'Состояние: любое' })), p = build(list);
+  const head = f => { const h = p.read(f); return { title: h.match(/<title>([^<]*)/)[1], og: h.match(/og:title" content="([^"]*)/)[1], h1: h.match(/<h1>([^<]*)/)[1], html: h }; };
+  const wrong = T.map(([title, , want, price], i) => ({ title, want, price, ...head(`wish/${list[i].id}/index.html`) })).filter(x => !x.title.startsWith(`${x.h1} — ${x.want}, Казань`) || x.og !== x.title || !x.html.includes(`<small>${x.price}`) || (x.want !== 'хочу купить' && /купить/.test(x.title + x.html.match(/name="description" content="([^"]*)/)[1])));
+  ok('заголовок, превью и подпись цены — по разделу; «купить» осталось только у дивана и новостройки', p.code === 0 && !wrong.length, wrong.map(x => x.title));
+  const sect = ['uslugi', 'rabota', 'nedvizhimost', 'mebel'].map(x => head(`category/${x}/index.html`)).map(x => x.h1);
+  ok('страницы разделов: «что нужно сделать», «кого и что ищут», «купить и снять», «что хотят купить»', sect.join('|') === 'Услуги: что нужно сделать|Работа: кого и что ищут|Недвижимость: что хотят купить и снять|Мебель: что хотят купить', sect);
+  ok('страница города с услугами и работой: «Что ищут · Казань»', head('category/city/kazan/index.html').h1 === 'Что ищут · Казань');
 }
 
 rmSync(dir, { recursive: true, force: true });
