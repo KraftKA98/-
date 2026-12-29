@@ -29,10 +29,39 @@
   const off = () => html`<p><b>Витрина выключена</b></p><p class="muted">Магазин её закрыл, или в ссылке ошибка. В каталоге — желания покупателей и предложения продавцов.</p><button type="button" class="btn block" data-on-click="closeModal();navigate('catalog')">Открыть каталог</button>`;
   /* Аудит 116, п. 662: товар — строка. Фотографий товаров в базе витрин нет, поэтому рисунок раздела маленький, а цена крупная. */
   const row = (p, i) => html`<li><span class="store-pic-v164" aria-hidden="true">${html.raw(gimmiWishArtV159(p.category, p.title))}</span><b title="${p.title}">${p.title}</b><strong>${money(p.price)}</strong>${html.raw(growthExternal(p.url, 'На сайте').replace('btn ghost', 'mini-link'))}${shown.own ? '' : html`<button type="button" class="btn ghost" data-action="store-want" data-i="${i}">Хочу такой</button>`}</li>`;
+  /* Аудит 119, п. 835: товары — порциями по 40, число на витрине настоящее. База без порций (до обновления) поля total не даёт — тогда всё как раньше. */
+  const PART = 40;
+  let find = '', asked = 0, timer = 0;
+  const goods = s => html`${find ? html`<p class="small muted" role="status">${s.found ? 'Нашлось: ' + s.found : 'С таким названием ничего нет. Напиши магазину — возможно, найдётся.'}</p>` : ''}<ul class="store-goods-v164">${s.items.map(row)}</ul>
+      ${s.found > s.items.length ? html`<button type="button" class="btn ghost block" data-action="store-more">Показать ещё ${Math.min(PART, s.found - s.items.length)}</button>` : ''}`;
+  const ask = (slug, offset, q) => gimmiCore.rpc('hochu_social_v27', { p_action: 'public_store', p_data: { slug, offset, ...(q ? { q } : {}) } });
+  /* Порция или новый поиск; пришёл ответ на прежний запрос — не показываем. */
+  async function goodsLoad(more) {
+    const now = ++asked, was = shown, host = $('storeGoodsV164'), button = host?.querySelector('[data-action="store-more"]');
+    if (!was || !host) return;
+    if (button) button.disabled = true;
+    try {
+      const s = await ask(was.slug, more ? was.items.length : 0, find);
+      if (now !== asked || shown !== was || !host.isConnected) return;
+      if (!s) { host.innerHTML = off().toString(); return; }
+      const from = more ? was.items.length : 0;
+      Object.assign(was, { total: s.total, found: s.found, items: more ? [...was.items, ...s.items] : s.items });
+      host.innerHTML = goods(was).toString();
+      if (more) { const next = host.querySelectorAll('li')[from]; if (next) { next.tabIndex = -1; next.focus({ preventScroll: true }); } }
+    } catch (e) {
+      if (now !== asked || !host.isConnected) return;
+      if (button) button.disabled = false;
+      toast('Не удалось загрузить товары. ' + gimmiCore.humanError(e));
+    }
+  }
+  actions.on('store-more', () => goodsLoad(true));
+  actions.on('store-find', input => { clearTimeout(timer); timer = setTimeout(() => { find = input.value.trim(); void goodsLoad(false); }, 300); });
   const view = s => html`<section class="store-v164"><h3>${s.name}</h3><p class="small muted">${s.city || 'Все города'}</p>${s.about ? html`<p class="qa-text">${s.about}</p>` : ''}
       ${s.own ? html`<p class="notice small">Так витрину видит любой, у кого есть ссылка.</p>${linkBox(s.slug)}` : ''}
       <div class="store-cta-v164">${s.own ? '' : html`<button type="button" class="btn" data-main-action-v51 data-action="store-write" data-slug="${s.slug}">Написать магазину</button>`}${html.raw(growthExternal(s.url, s.own ? 'Сайт магазина' : 'Сайт'))}</div>
-      ${s.items.length ? html`<p class="small muted">Товары в наличии: ${s.items.length}</p><ul class="store-goods-v164">${s.items.map(row)}</ul>` : html`<p class="empty">${s.own ? 'Товаров на витрине нет: сюда попадают только товары в наличии, обновлённые за последние сутки.' : 'Товаров на витрине сейчас нет. Напиши магазину, что ищешь.'}</p>`}</section>`;
+      ${s.items.length ? html`<p class="small muted">Товары в наличии: ${s.total ?? s.items.length}</p>${s.total > PART
+        ? html`<label class="fieldset"><span class="fieldlabel">Найти товар по названию</span><input class="field" type="search" id="storeFindV164" maxlength="80" enterkeyhint="search" autocomplete="off" data-action-input="store-find"></label>` : ''}
+      <div id="storeGoodsV164">${goods(s)}</div>` : html`<p class="empty">${s.own ? 'Товаров на витрине нет: сюда попадают только товары в наличии, обновлённые за последние сутки.' : 'Товаров на витрине сейчас нет. Напиши магазину, что ищешь.'}</p>`}</section>`;
   async function open(slug) {
     slug = String(slug || '').trim().toLowerCase();
     enterViewV50('store:' + slug, () => open(slug));
@@ -40,7 +69,8 @@
     modal({ title: 'Витрина магазина', body: '<section id="storeV164" class="loader">Загрузка…</section>' });
     const host = $('storeV164');
     try {
-      const s = await gimmiCore.rpc('hochu_social_v27', { p_action: 'public_store', p_data: { slug } });
+      find = '';
+      const s = await ask(slug, 0);
       if (!host.isConnected) return;
       shown = s ? { ...s, slug } : null; host.className = '';
       host.innerHTML = (s ? view(shown) : off()).toString();

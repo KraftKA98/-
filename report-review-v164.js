@@ -43,9 +43,10 @@
     const c = d.card,
       type = d.report.target_type;
     // Материал уже скрыт (по другой жалобе или автоматически): остаётся закрыть жалобу как верную.
-    if (c?.hidden && (type === 'request' || type === 'review' || type === 'meet')) return { resolve: true, label: 'Закрыть: уже скрыто' };
+    if (c?.hidden && (type === 'request' || type === 'review' || type === 'meet' || type === 'crowd')) return { resolve: true, label: 'Закрыть: уже скрыто' };
     if (c && type === 'request') return { kind: 'request', id: c.id, step: 'request', label: 'Скрыть желание' };
     if (c && type === 'meet') return { kind: 'meet', id: c.id, step: 'meet', label: 'Скрыть встречу' };
+    if (c && type === 'crowd') return { kind: 'crowd', id: c.id, step: 'crowd', label: 'Скрыть группу' };
     if (c && type === 'review' && d.items_on) return { kind: 'review', id: c.id, step: 'review', label: 'Скрыть отзыв' };
     if (d.author && !d.author.limited) return { kind: 'seller', id: d.author.id, step: 'user', label: type === 'seller' ? 'Ограничить аккаунт' : 'Ограничить автора' };
     return null;
@@ -92,7 +93,7 @@
         ? html`<details><summary>Прошлые меры · ${list.length}</summary>${list.map(m => html`<p class="small">${when(m.at)} — ${NAMES[m.action] || m.action}${m.rule ? html`<br>${m.rule}` : ''}${m.reason ? html`<br>${m.reason}` : ''}</p>`)}</details>`
         : html`<p class="small muted">Мер к автору раньше не было.</p>`}</section>`;
   }
-  const NAMES = { hide_request: 'скрыто желание', hide_offer: 'скрыто предложение', hide_review: 'скрыт отзыв', hide_photo: 'скрыто фото', hide_meet: 'скрыта встреча', suspend_user: 'аккаунт ограничен' };
+  const NAMES = { hide_request: 'скрыто желание', hide_offer: 'скрыто предложение', hide_review: 'скрыт отзыв', hide_photo: 'скрыто фото', hide_meet: 'скрыта встреча', hide_crowd: 'скрыта группа', suspend_user: 'аккаунт ограничен' };
   function view(d) {
     const r = d.report,
       m = measureOf(d);

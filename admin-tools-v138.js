@@ -915,7 +915,8 @@ const adminModV158 = {
   },
   find() {
     return gimmiCore.html`<details class="card"><summary>Найти материал по ссылке или номеру</summary><p class="muted small">Например, по заявлению правообладателя. Подойдёт ссылка на желание или номер (UUID) из карточки.</p>
- <form data-action-submit="moderate-find"><label class="fieldlabel" for="modFindKind">Что это</label><select id="modFindKind" class="field" name="kind"><option value="request">Желание</option><option value="offer">Предложение</option><option value="review">Отзыв</option><option value="seller">Профиль</option></select>
+ <form data-action-submit="moderate-find"><label class="fieldlabel" for="modFindKind">Что это</label><select id="modFindKind" class="field" name="kind"><option value="request">Желание</option><option value="offer">Предложение</option><option value="review">Отзыв</option><option value="seller">Профиль</option>
+ <option value="meet">Встреча</option><option value="crowd">Совместная покупка</option></select>
  <label class="fieldlabel" for="modFindId">Ссылка или номер</label><input id="modFindId" class="field" name="id" maxlength="300" required><button class="btn block" type="submit">Открыть</button></form></details>`;
   },
   limits() {
