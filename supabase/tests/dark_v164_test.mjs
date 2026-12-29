@@ -60,7 +60,7 @@ for (const bad of ['.o{position:fixed;inset:0;background:rgba(22,30,24,.42)}', '
 assert.doesNotThrow(() => buildDarkCss(['.o{position:absolute;inset:0;background:rgba(255,253,248,.5)}.p{position:absolute;inset:0;background:#2f4a3a}']), 'светлая и сплошная подложки — не шторка');
 // П. 852: цвет полосы прокрутки — страница и шторка, сложенные по их же токенам; поменяли шторку — поменяй и его.
 const tokens = read('tokens-v156.css'), rgba = v => v[0] === '#' ? [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).map(Number);
-for (const [page, shadeOf, mixed] of [[tokens.match(/--g-bg:(#\w+)/)[1], tokens.match(/--g-shade:(rgba\([^)]+\))/)[1], tokens.match(/--g-shade-page:(#\w+)/)[1]], [DARK['#f4f1e8'], DARK_TOKENS['--g-shade'], DARK_TOKENS['--g-shade-page']]]) {
+for (const [page, shadeOf, mixed] of [[tokens.match(/--g-bg:(#\w+)/)[1], tokens.match(/--g-shade:(rgba\([^)]+\))/)[1], tokens.match(/--g-shade-page:(rgb\([^)]+\))/)[1]], [DARK['#f4f1e8'], DARK_TOKENS['--g-shade'], DARK_TOKENS['--g-shade-page']]]) {
   const [p, s, m] = [page, shadeOf, mixed].map(rgba);
   assert.ok(p.every((c, i) => Math.abs(c * (1 - s[3]) + s[i] * s[3] - m[i]) <= 1), `цвет полосы ${mixed} не равен странице ${page} под шторкой ${shadeOf}`);
 }
