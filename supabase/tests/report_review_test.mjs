@@ -191,5 +191,78 @@ console.log('Аудит 118, п. 804. Заявитель узнаёт итог, 
   check('пересмотрели и решили иначе — заявитель узнаёт новое решение', status(r5) === 'resolved' && inbox(F).length === 5);
 }
 
+console.log('Аудит 118, п. 844. Жалобу на модератора и его собственную решает другой');
+{
+  const OWN = /^Эту жалобу решает другой модератор или владелец$/;
+  const N = mkUser('moderator2'), O = mkUser('owner844'), X = mkUser('reporter844'), Y = mkUser('author844');
+  admin(`insert into public.hochu_admins (user_id) values (${q(N)})`);
+  const act = (who, action, rep, reason = '') => run(who, `select public.hochu_admin_action_v10(${q(action)}, ${q(rep)}, ${q(reason)})`);
+  const measure = (who, kind, target, hide, rep = null) => run(who, `select public.gimmi_moderate(${q(kind)}, ${q(target)}, ${hide}, ${hide ? `'forbidden'` : 'null'}, 'Нарушает правила площадки', null, ${rep ? q(rep) : 'null'})`);
+  // «Скрыть и закрыть» сайт больше не вызывает (права сняты) — проверяем саму функцию под именем модератора.
+  const hideClose = (who, rep) => { try { admin(`select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: who, role: 'authenticated' }))}, false); select public.gimmi_report_hide_close_v158(${q(rep)}, 'Нарушает правила площадки')`); return { ok: true }; } catch (e) { return { ok: false, err: String(e.stderr || e).replace(/^.*?ERROR:\s*/s, '').split('\n')[0] }; } };
+  const snap = () => admin(`select (select string_agg(id || status || coalesce(reviewed_at::text, ''), ',' order by id) from public.hochu_reports) || (select string_agg(id || is_hidden::text, ',' order by id) from public.requests) || (select count(*) from public.hochu_admin_audit_v16) || '/' || (select count(*) from public.notifications) || '/' || (select count(*) from gimmi_ops_v151.jobs)
+      || coalesce((select string_agg(id || status || coalesce(decided_by::text, ''), ',' order by id) from gimmi_v151_safety.queue), '') || coalesce((select string_agg(id || status, ',' order by id) from gimmi_v151_safety.chat_events), '')`);
+  const status = rep => admin(`select status from public.hochu_reports where id = ${q(rep)}`);
+  const note = (who, rep) => json(review(who, rep))?.report?.own;
+
+  // 1. Жалоба на желание модератора.
+  const Wm = wish(M, 'Ищу кресло 844', 'Мягкое'), r1 = id(report(X, 'request', Wm, 'spam', 'Реклама')); let was = snap();
+  const no = [act(M, 'dismiss_report', r1), act(M, 'resolve_report', r1), measure(M, 'request', Wm, true, r1), hideClose(M, r1)];
+  check('отказ: жалоба на самого модератора — отклонить, принять, скрыть, «скрыть и закрыть»; ничего не изменилось', no.every(r => refused(r, OWN)) && snap() === was, no);
+  check('CONTROL видит причину: «Это жалоба на тебя», кто может решить', note(M, r1) === 'Это жалоба на тебя. Решит другой модератор или владелец. Кроме тебя могут решить: 1.' && note(N, r1) === null, [note(M, r1), note(N, r1)]);
+  const list = who => run(who, `select public.gimmi_report_own(array[${q(r1)}]::uuid[])`);
+  check('списку жалоб — та же причина; другому модератору пусто; постороннему — «Доступ запрещён»', json(list(M))?.[r1]?.startsWith('Это жалоба на тебя.') && list(N).out === '{}' && refused(list(X), /^Доступ запрещён$/), [list(M), list(N), list(X)]);
+  check('то же решение другого модератора проходит', act(N, 'dismiss_report', r1).ok && status(r1) === 'dismissed');
+  was = snap(); const again = act(M, 'reopen_report', r1, 'Хочу пересмотреть сам');
+  check('отказ: пересмотреть решение по жалобе на себя', refused(again, OWN) && snap() === was, again);
+  check('пересмотреть другому модератору можно', act(N, 'reopen_report', r1, 'Появились новые данные').ok && status(r1) === 'new');
+
+  // 2. Модератор пожаловался сам.
+  const Wy = wish(Y, 'Ищу стол 844', 'Большой'), r2 = id(report(M, 'request', Wy, 'spam')); was = snap();
+  const mine = [act(M, 'resolve_report', r2), measure(M, 'request', Wy, true, r2), hideClose(M, r2)];
+  check('отказ: своя жалоба на чужое желание — ни принять, ни скрыть', mine.every(r => refused(r, OWN)) && snap() === was && note(M, r2)?.startsWith('Это твоя жалоба.'), [mine, note(M, r2)]);
+  const r3 = id(report(X, 'request', Wy, 'other')); was = snap();
+  const side = measure(M, 'request', Wy, true, r3);
+  check('отказ: чужая жалоба на то же самое, пока открыта и своя', refused(side, OWN) && snap() === was && note(M, r3)?.startsWith('На это есть и твоя жалоба.'), [side, note(M, r3)]);
+  check('другой модератор скрывает желание — обе жалобы приняты', measure(N, 'request', Wy, true, r2).ok && status(r2) === 'resolved' && status(r3) === 'resolved');
+
+  // 3. Очередь проверки: своё желание, предложение и сообщение.
+  const safety = (who, action, data) => run(who, `select public.gimmi_safety_admin_v151(${q(action)}, ${q(JSON.stringify(data))}::jsonb)`);
+  const hold = (kind, col, target, user) => admin(`insert into gimmi_v151_safety.queue (kind, ${col}, user_id, status, rules, reason) values (${q(kind)}, ${q(target)}, ${q(user)}, 'pending', '{}', null) returning id`).split('\n')[0];
+  force(`update public.requests set is_hidden = true where id = ${q(Wm)}`);
+  const h1 = hold('request', 'request_id', Wm, M); was = snap();
+  const self = [safety(M, 'decide', { id: h1, decision: 'approve' }), safety(M, 'decide', { id: h1, decision: 'reject', reason: 'Проверка отказа' })];
+  check('отказ: своё задержанное желание — «Свою публикацию проверяет другой модератор или владелец»', self.every(r => refused(r, /^Свою публикацию проверяет другой модератор или владелец$/)) && snap() === was, self);
+  const seen = json(safety(M, 'queue', { filter: 'listings' }))?.find(x => String(x.id) === h1), seenN = json(safety(N, 'queue', { filter: 'listings' }))?.find(x => String(x.id) === h1);
+  check('в очереди у своего — причина, у другого модератора её нет', seen?.own?.startsWith('Это твоя публикация.') && seenN && seenN.own === null, [seen?.own, seenN?.own]);
+  const back = measure(M, 'request', Wm, false);
+  check('отказ: вернуть своё скрытое желание мерой — «Свою публикацию возвращает другой модератор или владелец»', refused(back, /^Свою публикацию возвращает другой модератор или владелец$/) && snap() === was, back);
+  check('другой модератор одобряет — желание снова видно', safety(N, 'decide', { id: h1, decision: 'approve' }).ok && admin(`select is_hidden from public.requests where id = ${q(Wm)}`) === 'f');
+  const Wo = wish(X, 'Ищу лампу 844', 'Настольную'); calm();
+  const off = id(run(M, `insert into public.offers (request_id,seller_id,price,description) values (${q(Wo)},${q(M)},900,'Есть в наличии') returning id`));
+  const h2 = hold('offer', 'offer_id', off, M); was = snap();
+  const offer = safety(M, 'decide', { id: h2, decision: 'approve' });
+  check('отказ: своё предложение; другому модератору — можно', refused(offer, /^Свою публикацию проверяет другой модератор или владелец$/) && snap() === was && safety(N, 'decide', { id: h2, decision: 'approve' }).ok, offer);
+  const rule = admin(`select code from gimmi_v151_safety.rules where scope = 'chat' order by code limit 1`);
+  const ev = admin(`insert into gimmi_v151_safety.chat_events (source, message_id, sender_id, rule_code, level, fragment) values ('offer', gen_random_uuid(), ${q(M)}, ${q(rule)}, 'high', 'карта') returning id`).split('\n')[0]; was = snap();
+  const event = safety(M, 'event', { id: ev, decision: 'false_positive' });
+  check('отказ: своё помеченное сообщение; другому модератору — можно', refused(event, /^Своё сообщение проверяет другой модератор или владелец$/) && snap() === was && safety(N, 'event', { id: ev, decision: 'false_positive' }).ok, event);
+
+  // 4. Модератор остался один: владельца нет — причина названа; владелец решает сам, только если больше некому.
+  admin(`delete from public.hochu_admins where user_id = ${q(N)}; delete from public.hochu_owners`);
+  was = snap(); const alone = act(M, 'dismiss_report', r1);
+  check('модератор один: отказ и причина — решить некому, что сделать', refused(alone, OWN) && snap() === was && /^Это жалоба на тебя\. Сейчас решить некому: других модераторов нет\. Попроси владельца назначить второго/.test(note(M, r1)), [alone, note(M, r1)]);
+  admin(`insert into public.hochu_owners (user_id) values (${q(O)}); insert into public.hochu_admins (user_id) values (${q(O)})`);
+  const Wb = wish(O, 'Ищу полку 844', 'Навесную'), r4 = id(report(X, 'request', Wb, 'spam')), r5 = id(report(M, 'request', Wb, 'spam'));
+  const Wc = wish(O, 'Ищу ковёр 844', 'Круглый'), r6 = id(report(X, 'request', Wc, 'spam')); was = snap();
+  const boss = act(O, 'dismiss_report', r6);
+  check('отказ и владельцу, пока есть незаинтересованный модератор', refused(boss, OWN) && snap() === was && /Кроме тебя могут решить: 1\.$/.test(note(O, r6)), [boss, note(O, r6)]);
+  check('второй модератор сам пожаловался на то же — решать больше некому, владелец решает сам', note(O, r4) === null && act(O, 'dismiss_report', r4).ok && status(r4) === 'dismissed' && refused(act(M, 'dismiss_report', r5), OWN) && status(r5) === 'new');
+  admin(`delete from public.hochu_admins where user_id = ${q(M)}`);
+  check('владелец остался один — решает жалобу на себя сам', act(O, 'dismiss_report', r6).ok && status(r6) === 'dismissed');
+  admin(`insert into public.hochu_admins (user_id) values (${q(M)})`);
+  check('помощники закрыты от сайта', admin(`select has_function_privilege('authenticated', 'gimmi_moderation.report_own(public.hochu_reports)', 'execute') or has_function_privilege('authenticated', 'gimmi_moderation.own_note(text,uuid[])', 'execute') or has_function_privilege('anon', 'public.gimmi_report_own(uuid[])', 'execute')`) === 'f');
+}
+
 console.log(`\nreport_review: пройдено ${passed}, не пройдено ${failed}`);
 if (fails.length) { console.log('Не прошли: ' + fails.join(' | ')); process.exitCode = 1; }
