@@ -20,5 +20,5 @@ function deletionLandingV31() {
 }
 /* Вошёл, а своего профиля сервер не отдаёт: возможно, аккаунт уже удаляется — спросим и скажем об этом вместо «не загрузилось». */
 gimmiCore.hooks.on('refresh:done', () => {
-  if (user && !profile) return deletionLoadV164().then(() => deletionCheckV164(), error => gimmiCore.report('deletion_load', 'deletion-entry-v164', error));
+  if (user && !profile) return deletionLoadV164().then(() => gimmiDeletion.check(), error => gimmiCore.report('deletion_load', 'deletion-entry-v164', error));
 }, { order: 129, module: 'deletion-entry-v164' });

@@ -21,7 +21,10 @@ function remainingV149(end){
 // Keep model numbers exact. Allow one mistake only in long words.
 /* Аудит 119, п. 826: названия по-русски и латиницей. Тот же словарь — в базе (gimmi_words_v149): дополняешь здесь — новая миграция
    с этой же строкой; равенство держит search_words_v164_test.mjs. Меняем только целое слово, с обычным окончанием или без. */
-const NAMES_V164='ipad|айпад|айпед;macbook|макбук;airpods|аирподс|эйрподс|эирподс|аирпод|эйрпод;imac|аймак;playstation|плейстейшен|плейстейшн|плейстешен|плейстешн|плэйстейшен|плэйстейшн;xbox|иксбокс|эксбокс;nintendo|нинтендо;roborock|роборок;xiaomi|ксиаоми|ксиоми|шаоми;redmi|редми;galaxy|галакси;huawei|хуавей|хуавэй;honor|хонор;lenovo|леново;asus|асус;acer|эйсер|асер;sony|сони;dyson|дайсон;bosch|бош;philips|филипс;karcher|керхер|кархер|kärcher;makita|макит;gopro|гопро;ikea|икеа|икея|икеи|икею;lego|лего;nike|найк;adidas|адидас;canon|кэнон;nikon|никон;toyota|тойот;hyundai|хендай|хендэ|хундай';
+const NAMES_V164='ipad|айпад|айпед;macbook|макбук;airpods|аирподс|эйрподс|эирподс|аирпод|эйрпод;imac|аймак;playstation|плейстейшен|плейстейшн|плейстешен|плейстешн|плэйстейшен|плэйстейшн;xbox|иксбокс|эксбокс;nintendo|нинтендо;roborock|роборок;'
+  +'xiaomi|ксиаоми|ксиоми|шаоми;redmi|редми;galaxy|галакси;huawei|хуавей|хуавэй;honor|хонор;lenovo|леново;asus|асус;acer|эйсер|асер;'
+  +'sony|сони;dyson|дайсон;bosch|бош;philips|филипс;karcher|керхер|кархер|kärcher;makita|макит;gopro|гопро;ikea|икеа|икея|икеи|икею;'
+  +'lego|лего;nike|найк;adidas|адидас;canon|кэнон;nikon|никон;toyota|тойот;hyundai|хендай|хендэ|хундай';
 const nameWordsV164=new Map(NAMES_V164.split(';').flatMap(row=>row.split('|').slice(1).map(x=>[x,row.split('|',1)[0]])));
 /* names = false — слова как набраны: запрос по словарю приводит сервер. */
 function searchWordsV149(t,names=true){

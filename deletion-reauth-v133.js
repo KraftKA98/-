@@ -123,7 +123,10 @@
     button.disabled = true;
     try {
       /* п. 819: повтор с тем же подтверждением возвращает ту же заявку — потерянный ответ не страшен */
-      const receipt = await deletionBeginV164({ op: 'begin_reauthenticated', id: p.id, token: p.token, confirmation: 'УДАЛИТЬ' }, form);
+      const receipt = await gimmiDeletion.begin(
+        { op: 'begin_reauthenticated', id: p.id, token: p.token, confirmation: 'УДАЛИТЬ' },
+        form
+      );
       if (user?.id !== p.owner) return;
       try {
         for (const key of Object.keys(localStorage)) if (key.includes(p.owner)) localStorage.removeItem(key);
@@ -131,7 +134,7 @@
         /* ignore: хранилище недоступно — стирать нечего */
       }
       clear();
-      await deletionLeaveV164(receipt, p.owner);
+      await gimmiDeletion.leave(receipt, p.owner);
     } catch (error) {
       if (form.isConnected) form.querySelector('[role=alert]').textContent = gimmiCore.humanError(error.message);
     } finally {

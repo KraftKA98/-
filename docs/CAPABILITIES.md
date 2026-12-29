@@ -205,3 +205,6 @@
 | Быстрые ответы продавца под ценой: доставка, когда, гарантия; прошлые ответы — одной кнопкой | `offer-quick-v164.js` (файл по требованию, действия `offer-quick`, `offer-quick-last`) | — | `audit117_v164_browser.cjs` |
 | Форма «Включить торги» | `auction-setup-v164.js` (файл по требованию) | `hochu_auction_start_v244` | `offer_pact_browser.cjs` |
 | Запасная загрузка своих данных, если снимок аккаунта не пришёл | `own-rows-v164.js` (файл по требованию из `refreshAll`) | таблицы по правилам доступа | `my_rows_browser.cjs` |
+| Удаление аккаунта, когда ответ сервера потерялся: проверка состояния, та же заявка вместо второй, окно «Аккаунт удаляется» при открытии сайта | `account-deletion-v31.js` (`gimmiDeletion`, файл по требованию), вход — `deletion-entry-v164.js` | `gimmi_account_state` (`deleting`) | `wish_paths_v164_browser.cjs` (819), `deletion_queue_v164_test.mjs` |
+| Словарь названий по-русски и латиницей («айпад» = iPad): каталог, сохранённые поиски, слежение за группами, подбор | `catalog-v149.js` (`NAMES_V164`, `searchWordsV149`) — та же строка, что в базе | `gimmi_words_v149` | `search_words_v164_test.mjs` |
+| Отметка «это откат» в `version.json`: открытые вкладки переходят на исправную версию с меньшим номером | `update-v152.js`, `.github/workflows/deploy-pages-v151.yml` | — | `autoupdate_v156_browser.cjs`, `rollback_target_v164_test.mjs` |
