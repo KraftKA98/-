@@ -157,5 +157,39 @@ console.log('Аудит 116, п. 706. О новом случае можно по
   check('отказ: одиннадцатое дополнение за час', ok === 10 && refused(last, /^Слишком часто дополняешь жалобы\. Повтори /), [ok, last]);
 }
 
+console.log('Аудит 118, п. 804. Заявитель узнаёт итог, каким бы путём жалобу ни закрыли');
+{
+  const E = mkUser('author804'), F = mkUser('reporter804'), G = mkUser('reporter804b');
+  const inbox = who => { admin('select gimmi_outbox.drain()'); return admin(`select coalesce(string_agg(ref || '|' || body, E'\\n' order by created_at, body), '') from public.notifications where recipient_id = ${q(who)} and title = 'Мы проверили твою жалобу'`).split('\n').filter(Boolean); };
+  const status = rep => admin(`select status from public.hochu_reports where id = ${q(rep)}`);
+  const measure = (kind, target, hide, rep) => run(M, `select public.gimmi_moderate(${q(kind)}, ${q(target)}, ${hide}, ${hide ? `'forbidden'` : 'null'}, 'Нарушает правила площадки', null, ${q(rep)})`);
+  const W = wish(E, 'Ищу редкость 804', 'Любую'), r1 = id(report(F, 'request', W, 'prohibited')), r2 = id(report(G, 'request', W, 'spam'));
+  const hide = measure('request', W, true, r1), f1 = inbox(F), g1 = inbox(G);
+  check('желание скрыто мерой: обе жалобы приняты, у каждого заявителя ровно одно сообщение «приняты меры»',
+    hide.ok && status(r1) === 'resolved' && status(r2) === 'resolved' && f1.length === 1 && g1.length === 1 && f1[0].startsWith(r1 + '|Жалоба на желание от ') && /: приняты меры\. Спасибо/.test(f1[0]) && g1[0].startsWith(r2), [hide, f1, g1]);
+  check('автору о жалобах и заявителях не говорится', !/жалоб|reporter804/i.test(admin(`select coalesce(string_agg(title || body, ' '), '') from public.notifications where recipient_id = ${q(E)}`)));
+  measure('user', E, true, r1);
+  check('вторая мера по своей же решённой жалобе: второго сообщения нет', inbox(F).length === 1 && inbox(G).length === 1);
+  // Автор уже ограничен: вторая жалоба на него закрывается как верная.
+  const r3 = id(report(F, 'seller', E, 'fraud', 'Опять обманывает'));
+  check('автор уже ограничен — разбор это видит', json(review(M, r3))?.author?.limited === true);
+  const close = run(M, `select public.hochu_admin_action_v10('resolve_report', ${q(r3)}, '')`), f3 = inbox(F);
+  check('жалоба на ограниченного закрыта как верная, сообщение «приняты меры»', close.ok && status(r3) === 'resolved' && f3.length === 2 && f3.some(x => x.startsWith(r3) && /на продавца .*приняты меры/.test(x)), [close, f3]);
+  // Ограничение автора из жалобы на встречу.
+  const H = mkUser('host804'), meet = force(`insert into gimi_meet_private.meets (author_id, title, format, city, needed, description) values (${q(H)}, 'Встреча 804', 'other', 'Екатеринбург', 5, 'Приходите') returning id`).split('\n')[0];
+  const r4 = id(report(F, 'meet', meet, 'spam')), stop = measure('user', H, true, r4), f4 = inbox(F);
+  check('«Ограничить автора» из жалобы на встречу: заявителю пришло сообщение', stop.ok && status(r4) === 'resolved' && f4.length === 3 && f4.some(x => x.startsWith(r4) && /на встречу .*приняты меры/.test(x)), [stop, f4]);
+  // Публикацию вернули из жалобы.
+  run(M, `select public.hochu_admin_action_v10('unsuspend_user', ${q(E)}, '')`);
+  const r5 = id(report(F, 'request', W, 'other')), back = measure('request', W, false, r5), f5 = inbox(F);
+  check('«Вернуть» из жалобы: жалоба отклонена, сообщение «нарушений не нашли»', back.ok && status(r5) === 'dismissed' && f5.length === 4 && f5.some(x => x.startsWith(r5) && /: нарушений не нашли\./.test(x)), [back, f5]);
+  // Пересмотр: то же решение второй раз не сообщается, другое — сообщается.
+  const act = (action, rep, reason = '') => run(M, `select public.hochu_admin_action_v10(${q(action)}, ${q(rep)}, ${q(reason)})`);
+  act('reopen_report', r5, 'Пересматриваю решение'); act('dismiss_report', r5);
+  check('пересмотрели и решили так же — второго сообщения нет', status(r5) === 'dismissed' && inbox(F).length === 4);
+  act('reopen_report', r5, 'Пересматриваю решение'); act('resolve_report', r5);
+  check('пересмотрели и решили иначе — заявитель узнаёт новое решение', status(r5) === 'resolved' && inbox(F).length === 5);
+}
+
 console.log(`\nreport_review: пройдено ${passed}, не пройдено ${failed}`);
 if (fails.length) { console.log('Не прошли: ' + fails.join(' | ')); process.exitCode = 1; }
