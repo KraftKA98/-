@@ -27,12 +27,40 @@ const BUDGET = { buyer: 30, seller: 26 };
     await p.evaluate(id => showRequest(id), rid);
     await p.waitForSelector('#modal .request-detail, #modal [data-request-id], #overlay.show', { timeout: 15000 });
     await S.settle(p, 10000, 1000);
-    await st.ctx.close();
     const seen = new Map(); for (const r of reqs) seen.set(r, (seen.get(r) || 0) + 1);
     const dup = [...seen].filter(([k, v]) => v > 1 && !/hochu_tools_v41.*heartbeat/.test(k)).map(([k, v]) => v + '× ' + k.slice(0, 160));
     // При повторах печатаем все вызовы окна (имя и действие) — чтобы в CI было видно, какая запись сбросила кэш.
     if (dup.length) console.log('  вызовы:', [...new Set(reqs.map(r => r.split(' ')[1].split('?')[0] + ((r.match(/"p_action":"([a-z_]+)/) || [])[1] ? ':' + r.match(/"p_action":"([a-z_]+)/)[1] : '')))].join(' '));
-    return { total: reqs.length, dup };
+    const total = reqs.length;
+    // Force a real old response to remain in flight during a redraw/cache invalidation.
+    // The existing network-budget assertions above are unchanged.
+    const race = await p.evaluate(async () => {
+      const original = outcomesRpcV33;
+      let calls = 0, release, sent;
+      const held = new Promise(r => { release = r; }), started = new Promise(r => { sent = r; });
+      outcomesRpcV33 = async (action, data) => {
+        if (action !== 'prior') return original(action, data);
+        calls++;
+        const result = await original(action, data);
+        if (calls === 1) { sent(); await held; }
+        return result;
+      };
+      try {
+        priorOffersV33.clear();
+        gData.invalidate('hochu_outcomes_v33');
+        if (!document.querySelector('[data-prior-v33]')) return { calls, badges: false };
+        const reading = loadPriorV33();
+        await Promise.race([started, new Promise((_, reject) => setTimeout(() => reject(Error('history request did not start')), 10000))]);
+        gData.invalidate('hochu_outcomes_v33');
+        await loadPriorV33();
+        release();
+        await reading;
+        return { calls, badges: [...document.querySelectorAll('[data-prior-v33]')].every(n => priorOffersV33.has(n.dataset.priorV33)) };
+      } finally { release(); outcomesRpcV33 = original; }
+    });
+    await st.ctx.close();
+    check('при перерисовке незавершённый запрос истории не дублируется', race.calls === 1 && race.badges, race);
+    return { total, dup };
   }
   try {
     const b = await measure(buyer);

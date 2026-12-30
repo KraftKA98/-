@@ -1,5 +1,6 @@
 // All personal data stays in memory and is invalidated on every account epoch.
 const priorOffersV33 = new Map();
+let priorPendingV33 = new Set();
 let priorTimerV33 = null,
   priorStampV33 = null;
 async function outcomesRpcV33(action, data = {}) {
@@ -9,6 +10,7 @@ async function outcomesRpcV33(action, data = {}) {
 }
 function resetOutcomesV33() {
   priorOffersV33.clear();
+  priorPendingV33 = new Set();
   clearTimeout(priorTimerV33);
   priorStampV33 = null;
   document.querySelectorAll('[data-prior-v33]').forEach(n => n.remove());
@@ -108,11 +110,15 @@ async function loadPriorV33() {
   const stamp = accountStampV29();
   if (priorStampV33 !== stamp) {
     priorOffersV33.clear();
+    priorPendingV33 = new Set();
     priorStampV33 = stamp;
   }
   const ids = [...new Set([...document.querySelectorAll('[data-prior-v33]')].map(n => n.dataset.priorV33))].filter(
-    id => !priorOffersV33.has(id)
+    id => !priorOffersV33.has(id) && !priorPendingV33.has(id)
   );
+  // A redraw can arrive while a history read is still pending, even after the RPC cache is invalidated.
+  const pending = priorPendingV33;
+  ids.forEach(id => pending.add(id));
   try {
     for (let i = 0; i < ids.length; i += 100) {
       const batch = ids.slice(i, i + 100),
@@ -126,6 +132,8 @@ async function loadPriorV33() {
         .forEach(n => (n.hidden = priorOffersV33.get(n.dataset.priorV33) !== true));
   } catch (e) {
     /* Optional badge remains absent when history is unavailable. */
+  } finally {
+    ids.forEach(id => pending.delete(id));
   }
 }
 function comparisonMobileV33(request, selected) {
