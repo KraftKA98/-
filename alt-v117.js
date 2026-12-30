@@ -19,15 +19,16 @@
   const GOODS={keys:['color','model','brand','used','custom'],unit:'piece',timing:'Когда планируешь покупку?',trade:true};
   const SERVICE={keys:['time','provider','custom'],unit:'job',timing:'Когда нужно?',trade:false};
   const PLAIN={keys:['custom'],unit:'',timing:'Когда нужно?',trade:false};
+  // Только исключения: остальные известные разделы — товары. Неизвестный раздел не получает товарные поля.
   const QUESTIONS={
-    'Электроника':GOODS,'Авто':GOODS,'Запчасти и аксессуары':GOODS,'Недвижимость':PLAIN,
-    'Работа':{...SERVICE,unit:''},'Услуги':SERVICE,'Одежда':GOODS,'Детские товары':GOODS,'Красота':GOODS,
-    'Мебель':GOODS,'Бытовая техника':GOODS,'Для дома и дачи':GOODS,'Стройматериалы':GOODS,
-    'Инструменты':GOODS,'Сад':GOODS,'Компьютеры':GOODS,'Спорт':GOODS,'Хобби и отдых':GOODS,
-    'Животные':PLAIN,'Бизнес и оборудование':GOODS,'Путешествия':PLAIN,
-    'Продукты питания':{...GOODS,keys:['brand','custom'],trade:false},'Цветы и подарки':{...GOODS,keys:['color','model','custom'],trade:false},'Другое':PLAIN
+    'Недвижимость':PLAIN,'Животные':PLAIN,'Путешествия':PLAIN,'Другое':PLAIN,
+    'Работа':{...SERVICE,unit:''},'Услуги':SERVICE,
+    'Продукты питания':{...GOODS,keys:['brand','custom'],trade:false},'Цветы и подарки':{...GOODS,keys:['color','model','custom'],trade:false}
   };
-  window.gimmiWishQuestions=category=>QUESTIONS[categoryGroup(category)?.[1]||category]||PLAIN;
+  window.gimmiWishQuestions=category=>{
+    const group=categoryGroup(category);
+    return QUESTIONS[group?.[1]||category]||(group?GOODS:PLAIN);
+  };
   const syncQuestions=form=>{
     const policy=window.gimmiWishQuestions(form.elements.category?.value);
     for(const input of form.querySelectorAll('input[name="alt_v117"]')) input.closest('label').hidden=!policy.keys.includes(input.value);

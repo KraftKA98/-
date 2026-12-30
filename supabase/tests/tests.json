@@ -9,6 +9,7 @@
     "backend_url_v164_test.mjs",
     "alice_v146_test.mjs",
     "corp_v145_test.mjs",
+    "corp_files_lazy_v164_test.mjs",
     "csp_static_v164_test.mjs",
     "handlers_v164_test.mjs",
     "registry_v164_test.mjs",

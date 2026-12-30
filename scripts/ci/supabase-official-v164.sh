@@ -10,7 +10,7 @@ unset PGHOST PGHOSTADDR PGPORT PGUSER PGDATABASE PGSERVICE PGSERVICEFILE PGOPTIO
 # Official GHCR package, pinned Linux/amd64 manifest from 17.12.0.012, not a mutable tag.
 image='ghcr.io/supabase/postgres@sha256:b38355ed43f018c7860fb358c76e890692f2421895ab735f3b4538a318f22f16'
 prefix="gimmi-sb-fixture-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
-tmp=$(mktemp -d)
+tmp=$(mktemp -d /tmp/gimmi-sb-fixture.XXXXXXXXXX)
 source_socket="$tmp/source"; target_socket="$tmp/target"
 source_db=gimmi_official; target_db=gimmi_official
 export PGPORT=54329 PGUSER=postgres PGPASSWORD='disposable-local-fixture-not-a-secret'
@@ -25,7 +25,11 @@ cleanup() {
   fi
   docker rm -f -v "$prefix-source" "$prefix-target" >/dev/null 2>&1 || true
   if [[ ${GNUPGHOME:-} == "$tmp/gpg" ]]; then gpgconf --kill gpg-agent >/dev/null 2>&1 || true; fi
-  rm -rf "$tmp"
+  # The image owns its sticky socket subdirectories. Remove only this job's
+  # private mktemp tree, after both disposable containers are stopped.
+  if [[ "$tmp" =~ ^/tmp/gimmi-sb-fixture\.[[:alnum:]]{10}$ && -d "$tmp" && ! -L "$tmp" ]]; then
+    sudo rm -rf -- "$tmp" || echo "Could not clean the isolated fixture directory" >&2
+  fi
   exit "$status"
 }
 trap cleanup EXIT
@@ -39,25 +43,69 @@ start() {
     -e POSTGRES_PASSWORD="$PGPASSWORD" -e PGPASSWORD="$PGPASSWORD" \
     -e JWT_SECRET=only-synthetic-local-ci-fixture-no-project-key -e JWT_EXP=3600 \
     "$image" postgres -c config_file=/etc/postgresql/postgresql.conf -c port="$PGPORT" \
-    -c unix_socket_directories=/var/run/postgresql -c listen_addresses='' \
+    -c unix_socket_directories=/var/run/postgresql -c unix_socket_permissions=0777 -c listen_addresses='' \
     -c cron.launch_active_jobs=off >/dev/null
 }
 wait_db() {
-  local name=$1 socket=$2 i
-  # Temporary initdb server can accept Unix connections before all official migrations.
-  # Wait for the final postgres PID 1 and the *actual* Supabase administrator.
-  for i in $(seq 1 180); do
+  local name=$1 socket=$2 mode=${3:-host} i ready=0
+  # pg_isready alone is not sufficient: initdb briefly starts a temporary server.
+  # Check the final postmaster and the real role inside the isolated container.
+  for i in $(seq 1 90); do
     if docker exec "$name" sh -c 'test "$(cat /proc/1/comm)" = postgres' 2>/dev/null &&
-       PGHOST="$socket" PGUSER=supabase_admin PGDATABASE=postgres psql -XAt -v ON_ERROR_STOP=1 -c 'select 1' 2>/dev/null | grep -qx 1; then return; fi
+       docker exec "$name" pg_isready -h /var/run/postgresql -p "$PGPORT" -d postgres -U supabase_admin >/dev/null 2>&1; then
+      ready=1; break
+    fi
     sleep 2
   done
-  echo "Official image did not finish initialization: $name" >&2; return 1
+  if [[ $ready != 1 ]]; then
+    docker exec "$name" pg_isready -h /var/run/postgresql -p "$PGPORT" -d postgres -U supabase_admin || true
+    echo "Official image did not finish initialization: $name" >&2; return 1
+  fi
+  # Native local auth first, without changing role grants or extension ACLs.
+  docker exec -u postgres "$name" psql -wXAt -h /var/run/postgresql -p "$PGPORT" -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c 'select current_user' | grep -qx supabase_admin
+  if [[ "$mode" == initial ]]; then
+    # The upstream socket HBA may map Linux users via peer. The runner's user
+    # is not the container's postgres OS user. Set only synthetic credentials
+    # and select SCRAM for these two local fixture clients; retain all native
+    # HBA rules and actual database roles/privileges for every other client.
+    docker exec -i -u postgres "$name" psql -wX -h /var/run/postgresql -p "$PGPORT" -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -v fixture_password="$PGPASSWORD" <<'SQL'
+set password_encryption='scram-sha-256';
+alter role supabase_admin password :'fixture_password';
+alter role postgres password :'fixture_password';
+SQL
+    docker exec -u postgres "$name" sh -ec '
+      f=$(psql -wXAt -h /var/run/postgresql -U supabase_admin -d postgres -c "show hba_file")
+      test -f "$f"
+      t=$(mktemp "${f}.gimmi.XXXXXX")
+      { printf "%s\n" "local all postgres,supabase_admin scram-sha-256"; cat "$f"; } > "$t"
+      chmod 600 "$t"; mv "$t" "$f"
+      pg_ctl reload -D "$PGDATA"
+    '
+  fi
+  # Only the runner can traverse the private 0700 parent. The image may set
+  # the mounted child directory to 3775; ensure host socket traversal there.
+  sudo chmod 3777 -- "$socket"
+  # Require both actual login identities over the same host socket used below.
+  for i in $(seq 1 15); do
+    if PGHOST="$socket" PGUSER=supabase_admin PGDATABASE=postgres psql -wXAt -v ON_ERROR_STOP=1 -c 'select current_user' 2>"$tmp/probe-error" | grep -qx supabase_admin &&
+       PGHOST="$socket" PGUSER=postgres PGDATABASE=postgres psql -wXAt -v ON_ERROR_STOP=1 -c 'select current_user' 2>"$tmp/probe-error" | grep -qx postgres; then
+      # An incorrect password must fail, proving the runner is not using trust.
+      if PGHOST="$socket" PGUSER=postgres PGPASSWORD=wrong-fixture-password PGDATABASE=postgres psql -wXAt -v ON_ERROR_STOP=1 -c 'select 1' > /dev/null 2>&1; then
+        echo "Fixture password authentication unexpectedly accepted an invalid password: $name" >&2; return 1
+      fi
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Official image is ready internally, but the host fixture connection failed: $name" >&2
+  cat "$tmp/probe-error" >&2
+  return 1
 }
 ps() { PGHOST="$1" PGUSER="$2" PGDATABASE="$3" psql -X -v ON_ERROR_STOP=1 "${@:4}"; }
 start "$prefix-source" "$source_socket"
 start "$prefix-target" "$target_socket"
-wait_db "$prefix-source" "$source_socket"
-wait_db "$prefix-target" "$target_socket"
+wait_db "$prefix-source" "$source_socket" initial
+wait_db "$prefix-target" "$target_socket" initial
 for socket in "$source_socket" "$target_socket"; do
   # Self-host builds can leave postgres as a superuser. Tighten to the hosted model,
   # never grant cron rights; verify native role and native extension permissions.
