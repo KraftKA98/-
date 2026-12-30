@@ -366,7 +366,8 @@
     else history.replaceState({ ...(history.state || {}), [KEY]: { i: 0, k: 'page:home' } }, '');
     const want = parse(entry || location.href), stop = follow(want);
     const slow = setTimeout(stuck, 10000);
-    await ready();
+    // Офлайн-ссылка на общий каталог не должна ждать сетевой ответ перед показом сохранённой ленты или ошибки.
+    if (!(navigator.onLine === false && want?.page === 'catalog' && !want.kind)) await ready();
     try {
       if (owner && owner !== uid()) forget(); // в этой вкладке работал другой аккаунт: его места забыты
       /* п. 717: экран выбрал человек. Экран из адреса остаётся на шаг ниже: «Назад» откроет его */

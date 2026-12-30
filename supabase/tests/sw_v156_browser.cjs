@@ -109,7 +109,7 @@ const S = require('./stand.cjs');
       await offline(true);
       await page.goto(origin + '?go=catalog', { waitUntil: 'domcontentloaded' });
       const failure = page.locator('#catalogRequests [data-load-failure-v601]');
-      await failure.waitFor({ timeout: 30000 });
+      await failure.filter({ hasText: 'нет сохранённых желаний' }).waitFor({ timeout: 30000 });
       assert.match(await failure.innerText(), /Нет подключения к интернету.*нет сохранённых желаний/);
       assert.equal(await page.locator('#offlineFeedV156').count(), 0);
       assert.equal(await page.locator('#catalogRequests .wish-card').count(), 0);

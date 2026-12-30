@@ -427,7 +427,7 @@ function refreshSingleFlightV601() {
   const run = { stamp: current, active: true, promise: null, from: Date.now() };
   refreshFlightV601 = run;
   const slow = setTimeout(() => {
-    if (refreshFlightV601 === run && !requestsReadyV138) showLoadFailureV601('Загружаем дольше обычного — похоже, связь медленная. Можно подождать или начать заново.', 'slow');
+    if (refreshFlightV601 === run && !requestsReadyV138 && navigator.onLine !== false) showLoadFailureV601('Загружаем дольше обычного — похоже, связь медленная. Можно подождать или начать заново.', 'slow');
   }, loadTimingV601.slow);
   // Assign the promise before starting: auth events cannot create a second same-account run.
   run.promise = Promise.resolve()
