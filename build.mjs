@@ -76,7 +76,8 @@ function runtimeText(file) {
   if (!spec) return text;
   const [name, keys] = spec, rows = runInNewContext(text + '\n' + name, Object.create(null), { timeout: 1000 });
   if (!Array.isArray(rows) || rows.some(row => keys.some(key => !Object.hasOwn(row, key)))) throw Error('Invalid brand directory: ' + file);
-  return 'const ' + name + '=' + JSON.stringify(rows.map(row => Object.fromEntries(keys.map(key => [key, row[key]])))) + ';';
+  // Одинаковые поля у каждой записи: передаём компактные строки таблицы и восстанавливаем обычные объекты.
+  return 'const ' + name + '=' + JSON.stringify(rows.map(row => keys.map(key => row[key]))) + '.map((['+keys.join(',')+'])=>({'+keys.join(',')+'}));';
 }
 function bundle(kind, files) {
   const body = kind === 'css' ? cssBody(files) : files.map(file => `/* ${file} */\n` + shrink(kind, runtimeText(file), file)).join('\n;\n');

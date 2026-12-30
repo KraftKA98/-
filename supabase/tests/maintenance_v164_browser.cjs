@@ -4,11 +4,18 @@ const S=require('./stand.cjs'), pw=require('playwright');
  const port=Number(process.env.STAND_PORT||12531), origin='http://localhost:'+port+'/', server=await S.serve(port);
  const owner=S.addUser('maintenance'+(Date.now()%100000),{moderator:true});
  S.admin('insert into public.hochu_owners (user_id) values ('+S.q(owner.id)+') on conflict do nothing');
+ // Проверяем те же RPC под ролью authenticated, которой адаптер обслужит браузер.
+ // Не подменяем флаги/роли клиента и не расширяем права postgres в официальном образе.
+ assert.equal(S.rpc(owner,'hochu_is_admin',{}),true,'Локальный RPC не подтвердил модератора');
+ assert.equal(S.rpc(owner,'hochu_is_owner_v11',{}),true,'Локальный RPC не подтвердил владельца');
  const browser=await pw.chromium.launch(process.env.PW_EXECUTABLE?{executablePath:process.env.PW_EXECUTABLE,args:['--no-sandbox']}:{});
  const isOn=()=>S.admin('select (public.gimmi_maintenance_status()->>\'enabled\')::boolean').trim().split('\n').filter(Boolean).pop()==='t';
+ let st,p;
  try {
-  const st=await S.openBrowser(browser,{origin,startAs:owner,context:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}});
-  const p=await st.open();
+  st=await S.openBrowser(browser,{origin,startAs:owner,context:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}});
+  p=await st.open();
+  // Это не offline-тест: API обслуживается локальным адаптером. Не меняем navigator.onLine.
+  assert.equal(await p.evaluate(()=>navigator.onLine),true,'Браузер считает изолированный стенд офлайн; холодная лента не загрузится');
   await p.waitForFunction(()=>!!user); await p.evaluate(()=>refreshAll());
   await p.waitForFunction(()=>typeof isAdmin!=='undefined'&&isAdmin&&isOwner,null,{timeout:15000});
   await p.evaluate(()=>navigate('admin'));
@@ -30,5 +37,15 @@ const S=require('./stand.cjs'), pw=require('playwright');
   await p.waitForSelector('[data-c156-act="maintenance"][data-on="0"]');assert.equal(isOn(),false);assert.equal(await dialog.count(),0);
   console.log('ok: CONTROL — отказ до подтверждения, отмена сохраняет режим, подтверждение включает, предупреждение на другой вкладке, завершение без вопроса');
   await st.ctx.close();
+ }catch(error){
+  if(p&&!p.isClosed()){
+   const state=await p.evaluate(()=>({online:navigator.onLine,userPresent:!!user,admin:isAdmin,owner:isOwner,mode,
+     requestsReady:typeof requestsReadyV138!=='undefined'&&requestsReadyV138})).catch(()=>null);
+   // Только синтетическая диагностика состояния, без токенов, параметров запросов и данных.
+   console.error('CONTROL fixture:',JSON.stringify({state,calls:st.log.slice(-20),
+     errors:st.errors.slice(-12).map(e=>e.split(' → ')[0].split('?')[0]+' → '+(e.match(/ → ([A-Z0-9]+)/)||[])[1]),
+     pageErrors:st.pageErrors.length,unhandled:st.unhandled.length}));
+  }
+  throw error;
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exit(1);});

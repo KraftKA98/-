@@ -178,13 +178,20 @@ $function$;
 revoke all on all functions in schema t550 from public;
 grant execute on all functions in schema t550 to authenticated;
 
--- Поля, добавленные в статусы позже (п. 588: paused, other_off, seller_off; аудит 119, п. 832: hidden, п. 817: way), в прежнем теле нет — при сверке их убираем.
+-- Поля, добавленные в статусы позже (п. 588: paused, other_off, seller_off; аудит 119, п. 832: hidden, п. 817: way; п. 971: wish_changed), в прежнем теле нет — при сверке их убираем.
+-- wish_changed отдельно проверяем в необработанном ответе: текущая фикстура не изменяла желания.
 create function t550.plain(s jsonb) returns jsonb language sql immutable as $$
   select case when s is null or jsonb_typeof(s) <> 'object' then s else
     (s - 'paused' - 'asked' - 'hidden') || jsonb_build_object(
       'deals', coalesce((select jsonb_agg(e - 'other_off' - 'dispute' - 'way' order by o) from jsonb_array_elements(s->'deals') with ordinality x(e, o)), '[]'::jsonb),
-      'offers', coalesce((select jsonb_agg(e - 'seller_off' order by o) from jsonb_array_elements(s->'offers') with ordinality x(e, o)), '[]'::jsonb)) end $$;
+      'offers', coalesce((select jsonb_agg(e - 'seller_off' - 'wish_changed' order by o) from jsonb_array_elements(s->'offers') with ordinality x(e, o)), '[]'::jsonb)) end $$;
 grant execute on function t550.plain(jsonb) to authenticated;
+create function t550.wish_changed_empty(s jsonb) returns boolean language sql immutable as $$
+  select case when s is null or s = 'null'::jsonb then true
+    when jsonb_typeof(s) is distinct from 'object' or jsonb_typeof(s->'offers') is distinct from 'array' then false
+    else not exists(select from jsonb_array_elements(s->'offers') x(e) where e->'wish_changed' is distinct from 'null'::jsonb) end $$;
+grant execute on function t550.wish_changed_empty(jsonb) to authenticated;
+
 
 create table t550.people (name text primary key, id uuid not null unique);
 create table t550.report (name text, part text, same boolean, note text);
@@ -262,22 +269,22 @@ set session_replication_role = origin;
 
 /* 2. У каждого из 22 человек ответ прежних и новых функций одинаков — на правах вошедшего (authenticated). */
 do $$
-declare p record; a jsonb; b jsonb; ea text; eb text; ha text; hb text; v_bad text; n integer;
+declare p record; a jsonb; b jsonb; ea text; eb text; ha text; hb text; v_bad text; n integer; wc_ok boolean;
 begin
   for p in select * from t550.people order by name loop
     perform set_config('request.jwt.claims', json_build_object('sub', p.id, 'role', 'authenticated')::text, true);
     set local role authenticated;
     -- сводка
-    a := null; b := null; ea := null; eb := null;
-    begin a := public.gimmi_account_snapshot() - 'now'; a := a || jsonb_build_object('states', t550.plain(a->'states')); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
+    a := null; b := null; ea := null; eb := null; wc_ok := true;
+    begin a := public.gimmi_account_snapshot() - 'now'; wc_ok := t550.wish_changed_empty(a->'states'); a := a || jsonb_build_object('states', t550.plain(a->'states')); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
     begin b := t550.snapshot_old() - 'now'; exception when others then eb := sqlstate || ' ' || sqlerrm; end;
-    insert into t550.report values (p.name, 'сводка', a is not distinct from b and ea is not distinct from eb,
-      coalesce(ea, '') || ' / ' || coalesce(eb, '') || ' предложений ' || coalesce(jsonb_array_length(a->'offers'), -1) || ' / ' || coalesce(jsonb_array_length(b->'offers'), -1));
+    insert into t550.report values (p.name, 'сводка', a is not distinct from b and ea is not distinct from eb and wc_ok,
+      coalesce(ea, '') || ' / ' || coalesce(eb, '') || ' предложений ' || coalesce(jsonb_array_length(a->'offers'), -1) || ' / ' || coalesce(jsonb_array_length(b->'offers'), -1) || ' wish_changed=null: ' || wc_ok);
     -- статусы
-    a := null; b := null; ea := null; eb := null;
-    begin a := t550.plain(public.gimi_states_v121()); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
+    a := null; b := null; ea := null; eb := null; wc_ok := true;
+    begin a := public.gimi_states_v121(); wc_ok := t550.wish_changed_empty(a); a := t550.plain(a); exception when others then ea := sqlstate || ' ' || sqlerrm; end;
     begin b := t550.states_old(); exception when others then eb := sqlstate || ' ' || sqlerrm; end;
-    insert into t550.report values (p.name, 'статусы', a is not distinct from b and ea is not distinct from eb, coalesce(ea, '') || ' / ' || coalesce(eb, ''));
+    insert into t550.report values (p.name, 'статусы', a is not distinct from b and ea is not distinct from eb and wc_ok, coalesce(ea, '') || ' / ' || coalesce(eb, '') || ' wish_changed=null: ' || wc_ok);
     -- переписки (порядок строк тоже сверяется)
     select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) into a from (select * from public.gimmi_offer_threads_v158()) x;
     select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) into b from (select * from t550.threads_old()) x;

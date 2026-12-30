@@ -294,8 +294,21 @@ ps "$source_socket" supabase_admin "$source_db" -c "select cron.unschedule('gimm
 # Existing browser confirmation/warning test plus full SQL scenarios with native pg_cron.
 ps "$source_socket" supabase_admin "$source_db" -v GIMMI_OFFICIAL=1 -f supabase/tests/maintenance_v164_test.sql
 # Enforce an OS network namespace too; local socket and loopback HTTP still work.
-sudo unshare --net -- bash -c '
+sudo unshare --net -- bash -ec '
   ip link set lo up
+  # Chromium in a namespace with ONLY loopback considers the device offline.
+  # GIMMI correctly refuses a cold offline catalogue before loading the roles.
+  # Give this online synthetic fixture a carrier, without connecting to any
+  # other namespace (both veth ends stay here; RFC 5737 documentation addresses).
+  ip link add gimmi_ci0 type veth peer name gimmi_ci1
+  ip address add 192.0.2.1/30 dev gimmi_ci0
+  ip address add 192.0.2.2/30 dev gimmi_ci1
+  ip link set gimmi_ci0 up
+  ip link set gimmi_ci1 up
+  # Fail closed: no physical interface, bridge or default route to outside.
+  test "$(ip -o link show up | wc -l)" -eq 3
+  test -z "$(ip -4 route show default)"
+  test -z "$(ip -6 route show default)"
   shift_name=$1; shift
   exec runuser -u "$shift_name" -- env "$@"
 ' _ "$(id -un)" "HOME=$HOME" "PATH=$PATH" "PGHOST=$source_socket" "PGPORT=$PGPORT" "PGUSER=postgres" "PGPASSWORD=$PGPASSWORD" "STAND_DB=$source_db" "$(command -v node)" supabase/tests/maintenance_v164_browser.cjs
