@@ -380,16 +380,17 @@ function viewportComfortV54() {
     if (rootStyle.getPropertyValue('--viewport-height-v54') !== height + 'px') rootStyle.setProperty('--viewport-height-v54', height + 'px');
     if (rootStyle.getPropertyValue('--viewport-top-v54') !== top + 'px') rootStyle.setProperty('--viewport-top-v54', top + 'px');
   }
-  // Новый аудит, доработка п. 437: поле, на которое нажали мышью (галочка, список), уже под указателем — окно под ним не двигаем:
-  // иначе оно уезжало между нажатием и отпусканием, и галочка у нижней кнопки не ставилась. Текстовое поле :focus-visible всегда.
-  const box = field?.matches?.('input:focus-visible,textarea,select:focus-visible,[contenteditable]') ? field.closest('.mobile-filter-content,#modal:not(.chat-modal)') : null;
+  // Текстовое поле поправляем даже без :focus-visible (WebKit при программном фокусе).
+  // Галочки и списки не двигаем между нажатием и отпусканием указателя.
+  const box = typing || field?.matches?.('input:focus-visible,select:focus-visible,[contenteditable]') ? field.closest('.mobile-filter-content,#modal:not(.chat-modal)') : null;
   if (box) {
     const r = field.getBoundingClientRect(),
       m = box.getBoundingClientRect(),
       floor = Math.min(m.bottom, top + height);
-    // Новый аудит, п. 437: внизу окна может лежать прилипшая кнопка («Далее: условия», «Отправить предложение»).
-    // Поле ставим над ней, а не под неё: смотрим, что лежит у нижнего края видимой части, и вычитаем высоту полосы.
-    let bar = 0;
+    // WebKit может вернуть прежний hit-test после уменьшения visualViewport.
+    // Высоту закреплённого мастера берём из геометрии, остальные полосы — по нижнему краю.
+    const wizard = box.querySelector('.wizard-actions-v59')?.getBoundingClientRect();
+    let bar = wizard?.height && wizard.bottom > floor - 68 && wizard.top < floor ? floor - wizard.top : 0;
     for (const dy of [12, 40, 68])
       for (let e = document.elementFromPoint(r.left + r.width / 2, floor - dy); e && e !== box && box.contains(e) && !e.contains(field); e = e.parentElement) {
         const look = getComputedStyle(e);

@@ -11,9 +11,10 @@ async function fieldInView(p, selector) {
     const r=el.getBoundingClientRect(), v=window.visualViewport;
     const floor=(v?.offsetTop || 0)+(v?.height || innerHeight);
     const top=v?.offsetTop || 0;
-    const x=r.left+r.width/2, y=r.top+r.height/2;
-    const hit=document.elementFromPoint(x,y);
-    return {visible:r.top>=top-2 && r.bottom<=floor+2 && r.left>=-2 && r.right<=innerWidth+2 && (hit===el||el.contains(hit)), width:r.width, h:r.height, top:r.top, bottom:r.bottom, floor, focus:document.activeElement===el, value:el.value};
+    const x=r.left+r.width/2;
+    const points=[r.top+5,r.top+r.height/2,r.bottom-5];
+    const hits=points.map(y=>document.elementFromPoint(x,y));
+    return {visible:r.top>=top-2 && r.bottom<=floor+2 && r.left>=-2 && r.right<=innerWidth+2 && hits.every(hit=>hit===el||el.contains(hit)), width:r.width, h:r.height, top:r.top, bottom:r.bottom, floor, focus:document.activeElement===el, focusVisible:el.matches(':focus-visible'), hits:hits.map(hit=>hit && [hit.tagName,hit.id,hit.className]), value:el.value};
   });
 }
 async function run(browser, kind) {
@@ -25,13 +26,16 @@ async function run(browser, kind) {
       const field=p.locator(selector);
       await field.waitFor({state:'visible',timeout:10000});
       await field.focus(); await field.fill(text);
+      // У Safari клавиатура может завершить изменение уже после таймеров фокуса.
+      if (label==='форма желания') await p.waitForTimeout(1200);
       await p.setViewportSize({width:390,height:430});
       await p.waitForFunction(()=>window.visualViewport.height<=435,null,{timeout:5000});
       // Дождаться перемещения поля штатным обработчиком viewport без принудительного скролла.
       await p.waitForFunction(sel=>{
         const el=document.querySelector(sel),r=el?.getBoundingClientRect(),v=window.visualViewport;
-        if(!r)return false;const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-        return r.top>=(v?.offsetTop||0)-2 && r.bottom<=(v?.offsetTop||0)+(v?.height||innerHeight)+2 && (hit===el||el.contains(hit));
+        if(!r)return false;
+        const hits=[r.top+5,r.top+r.height/2,r.bottom-5].map(y=>document.elementFromPoint(r.left+r.width/2,y));
+        return r.top>=(v?.offsetTop||0)-2 && r.bottom<=(v?.offsetTop||0)+(v?.height||innerHeight)+2 && hits.every(hit=>hit===el||el.contains(hit));
       },selector,{timeout:4500}).catch(()=>{});
       const a=await fieldInView(p,selector);
       test(kind+' '+label+' при уменьшении viewport',a.visible&&a.focus&&a.value===text,a);

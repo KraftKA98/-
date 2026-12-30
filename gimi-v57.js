@@ -113,11 +113,12 @@ renderProfile = function () {
   }
   return result;
 };
+let restoredContextV57 = '';
 function contextKeyV57() {
   return 'gimi_context_v57_' + (user?.id || 'guest');
 }
 function saveContextV57() {
-  if (typeof mode === 'undefined') return;
+  if (restoredContextV57 !== contextKeyV57()) return false;
   try {
     const positions = {};
     for (const page of ['home', 'catalog', 'activity']) {
@@ -129,15 +130,18 @@ function saveContextV57() {
       JSON.stringify({
         at: Date.now(),
         home: filterStateV54('home'),
-        catalog: filterStateV54('catalog'),
+        // Restore the typed query, not a transient automatic spelling/keyboard correction.
+        catalog: { ...filterStateV54('catalog'), query: $('search')?.value || '' },
         positions,
         limit: homeFeedLimitV29,
         auction: auctionFeedFilters,
         activity: { tab: activityPickedV164 || !['requests', 'offers'].includes(activityMode) ? activityMode : '', archive: activityArchiveV34, role: activityRoleV34, offset: activityPageV34 }
       })
     );
+    return true;
   } catch {
     /* Browsing still works without session storage. */
+    return false;
   }
 }
 function readContextV57() {
@@ -150,6 +154,7 @@ function readContextV57() {
 }
 function restoreContextV57() {
   const s = readContextV57();
+  restoredContextV57 = contextKeyV57();
   if (!s) return;
   const h = s.home || {},
     c = s.catalog || {};
@@ -448,8 +453,9 @@ gimmiCore.dom.on(records => {
     enhanceEmptyV57();
   });
 });
+// History/route can navigate before DOMContentLoaded; hydrate the context before that can overwrite it.
+restoreContextV57();
 function startGimiV57() {
-  restoreContextV57();
   connectionBarV57.update();
   enhanceEmptyV57();
   if (user && configured && !document.querySelector('.population-v57')) renderProfile();

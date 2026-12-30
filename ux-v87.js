@@ -204,17 +204,15 @@
   window.addEventListener('resize', release);
   document.addEventListener('focusin', () => setTimeout(release, 0));
   const timers = [];
-  document.addEventListener('focusin', event => {
-    const field = event.target;
+  const retryFocus = (field = document.activeElement) => {
     if (!field?.matches?.('input,textarea,select') || !field.closest('#modal,.mobile-filter-sheet')) return;
     while (timers.length) clearTimeout(timers.pop());
     for (const delay of [60, 220, 450, 750, 1100])
-      timers.push(
-        setTimeout(() => {
-          if (document.activeElement === field) measure();
-        }, delay)
-      );
-  });
+      timers.push(setTimeout(() => { if (document.activeElement === field) measure(); }, delay));
+  };
+  document.addEventListener('focusin', event => retryFocus(event.target));
+  // Клавиатура WebKit может изменить размер позже всех таймеров фокуса.
+  (window.visualViewport || window).addEventListener('resize', () => { if (typing()) retryFocus(); });
   document.addEventListener('input', ({ target }) => {
     if (target.closest?.('#auctionSetupForm,#auctionBidForm')) requestAnimationFrame(measure);
   });
