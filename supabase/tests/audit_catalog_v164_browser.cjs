@@ -21,6 +21,7 @@ const cp1251 = s => Buffer.from([...s].map(c => {
   const groups = who => S.rpc(who,'hochu_crowd_favorites_v45',{p_action:'ids',p_data:{}});
   const csv = 'артикул;название;категория;бренд;цена;остаток;ссылка\nA1;Телефон;Электроника;;1500;5;https://example.invalid/a';
   const xml = '<?xml version="1.0" encoding="windows-1251"?><yml_catalog><shop><offers><offer id="A1"><name>Телефон</name><category>Электроника</category><price>1500</price><quantity>5</quantity><url>https://example.invalid/a</url></offer></offers></shop></yml_catalog>';
+    if(part!=='register'){
     const st = await S.openBrowser(browser,{origin,...(part==='import'?{startAs:old}:{})}), p = await st.open();
     if(part!=='import'){
     await p.waitForFunction(()=>typeof db !== 'undefined' && !!db);
@@ -38,11 +39,11 @@ const cp1251 = s => Buffer.from([...s].map(c => {
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('hochu_favorites_guest')).length),2);
     console.log('973 old account + real server + undo preserved old favorite: OK');
     }
-    if(part!=='favorites'){
+    if(part!=='favorites'&&part!=='login'){
     const shop = S.rpc(old,'hochu_growth_v26',{p_action:'shop_save',p_data:{name:'Магазин тест',url:'https://example.invalid/',city:'Екатеринбург',active:true,network_enabled:false}});
     assert.ok(shop);
 
-    for(const width of [390,1280]){
+    for(const width of (process.env.CATALOG_AUDIT_WIDTHS||'390,1280').split(',').map(Number)){
       await p.setViewportSize({width,height:844});
       await p.evaluate(id=>{closeModal();return openShopCatalog(id)},shop);
       const choose=p.getByRole('button',{name:'Загрузить товары файлом'});
@@ -69,7 +70,8 @@ const cp1251 = s => Buffer.from([...s].map(c => {
     }
     }
     await st.ctx.close();
-    if(part==='import') return;
+    }
+    if(part==='import'||part==='login') return;
     const st2 = await S.openBrowser(browser,{origin}), p2 = await st2.open();
     await p2.waitForFunction(()=>typeof db!=='undefined'&&!!db);
     await p2.evaluate(async ({a,b,g})=>{await socialToggleFavorite(a,false);await socialToggleFavorite(b,false);await toggleCrowdFavoriteV45(g);},{a,b,g});
@@ -82,7 +84,11 @@ const cp1251 = s => Buffer.from([...s].map(c => {
     await p2.fill('#modal [name=email]',newEmail);await p2.fill('#modal [name=password]','secret-password');
     for (const n of ['consent_terms','consent']) await p2.check('#modal [name='+n+']');
     await p2.click('#modal button[value=signup]');
-    await p2.waitForFunction(({a,g})=>favorites.has(a)&&crowdSavedV45.has(g),{a,g});
+    await p2.waitForFunction(({a,b,g,email})=>user?.email===email&&favorites.has(a)&&crowdSavedV45.has(g)&&
+      !JSON.parse(localStorage.getItem('hochu_favorites_guest')||'[]').includes(a)&&
+      JSON.parse(localStorage.getItem('hochu_favorites_guest')||'[]').includes(b)&&
+      !JSON.parse(localStorage.getItem('hochu_crowd_favorites_guest_v45')||'[]').includes(g)&&
+      document.querySelector('.undo-v57 button')?.textContent==='Отменить',{a,b,g,email:newEmail},{timeout:60000});
     assert.ok(await p2.evaluate(id=>JSON.parse(localStorage.getItem('hochu_favorites_guest')).includes(id),b));
     assert.deepEqual(saved(st2.who),[a]); assert.deepEqual(groups(st2.who),[g]);
     console.log('973 registration with one failed write leaves guest item intact: OK');
