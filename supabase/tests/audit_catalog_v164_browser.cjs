@@ -43,11 +43,22 @@ const cp1251 = s => Buffer.from([...s].map(c => {
     const shop = S.rpc(old,'hochu_growth_v26',{p_action:'shop_save',p_data:{name:'Магазин тест',url:'https://example.invalid/',city:'Екатеринбург',active:true,network_enabled:false}});
     assert.ok(shop);
 
-    for(const width of (process.env.CATALOG_AUDIT_WIDTHS||'390,1280').split(',').map(Number)){
+    const widths = (process.env.CATALOG_AUDIT_WIDTHS||'390,1280').split(',').map(Number);
+    for(const [index,width] of widths.entries()){
       await p.setViewportSize({width,height:844});
       await p.evaluate(id=>{closeModal();return openShopCatalog(id)},shop);
-      const choose=p.getByRole('button',{name:'Загрузить товары файлом'});
-      await choose.click().catch(async e=>{throw Error('Не открылась карточка каталога: '+await p.locator('#modal').textContent()+'; '+e.message)});
+      const emptyImport=p.getByRole('button',{name:'Загрузить товары файлом',exact:true});
+      if(index===0){
+        await emptyImport.click().catch(async e=>{throw Error('Не открылась карточка пустого каталога: '+await p.locator('#modal').textContent()+'; '+e.message)});
+      }else{
+        // После первого успешного импорта каталог уже заполнен: кнопка пустого
+        // состояния исчезла по дизайну. Повторный импорт — из «Мой магазин».
+        await p.locator('#growthPanel.growth-panel').waitFor();
+        assert.match(await p.locator('#growthPanel').textContent(),/Телефон/);
+        assert.equal(await emptyImport.count(),0);
+        await p.getByRole('button',{name:'Мои магазины',exact:true}).click();
+        await p.locator(`.desk-store-v164 [data-fn="openCatalogImport"][data-id="${shop}"]`).click();
+      }
       const file=p.locator('#catalogImportFile'); await file.waitFor();
       const upload=async(name,buffer)=>{await file.setInputFiles({name,mimeType:'application/octet-stream',buffer});await p.waitForFunction(()=>document.querySelector('#catalogImportStatus')?.textContent!=='Читаем файл…'&&document.querySelector('#catalogImportPreview')?.textContent);return p.evaluate(()=>window.businessImportPreview?.items);};
       const one=await upload('utf8.csv',Buffer.from(csv));
@@ -64,7 +75,9 @@ const cp1251 = s => Buffer.from([...s].map(c => {
       assert.equal((await download).suggestedFilename(),'gimmi-catalog-example.csv');
       await upload(width===390?'excel.csv':'import.csv',width===390?cp1251(csv):Buffer.from(csv));
       await p.locator('#catalogImportSave').click();
-      await p.waitForFunction(()=>document.querySelector('#catalogImportStatus')?.textContent==='Загружено 1 из 1');
+      await p.waitForFunction(()=>document.querySelector('#catalogImportStatus')?.textContent==='Загружено 1 из 1'&&window.businessImportPreview===null);
+      const persisted=S.rpc(old,'hochu_growth_v26',{p_action:'shop_catalog',p_data:{id:shop,offset:0}}).items;
+      assert.deepEqual(persisted.map(({sku,title,price,stock})=>({sku,title,price:Number(price),stock:Number(stock)})),[{sku:'A1',title:'Телефон',price:1500,stock:5}]);
 
       console.log('979 CSV/YML UTF-8/1251, empty/foreign/wrong field '+width+': OK');
     }

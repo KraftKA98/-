@@ -40,8 +40,8 @@ const SHOTS = process.argv[2] || '';
   admin(`set session_replication_role=replica; update hochu_questions_private.questions set is_hidden = true where id = ${q(Q3)}`);
   // п. 483: шесть закрытых сделок в трёх месяцах
   const A1 = done(buyer, seller, 'Комод белый с четырьмя ящиками и очень длинным названием, которое не помещается в строку', 12500, 0);
-  done(buyer, seller, 'Кресло для чтения', 20000, 0); done(buyer, other, 'Гантели разборные', 4300, 1); done(buyer, other, 'Коврик для йоги', 1500, 1, 'cancelled');
-  done(buyer, seller, 'Стол письменный', 15000, 2); done(buyer, other, 'Велотренажёр', 31000, 2);
+  done(buyer, seller, 'Кресло для чтения', 20000, 0); const A3 = done(buyer, other, 'Гантели разборные', 4300, 1); const A4 = done(buyer, other, 'Коврик для йоги', 1500, 1, 'cancelled');
+  done(buyer, seller, 'Стол письменный', 15000, 2); const A6 = done(buyer, other, 'Велотренажёр', 31000, 2);
   // пропущенные звонки: 22 (сервер отдаёт по 20)
   for (let i = 0; i < 22; i++) admin(`insert into hochu_calls_private.calls (id, caller_id, callee_id, kind, context_id, state, caller_token, created_at, ended_at) values (gen_random_uuid(), ${q(seller.id)}, ${q(buyer.id)}, 'offer', ${q(O1)}, 'missed', gen_random_uuid(), clock_timestamp() - interval '${i + 1} hours', clock_timestamp() - interval '${i + 1} hours')`);
 
@@ -174,9 +174,31 @@ const SHOTS = process.argv[2] || '';
     await p.locator('#archiveSearchV164').fill(''); await p.locator('#archiveSearchV164').pressSequentially('кресло', { delay: 40 });
     await p.waitForFunction(() => document.querySelectorAll('#archiveListV164 .deal-row-v164').length === 1, null, { timeout: 10000 }).catch(() => null);
     check('поиск по вещи', (await list()).join() === 'Кресло для чтения', await list());
+    // The previous search also had one row. Wait for the new matching result, not its unchanged count.
+    // First hold a genuine search response, then choose a new filter while that older lookup is still pending.
+    await p.evaluate(() => {
+      const base = growthRpc;
+      window.__archiveRaceRestore = () => { growthRpc = base; };
+      growthRpc = async (action, data) => {
+        const result = await base(action, data);
+        if (action === 'archive' && data.search === 'спортмаг') await new Promise(resolve => { window.__archiveRaceRelease = resolve; });
+        return result;
+      };
+    });
+    await p.locator('#archiveSearchV164').fill('спортмаг');
+    await p.waitForFunction(() => typeof window.__archiveRaceRelease === 'function', null, { timeout: 15000 });
     await p.locator('#archiveSearchV164').fill(''); await p.locator('.archive-filter-v164 .chip', { hasText: 'Отменённые' }).click();
-    await p.waitForFunction(() => document.querySelectorAll('#archiveListV164 .deal-row-v164').length === 1, null, { timeout: 10000 }).catch(() => null);
+    await p.locator('#archiveListV164 .deal-row-v164', { hasText: 'Коврик для йоги' }).waitFor({ timeout: 15000 });
     check('фильтр «Отменённые» — одна сделка, кнопка отмечена', (await list()).join() === 'Коврик для йоги' && await p.evaluate(() => document.querySelector('.archive-filter-v164 [aria-pressed=true]').textContent === 'Отменённые' && /отменена/.test(document.querySelector('#archiveListV164 .deal-row-v164')?.innerText || '')), await p.evaluate(() => document.getElementById('archiveListV164').innerText + ' / ' + JSON.stringify(growthArchive)));
+    // Release the older search after the current filter is visible, and wait for its price snapshot response.
+    const oldSnapshot = p.waitForResponse(r => {
+      const u = new URL(r.url());
+      const ids = u.searchParams.get('id') || '';
+      return u.pathname.endsWith('/rest/v1/deals') && [A3,A4,A6].every(id => ids.includes(id));
+    }, { timeout: 15000 });
+    await p.evaluate(() => { window.__archiveRaceRestore(); window.__archiveRaceRelease(); });
+    await oldSnapshot; await settle(p);
+    check('опоздавший поиск не затирает выбранный фильтр', (await list()).join() === 'Коврик для йоги' && await p.evaluate(() => document.querySelector('.archive-filter-v164 [aria-pressed=true]').textContent === 'Отменённые'), await list());
     await p.locator('.archive-filter-v164 .chip', { hasText: 'Закрытые' }).click();
     await p.waitForFunction(() => document.querySelectorAll('#archiveListV164 .deal-row-v164').length === 6, null, { timeout: 10000 }).catch(() => null);
     await p.locator(`#archiveListV164 .deal-row-v164[data-id="${A1}"]`).click();

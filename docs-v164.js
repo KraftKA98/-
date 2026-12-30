@@ -33,14 +33,15 @@
     if (!yes) return;
     button.disabled = true;
     const stamp = accountStampV29();
+    window.gimmiConsentTransitionV157?.(stamp, 'revoking');
     try {
       const { error } = await db.rpc('gimmi_consent_revoke');
       if (error) throw error;
       if (!accountCurrentV29(stamp)) return;
-      window.gimmiConsentRevokedV157?.(stamp);
+      window.gimmiConsentTransitionV157?.(stamp, 'revoked');
       toast('Согласие отозвано. Выходим из аккаунта');
       await signOut();
-    } catch (e) { gimmiCore.report('consent-revoke', 'docs-v164', e); toast('Не удалось отозвать согласие. Повтори позже или напиши в поддержку.'); if (button.isConnected) button.disabled = false; }
+    } catch (e) { if (window.gimmiConsentStateV157?.() === 'revoking') window.gimmiConsentTransitionV157?.(stamp); gimmiCore.report('consent-revoke', 'docs-v164', e); toast('Не удалось отозвать согласие. Повтори позже или напиши в поддержку.'); if (button.isConnected) button.disabled = false; }
   });
   /* ---------- Распространение персональных данных ---------- */
   async function openPublicity() {
@@ -120,7 +121,7 @@ ${also.length ? '<p>Другие обновлённые документы (пр
         if (revoked) {
           const refreshed = await refreshAll();
           if (!accountCurrentV29(stamp)) return;
-          window.gimmiConsentResumedV157?.(stamp, refreshed === true);
+          window.gimmiConsentTransitionV157?.(stamp, refreshed === true ? 'active' : 'resuming');
           toast(refreshed === true ? 'Спасибо! Твои желания снова открыты' : 'Согласие сохранено. Не удалось обновить желания — повтори загрузку.');
         } else toast('Спасибо! Документы приняты');
       } catch (error) { toast(error.message || 'Не удалось сохранить. Попробуй ещё раз'); button.disabled = false; }

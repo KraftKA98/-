@@ -15,7 +15,9 @@ const S = require('./stand.cjs');
   const stamp = Date.now().toString(36);
   const buyer = S.addUser('sw' + stamp);
   S.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${S.q(buyer.id)}, 'Лента без сети ${stamp}', 'Состояние: Новое', 'Телефоны и аксессуары', 'Екатеринбург', 9000) returning id`);
-  S.admin(`set session_replication_role=replica; insert into public.requests (buyer_id,title,description,category,city,budget) select ${S.q(buyer.id)}, 'Карточка каталога ${stamp} ' || i, 'Проверка прокрутки', 'Электроника', 'Екатеринбург', 10000 from generate_series(1,12) i`);
+  // Геометрический посев принадлежит другому пользователю: реальные публикации buyer проверяют RLS и антиспам.
+  const scrollBuyer = S.addUser('swscroll' + stamp);
+  S.admin(`set session_replication_role=replica; insert into public.requests (buyer_id,title,description,category,city,budget) select ${S.q(scrollBuyer.id)}, 'Карточка каталога ${stamp} ' || i, 'Проверка прокрутки', 'Электроника', 'Екатеринбург', 10000 from generate_series(1,12) i`);
   const browser = await chromium.launch();
   let failed = 0;
   const check = async (name, fn) => { try { await fn(); console.log('ok  ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + String(e.message || e).split('\n')[0].slice(0, 300)); } };

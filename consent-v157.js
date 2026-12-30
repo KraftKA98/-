@@ -11,12 +11,13 @@
   let checking = null, checkedFor = '', consentState = '';
   const state = (closedNotice = false) => {
     const current = checkedFor === accountStampV29() ? consentState : '';
-    return closedNotice ? ({revoked:'На паузе — нужно согласие',resuming:'Обнови данные после принятия согласия',active:'Желание закрыто'})[current] || '' : current;
+    return closedNotice ? ({revoking:'Проверяем состояние согласия',revoked:'На паузе — нужно согласие',resuming:'Обнови данные после принятия согласия',active:'Желание закрыто'})[current] || '' : current;
   };
   window.gimmiConsentStateV157 = state;
   function repaintNotices() {
     if (document.getElementById('noticePanelV36')) renderNotificationsV36();
     else window.gimmiNoticePast?.read();
+    window.gimmiTasks?.recount();
   }
 
   const later = id => { try { return sessionStorage.getItem(LATER) === id; } catch { return false; } };
@@ -108,24 +109,16 @@
   window.openPublicityV157 = () => loadView(user?.id, 'openPublicity');
   document.addEventListener('click', event => { if (event.target.closest?.('[data-publicity-open-v157]')) void window.openPublicityV157(); });
 
-  window.gimmiConsentRevokedV157 = stamp => {
+  // Realtime can deliver the closed snapshot before the revoke RPC has replied.
+  // Block automatic read sweeps from the moment the confirmed action starts.
+  const transition = window.gimmiConsentTransitionV157 = (stamp, next = '') => {
     if (!accountCurrentV29(stamp)) return;
-    checkedFor = stamp; consentState = 'revoked';
-    checking = null; repaintNotices();
+    checkedFor = next ? stamp : ''; consentState = next; checking = null; repaintNotices();
+    if (!next) void check();
   };
   document.addEventListener('gimmi:access', event => {
-    if (event.detail === 'consent_revoked') {
-      window.gimmiConsentRevokedV157(accountStampV29());
-      void check(true);
-    }
+    if (event.detail === 'consent_revoked') { transition(accountStampV29(), 'revoked'); void check(true); }
   });
-  // Acceptance resumes wishes on the server. Do not mark anything read against the old snapshot.
-  window.gimmiConsentResumedV157 = (stamp, refreshed) => {
-    if (!accountCurrentV29(stamp)) return;
-    checking = null;
-    if (refreshed) { checkedFor = stamp; consentState = 'active'; repaintNotices(); }
-    else { checkedFor = stamp; consentState = 'resuming'; }
-  };
   /* ГИММИ 159 (AUDIT-023): подписчик refresh:done вместо обёртки refreshAll. */
   gimmiCore.hooks.on('refresh:done', ({ result } = {}) => {
     if (!user || (checkedFor && checkedFor !== accountStampV29())) { dropBar(); checkedFor = ''; consentState = ''; }

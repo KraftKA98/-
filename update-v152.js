@@ -65,22 +65,24 @@
   }
   function remind(bar, reason = unfinished()) {
     bar.querySelector('.update-reason-v152').textContent = reason?.text || 'Ты начал другое действие. Повтори обновление, когда закончишь.';
-    bar.querySelector('.update-show-v152').hidden = !(reason?.home && !reason.home.getClientRects().length);
+    const link=bar.querySelector('.update-show-v152');
+    if (!(reason?.home && !reason.home.getClientRects().length)) link?.remove();
+    else if (!link) {
+      const button=document.createElement('button');
+      button.type='button';button.className='update-show-v152';button.textContent='Показать';
+      button.addEventListener('click',()=>{navigate('home');document.getElementById('wishInputV64')?.focus();remind(bar);});
+      bar.querySelector('p').append(button);
+    }
   }
 
   function show(fresh) {
-    gimmiCore.style('update-reason-v152', `.update-reason-v152:not(:empty){display:block;margin-top:6px;font-weight:650}.update-v152 .update-show-v152:not([hidden]){display:block;color:inherit;background:transparent;text-decoration:underline;font-size:14px;padding:0;min-height:44px}.update-v152 button:focus-visible{outline:2px solid var(--g-surface);outline-offset:2px}`, 'screens');
+    gimmiCore.style('update-reason-v152', `.update-reason-v152:not(:empty){display:block;margin-top:6px;font-weight:650}.update-v152 .update-show-v152:not([hidden]){display:block;color:inherit;background:transparent;text-decoration:underline;font-size:14px;padding:0;min-width:44px;min-height:44px}.update-v152 button:focus-visible{outline:2px solid var(--g-surface);outline-offset:2px}`, 'screens');
     if (document.getElementById('updateV152')) return;
     const bar = document.createElement('div');
     bar.id = 'updateV152'; bar.className = 'update-v152'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<p><b>Вышло обновление ГИММИ.</b> <span class="update-reason-v152">Обнови страницу, чтобы увидеть изменения.</span><button type="button" class="update-show-v152" hidden>Показать</button></p>'
+    bar.innerHTML = '<p><b>Вышло обновление ГИММИ.</b> <span class="update-reason-v152">Обнови страницу, чтобы увидеть изменения.</span></p>'
       + '<button type="button" class="update-go-v152">Обновить</button>'
       + '<button type="button" class="update-later-v152" aria-label="Позже">×</button>';
-    bar.querySelector('.update-show-v152').addEventListener('click', () => {
-      navigate('home');
-      document.getElementById('wishInputV64')?.focus();
-      remind(bar);
-    });
     bar.querySelector('.update-go-v152').addEventListener('click', async event => {
       const button=event.currentTarget;
       if (unfinished()) { remind(bar); return; }

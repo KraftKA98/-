@@ -28,6 +28,9 @@ const files = ['.', 'scripts', 'scripts/ci', '.github/workflows'].flatMap(d => r
   .concat(readdirSync(ROOT + 'supabase/functions', { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => (f.parentPath || f.path).slice(ROOT.length) + '/' + f.name))
   .filter(f => /\.(js|mjs|cjs|ts|html|yml)$/.test(f) && !/^\.\/(bundle-|index\.html)/.test(f));
 const words = new Set(files.flatMap(f => readFileSync(ROOT + f, 'utf8').match(/\b(?:gimi|gimmi|hochu)_[a-z0-9_]+/g) || []));
+// Проверка здоровья вынесена из YAML в Python. Учитываем только буквальные вызовы rpc(), не комментарии и не имена из тестов.
+for (const [,name] of readFileSync(ROOT+'scripts/ci/gimmi-health-v149.py','utf8').matchAll(/\brpc\(\s*['"]((?:gimi|gimmi|hochu)_[a-z0-9_]+)['"]\s*[,) ]/g)) words.add(name);
+
 const open = sql(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype
   and p.proname ~ '^(gimi|gimmi|hochu)_' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) order by 1`);
 check(`клиенту доступны только функции, которые вызывает сайт (${open.length})`, open.filter(f => !words.has(f) && !REASONS[f]));

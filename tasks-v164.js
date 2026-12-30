@@ -23,23 +23,19 @@
 
   /* 164.3.3 (п. 075): «Новое предложение» по желанию, где продавец уже выбран или желание закрыто, — не задача:
      в список не попадает и помечается прочитанным. */
+  const offerNotice = n => !!n.request_id && /^(Новое предложение|Покупатель снова выбирает)/.test(n.title || '');
   const staleOffer = n => {
-    if (!n.request_id || !/^(Новое предложение|Покупатель снова выбирает)/.test(n.title || '')) return false;
+    if (!offerNotice(n)) return false;
     const r = requests.find(x => x.id === n.request_id);
     return !!gimmiCore.dealOf(n.request_id) || (!!r && r.status !== 'open');
   };
-  function readStale(ids) {
-    const at = new Date().toISOString();
-    for (const n of notifications) if (ids.includes(n.id)) n.read_at = n.read_at || at;
-    queueMicrotask(updateBadge);
-    db.from('notifications').update({ read_at: at }).in('id', ids).eq('recipient_id', user.id)
-      .then(({ error }) => { if (error) gimmiCore.report('stale-notice', 'tasks-v164', error); });
-  }
+
 
   /* Одно дело — одна строка: напоминание о сделке не повторяет её же действие, несколько предложений по одному желанию —
      один выбор, несколько сообщений одной переписки — один ответ. */
   function collect() {
     const list = [], seen = new Set(), dealt = new Set(), stale = [], told = new Set();
+    const paused = ['revoking','revoked','resuming'].includes(window.gimmiConsentStateV157?.());
     for (const x of st.actions || []) {
       if (!x?.id || !KINDS.includes(x.kind) || seen.has(x.kind + ':' + x.id)) continue;
       seen.add(x.kind + ':' + x.id);
@@ -56,6 +52,8 @@
       if (!noticeNeedsReplyV36(n) && (n.read_at || !['invite', 'contact'].includes(n.kind))) continue;
       if (n.offer_id && /^Новое сообщение/.test(n.title)) told.add(n.offer_id);
       if (st.crowd && n.kind === 'crowd') continue; // аудит 116, п. 671: это дело сервер отдаёт по состоянию покупки
+      // Отзыв согласия временно закрывает желания. Это не выполненное дело, а пауза.
+      if (paused && offerNotice(n)) continue;
       if (staleOffer(n)) { stale.push(n.id); continue; }
       if (['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title) && dealt.has('step:' + n.offer_id)) continue;
       /* п. 476: одна строка. Аудит 116, п. 650: сервер такого дела больше не называет — ответили в самой сделке или она закрыта. */
@@ -77,7 +75,7 @@
     }
     /* Новый аудит, п. 454: непрочитанная переписка — дело, даже если уведомление о ней уже погашено. */
     for (const id in st.chats) if (!told.has(id)) list.push({ source: 'msg', id, label: 'Новое сообщение' });
-    if (stale.length) readStale(stale);
+    if (stale.length) window.gimmiNoticePast?.read(stale);
     return list;
   }
 

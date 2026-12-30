@@ -50,17 +50,17 @@ window.gimmiNoticePast = (() => {
     }
     return '';
   }
-  function read() {
+  function read(ids) {
     if (!user || window.gimmiConsentStateV157?.() !== 'active' || refreshFlightV601) return;
-    const stale = notifications.filter(n => !n.read_at && state(n));
+    const stale = notifications.filter(n => !n.read_at && (Array.isArray(ids) ? ids.includes(n.id) : state(n)));
     if (stale.length) {
-      const actor = user.id, readAt = new Date().toISOString();
+      const actor = user.id, stamp = accountStampV29(), readAt = new Date().toISOString();
       for (const n of stale) n.read_at = readAt;
-      updateBadge();
+      queueMicrotask(updateBadge);
       db.from('notifications').update({ read_at: readAt }).eq('recipient_id', actor).in('id', stale.map(n => n.id)).is('read_at', null)
         .then(({ error }) => { if (error) throw error; })
         .catch(error => {
-          if (user?.id === actor) { for (const n of stale) if (n.read_at === readAt) n.read_at = null; updateBadge(); }
+          if (accountCurrentV29(stamp)) { for (const n of stale) if (n.read_at === readAt) n.read_at = null; updateBadge(); }
           gimmiCore.report('notice-read', 'notices-v157', error);
         });
     }

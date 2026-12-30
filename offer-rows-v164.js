@@ -246,7 +246,7 @@
     const state = s?.label || { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[d.status] || 'В работе';
     return line('my-deal', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + short(at)].filter(Boolean).join(' · ')], gimiPriceUnitV122.dealPriceText(deals.find(x=>x.id===d.id) || d), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
   }
-  function deals(host, page, role, archive) {
+  function activityDeals(host, page, role, archive) {
     const at = document.activeElement?.dataset.action === 'deals-more' && host.querySelectorAll('.offer-row-v164').length;
     dealing = { host, page, role, archive };
     drawDeals();
@@ -283,5 +283,5 @@
     if (changed) scrollToOffersV51();
   });
   C.actions.on('my-deal', el => void openArchivedDeal(el.dataset.id));
-  window.gimmiOfferRows = { paint, wishes, deals, again, trades, own: ownHtml, ownAll };
+  window.gimmiOfferRows = { paint, wishes, deals: activityDeals, again, trades, own: ownHtml, ownAll };
 })();

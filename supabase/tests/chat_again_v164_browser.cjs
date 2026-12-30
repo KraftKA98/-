@@ -22,11 +22,14 @@ const S = require('./stand.cjs'), pw = require('playwright');
   const sleep = ms => new Promise(done => setTimeout(done, ms));
   try {
     const st = await S.openBrowser(browser, { origin, startAs: buyer });
-    let delay = 0, reads = 0, onRead = null;
+    let delay = 0, reads = 0, onRead = null, holdDirect = null;
     /* Мобильная сеть: каждый ответ базы приходит через 400 мс. */
     await st.ctx.route(/\/rest\/v1\//, async route => {
       const request = route.request(), url = new URL(request.url());
       if (request.method() === 'OPTIONS' || !delay) return route.fallback();
+      if (holdDirect && request.method() === 'POST' && url.pathname.endsWith('/rpc/hochu_direct_inbox_v237')) {
+        const held = holdDirect; holdDirect = null; await held;
+      }
       if (request.method() !== 'GET' || !/\/rest\/v1\/messages$/.test(url.pathname)) { await sleep(delay); return route.fallback(); }
       /* Чтение переписки: сервер собрал ответ сейчас, а до страницы он идёт ещё 400 мс. */
       const { rows } = S.rest(st.who, 'GET', 'messages', url.searchParams, null, '');
@@ -65,12 +68,25 @@ const S = require('./stand.cjs'), pw = require('playwright');
     const notices = await p.evaluate(async () => { const first = loadNotifications(); await new Promise(r => setTimeout(r, 450)); /* первое чтение уже ушло */ const second = loadNotifications(); await Promise.all([first, second]); return notifications.map(x => x.body); });
     const noticeReads = st.log.slice(before).filter(x => x === 'GET notifications').length;
     check('уведомления: вызов во время чтения даёт один повтор после него', noticeReads === 2 && notices.some(x => x.includes('Пришло во время чтения')), { noticeReads, notices });
+    // The first call may otherwise be a legitimate five-second cache hit, not a read in flight.
+    await p.evaluate(() => clearInterval(dmPollTimerV237));
+    await S.settle(p, 6000, 900);
     const mark = st.log.length;
-    /* Как при событии «новое личное сообщение»: сохранённый ответ сброшен, список просят перечитать — дважды подряд. */
-    await p.evaluate(async () => { void loadDirectInboxV237(true); await new Promise(r => setTimeout(r, 100)); gData.invalidate('direct'); void loadDirectInboxV237(true); void dmRefreshBadgeV237(); });
+    let releaseDirect;
+    holdDirect = new Promise(resolve => { releaseDirect = resolve; });
+    const firstDirect = p.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/rpc/hochu_direct_inbox_v237'), { timeout: 6000 });
+    let busyDirect = false;
+    try {
+      await p.evaluate(() => { gData.invalidate('direct'); void loadDirectInboxV237(true); });
+      await firstDirect;
+      busyDirect = await p.evaluate(() => dmInboxBusyV237 === true);
+      /* As on a new direct message, invalidate the old read and request the list/badge while it is demonstrably in flight. */
+      await p.evaluate(() => { gData.invalidate('direct'); void loadDirectInboxV237(true); void dmRefreshBadgeV237(); });
+    } finally { releaseDirect(); holdDirect = null; }
     await S.settle(p, 6000, 900);
     const inbox = st.log.slice(mark).filter(x => x === 'RPC hochu_direct_inbox_v237').length;
-    check('список личных чатов: два вызова во время чтения — один повтор', inbox === 2, inbox);
+    check('список личных чатов: два вызова во время чтения — один повтор', busyDirect && inbox === 2, { busyDirect, inbox });
+    await p.evaluate(() => dmStartPollingV237());
     delay = 0;
 
     /* ---------- 3. память: 12 открытий и закрытий ---------- */

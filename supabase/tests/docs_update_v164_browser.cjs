@@ -53,19 +53,31 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
       await p.fill('#authPasswordV65', 'correct-password');
       await p.locator('button[value=login]').click();
       await p.waitForSelector(BAR, { timeout: 20000 });
-      await p.waitForFunction(() => window.gimmiConsentStateV157?.() === 'revoked');
+      await p.waitForFunction(ids => window.gimmiConsentStateV157?.() === 'revoked' && ids.every(id => requests.find(r => r.id === id)?.status === 'closed'), ids);
+      // The independent task centre also sweeps obsolete proposals. Run that real path before checking read_at.
+      await p.evaluate(async () => { await gimmiTasks.load(true); gimmiTasks.recount(); });
       check('974: желания на паузе, уведомления не погашены', unread() === 2 && await p.evaluate(ids => ids.every(id => requests.find(r => r.id === id)?.status === 'closed') && notifications.filter(n => n.title.startsWith('Новое предложение')).every(n => gimmiNoticePast.state(n) === 'На паузе — нужно согласие'), ids), unread());
       await p.evaluate(() => openNotifications());
       const pausedRow = p.locator('#noticePanelV36 .notice-row-v164', { hasText: 'На паузе — нужно согласие' }).first();
       await pausedRow.waitFor();
+      check('974: предложения не являются активными делами при отзыве согласия', await p.evaluate(() => gimmiTasks.rows().every(x => x.source !== 'notice' || !/^Новое предложение/.test(x.notice.title || ''))));
       check('974: предложение на паузе не открывается и не гасится', await pausedRow.isDisabled() && unread() === 2);
       await p.evaluate(() => closeModal());
       await p.locator(BAR + ' [data-consent-open-v157]').click();
       const f = p.locator('#modal [data-consent-form-v157]');
       await f.locator('[name=consent]').check();
+      await p.evaluate(() => { window.__consentNoReload974 = true; });
       await f.locator('[type=submit]').click();
       await p.waitForFunction(ids => window.gimmiConsentStateV157?.() === 'active' && ids.every(id => requests.find(r => r.id === id)?.status === 'open'), ids, { timeout: 20000 });
-      check('974: все три желания открыты без перезагрузки, два новых предложения не погашены', unread() === 2 && await p.evaluate(() => notifications.filter(n => n.title.startsWith('Новое предложение') && !n.read_at).length === 2), unread());
+      await p.evaluate(async () => { await gimmiTasks.load(true); gimmiTasks.recount(); });
+      check('974: все три желания открыты без перезагрузки, два новых предложения не погашены', unread() === 2 && await p.evaluate(() => window.__consentNoReload974 === true && notifications.filter(n => n.title.startsWith('Новое предложение') && !n.read_at).length === 2), unread());
+      check('974: предложения снова в делах', await p.evaluate(() => gimmiTasks.rows().filter(x => x.source === 'notice' && /^Новое предложение/.test(x.notice.title || '')).length === 2));
+      // A truly closed wish, after consent is restored, must retain the ordinary stale-notice cleanup.
+      S.runAs(buyer, `update public.requests set status='closed' where id=${q(ids[0])} returning id`);
+      await p.evaluate(async () => { await refreshAll(); await gimmiTasks.load(true); gimmiTasks.recount(); });
+      await p.waitForFunction(id => notifications.some(n => n.request_id === id && /^Новое предложение/.test(n.title) && !!n.read_at), ids[0]);
+      for (let i=0;i<30 && unread()!==1;i++) await new Promise(resolve=>setTimeout(resolve,200));
+      check('974: реально закрытое желание очищает только своё уведомление', unread()===1 && await p.evaluate(id => notifications.some(n => n.request_id === id && /^Новое предложение/.test(n.title) && !n.read_at), ids[1]), unread());
       await tab.ctx.close();
     }
 
