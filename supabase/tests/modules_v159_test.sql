@@ -17,6 +17,17 @@ do $$ declare n int; t text; u uuid; begin
   if n <> 9 then raise exception 'FAIL схем с удалением по столбцам: %, ожидалось 9', n; end if;
   raise notice 'ok  таблицы удаления — по реестру, набор прежний';
 
+  /* Аудит 933: повторные предложения привязаны к предложениям и желаниям, без отдельных пользовательских полей. */
+  if not exists (select 1 from gimmi_core.modules where schema_name='gimmi_reoffer' and deletion='cascade')
+     or (select count(*) from pg_constraint con join pg_class c on c.oid=con.conrelid
+           where c.relnamespace='gimmi_reoffer'::regnamespace and con.contype='f' and con.confdeltype='c'
+             and con.confrelid in ('public.offers'::regclass,'public.requests'::regclass,'gimmi_reoffer.stock'::regclass)) <> 5
+     or exists (select 1 from pg_constraint con join pg_class c on c.oid=con.conrelid
+           where c.relnamespace='gimmi_reoffer'::regnamespace and con.contype='f' and con.confdeltype<>'c') then
+    raise exception 'FAIL повторные предложения не покрыты каскадным удалением';
+  end if;
+  raise notice 'ok  повторные предложения внесены в реестр и все пять внешних ключей каскадные';
+
   /* 3. Новая схема без строки в реестре и новый столбец пользователя без удаления — видны как пробелы. */
   create schema gimmi_probe;
   create table gimmi_probe.items (id uuid primary key, user_id uuid);

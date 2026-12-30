@@ -74,7 +74,7 @@ begin
      where p.seller_id in(c.user_low,c.user_high) and m.sender_id<>p.seller_id and m.created_at>=p.started_at and m.created_at<p.ended_at;
    select count(*) into w from public.requests r where r.created_at>=p.started_at and r.created_at<p.ended_at
      and exists(select 1 from gimmi_absence.matches(r,p.seller_id) x where x.seller_id=p.seller_id);
-   insert into public.notifications(recipient_id,title,body) values(p.seller_id,'Пока тебя не было',
+   insert into public.notifications(recipient_id,kind,title,body) values(p.seller_id,'absence','Пока тебя не было',
       'Сообщений: '||q||'. Новых открытых желаний по твоей теме: '||w||'.');
    update gimmi_absence.periods set summary_at=now(),note='' where id=p.id;
    update gimmi_v151_trust.cache set dirty=true where seller_id=p.seller_id;

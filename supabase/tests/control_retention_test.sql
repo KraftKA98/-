@@ -34,7 +34,7 @@ end $$;
 
 /* 1. 200 человек за 10 недель: проценты прежнего и нового расчёта одинаковы. Действия — в том числе ровно на границах недель. */
 do $$
-declare v_old jsonb; v_new jsonb; n integer; b uuid := md5('cr-old')::uuid; w uuid := md5('cr-wish')::uuid; o uuid := md5('cr-offer')::uuid;
+declare v_old jsonb; v_new jsonb; n integer; old_reoffers integer; recent_offer uuid; stale_offer uuid; b uuid := md5('cr-old')::uuid; w uuid := md5('cr-wish')::uuid; o uuid := md5('cr-offer')::uuid;
 begin
   set local session_replication_role = replica;
   insert into auth.users (id, email, created_at) values (b, 'cr-old@example.test', now() - interval '300 days');
@@ -66,8 +66,21 @@ begin
 
   v_old := pg_temp.retention_old();
   v_new := gimmi_core.gimmi_control_retention();
-  if v_old is distinct from v_new then
+  if v_old is distinct from (v_new - 'reoffers_7d') then
     raise exception 'FAIL «Удержание»: новый расчёт отличается от прежнего. Было: % Стало: %', v_old, v_new; end if;
+  -- П. 933: новая метрика повторных предложений не изменяет старые когорты;
+  -- учитывает только отправленные за последние семь дней, а не старые записи.
+  old_reoffers := (select count(*) from gimmi_reoffer.sent where created_at > now() - interval '7 days');
+  if (v_new->>'reoffers_7d')::integer is distinct from old_reoffers then
+    raise exception 'FAIL нет корректной метрики повторных предложений: %', v_new; end if;
+  select id into recent_offer from public.offers where seller_id <> b order by id limit 1;
+  select id into stale_offer from public.offers where seller_id <> b and id <> recent_offer order by id limit 1;
+  insert into gimmi_reoffer.sent (offer_id, source, created_at)
+  values (recent_offer, o, now() - interval '1 day'), (stale_offer, o, now() - interval '8 days');
+  v_new := gimmi_core.gimmi_control_retention();
+  if (v_new->>'reoffers_7d')::integer is distinct from old_reoffers + 1
+     or (v_new - 'reoffers_7d') is distinct from v_old then
+    raise exception 'FAIL повторные предложения: свежие, старые и когорты: %', v_new; end if;
   select coalesce(sum((c->>'users')::integer), 0) into n from jsonb_array_elements(v_new->'cohorts') c;
   if n < 200 then raise exception 'FAIL в расчёт попало % человек, ожидалось не меньше 200', n; end if;
   if jsonb_array_length(v_new->'cohorts') < 10 then raise exception 'FAIL недель в расчёте %', jsonb_array_length(v_new->'cohorts'); end if;

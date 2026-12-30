@@ -20,6 +20,14 @@ begin
  execute replace(v,b,'  if v = ''ok'' then return; end if;');
 end $rollback$;
 drop function public.gimmi_maintenance_admin(boolean,timestamptz);
+do $boot$
+declare v text:=pg_get_functiondef('public.gimmi_home_bootstrap_v156(integer)'::regprocedure);
+ b constant text:=$s$    'maintenance',public.gimmi_maintenance_status(),
+$s$;
+begin
+ if position(b in v)=0 then raise exception 'Missing maintenance bootstrap anchor'; end if;
+ execute replace(v,b,'');
+end $boot$;
 drop function public.gimmi_maintenance_status();
 drop schema gimmi_maintenance cascade;
 

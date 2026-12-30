@@ -27,7 +27,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       const { st, p } = await start({ context: { viewport: { width: 390, height: 844 } } });
       await p.waitForFunction(() => !!window.gimmiRoute, null, { timeout: 20000 }); // адреса экранов — файл по требованию
       const subs = await p.evaluate(() => ['auth:opened', 'auth:submit', 'auth:done'].map(k => gimmiCore.hooks.count(k)));
-      check('модули входа — подписчики: после открытия 6, перед отправкой 2, после входа 2', subs.join() === '6,2,2', subs); // пятый — загрузка кода кабинета (164.3.78), шестой — возврат гостя в переписку (164.3.110, route-v164.js)
+      check('модули входа — подписчики: после открытия 6, перед отправкой 2, после входа 3', subs.join() === '6,2,3', subs); // пятый — загрузка кода кабинета, шестой — возврат гостя в переписку; п. 898 добавляет ровно один auth:done для возврата по личной ссылке (route-v164.js)
       // Окно готово сразу, без дорисовки следующими кадрами.
       const now = await p.evaluate(() => { openAuth(); const f = document.querySelector('#modal form.auth-form-v65'); return { tabs: [...f.querySelectorAll('[role=tab]')].map(t => t.textContent + ':' + t.getAttribute('aria-selected')), title: document.querySelector('#modal h2').textContent, fresh: getComputedStyle(f.querySelector('.auth-new-v65')).display }; });
       check('окно сразу целиком: три вкладки, выбрана «Вход», регистрация скрыта', now.tabs.join() === 'Вход:true,Регистрация:false,По телефону:false' && now.title === 'Вход в ГИММИ' && now.fresh === 'none', now);

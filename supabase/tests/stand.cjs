@@ -336,7 +336,7 @@ function gotrue(st, method, p, query, body, token) {
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 /* Один «браузер»: телефон или компьютер. origin — адрес, с которого открыт сайт (для проверки базового пути). */
-async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, realAuth = false, context = {}, cookieChoice = 'necessary' } = {}) {
+async function openBrowser(browser, { desktop = false, origin, startAs = null, confirmEmail = false, realAuth = false, context = {}, cookieChoice = 'necessary', currentDocs = !realAuth } = {}) {
   const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']), serviceWorkers: 'block', locale: 'ru-RU', timezoneId: 'Asia/Yekaterinburg', permissions: ['clipboard-read', 'clipboard-write'], ...context });
   const st = { ctx, who: startAs, confirmEmail, realAuth, log: [], errors: [], unhandled: [], pageErrors: [], writes: [], http: 0, origin };
   /* Кто делает запрос к данным: в «настоящем входе» — владелец ключа из заголовка (с номером сеанса и уровнем входа). */
@@ -362,6 +362,10 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
   /* Нарушения политики безопасности содержимого складываем в общий журнал (STAND_CSP_LOG), если он задан. */
   if (process.env.STAND_CSP) { await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.log('CSPV ' + JSON.stringify({ d: e.effectiveDirective, u: String(e.blockedURI).slice(0, 120), s: String(e.sourceFile || '').split('/').pop().slice(0, 60), l: e.lineNumber, m: e.disposition, x: String(e.sample || '').slice(0, 60) }))));
     ctx.on('console', m => { const t = m.text(); if (t.startsWith('CSPV ') && process.env.STAND_CSP_LOG) fs.appendFileSync(process.env.STAND_CSP_LOG, t.slice(5) + '\n'); }); }
+  /* A startAs fixture skips registration and normally represents an established user who already saw the current documents.
+     Record the same editions in the isolated journal; do not overwrite any existing/withdrawn/outdated records. Real auth
+     and scenarios explicitly exercising pending documents opt out with currentDocs:false. No production path is involved. */
+  if (startAs && currentDocs) admin(`select gimmi_v157_private.record_consents(${q(startAs.id)}, array(select doc from gimmi_v157_private.doc_revisions where required), 'email', null) where not exists (select 1 from gimmi_v157_private.consents where user_id=${q(startAs.id)})`);
   if (startAs) await ctx.addInitScript(v => { try { if (!sessionStorage.getItem('stand-init')) { sessionStorage.setItem('stand-init', '1'); localStorage.setItem('sb-vpgzqrwjttyasympoxjm-auth-token', v); } } catch {} }, JSON.stringify(realAuth ? login(startAs, startAs.aal ? { aal: startAs.aal } : {}) : session(startAs)));
   if(process.env.STAND_SUPABASE_JS) await ctx.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@\d+\.\d+\.\d+$/,route=>route.fulfill({path:process.env.STAND_SUPABASE_JS,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}}));
   await ctx.routeWebSocket(/supabase\.co/, () => { /* realtime на стенде не подключается */ });

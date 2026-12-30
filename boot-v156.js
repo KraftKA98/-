@@ -93,12 +93,13 @@
     const run = state;
     if (!run) return null;
     // Время сервера и общие счётчики не зависят от аккаунта; остальное выдаётся только тому, с чьим токеном шёл запрос.
-    const common = fn === 'hochu_request_clock_v248' || fn === 'gimi_trust_stats_v142';
+    const common = fn === 'hochu_request_clock_v248' || fn === 'gimi_trust_stats_v142' || fn === 'gimmi_maintenance_status';
     if (!common && run.uid !== currentUid()) return null;
     if (run.at && Date.now() - run.at > CLAIM_MS) return null;
     args = args || {};
     let pick = null, once = fn;
-    if (fn === 'gimi_trust_stats_v142' && same(args, {})) pick = d => d.trust;
+    if (fn === 'gimmi_maintenance_status' && same(args, {})) pick = d => d.maintenance;
+    else if (fn === 'gimi_trust_stats_v142' && same(args, {})) pick = d => d.trust;
     else if (fn === 'gimi_corp_list_v145' && same(args, { p_ids: null })) pick = d => d.corp;
     else if (fn === 'hochu_crowd_v43' && same(args, { p_action: 'feed', p_data: { offset: 0 } })) pick = d => d.crowd;
     else if (fn === 'hochu_request_clock_v248' && same(args, {}) && run.fresh) { once = null; pick = d => d.now ? new Date(Date.parse(d.now) + (Date.now() - run.at)).toISOString() : null; }

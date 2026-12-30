@@ -71,9 +71,21 @@ async function visit(browser, origin, { who = null, init = null, block = false, 
     { // 5. Нет функции на сервере: прежний путь, без ошибок
       const { st, page, names } = await visit(browser, origin, { block: true });
       assert(names.includes('rest requests'), 'запасной путь: ' + names.join(', '));
+      assert(names.includes('rpc gimmi_maintenance_status'), 'статус работ без bootstrap: ' + names.join(', '));
       assert(await page.locator('#homeRequests .wish-card', { hasText: 'Стартовый запрос ' + stamp }).count() === 1);
       assert.deepEqual(st.pageErrors, []);
       await st.ctx.close(); console.log('ok  без функции на сервере — прежние вызовы');
+    }
+    { // 6. Режим работ: статус приходит с bootstrap, без отдельного запроса.
+      S.admin("update gimmi_maintenance.state set enabled=true,until_at=now()+interval '10 minutes' where singleton");
+      try {
+        const {st,page,names}=await visit(browser,origin);
+        await page.locator('#gimmi-maintenance-banner').waitFor({state:'visible',timeout:10000});
+        assert.equal(names.filter(n=>n==='rpc gimmi_home_bootstrap_v156').length,1);
+        assert(!names.includes('rpc gimmi_maintenance_status'), 'статус уже в bootstrap: '+names.join(', '));
+        await st.ctx.close();
+      } finally { S.admin("update gimmi_maintenance.state set enabled=false,until_at=null where singleton"); }
+      console.log('ok  режим работ: полоса из стартового ответа без лишнего запроса');
     }
   } finally { await browser.close(); server.close(); }
   console.log('home_bootstrap_v156: все проверки пройдены');

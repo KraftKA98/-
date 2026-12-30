@@ -56,6 +56,7 @@
   const near = act => `grid-template:"ph ti ti mo" 20px "ph ti ti te" 20px "ph lo lo ac" 18px "ph t1 t2 ac" 18px "ph t3 t4 ac" 18px/64px minmax(0,1fr) fit-content(55%) ${act};height:116px`;
   const wide = act => `grid-template:"ph ti mo t1 fa ac" 18px "ph ti mo t1 fa ac" 18px "ph lo te t2 fa ac" 18px "ph lo te t3 fa ac" 18px "ph lo te t4 fa ac" 18px/64px minmax(0,1fr) 136px minmax(245px,1.15fr) 44px ${act};height:110px`;
   const apart = [
+    [' .wloc-v152', 'flex-wrap:wrap;row-gap:0'],
     [' .wtop-v152', 'flex-wrap:wrap;justify-content:flex-start;align-items:center;align-content:center;gap:0 6px;min-width:0'],
     [' .wtop-v152 .pill-v152', 'flex:0 0 100%;white-space:normal;overflow:visible'],
     [':not(:has(.wchance-v152,.sv151-plaque,[data-wsame-v152]:not(:empty))) .wish-activity-v32:has(>b+span)', 'grid-row:4/6;display:grid;align-content:center;gap:0;white-space:normal'],

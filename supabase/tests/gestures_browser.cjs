@@ -18,8 +18,8 @@ const until = (page, fn, arg, timeout = 12000) => page.waitForFunction(fn, arg, 
 const pause = (page, ms) => page.evaluate(t => new Promise(r => setTimeout(r, t)), ms);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const enter = async (browser, who, context = PHONE, path = '') => {
-  const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, context }), page = await st.open(path);
+const enter = async (browser, who, context = PHONE, path = '', currentDocs = true) => {
+  const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: who, currentDocs, context }), page = await st.open(path);
   page.setDefaultTimeout(12000);
   await page.waitForFunction(() => !!user && !!profile && requestsReadyV138);
   return { ...st, page };
@@ -178,12 +178,18 @@ async function finger(page) {
       check('сделок нет — капсулы нет, файл не загружен', await none.page.evaluate(() => !document.getElementById('dealCapsule') && !window.gimmiCapsule));
       await none.ctx.close();
 
-      const st = await enter(browser, B), p = st.page, f = await finger(p);
+      const st = await enter(browser, B, PHONE, '', false), p = st.page, f = await finger(p); // pending consent is intentional for the live capsule
       const look = () => p.evaluate(() => { const c = document.getElementById('dealCapsule'); return { shown: !!c && !c.hidden && !c.classList.contains('is-away'), text: c?.querySelector('.g-cap-tx')?.innerText || '', go: c?.querySelector('.g-cap-mini .g-cap-go')?.innerText || '', open: c?.querySelector('.g-cap-tx')?.getAttribute('aria-expanded') }; });
       const spot = () => p.evaluate(() => { const b = document.querySelector('.g-cap-mini').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, r: b.right, b: b.bottom }; });
       const still = () => until(p, () => { const c = document.getElementById('dealCapsule'); return c && !c.getAnimations({ subtree: true }).some(a => a.playState === 'running' && !(a instanceof CSSTransition && a.transitionProperty === 'visibility')); });
       check('идёт сделка — капсула появилась', await until(p, () => document.getElementById('dealCapsule')?.hidden === false, null, 20000), await look());
       await still();
+      await p.waitForSelector('[data-consent-bar-v157]');
+      check('непринятые документы не закрывают капсулу и доступны', await p.evaluate(() => {
+        const notice = document.querySelector('[data-consent-bar-v157]'), cap = document.querySelector('.g-cap-mini');
+        const r = notice.getBoundingClientRect(), c = cap.getBoundingClientRect(), b = notice.querySelector('[data-consent-open-v157]').getBoundingClientRect();
+        return r.bottom <= c.top && notice.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+      }));
       const first = await look();
       check('в капсуле — что сейчас, вещь, время встречи и одна кнопка «Забрал»', /встреча/.test(first.text) && /Велосипед/.test(first.text) && first.go === 'Забрал', first);
       await shot(p, 'g21-433-mini');
