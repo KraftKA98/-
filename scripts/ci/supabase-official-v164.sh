@@ -47,22 +47,26 @@ start() {
     -c cron.launch_active_jobs=off >/dev/null
 }
 wait_db() {
-  local name=$1 socket=$2 mode=${3:-host} i ready=0
+  local name=$1 socket=$2 mode=${3:-host} i ready=0 probe
   # pg_isready alone is not sufficient: initdb briefly starts a temporary server.
-  # Check the final postmaster and the real role inside the isolated container.
-  for i in $(seq 1 90); do
-    if docker exec "$name" sh -c 'test "$(cat /proc/1/comm)" = postgres' 2>/dev/null &&
-       docker exec "$name" pg_isready -h /var/run/postgresql -p "$PGPORT" -d postgres -U supabase_admin >/dev/null 2>&1; then
-      ready=1; break
+  # Nix-built executables can have a wrapped /proc/1/comm, so use the real
+  # PostgreSQL postmaster.pid and authenticated native role in the same query.
+  for i in $(seq 1 60); do
+    if docker exec "$name" pg_isready -h /var/run/postgresql -p "$PGPORT" -d postgres -U supabase_admin >/dev/null 2>&1; then
+      if probe=$(docker exec -u postgres "$name" psql -wXAt -h /var/run/postgresql -p "$PGPORT" -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "select current_user || ':' || split_part(pg_read_file('postmaster.pid'), chr(10), 1)" 2>"$tmp/native-probe-error") && [[ "$probe" == supabase_admin:1 ]]; then
+        ready=1; break
+      fi
     fi
     sleep 2
   done
   if [[ $ready != 1 ]]; then
     docker exec "$name" pg_isready -h /var/run/postgresql -p "$PGPORT" -d postgres -U supabase_admin || true
-    echo "Official image did not finish initialization: $name" >&2; return 1
+    # No test password or query output, only the bounded local connection error.
+    if [[ -s "$tmp/native-probe-error" ]]; then head -c 2048 "$tmp/native-probe-error" | sed "s/$PGPASSWORD/[fixture-password]/g" >&2; fi
+    if [[ ${probe:-} =~ ^supabase_admin:[0-9]+$ ]]; then printf "Native admin authenticated; postmaster PID was %s, expected 1\n" "${probe#*:}" >&2; fi
+    echo "Official image native admin/final postmaster probe failed: $name" >&2; return 1
   fi
-  # Native local auth first, without changing role grants or extension ACLs.
-  docker exec -u postgres "$name" psql -wXAt -h /var/run/postgresql -p "$PGPORT" -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c 'select current_user' | grep -qx supabase_admin
+  echo "Official native admin and final postmaster verified: $name"
   if [[ "$mode" == initial ]]; then
     # The upstream socket HBA may map Linux users via peer. The runner's user
     # is not the container's postgres OS user. Set only synthetic credentials
