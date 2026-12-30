@@ -49,6 +49,8 @@ for f in $(ls supabase/migrations/*.sql | sort); do
   if [[ "$f" == *_pure_v153.sql ]]; then continue; fi
   if [[ $PURE_DONE == 0 && ! "$v" < "20270111300000" ]]; then pure; fi
   if [[ "$v" > "20270106121000" ]]; then echo "миграция $(basename $f)"; $P -d $DB -f "$f" >/dev/null; fi
+  # This stand represents the already-published site; the real migration only stages the edition.
+  if [[ "$f" == *_gimmi_final_document_revisions.sql ]]; then $P -d "$DB" -c "select gimmi_v157_private.publish_final_document_revisions()" >/dev/null; fi
 done
 if [[ $PURE_DONE == 0 ]]; then pure; fi
 # Аудит 164.3.117, п. 780: прямой выбор продавца на сайте закрыт (путь один — через сводку). Тестам, которым нужна просто готовая

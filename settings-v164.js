@@ -57,10 +57,9 @@
       { id: 'phone-show', label: 'Показывать номер собеседникам', from: 'phone', none: p => (p?.phone ? '' : 'номер не указан'), on: p => p.hidden === false, hint: 'Увидят участники твоих переписок. Показанный номер обратно не забрать.',
         save: (on, p) => phoneRpcV39('save', { phone: p.phone, hidden: !on }).then(next => Object.assign(p, next)) },
       { id: 'phone', label: 'Контактный номер', from: 'phone', attrs: GO('contact'), value: p => p?.phone || 'не указан' },
-      { id: 'presence', label: 'Показывать «В сети»', from: 'presence', on: p => p?.visible === true, save: presence, hint: 'И время последней активности. Меняется с задержкой до минуты.' },
+      { id: 'presence', label: 'Показывать «В сети»', from: 'presence', on: p => p?.visible === true, save: presence, hint: 'Время последнего визита увидят все, кто вошёл в ГИММИ, кроме чёрного списка. Меняется с задержкой до минуты.' },
       { id: 'photo-guests', label: 'Фото профиля видят гости', from: 'publicity', attrs: 'data-publicity-open-v157', value: p => yes(p?.photo_guests) },
       { id: 'seo', label: 'Мои желания видны поисковикам', from: 'publicity', attrs: 'data-publicity-open-v157', value: p => yes(p?.seo) },
-      { id: 'social', label: 'Социальный профиль и интересы', attrs: GO('social') },
       { id: 'corp', label: 'Работа с юрлицами', attrs: 'data-corp-seller-v145' },
       { id: 'blocked', label: 'Чёрный список', attrs: GO('blocked') }
     ]],
@@ -115,7 +114,7 @@
     /* Состояние, которое придёт позже, занимает правый столбец постоянной ширины: название слева не переносится заново. */
     const late = r.from ? ' g-set-late' : '';
     if (r.save) /* да/нет: переключатель на месте */
-      return H`<label class="g-set-row" data-set="${r.id}"><span class="g-set-name">${r.label}${full && r.hint ? H`<small>${r.hint}</small>` : ''}</span><span class="g-set-state${late}">${r.from
+      return H`<label class="g-set-row" data-set="${r.id}"><span class="g-set-name">${r.label}${(full || r.id === 'presence') && r.hint ? H`<small>${r.hint}</small>` : ''}</span><span class="g-set-state${late}">${r.from
         ? H.raw(WAIT + '<input ' + SWITCH + ' hidden disabled>') : H.raw('<input ' + SWITCH + (r.on() ? ' checked>' : '>'))}</span></label>`;
     return H`<button type="button" class="g-set-row${r.danger ? ' is-danger' : ''}" data-set="${r.id}" ${H.raw(r.attrs)}><span class="g-set-name">${r.label}</span>
       <span class="g-set-state${late}">${r.from ? H.raw(WAIT) : r.value?.() || ''}</span></button>`;

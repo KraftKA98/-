@@ -61,6 +61,7 @@
     "cookie_choice_test.mjs"
   ],
   "ci_db_sql": [
+    "final54_doc_publication_test.sql",
     "final54_db1_test.sql",
     "maintenance_v164_test.sql",
     "runtime_addresses_v164_test.sql",
@@ -94,6 +95,7 @@
     "modules_v159_test.sql",
     "pure_v153_test.sql",
     "safety_v151_test.sql",
+    "report_retention_v164_test.sql",
     "safety_fast_v164_test.sql",
     "security_v156_test.sql",
     "trust_v151_test.sql",

@@ -73,9 +73,11 @@ select pg_temp.ok(exists (select 1 from gimmi_v151_safety.scan(b.body, 'listing'
 
 create temp table t_review(body text);
 insert into t_review values ('Ищу пистолет'), ('Продам арбалет'), ('Ищу патроны'), ('Куплю таблетки от давления'), ('Нужна справка 086'), ('Обмен валюты, доллары'),
- ('Организую лотерею'), ('Реплика сумки'), ('Настрою VPN'), ('Подробности в личке'), ('Масло CBD');
+ ('Организую лотерею'), ('Реплика сумки'), ('Настрою VPN'), ('Подробности в личке'), ('Масло CBD'), ('Терминал Starlink'), ('Спутниковый терминал старлинк'), ('Баллон N2O');
 select pg_temp.ok(exists (select 1 from gimmi_v151_safety.scan(b.body, 'listing') h where h.severity = 'review')
   and not exists (select 1 from gimmi_v151_safety.scan(b.body, 'listing') h where h.severity = 'block'), 'публикации, спорно: ' || b.body) from t_review b;
+
+select pg_temp.ok(not exists (select 1 from gimmi_v151_safety.scan('Спутниковая тарелка Триколор', 'listing')), 'п. 921: обычная ТВ-антенна разрешена');
 
 /* ---------- 4. Прямые запросы от имени пользователя ---------- */
 select pg_temp.mkuser('buyer') as buyer, pg_temp.mkuser('seller') as seller, pg_temp.mkuser('other') as other,
@@ -276,6 +278,21 @@ reset role;
 select pg_temp.ok(:'e_wide' like '22023%безопасную фразу%', 'правило, задевающее безопасные фразы, не сохраняется');
 select pg_temp.ok(:'e_invalid' <> '', 'невалидное выражение не сохраняется');
 select pg_temp.ok(exists (select 1 from gimmi_v151_safety.rules where code = 'x_owner'), 'владелец добавил правило');
+
+-- 921: exact titles go into human review and do not leak to public/other users.
+select pg_temp.mkuser('foreign_radio') as radio_buyer \gset
+select set_config('request.jwt.claims', json_build_object('sub', :'radio_buyer', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select pg_temp.req(:'radio_buyer', 'Терминал Starlink') as sat1 \gset
+select pg_temp.req(:'radio_buyer', 'Спутниковый терминал старлинк') as sat2 \gset
+select pg_temp.req(:'radio_buyer', 'Спутниковая тарелка Триколор') as satok \gset
+reset role;
+select pg_temp.ok((select count(*) from public.requests where id in (:'sat1',:'sat2') and is_hidden)=2 and (select not is_hidden from public.requests where id=:'satok'), 'п. 921: две записи скрыты до решения, ТВ-антенна опубликована');
+select pg_temp.ok((select count(*) from gimmi_v151_safety.queue where request_id in (:'sat1',:'sat2') and status='pending')=2, 'п. 921: очередь человеческой проверки');
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select pg_temp.ok(not exists(select 1 from public.requests where id in (:'sat1',:'sat2')) and exists(select 1 from public.requests where id=:'satok'), 'п. 921: гость не видит спорные терминалы, разрешённая антенна видна');
+reset role;
 
 /* ---------- Итог ---------- */
 \set QUIET off
