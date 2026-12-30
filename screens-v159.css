@@ -10,7 +10,7 @@
      Сетка: текст слева, миниатюра 64 px справа; внизу — статус «почему» и одно главное действие с «⋯».
      Одна раскладка на всех ширинах: на компьютере колонка ленты такой же ширины, как телефон. */
   @media all{
-    #catalogRequests>.wcard-v152{display:grid;grid-template-columns:minmax(min-content,1fr) auto 64px;column-gap:10px;row-gap:0;align-items:start;position:relative;padding:10px 12px;contain-intrinsic-block-size:auto 190px}
+    #catalogRequests>.wcard-v152{display:grid;grid-template-columns:minmax(min-content,1fr) auto 64px;column-gap:10px;row-gap:0;align-items:start;position:relative;padding:8px 10px;contain-intrinsic-block-size:auto 190px}
     /* Низкая специфичность: размещение отдельных частей ниже должно её перебивать */
     .wcard-v152>*{grid-column:1/-1;min-width:0}
     .wcard-v152 .whead-v152{display:contents}
@@ -21,7 +21,8 @@
     .wcard-v152 h3{font-size:16px;line-height:1.25}
     .wcard-v152 .wtitle-v152{min-height:24px}
     .wcard-v152 .wloc-v152{margin:0;gap:0 10px;font-size:13px;line-height:1.4}
-    .wcard-v152 .wfacts-v152{gap:0 12px;align-items:baseline;line-height:1.25}
+    /* Крупный бюджет и срок остаются целиком на одной строке, когда позволяют 390 px. */
+    .wcard-v152 .wfacts-v152{gap:0 8px;align-items:baseline;line-height:1.25}
     .wcard-v152 .wfacts-v152>div{display:flex;align-items:baseline;gap:4px}
     .wcard-v152 .wfacts-v152 .wish-budget .lbl-v152{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     .wcard-v152 .wfacts-v152>div:not(.wish-budget,.price-tools153) b{font-size:14px;font-weight:600}
