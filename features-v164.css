@@ -1223,15 +1223,9 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 /* Края сцены — прозрачные кнопки, фокус клавиатуры остаётся видимым. */
 .wf-viewport-v157{position:relative;touch-action:pan-y pinch-zoom}
 .wf-nav-v157{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}
-.wf-nav-v157 button{pointer-events:auto;width:27%;min-width:44px;height:100%;padding:0;border:0;border-radius:var(--g-radius-lg,20px);background:transparent;color:var(--g-ink);cursor:pointer;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
-.wf-nav-v157 button span{opacity:0}
-.wf-nav-v157 button:focus-visible{outline:2px solid var(--g-green);outline-offset:-3px}
-.wf-nav-v157 button:focus-visible span{opacity:1}
-.wf-nav-v157 button:disabled{cursor:default}
-.wf-pause-v157.btn{min-width:44px;min-height:44px;padding:4px 8px;margin:0;margin-left:auto;font-size:16px;flex:none;display:grid;place-items:center}
-.wf-pause-v157.btn::before{content:"";box-sizing:border-box;width:12px;height:14px;border-inline:3px solid currentColor}
-.wf-pause-v157.btn[data-state=paused]::before{border:0;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
-.wf-pause-v157.btn[hidden]{display:none}
+.wf-nav-v157 button{pointer-events:auto;width:27%;padding:0;border:0;background:transparent;opacity:0;cursor:pointer}
+.wf-nav-v157 button:focus-visible{opacity:1;outline-offset:-3px}
+.wf-pause-v157.btn{min-height:44px;padding:4px 8px;margin:0}
 
 
 /* Сцена «Рамка желания»: только transform и opacity, один SVG. */

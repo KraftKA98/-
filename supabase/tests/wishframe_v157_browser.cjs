@@ -73,7 +73,7 @@ async function scenario(browser, origin, desktop, who) {
   const edges = await page.locator(root + ' .wf-viewport-v157').evaluate(p => {
     const r = p.getBoundingClientRect(), l = p.querySelector('.wf-prev-v157'), n = p.querySelector('.wf-next-v157');
     const a = l.getBoundingClientRect(), b = n.getBoundingClientRect();
-    return { left: a.left === r.left && a.right < r.left + r.width / 2, right: b.right === r.right && b.left > r.left + r.width / 2, hidden: getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(n.querySelector('span')).opacity === '0', hit: document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('button')===n };
+    return { left: a.left === r.left && a.right < r.left + r.width / 2, right: b.right === r.right && b.left > r.left + r.width / 2, hidden: getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(n).opacity === '0', hit: document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('button')===n };
   });
   assert.deepEqual(edges, { left: true, right: true, hidden: true, hit: true }, T + ': прозрачные боковые зоны');
   await next.click(); await verify(2);

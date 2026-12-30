@@ -309,7 +309,7 @@
   }
   function syncPlay() {
     pauseBtn.hidden = still;
-    pauseBtn.dataset.state = wanted ? 'playing' : 'paused';
+    txt(pauseBtn, wanted ? 'Пауза' : 'Пуск');
     pauseBtn.setAttribute('aria-label', wanted ? 'Приостановить демонстрацию' : T === 1 ? 'Повторить демонстрацию' : 'Продолжить демонстрацию');
     host.dataset.playV157 = still ? 'still' : !active() ? 'stopped' : wanted ? 'playing' : 'manual';
   }
