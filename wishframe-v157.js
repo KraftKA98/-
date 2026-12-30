@@ -13,6 +13,13 @@
   const pauseBtn = scene.querySelector('.wf-pause-v157');
   const prevBtn = scene.querySelector('.wf-prev-v157');
   const nextBtn = scene.querySelector('.wf-next-v157');
+  /* Стили управления нужны только после запуска сцены; до этого кнопки скрыты. */
+  gimmiCore.style('wish-frame-controls-v157', `.wf-nav-v157{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}
+.wf-nav-v157 button{pointer-events:auto;width:27%;padding:0;border:0;background:transparent;opacity:0;cursor:pointer}
+.wf-nav-v157 button:focus-visible{opacity:1;outline-offset:-3px}
+.wf-pause-v157.btn{min-height:44px;padding:4px 8px;margin:0}
+`, 'screens');
+  scene.querySelector('.wf-nav-v157').hidden = false;
   const steps = [...panel.querySelectorAll('.wf-steps-v157 li')];
   const bars = [...scene.querySelectorAll('.wf-seg-v157 b')];
   const capNum = scene.querySelector('.wf-cn-v157');

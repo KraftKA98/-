@@ -1222,10 +1222,6 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .wf-ct-v157{flex:1 1 135px;min-width:0;font-weight:750;color:var(--g-ink)}
 /* Края сцены — прозрачные кнопки, фокус клавиатуры остаётся видимым. */
 .wf-viewport-v157{position:relative;touch-action:pan-y pinch-zoom}
-.wf-nav-v157{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}
-.wf-nav-v157 button{pointer-events:auto;width:27%;padding:0;border:0;background:transparent;opacity:0;cursor:pointer}
-.wf-nav-v157 button:focus-visible{opacity:1;outline-offset:-3px}
-.wf-pause-v157.btn{min-height:44px;padding:4px 8px;margin:0}
 
 
 /* Сцена «Рамка желания»: только transform и opacity, один SVG. */
