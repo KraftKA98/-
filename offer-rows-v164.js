@@ -274,7 +274,12 @@
     if (activityMode === 'offers') draw(); else again();
     box.querySelectorAll('.offer-row-v164')[at + 1]?.focus({ preventScroll: true });
   });
-  C.actions.on('wish-row', el => void showRequest(el.dataset.id));
+  C.actions.on('wish-row', el => {
+    const id = el.dataset.id, changed = !!gimmiCard.ask('updates', id);
+    showRequest(id);
+    // Из строки «Продавец изменил условия» ведём к ленте, а не к длинному статусу над ней.
+    if (changed) scrollToOffersV51();
+  });
   C.actions.on('my-deal', el => void openArchivedDeal(el.dataset.id));
   window.gimmiOfferRows = { paint, wishes, deals, again, trades, own: ownHtml, ownAll };
 })();
