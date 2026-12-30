@@ -265,6 +265,74 @@ async function firstScreen(browser, origin) {
   console.log('ok  ' + T + ': телефон — три шага одной строкой, пример открывает «Как работает ГИММИ?»');
 }
 
+/* Настоящие касания через Chromium: жест вниз не подменяет горизонтальные шаги или прокрутку. */
+async function swipeSheet(browser, origin) {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const st = await stand.openBrowser(browser, { origin, context: { reducedMotion } });
+    const page = await st.open(), cdp = await st.ctx.newCDPSession(page);
+    const panel = page.locator('#wishFramePanelV157'), opener = page.locator('#wishFrameBtnV157');
+    async function open() {
+      await opener.click();
+      await page.waitForFunction(() => window.gimmiMotion && wishFrameV157.state().open);
+      await stand.settle(page, 400);
+      if (reducedMotion !== 'reduce') await panel.locator('.wf-pause-v157').click();
+    }
+    const point = async selector => {
+      const b = await panel.locator(selector).boundingBox();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    async function drag(from, dx, dy, slow = false) {
+      const send = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }]
+      });
+      await send('touchStart', from.x, from.y);
+      for (let i = 1; i <= 8; i++) {
+        await send('touchMove', from.x + dx * i / 8, from.y + dy * i / 8);
+        await page.waitForTimeout(22);
+      }
+      if (slow) await page.waitForTimeout(150);
+      await send('touchEnd');
+    }
+    await open();
+    const before = await state(page);
+    await drag(await point('.wf-viewport-v157'), -146, 5);
+    await page.waitForFunction(i => wishFrameV157.state().step === i, before.step + 1);
+    assert((await state(page)).open, 'горизонтальный свайп не закрывает лист');
+    await drag(await point('.wf-grip-v157'), 0, 35, true);
+    await page.waitForFunction(() => !document.getElementById('wishFramePanelV157').style.transform);
+    assert((await state(page)).open, 'короткий медленный свайп возвращает лист');
+    await drag(await point('.wf-viewport-v157'), 0, 170);
+    await page.waitForFunction(() => !wishFrameV157.state().open);
+    const closed = await state(page);
+    assert(closed.hidden && closed.expanded === 'false' && !closed.raf);
+    assert(await opener.evaluate(el => document.activeElement === el && !el.inert));
+    assert(await page.locator('.wf-shade-v157').evaluate(el => el.hidden && !el.style.opacity));
+    assert(await panel.evaluate(el => !el.style.transform));
+    await open();
+    await drag(await point('.wf-grip-v157'), 0, 160);
+    await page.waitForFunction(() => !wishFrameV157.state().open);
+    if (reducedMotion === 'reduce') {
+      await page.setViewportSize({ width: 320, height: 480 });
+      await open();
+      assert(await panel.evaluate(el => el.scrollHeight > el.clientHeight + 20), 'на коротком экране есть прокрутка');
+      const from = await panel.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height * .55 };
+      });
+      await drag(from, 0, -120);
+      await page.waitForFunction(() => document.getElementById('wishFramePanelV157').scrollTop > 10);
+      assert((await state(page)).open, 'свайп вверх прокручивает, не закрывает');
+      await drag(from, 0, 100);
+      assert((await state(page)).open, 'свайп вниз не закрывает прокрученный лист');
+      await drag(await point('.wf-grip-v157'), 0, 160);
+      await page.waitForFunction(() => !wishFrameV157.state().open);
+    }
+    assert.deepEqual(st.pageErrors, []);
+    await st.ctx.close();
+    console.log('ok  свайп вниз: возвращение, закрытие с полоски и сцены, горизонтальные шаги, фокус (' + reducedMotion + ')');
+  }
+}
+
 /* Модальный лист без перемещения кнопок между кадрами, включая альбомную ориентацию. */
 async function compactSheet(browser, origin) {
   for (const [width, height] of [[320,568],[390,844],[844,390]]) {
@@ -307,6 +375,7 @@ async function compactSheet(browser, origin) {
     if (buyer) stand.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${stand.q(buyer.id)}, 'Велосипед для города', 'Состояние: Новое', 'Велосипеды и самокаты', 'Екатеринбург', 30000)`);
     await firstScreen(browser, origin);
     await compactSheet(browser, origin);
+    await swipeSheet(browser, origin);
     for (const desktop of [false, true]) {
       await scenario(browser, origin, desktop, null);
       if (buyer) await scenario(browser, origin, desktop, buyer);

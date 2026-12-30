@@ -380,7 +380,18 @@
   /* Где раскрывается карточка: на телефоне — сразу под кнопкой, на компьютере — во всю ширину под первым экраном. */
   const wide = matchMedia('(min-width:900px)');
   const sheet = () => !wide.matches;
-  let inerted = null, priorOverflow = '';
+  let inerted = null, priorOverflow = '', pull = null, dismissing = false;
+  function putPull(y) {
+    y = Math.max(0, y);
+    panel.style.transform = y ? `translateY(${y}px)` : '';
+    shade.style.opacity = y ? String(1 - Math.min(1, y / panel.offsetHeight)) : '';
+  }
+  function resetPull() {
+    pull?.stop();
+    pull = null;
+    dismissing = false;
+    putPull(0);
+  }
   function sheetModal(on) {
     if (on && !inerted) {
       inerted = [];
@@ -407,7 +418,7 @@
     }
   }
   function place() {
-    if (!sheet()) sheetModal(false);
+    if (!sheet()) { resetPull(); sheetModal(false); }
     panel.classList.toggle('wf-sheet-v157', sheet());
     shade.hidden = !(isOpen && sheet());
     const home = beside.matches ? hero : card,
@@ -450,6 +461,7 @@
     } else reveal();
   }
   function close() {
+    resetPull();
     const restoreFocus = panel.contains(document.activeElement);
     isOpen = false;
     sheetModal(false);
@@ -523,6 +535,24 @@
     if (swipe) return;
     swipe = true;
     gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).then(M => {
+      /* Нижний лист повторяет палец; скролл вверх, прокрутка содержимого и горизонтальные шаги свободны. */
+      M.drag(panel, {
+        axis: 'y', dir: 1, hold: true,
+        can: e => isOpen && sheet() && !dismissing &&
+          (bar.contains(e.target) || panel.scrollTop <= 0) &&
+          !e.target.closest('.wf-close-v157,.wf-pause-v157,.wf-try-v157'),
+        start() {
+          resetPull();
+          panel.getAnimations().forEach(a => a.cancel());
+        },
+        move: (dx, dy) => putPull(dy),
+        end({ dy, vy, lost }) {
+          if (!isOpen || !sheet()) return resetPull();
+          dismissing = !lost && dy >= 24 && gimmiCore.flung(dy, vy, panel.offsetHeight);
+          pull = M.spring(Math.max(0, dy), dismissing ? panel.offsetHeight : 0, vy, putPull,
+            () => dismissing ? close() : resetPull());
+        }
+      });
       M.drag(viewport, {
         axis: 'x',
         end: ({ dx, vx, lost }) => {
