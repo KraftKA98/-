@@ -60,7 +60,10 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     check('320 px: «Хочу» при ожидающих документах открывает форму', await narrow.p.waitForSelector('.overlay.show #modal form [name=title]').then(() => true, () => false));
     await narrow.p.evaluate(() => closeModal());
     await narrow.p.tap(BAR + ' [data-consent-open-v157]');
-    check('320 px: управление документами доступно после закрытия формы', await narrow.p.locator('#modal [data-consent-form-v157]').isVisible() && await narrow.p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
+    const narrowForm = narrow.p.locator('.overlay.show #modal [data-consent-form-v157]');
+    // Модуль документов ленивый: ждём фактического открытия, как в первом сценарии.
+    await narrowForm.waitFor({state:'visible'});
+    check('320 px: управление документами доступно после закрытия формы', await narrowForm.isVisible() && await narrow.p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
     errors.push(...narrow.st.pageErrors); await narrow.st.ctx.close();
 
     /* ---------- изменилась только Политика ---------- */

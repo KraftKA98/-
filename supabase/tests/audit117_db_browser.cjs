@@ -53,7 +53,12 @@ const said = (page, words) => until(page, ([s, w]) => document.querySelector(s)?
     calm(); const refusal = await b.evaluate(async id => { await selectOffer(id); return new Promise(r => setTimeout(() => r(document.body.innerText), 1500)); }, o);
     check('выбрать нельзя: сделки нет, сайт говорит почему', /Продавец снял предложение/.test(refusal) && S.admin(`select count(*) from public.deals where offer_id = ${q(o)}`).trim() === '0');
     check('переписка на месте', S.admin(`select count(*) from public.messages where offer_id = ${q(o)}`).trim() === '1');
-    calm(); await s.locator(S.wishAction('[data-action="price-answer"][data-ok="1"]')).click();
+    calm();
+    // 883: два осмысленных места восстановления — краткое предложение и главный нижний бар.
+    const restore = `[data-action="price-answer"][data-ok="1"][data-offer="${o}"]`;
+    const mainRestore = s.locator(`${M}:has(${restore}[data-wbar-source-v164]) .wbar-v164:not([hidden]) [data-action="wish-bar-go"]:visible`);
+    check('главное действие восстанавливает именно это предложение', await mainRestore.count() === 1 && (await mainRestore.innerText()) === 'Вернуть предложение');
+    await mainRestore.click();
     check('«Вернуть предложение» — снова в силе, «Снять» опять доступно', await until(s, x => !!document.querySelector(x), off) && S.admin(`select answer::text || coalesce(reason, '') from gimmi_market.price_asks where offer_id = ${q(o)}`).trim() === 'true', await text(s));
     calm(); S.rpc(buyer, 'stand_select_offer', { p_offer_id: o, p_expected_price: 12000, p_expected_description: 'Новые, запечатаны' });
     await s.context().close(); const s2 = await open(seller); await show(s2, w);
