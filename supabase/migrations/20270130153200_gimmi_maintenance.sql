@@ -74,6 +74,17 @@ $$;
 revoke all on function public.gimmi_maintenance_status() from public;
 -- Гостю требуется сообщение об обслуживании; функция отдаёт только общее состояние и время.
 grant execute on function public.gimmi_maintenance_status() to anon,authenticated,service_role;
+-- Public maintenance status rides the existing startup request; no additional HTTP
+-- request is needed for guests or authenticated visitors. Keep the separate RPC for polling.
+do $boot$
+declare v text:=pg_get_functiondef('public.gimmi_home_bootstrap_v156(integer)'::regprocedure);
+ a constant text:=$s$    'v', 156,$s$;
+ b constant text:=$s$    'maintenance',public.gimmi_maintenance_status(),
+$s$;
+begin
+ if position(a in v)=0 then raise exception 'Missing bootstrap anchor'; end if;
+ if position(b in v)=0 then execute replace(v,a,b||a); end if;
+end $boot$;
 create function public.gimmi_maintenance_admin(p_enabled boolean,p_until timestamptz default null) returns jsonb language plpgsql security definer set search_path='' as $$
 declare old_on boolean;
 begin

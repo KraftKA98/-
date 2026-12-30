@@ -6,8 +6,8 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/6
   const port = Number(process.env.STAND_PORT || 8957), origin = 'http://localhost:' + port + '/', server = await S.serve(port);
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + JSON.stringify(extra))); if (!ok) failed++; };
-  const run = async (who, visits, setup, ua = UA) => {
-    const st = await S.openBrowser(browser, { origin, startAs: S.addUser(who), context: { userAgent: ua, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
+  const run = async (who, visits, setup, ua = UA, currentDocs = true) => {
+    const st = await S.openBrowser(browser, { origin, startAs: S.addUser(who), currentDocs, context: { userAgent: ua, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
     await st.ctx.addInitScript(v => { try { if (!sessionStorage.getItem('pwa-test')) { sessionStorage.setItem('pwa-test', '1'); localStorage.setItem('gimmi-pwa-visits-v157', v); } } catch { /* ignore: стенд */ } }, String(visits));
     await st.ctx.clock.install();
     const p = await st.open();
@@ -22,10 +22,15 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/6
     check('первый визит: через 30 с подсказки нет', first.r === null, first.r);
     await first.st.ctx.close();
 
-    const second = await run('pwa157b', 1);
+    const second = await run('pwa157b', 1, null, UA, false); // pending consent must coexist with the install hint
     check('второй визит: светлая полоса', !!second.r && second.r.bg === 'rgb(255, 253, 248)', second.r);
     check('высота полосы не больше 64px', !!second.r && second.r.h <= 64, second.r);
     check('кнопка «Как установить»', !!second.r && /Как установить/.test(second.r.text), second.r);
+    const separate = await second.p.evaluate(() => {
+      const notice = document.querySelector('[data-consent-bar-v157]'), hint = document.querySelector('.pwa-install');
+      return !!notice && !!hint && notice.getBoundingClientRect().bottom <= hint.getBoundingClientRect().top;
+    });
+    check('непринятые документы видны отдельно от подсказки установки', separate);
     await second.p.click('.pwa-install .pwa-accept');
     // Новый аудит, п. 439: по кнопке — три шага со значками (общая подсказка ios-install-v164.js, грузится по требованию)
     const guide = p => p.waitForFunction(() => !!document.querySelector('.pwa-install .ios-guide-v164 li'), null, { timeout: 15000 }).then(() => p.evaluate(() => {

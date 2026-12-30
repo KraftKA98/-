@@ -60,6 +60,13 @@ select pg_temp.fresh();
 select pg_temp.ok(pg_temp.act(:'a', $q$select public.gimmi_consent_accept_v157(array['terms','consent'],'prompt')$q$) = 'ok' and pg_temp.act(:'a', 'select public.gimmi_consent_revoke()') = 'ok'
   and pg_temp.val($v$select count(*) from public.notifications where recipient_id='00000000-0000-4000-8000-000000007023' and title='Отзыв согласия на обработку данных'$v$) = '2', 'согласие: время прошло — принимается, о новом отзыве модератор узнаёт');
 
+-- Аудит 877: после отзыва новые данные не принимаются. Сначала проверим отказ, затем явно примем согласие для дальнейших независимых сценариев.
+select pg_temp.ok(pg_temp.act(:'a', $q$update public.profiles set display_name='Проверочный профиль' where id='00000000-0000-4000-8000-000000007021'$q$) = 'Ты отозвал согласие. Чтобы продолжить, прими его снова или удали аккаунт', 'согласие: без согласия не изменить профиль');
+select pg_temp.ok((select display_name from public.profiles where id=:'a') = 'Анна', 'согласие: после отказа профиль не изменился');
+select pg_temp.fresh();
+select pg_temp.ok(pg_temp.act(:'a', $q$select public.gimmi_consent_accept_v157(array['terms','consent'],'prompt')$q$) = 'ok', 'согласие: явно принято снова перед остальными сценариями');
+select pg_temp.ok(not gimmi_v157_private.gimmi_consent_off(:'a'), 'согласие: отметка отзыва снята');
+
 -- 3. Показ гостям и поисковикам: запретить можно всегда, повтор того же выбора записи не добавляет.
 select pg_temp.fresh();
 select pg_temp.ok(pg_temp.toggle(:'a', $q$select public.gimmi_publicity_save(true,true,(select '2026-12-20'::date))$q$, $q$select public.gimmi_publicity_save(false,false,'2026-12-20')$q$, 60) = '20/30|Слишком часто меняешь этот выбор. Повтори …', 'показ гостям: разрешить — 20 раз, запретить — всегда');

@@ -44,6 +44,12 @@
     if (document.querySelector('[data-consent-bar-v157]')) return null;
     const header = document.querySelector('body > header, header');
     if (!header) return null;
+    // Only needed for an actual pending edition. Keep transient actions above the notice; only its own buttons take taps.
+    gimmiCore.style('consent-placement-v157',
+      '.consent-bar-v157{z-index:11;pointer-events:none}.consent-bar-v157 button{pointer-events:auto}' +
+      'html:has(.consent-bar-v157):not([data-deal-capsule]){scroll-padding-bottom:calc(var(--dock-h) + 154px + env(safe-area-inset-bottom))}.app:has(>.consent-bar-v157){padding-bottom:calc(var(--dock-h) + 154px + env(safe-area-inset-bottom))}' +
+      '@media(min-width:1024px){.consent-bar-v157{bottom:24px}.app:has(>.consent-bar-v157){padding-bottom:144px}}' +
+      'body:has(.pwa-install:not([hidden]),.push-offer-v72:not([hidden]),.g-cap:not([hidden]):not(.is-away)) .consent-bar-v157{top:calc(72px + env(safe-area-inset-top));bottom:auto}', 'screens');
     const box = document.createElement('div');
     box.className = 'consent-bar-v157'; box.dataset.consentBarV157 = ''; box.setAttribute('role', 'status');
     box.innerHTML = gimmiCore.html`<span>${text}</span><button type="button" class="btn" data-consent-open-v157>Посмотреть</button><button type="button" class="consent-x-v157" data-consent-later-v157 aria-label="${closeLabel}">×</button>`;

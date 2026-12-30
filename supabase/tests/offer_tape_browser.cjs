@@ -118,7 +118,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const bars = () => p.evaluate(() => [...document.querySelectorAll('.g-room-line')].map(l => ({ price: Number(offers.find(o => o.id === l.dataset.offer).price), val: l.querySelector('.g-room-val').textContent.replace(/\s+/g, ' ').trim(), best: l.classList.contains('is-best'), part: Number(l.querySelector('.g-room-fill').style.getPropertyValue('--part')), text: l.innerText.replace(/\s+/g, ' ') })));
       const s = await bars();
       check('470: список вместо таблицы — все 12, по итогу, полоса — доля бюджета 40 000 ₽', s.length === 12 && !await p.$('.g-room-table') && s.slice(0, 3).map(x => x.price).join() === '27000,29000,31000' && s[0].part === 0.675 && /31 500 ₽/.test(s[2].val), s);
-      check('470: лучшая — 27 000 ₽; неизвестная доставка — «от 15 000 ₽», не побеждает и стоит в конце', s[0].best && s.filter(x => x.best).length === 1 && s.slice(-2).map(x => x.val).join() === 'от 15 000 ₽,от 16 000 ₽', s);
+      check('470, 897: 27 000 ₽ — первый известный итог; неизвестная доставка — «от 15 000 ₽», стоит в конце; метки победителя нет ни у кого', s[0].price === 27000 && !s.some(x => x.best) && s.slice(-2).map(x => x.val).join() === 'от 15 000 ₽,от 16 000 ₽', s);
       const moved = await p.evaluate(async () => { document.querySelector('[data-by="time"]').click(); return document.querySelectorAll('.g-room-lines li').length && [...document.querySelectorAll('.g-room-lines li')].filter(l => l.getAnimations().length).length; });
       const t = await bars();
       check('470: «Срок» — строки едут на новые места; первым 2 дня, у неназванного срока — «не указан»', moved > 0 && t[0].best && t[0].price === 31000 && /2 дн\./.test(t[0].val) && t.at(-1).val === 'не указан', { moved, t: t.slice(0, 4) });
@@ -153,6 +153,9 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const seen = {};
       for (const by of ['time', 'warranty', 'rate', 'sum']) { await p.click(`[data-by="${by}"]`); seen[by] = await p.evaluate(() => ({ n: document.querySelectorAll('.g-room-line').length, moving: [...document.querySelectorAll('.g-room-lines li')].filter(l => l.getAnimations().length).length, wide: [...document.querySelectorAll('.g-room-cmp, .g-room-cmp > .g-room-seg, .g-room-line')].filter(e => e.scrollWidth > e.clientWidth + 1).length, h: Math.max(...[...document.querySelectorAll('.g-room-line')].map(e => e.offsetHeight)) })); }
       check(`${w} px, ${rows}: все четыре условия, без анимации и обрезки, строка не выше 96 px`, Object.values(seen).every(x => x.n === rows && !x.moving && !x.wide && x.h <= 96), seen);
+      const winners = await p.evaluate(() => [...document.querySelectorAll('.g-room-line.is-best')].map(l => Number(offers.find(o => o.id === l.dataset.offer).price)));
+      check(`897 · ${w} px, ${rows}: метка только при всех известных итогах и единственном победителе`, JSON.stringify(winners) === JSON.stringify(rows === 2 ? [27000] : []), winners);
+
       check(`нет ошибок страницы (${w}, ${rows})`, st.pageErrors.length === 0, st.pageErrors);
       await st.context?.close?.();
     }

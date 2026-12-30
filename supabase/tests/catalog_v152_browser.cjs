@@ -64,13 +64,36 @@ const tilesOf = page => page.evaluate(() => {
 const look = async (page, name) => { await page.locator(`#catalogViewV163 [data-look="${name}"]`).click(); await S.settle(page, 900); };
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
 const headRow = page => page.evaluate(() => { /* 157.11 · CL2-UX-05: выбор порядка перенесён в окно «Фильтры»; в шапке ленты — заголовок и подпись под ним */ const hd = document.getElementById('catalogFeedHeadV152'), t = hd?.querySelector('h3'), sel = document.querySelector('#catalogSortChoicesV2321'), sub = hd?.querySelector('.fttl-v152 > p'); if (!t || !sel) return { ok: false }; const a = t.getBoundingClientRect(), c = sub?.getBoundingClientRect(); return { ok: !hd.querySelector('select') && (!c || c.top >= a.bottom - 1), title: Math.round(a.top), sub: c && Math.round(c.top), subText: sub?.innerText }; });
-const fullText = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152')].map(c => {
-  const cut = el => !!el && (el.scrollWidth > el.clientWidth + 1 || /…/.test(el.innerText));
-  const pill = c.querySelector('.wtop-v152 .pill-v152'), where = c.querySelector('.wloc-v152 .where-v152'), chips = [...c.querySelectorAll('.wtop-v152 .chip')];
-  const edge = c.getBoundingClientRect().right;
-  /* nowrap-текст не переносится; проверяем, что он и не вылезает за край карточки */
-  return { chips: chips.map(x => x.textContent), cat: pill?.textContent, city: where?.textContent, cut: cut(pill) || cut(where) || chips.some(cut), lines: [pill, where, ...chips].map(el => !!el && getComputedStyle(el).whiteSpace === 'nowrap' && el.getBoundingClientRect().right <= edge - 4 ? 1 : 0) };
-}));
+const fullText = page => page.evaluate(async () => {
+  const result = [];
+  for (const c of document.querySelectorAll('#catalogRequests > .wcard-v152')) {
+    // content-visibility:auto: сначала отрисовать каждую карточку, затем измерить реальный текст.
+    c.scrollIntoView({ block: 'center' });
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const pill = c.querySelector('.wtop-v152 .pill-v152'), where = c.querySelector('.wloc-v152 .where-v152'), chips = [...c.querySelectorAll('.wtop-v152 .chip')];
+    const edge = c.getBoundingClientRect();
+    const measure = el => {
+      if (!el) return false;
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height || box.right > edge.right - 4 || box.left < edge.left + 4 ||
+          el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 || /…/.test(el.innerText)) return false;
+      // 885: разрешён перенос всей категории между словами, но не внутри слова и не за край метки.
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let visible = false;
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) for (const m of n.data.matchAll(/[^\s]+/g)) {
+        const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        const rects = [...range.getClientRects()].filter(r => r.width > 0);
+        if (!rects.length) continue;
+        visible = true;
+        if (new Set(rects.map(r => Math.round(r.top))).size > 1 || rects.some(r => r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1)) return false;
+      }
+      // Короткие статусы 885 видимы через CSS ::after; полная подпись скрыта только визуально.
+      return visible || (!!el.dataset.shortV54 && getComputedStyle(el, '::after').content === JSON.stringify(el.dataset.shortV54));
+    };
+    result.push({ chips: chips.map(x => x.textContent), cat: pill?.textContent, city: where?.textContent, full: [pill, where, ...chips].every(measure) });
+  }
+  return result;
+});
 // Кнопки действий карточки стоят в одну строку (без отдельного ряда значков).
 const oneRow = page => page.evaluate(() => [...document.querySelectorAll('#catalogRequests > .wcard-v152 .wacts-v152')].filter(r => r.offsetParent).map(r => { const tops = [...r.children].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().top)); return Math.max(...tops) - Math.min(...tops) <= 2 && r.scrollWidth <= r.clientWidth + 1; }));
 const noScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -124,7 +147,7 @@ async function clean(tag, st, page) {
       const hr390 = await headRow(page);
       check('390: «Лента желаний» с подписью ниже, порядок — в «Фильтрах»', hr390.ok, hr390);
       await page.evaluate(() => document.getElementById('catalogFeedHeadV152').scrollIntoView({ block: 'center' })); await shot(page, 'head-390', false);
-      check('390: категория и город целиком — без многоточий и переносов внутри', full390.length >= 3 && full390.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)) && full390.some(x => x.city === 'Екатеринбург'), full390);
+      check('390: категория и город целиком — без многоточий и переносов внутри', full390.length >= 3 && full390.every(x => x.cat && x.city && x.full) && full390.some(x => x.city === 'Екатеринбург'), full390);
       check('без фото — заглушка «Без фото» справа', await page.locator(`${card(w3)} .wphoto-v152 .empty-cover-v56`).count() === 1);
       const rows1 = await oneRow(page);
       check('действия карточки — одной строкой, без отдельного ряда значков', rows1.length >= 3 && rows1.every(Boolean), rows1);
@@ -284,7 +307,7 @@ async function clean(tag, st, page) {
       const hr360 = await headRow(page);
       check('360: «Лента желаний» с подписью ниже, порядок — в «Фильтрах»', hr360.ok, hr360);
       await page.evaluate(() => document.getElementById('catalogFeedHeadV152').scrollIntoView({ block: 'center' })); await shot(page, 'head-360', false);
-      check('360: категория, город и статус целиком — без многоточий и переносов внутри', full360.length >= 3 && full360.every(x => x.cat && x.city && !x.cut && x.lines.every(n => n === 1)), full360);
+      check('360: категория, город и статус целиком — без многоточий и переносов внутри', full360.length >= 3 && full360.every(x => x.cat && x.city && x.full), full360);
       const tabs3 = await page.evaluate(() => [...document.querySelectorAll('#catalogKindsV60 button')].map(b => ({ t: b.innerText.replace(/\s+/g, ' ').trim(), cut: b.scrollWidth > b.clientWidth + 1 || /…/.test(b.innerText), h: b.offsetHeight })));
       const tabsSame = new Set(tabs3.map(x => x.h)).size === 1;
       check('на 360 подписи разделов целиком (без многоточия), одной высоты 44–56', tabs3.length === 3 && tabsSame && tabs3.every(x => !x.cut && x.h >= 44 && x.h <= 56), tabs3);

@@ -125,7 +125,7 @@ console.log('791. Отзыв согласия: пауза и срок');
   check('отозвал — желание сразу на паузе', off.ok && state() === 'closed 1', [off, state()]);
   check('гость желание не находит', run(null, `select count(*) from public.requests where id = ${q(W)} and status = 'open'`).out === '0');
   const note = admin(`select body from public.notifications where recipient_id = ${q(O)} and title = 'Отзыв согласия на обработку данных' order by created_at desc limit 1`);
-  check('владельцу — уведомление с датой', /Его желания на паузе\. Реши, что делать с данными, до \d\d\.\d\d\.\d{4}\./.test(note), note);
+  check('владельцу — уведомление с датой', /Его желания, встречи, группы и предложения на паузе\. Реши, что делать с данными, до \d\d\.\d\d\.\d{4}\./.test(note), note);
   const cases = (who, args = '') => run(who, `select public.gimmi_consent_cases(${args})`);
   check('список видит только владелец', refused(cases(M), /^Список видит только владелец$/) && refused(cases(U), /^Список видит только владелец$/));
   const row = json(cases(O)).find?.(x => x.user_id === U);

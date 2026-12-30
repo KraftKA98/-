@@ -43,7 +43,7 @@ const card = offer => `${M} :is(#requestOffers, .g-room-card) [data-offer-id="${
 /* Новый аудит, п. 462: в листе суть предложения (вещь, цена, срок) и отметка об изменении стоят сверху, прежняя карточка — ниже. */
 const slide = offer => `${M} .g-room-slide.is-now[data-slide="${offer}"]`, lead = offer => slide(offer) + ' .g-room-lead';
 const unfold = async (page, sel) => { const m = /\[data-(?:offer-id|slide)="([^"]+)"\]/.exec(sel); if (m) await S.showOffer(page, m[1]); return !!m; };
-const rowTag = (page, offer) => page.evaluate(id => document.querySelector(`.overlay.show .g-room-row[data-offer="${id}"] .g-room-tag`)?.textContent || '', offer);
+const rowTags = (page, offer) => page.evaluate(id => [...document.querySelectorAll(`.overlay.show .g-room-row[data-offer="${id}"] .g-room-tag`)].filter(t => t.getClientRects().length).map(t => t.textContent), offer);
 const mark = offer => `${slide(offer)} .g-room-face [data-upd-v124]`;
 /* Аудит 116, п. 689: «Мои дела» — строками: строка говорит «продавец изменил условия», «Было → Стало» — в желании. */
 const rowText = (page, wish) => page.evaluate(w => document.querySelector(`#activityContent [data-action="wish-row"][data-id="${w}"]`)?.innerText.replace(/\s+/g, ' ') || '', wish), CHANGED = /продавец изменил условия/;
@@ -103,7 +103,9 @@ async function flow(browser, mode) {
 
   console.log('  — открытие предложений: отметка и «Было → Стало» в карточке');
   await press(a, `#activityContent [data-id="${wish}"]`, 2600);
-  check(`${tag}: строка открывает желание, строки продавцов помечены «Обновлено» и видны`, await rowTag(a, o1) === 'Обновлено' && await rowTag(a, o2) === 'Обновлено' && await a.evaluate(() => [...document.querySelectorAll('.overlay.show .g-room-row')].some(el => { const box = el.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; })), [await rowTag(a, o1), await rowTag(a, o2)]);
+  // 930: у подешевевшего предложения появилась отдельная метка с прежней и новой ценой; «Обновлено» сохраняется.
+  const tags1 = await rowTags(a, o1), tags2 = await rowTags(a, o2);
+  check(`${tag}: строка открывает желание, строки продавцов помечены «Обновлено» и видны`, tags1.includes('Обновлено') && tags2.includes('Обновлено') && tags1.some(t => /^было 65\s000 ₽, стало 63\s000 ₽$/.test(t)) && await a.evaluate(() => [...document.querySelectorAll('.overlay.show .g-room-row')].some(el => { const box = el.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; })), [tags1, tags2]);
   check(`${tag}: в открытой карточке — отметка об изменении`, await shown(a, mark(o1)) && await shown(a, mark(o2)));
   const cardChip = await blockText(a, mark(o1) + ' .upd-chip-v124');
   check(`${tag}: на карточке — «Предложение обновлено», цена в карточке уже новая`, cardChip === 'Предложение обновлено' && /63 000 ₽/.test(await blockText(a, lead(o1))), cardChip);

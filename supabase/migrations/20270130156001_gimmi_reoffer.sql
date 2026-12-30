@@ -2,6 +2,10 @@
 -- irreversible: откат интерфейса сохраняет выбор продавца, подписки и историю повторных предложений; автоматически удалять их нельзя.
 create schema if not exists gimmi_reoffer;
 revoke all on schema gimmi_reoffer from public, anon, authenticated;
+-- Все три таблицы привязаны к удаляемым желаниям и предложениям каскадными внешними ключами.
+insert into gimmi_core.modules(schema_name,domain,deletion,title)
+values ('gimmi_reoffer','market','cascade','Повторные предложения продавца')
+on conflict (schema_name) do update set domain=excluded.domain,deletion=excluded.deletion,title=excluded.title;
 create table if not exists gimmi_reoffer.stock (
  source uuid primary key references public.offers(id) on delete cascade,
  state text not null check(state in ('available','watch','sold')),
@@ -58,6 +62,9 @@ create or replace function public.gimmi_reoffer(p_action text,p_offer uuid,p_tar
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); o public.offers%rowtype; r public.requests%rowtype; st text; result jsonb;
 begin
+ if p_action is null or p_action not in ('sold','watch','record','state','find','draft') then
+  raise exception 'Неизвестное действие' using errcode='22023';
+ end if;
  if actor is null or not public.hochu_account_active_v10() or not gimmi_reoffer.eligible(p_offer,actor) then
   raise exception 'Предложение недоступно для повторной отправки' using errcode='42501';
  end if;
@@ -78,7 +85,7 @@ begin
   end if;
   insert into gimmi_reoffer.sent(offer_id,source) values(p_target,p_offer) on conflict do nothing;
   return jsonb_build_object('ok',true);
- elsif p_action not in ('state','find','draft') then raise exception 'Неизвестное действие'; end if;
+ end if;
  if p_action='state' then return jsonb_build_object('state',coalesce(st,'available')); end if;
  if p_action='draft' then
   select * into r from public.requests where id=p_target;

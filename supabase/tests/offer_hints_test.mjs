@@ -90,8 +90,14 @@ ok(marksOf([term(day(25), 'завтра'), term(day(25), '', 4), term(day(1), '�
 ok(marksOf([term(day(25), '', 4), term(day(25), '', 4), term(day(25), '', 9)]).fast, null, 'двое наравне — отметки нет');
 // 897: no winner when even one comparable total is unknown.
 ctx.requests = [{ id: 'r', category: 'Электроника' }];
-ctx.rows = [{id:'a',request_id:'r',price:30000,description:'Товар'}, {id:'b',request_id:'r',price:30500,description:'Условия предложения:\nПолучение: Самовывоз'}];
+ctx.rows = [{id:'a',request_id:'r',price:30000,description:'Товар'}, {id:'b',request_id:'r',price:30500,description:'Условия предложения:\nПолучение товара: Самовывоз'}];
+ok(run('offerTotalV33(rows[0])'), null, 'доставка неизвестна, итог не подтверждён');
+ok(run('offerTotalV33(rows[1])'), 30500, 'самовывоз, итог известен');
 ok(run('offerMarksV33(rows).cheap'), null, 'неизвестные итоги исключают метку');
+ctx.rows[0].description = 'Условия предложения:\nПолучение товара: Самовывоз';
+ok(run('offerMarksV33(rows).cheap'), 'a', 'все итоги известны, один победитель');
+ctx.rows[0].price = 30500;
+ok(run('offerMarksV33(rows).cheap'), null, 'два равных итога, единственного победителя нет');
 ctx.requests = [{ id: 'r', category: 'Ремонт и отделка' }];
 ctx.HTMLInputElement = class { get value() { return ''; } set value(v) {} };
 ctx.requestAnimationFrame = () => 0; ctx.gimmiCard={ from() {} };

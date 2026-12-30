@@ -4,6 +4,9 @@ do $$
 declare uid uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); state jsonb; rid uuid; t record; n int:=0; sql text; denied bool;
 begin
   if (public.gimmi_maintenance_status()->>'enabled')::boolean then raise exception 'Maintenance must default off'; end if;
+  if (public.gimmi_home_bootstrap_v156(1)->'maintenance') is distinct from public.gimmi_maintenance_status() then
+    raise exception 'Initial bootstrap maintenance differs from public status';
+  end if;
   insert into auth.users(id,email) values(uid,'maintenance-owner@example.test'),(stranger,'maintenance-other@example.test');
   insert into public.hochu_owners(user_id) values(uid);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'role','authenticated','aal','aal2')::text,true);
@@ -35,6 +38,9 @@ begin
   perform set_config('request.jwt.claims','{"role":"anon"}',true);
   execute 'set local role anon';
   if not exists(select from public.requests where id=rid) then raise exception 'Guest read blocked';end if;
+  if (public.gimmi_home_bootstrap_v156(1)->'maintenance') is distinct from public.gimmi_maintenance_status() then
+    raise exception 'Guest bootstrap status differs while frozen';
+  end if;
   execute 'reset role';
   perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'role','authenticated','aal','aal2')::text,true);
   perform set_config('request.method','POST',true);
@@ -44,7 +50,10 @@ begin
   end;
   if not coalesce(denied,false) then raise exception 'HTTP table write not rejected'; end if;
   perform set_config('request.path','/rpc/gimmi_maintenance_status',true);
-  perform gimmi_access.pre_request(); perform public.gimmi_maintenance_status();
+  perform gimmi_access.pre_request();
+  if (public.gimmi_home_bootstrap_v156(1)->'maintenance') is distinct from public.gimmi_maintenance_status() then
+    raise exception 'Authenticated bootstrap maintenance differs while frozen';
+  end if;
   -- Existing auth session activity remains separate; new registration forbidden.
   update auth.users set last_sign_in_at=now() where id=uid;
   if not exists(select from auth.users where id=uid and last_sign_in_at is not null) then raise exception 'Auth sign-in update blocked'; end if;
@@ -54,6 +63,9 @@ begin
   end;
   if not coalesce(denied,false) then raise exception 'Registration not fenced';end if;
   perform public.gimmi_maintenance_admin(false,null);
+  if (public.gimmi_home_bootstrap_v156(1)->'maintenance') is distinct from public.gimmi_maintenance_status() then
+    raise exception 'Resumed bootstrap status differs';
+  end if;
   if not exists(select from cron.job where jobid=9000925 and active) or exists(select from cron.job where jobid=9000926 and active) then raise exception 'Cron schedule restoration wrong';end if;
   insert into auth.users(id,email) values(gen_random_uuid(),'maintenance-after@example.test');
   raise notice 'ok: owner-only, 20 relations x 3 distinct write methods, direct API, read/auth, cron and resume';
@@ -61,5 +73,6 @@ end $$;
 \i supabase/rollback/20270130153200_gimmi_maintenance_rollback.sql
 do $$ begin
  if to_regprocedure('public.gimmi_maintenance_status()') is not null or exists(select from pg_trigger where tgname='gimmi_maintenance_guard') then raise exception 'maintenance rollback incomplete';end if;
+ if public.gimmi_home_bootstrap_v156(1) ? 'maintenance' then raise exception 'bootstrap rollback incomplete'; end if;
 end $$;
 rollback;
