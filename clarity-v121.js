@@ -129,6 +129,15 @@
     void hydrateTradeOffersV55(rows).then(() => (lost().length ? setTimeout(judge, 1500) : document.dispatchEvent(new Event('gimmi:states')))); // занято другим чтением — чуть позже
   }
   const stale = (delay = 0) => { st.at = Math.min(st.at, Date.now() - ttl() + delay); };
+  // Явное обновление может прийти уже после записи второй стороны, пока прежний снимок ещё летит.
+  // Дождаться его недостаточно: нужен один новый снимок; обычные фоновые чтения по-прежнему схлопываются.
+  function refresh() {
+    const actor = me(), serial = st.serial;
+    stale();
+    if (actor && st.actor === actor && st.loading)
+      return st.loading.then(() => actor === me() && serial === st.serial ? load(true) : null);
+    return load(true);
+  }
 
   /* ---------- Желание, предложение, совместная покупка ---------- */
   const requestOf = id => list('requests').find(r => r.id === id) || null;
@@ -620,6 +629,6 @@
   for (const point of ['request:shown', 'auction:shown']) root.gimmiCore.hooks.on(point, () => safe(paintWishDetail, null), { order: 10, module: 'clarity-v121' });
 
   root.gimmiDeclined = declined; // п. 779: полоса своего желания
-  root.gimiStatesV121 = { trade: tradeState, wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh: () => { stale(); return load(true); }, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
+  root.gimiStatesV121 = { trade: tradeState, wish: wishState, offer: offerState, deal: dealState, ofDeal, crowd: crowdState, blocked: dealBlocked, refresh, loaded: () => st.actor === me() && st.ok, make, paused: () => (st.actor === me() ? st.paused : []),
     asked: () => (st.actor === me() ? st.asked : []), hidden: id => (st.actor === me() && st.hidden?.find(h => h.request_id === id)) || null, extend: fn => { ext = fn; schedule(); }, row: id => (st.actor === me() ? st.deals.get(id) || st.offers.get(id) || null : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -234,8 +234,29 @@ async function run(engine) {
       await p.locator('.is-deal [data-action=deal-step][data-step=agree]').click(); await p.locator('.deal-way-v164 [data-way=chat]').click(); /* п. 749: получение не указано — сначала вопрос */ await until(p, () => document.getElementById('dealFlowPanel')?.dataset.flowStage === 'agreed');
       check('своё действие с новой ревизией проходит', (await panel()).stage === 'agreed', await panel());
       /* без живых уведомлений — вместе с общим обновлением состояний */
-      step(seller, 'ready'); await p.evaluate(() => gimiStatesV121.refresh());
-      check('без живых событий этап догоняет вместе со статусами', await until(p, () => document.getElementById('dealFlowPanel')?.dataset.flowStage === 'ready'), await panel());
+      /* Ответ старого запроса может прийти уже после следующего шага продавца. Удерживаем живой ответ
+         стенда со стадией agreed, а не подменяем данные; повторное обновление обязано прочитать новый снимок. */
+      await p.evaluate(async () => { await gimiStatesV121.refresh(); });
+      await p.evaluate(id => {
+        const raw = db.rpc, gate = window.stateGate110 = { raw, used: false, old: null };
+        db.rpc = function (...args) {
+          const result = raw.apply(this, args);
+          if (args[0] !== 'gimi_states_v121' || gate.used) return result;
+          gate.used = true;
+          return Promise.resolve(result).then(r => new Promise(resolve => {
+            gate.old = r.data?.deals?.find(d => d.deal_id === id)?.stage;
+            gate.release = () => resolve(r);
+          }));
+        };
+        void gimiStatesV121.refresh();
+      }, deal);
+      await p.waitForFunction(() => window.stateGate110?.old === 'agreed' && !!window.stateGate110?.release);
+      step(seller, 'ready');
+      await p.evaluate(async () => {
+        const gate = window.stateGate110, fresh = gimiStatesV121.refresh();
+        db.rpc = gate.raw; gate.release(); await fresh; delete window.stateGate110;
+      });
+      check('без живых событий этап догоняет вместе со статусами', await until(p, id => gimiStatesV121.row(id)?.stage === 'ready' && document.getElementById('dealFlowPanel')?.dataset.flowStage === 'ready', deal), await panel());
       /* человек заполняет поле в самой панели — не перерисовываем под руками */
       const typed = await p.evaluate(() => { const d = document.querySelector('.is-deal'), f = document.createElement('input'); f.className = 'field'; f.id = 'probe110'; d.querySelector('#dealFlowPanel').append(f); f.value = 'пишу'; f.focus(); return document.activeElement === f; });
       step(seller, 'shipped'); await p.evaluate(() => gimiStatesV121.refresh());
