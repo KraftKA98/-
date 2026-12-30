@@ -66,7 +66,11 @@ async function featureAlt(browser, desktop) {
   const title = `Смартфон iPhone 15 256 ГБ чёрный ${n}`;
   let w = await wizard(a, { title, budget: 70000 });
   const box = form + ' [data-alt-v117]';
-  check(`${tag}: в форме желания есть необязательный блок с пятью вариантами`, await a.locator(box).isVisible() && /необязательно/.test(await blockText(a, box)) && (await a.locator(box + ' input[name=alt_v117]').count()) === 5 && (t => ['Другой цвет', 'Другая модель', 'Другой бренд', 'Б/у вместо нового', 'Свой вариант'].every(x => t.includes(x)))(await blockText(a, box)), await blockText(a, box));
+  const altText = await blockText(a, box);
+  const choices = await a.locator(box + ' .alt-chip-v117:visible').evaluateAll(labels => labels.map(label => { const input = label.querySelector('input[name=alt_v117]'); return [input?.value, label.querySelector('span')?.textContent?.trim(), input?.required]; }));
+  const expected = [['color','Другой цвет',false],['model','Другая модель',false],['brand','Другой бренд',false],['used','Б/у вместо нового',false],['custom','Свой вариант',false]];
+  const hidden = await a.locator(box + ' .alt-chip-v117[hidden]').evaluateAll(labels => labels.map(label => label.querySelector('input[name=alt_v117]')?.value));
+  check(`${tag}: в форме желания есть необязательный блок с пятью вариантами`, await a.locator(box).isVisible() && /необязательно/.test(altText) && JSON.stringify(choices) === JSON.stringify(expected) && JSON.stringify(hidden) === JSON.stringify(['time','provider']) && ['Отметь только то, что можно менять','Укажи предел цены, допустимые модели или сроки','Остальные требования обязательны','Это не согласие на другие условия'].every(t => altText.includes(t)), {choices,hidden,altText});
   check(`${tag}: по умолчанию ничего не выбрано, поле своего варианта скрыто`, (await a.locator(box + ' input[name=alt_v117]:checked').count()) === 0 && !await a.locator(form + ' [name=alt_note_v117]').isVisible());
   await a.locator(box + ' input[value=color]').check(); await a.locator(box + ' input[value=used]').check(); await a.locator(box + ' input[value=custom]').check();
   check(`${tag}: «Свой вариант» открывает текстовое поле`, await a.locator(form + ' [name=alt_note_v117]').isVisible());
