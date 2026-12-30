@@ -17,8 +17,8 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
   const browser = await pw.chromium.launch();
   let failed = 0; const check = (name, ok, extra) => { console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + (ok ? '' : ' ' + String(JSON.stringify(extra)).slice(0, 700))); if (!ok) failed++; };
   const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-  const enter = async who => {
-    const st = await S.openBrowser(browser, { origin, startAs: who, context: phone });
+  const enter = async (who, context = phone) => {
+    const st = await S.openBrowser(browser, { origin, startAs: who, currentDocs: false, context });
     await st.ctx.addInitScript(observeVitals);
     const p = await st.open();
     await p.waitForFunction(() => typeof user !== 'undefined' && !!user, null, { timeout: 20000 });
@@ -34,7 +34,13 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     const layout = await p.evaluate(() => ({ cls: window.vitals.cls, position: getComputedStyle(document.querySelector('[data-consent-bar-v157]')).position }));
     check('вошедший покупатель: CLS ≤ 0,1, уведомление поверх страницы', layout.cls <= consentCLS && layout.position === 'fixed', layout);
     check('старый аккаунт: просим принять, скрыть строку нельзя', /прими новую редакцию/.test(await p.textContent(BAR)) && await p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
-    await p.click(BAR + ' [data-consent-open-v157]');
+    const hit = await p.evaluate(() => {
+      const box = document.querySelector('[data-consent-bar-v157]'), text = box.querySelector('span'), button = box.querySelector('[data-consent-open-v157]');
+      const at = e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); };
+      return { textFree: !box.contains(at(text)), buttonHit: button.contains(at(button)) };
+    });
+    check('текст уведомления не перехватывает касание, кнопка доступна', hit.textFree && hit.buttonHit, hit);
+    await p.focus(BAR + ' [data-consent-open-v157]'); await p.keyboard.press('Enter');
     const form = p.locator('#modal [data-consent-form-v157]');
     // дату «действует с …» окно называет, пока она впереди; сами даты — из docs-src/docs.json, чтобы новая редакция не ломала проверку
     const asked = ['terms', 'consent'].map(s => DOC[s]), last = k => day(asked.map(d => d[k]).sort().pop()), ahead = asked.some(d => d.effective > new Date().toISOString().slice(0, 10));
@@ -45,6 +51,17 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     await p.waitForSelector(BAR, { state: 'detached' });
     check('журнал: принял соглашение, правила и согласие; о Политике уведомлён', log(old) === ['consent:accepted', 'privacy:notified', 'rules:accepted', 'terms:accepted'].map(s => s + ':' + DOC[s.split(':')[0]].revision).join(','), log(old));
     errors.push(...st.pageErrors); await st.ctx.close();
+
+    /* Узкий телефон и реальный старый аккаунт: кнопка «Хочу» остаётся рабочей, а документы — доступны. */
+    const small = S.addUser('doc320' + n), narrow = await enter(small, { ...phone, viewport: { width: 320, height: 568 } });
+    await narrow.p.waitForSelector(BAR);
+    await narrow.p.fill('#wishInputV64', 'Диван угловой серый');
+    await narrow.p.tap('#wishBarV64 button[type=submit]');
+    check('320 px: «Хочу» при ожидающих документах открывает форму', await narrow.p.waitForSelector('.overlay.show #modal form [name=title]').then(() => true, () => false));
+    await narrow.p.evaluate(() => closeModal());
+    await narrow.p.tap(BAR + ' [data-consent-open-v157]');
+    check('320 px: управление документами доступно после закрытия формы', await narrow.p.locator('#modal [data-consent-form-v157]').isVisible() && await narrow.p.locator(BAR + ' [data-consent-later-v157]').count() === 0);
+    errors.push(...narrow.st.pageErrors); await narrow.st.ctx.close();
 
     /* ---------- изменилась только Политика ---------- */
     revise('privacy', '2027-01-20');

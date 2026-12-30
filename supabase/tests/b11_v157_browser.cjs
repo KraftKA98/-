@@ -12,8 +12,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
   // Желание покупателя с двумя предложениями и ещё три желания, на которые продавец 1 ответил через 30 минут.
   const ids = S.admin(`set session_replication_role=replica;
     with r as (insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values (${q(u.id)},'Наушники б11-${n}','Беспроводные','Электроника','Екатеринбург',10000,now()+interval '30 days','open') returning id),
-    o1 as (insert into public.offers (request_id,seller_id,price,description,created_at) select id,${q(s1.id)},9000,'Новые, с чеком',now()-interval '2 hours' from r returning id),
-    o2 as (insert into public.offers (request_id,seller_id,price,description,created_at) select id,${q(s2.id)},8500,'Новые',now()-interval '1 hour' from r returning id)
+    o1 as (insert into public.offers (request_id,seller_id,price,description,created_at) select id,${q(s1.id)},9000,E'Условия предложения:\nПолучение товара: Самовывоз\n\nНовые, с чеком',now()-interval '2 hours' from r returning id),
+    o2 as (insert into public.offers (request_id,seller_id,price,description,created_at) select id,${q(s2.id)},8500,E'Условия предложения:\nПолучение товара: Самовывоз\n\nНовые',now()-interval '1 hour' from r returning id)
     select (select id from r)||' '||(select id from o1)||' '||(select id from o2);
     with w as (insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status,created_at)
       select ${q(s2.id)},'Товар б11 '||g,'Описание','Электроника','Екатеринбург',5000,now()+interval '30 days','open',now()-interval '3 days' from generate_series(1,3) g returning id, created_at)
@@ -57,7 +57,15 @@ const S = require('./stand.cjs'), pw = require('playwright');
     await p.click('.cmp-prio-v157 [data-key="warranty"]');
     await p.waitForFunction(() => document.querySelector('.cmp-prio-v157 [data-key="warranty"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).catch(() => null);
     const v = await p.evaluate(() => document.querySelector('.comparison-verdict-v157')?.innerText.replace(/\s+/g, ' ') || '');
-    check('приоритет «Гарантия»: вывод про гарантию, «Дешевле всего» остаётся', /Гарантия|гаранти/.test(v) && /Дешевле всего/.test(v), v);
+    check('приоритет «Гарантия»: вывод про гарантию, «Дешевле всего» остаётся при известных итогах', /Срок гарантии не указал никто/.test(v) && /Дешевле всего.*8\s500/.test(v), v);
+    // #897: известная минимальная цена не объявляется победителем при неизвестном итоге конкурента.
+    const unknownVerdict = await p.evaluate(([r, a, b]) => {
+      const selected = offers.filter(o => [a,b].includes(o.id)).map(o => o.id === a ? {...o, description: 'Новые, с чеком'} : o);
+      const host = document.createElement('div');
+      host.innerHTML = comparisonVerdictV157(requests.find(x => x.id === r), selected);
+      return {text: host.textContent.replace(/\s+/g,' '), totals: selected.map(o => offerTotalV33(o)), prio: host.querySelector('[data-key="warranty"]')?.getAttribute('aria-pressed')};
+    }, [rid, o1, o2]);
+    check('приоритет «Гарантия» сохранён, но «Дешевле всего» скрыто при неизвестном итоге', unknownVerdict.prio === 'true' && /Срок гарантии не указал никто/.test(unknownVerdict.text) && unknownVerdict.totals.includes(null) && unknownVerdict.totals.includes(8500) && !/Дешевле всего/.test(unknownVerdict.text), unknownVerdict);
     const ask = p.locator('.comparison-unknown-v157 [data-action="cmp-ask-all"]');
     check('не указанное у всех — одна строка с кнопкой «Спросить всех»', await ask.count() === 1, await p.evaluate(() => document.querySelector('.comparison-unknown-v157')?.innerText));
     if (await ask.count()) {
