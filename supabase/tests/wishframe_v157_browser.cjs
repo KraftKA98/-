@@ -286,11 +286,13 @@ async function swipeSheet(browser, origin) {
         type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }]
       });
       await send('touchStart', from.x, from.y);
-      for (let i = 1; i <= 8; i++) {
-        await send('touchMove', from.x + dx * i / 8, from.y + dy * i / 8);
-        await page.waitForTimeout(22);
+      // Один шаг на кадр браузера: медленный жест проходит тот же путь за большее число кадров.
+      // Ждём фактическую отрисовку, а не произвольную паузу после события.
+      const frames = slow ? 16 : 8;
+      for (let i = 1; i <= frames; i++) {
+        await send('touchMove', from.x + dx * i / frames, from.y + dy * i / frames);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
       }
-      if (slow) await page.waitForTimeout(150);
       await send('touchEnd');
     }
     await open();
