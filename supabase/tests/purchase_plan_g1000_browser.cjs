@@ -49,7 +49,11 @@ const details = async page => {
     assert.equal(await page.locator(root+' [data-action="purchase-plan-wish"]').count(),2);
     assert(await page.evaluate(sel=>{const e=document.querySelector(sel); return e.scrollWidth<=e.clientWidth+1;},root));
     if(shot) await page.screenshot({path:shot+'/plan-390.png',fullPage:true});
-    console.log('ok  создание, приватный список и точная сумма на телефоне 390');
+    await page.click(root+' [data-action="purchase-plan-list"]');
+    await page.waitForSelector(root+' [data-action="purchase-plan-detail"]');
+    await page.click(root+' [data-action="purchase-plan-detail"]');
+    await page.waitForSelector(root+' [data-action="purchase-plan-add-new"]');
+    console.log('ok  создание, приватный список, возврат к планам и точная сумма на телефоне 390');
     // Обычная форма, префилл города, нет plan_id поля. Закрытие формы ничего не меняет.
     const pid=admin(`select id from gimmi_purchaseplans.plans where owner_id=${q(b.id)}`);
     await page.click(root+' [data-action="purchase-plan-add-new"]');

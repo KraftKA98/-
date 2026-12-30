@@ -33,7 +33,8 @@
     if (current?.dataset.decisionDay===id && current.innerHTML===section.innerHTML) return;
     const selected = current?.contains(document.activeElement) && document.activeElement?.dataset.op;
     if (current) current.replaceWith(section);
-    else (s.mine ? host : host.closest('.wish-offers-v132') || host).before(section);
+    else if (s.mine) (host.closest('.wish-offers-v132') || host.parentElement).append(section);
+    else (host.closest('.wish-offers-v132') || host).before(section);
     if (selected) (section.querySelector(`[data-op="${selected}"]`) || section.querySelector('button'))?.focus();
   }
   async function show({ id } = {}) {

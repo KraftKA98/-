@@ -41,7 +41,7 @@
       '<p class="small muted">Планы видишь только ты. Желания остаются отдельными.</p>' +
       (result.plans.length ? result.plans.map(p => h`<div class="card"><strong>${p.title}</strong><p class="small muted">${rub(p.budget)} · ${core.plural(p.count, 'желание','желания','желаний')}</p><button class="btn ghost block" type="button" data-action="purchase-plan-detail" data-id="${p.id}">Открыть план</button></div>`).join('') :
         '<div class="empty">Собери желания в один план и следи за общим бюджетом.</div>') +
-      btn('Создать план', 'purchase-plan-new')), 'purchase-plan-open');
+      btn('Создать план', 'purchase-plan-new')), 'purchase-plan-list');
   }
   async function detail(id) {
     const s = shell('purchase-plan:' + id, 'План покупок', () => detail(id), '<div class="loader">Загружаем план…</div>');
@@ -60,7 +60,7 @@
         <button type="button" class="btn block" data-action="purchase-plan-add-new">Добавить желание</button>
         <button type="button" class="btn ghost block" data-action="purchase-plan-add-existing">Добавить из моих желаний</button>
         <button type="button" class="mini-link" data-action="purchase-plan-delete">Удалить план</button>
-        <button type="button" class="btn ghost block" data-action="purchase-plan-open">Все планы</button>`.toString());
+        <button type="button" class="btn ghost block" data-action="purchase-plan-list">Все планы</button>`.toString());
     }, 'purchase-plan-retry');
   }
   async function nextChoices(s) {
@@ -124,7 +124,7 @@
       if (isHere(s)) await (action === 'delete' ? open() : detail(s.id));
     } catch (e) { err(s, e); } finally { s.busy = false; }
   }
-  core.actions.on('purchase-plan-open', open);
+  core.actions.on('purchase-plan-list', open);
   core.actions.on('purchase-plan-detail', el => detail(el.dataset.id));
   core.actions.on('purchase-plan-retry', () => { if (session?.id) void detail(session.id); });
   core.actions.on('purchase-plan-new', () => choose());

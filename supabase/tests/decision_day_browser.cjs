@@ -30,6 +30,8 @@ async function open(page,id) {
    calm();S.runAs(seller,`insert into public.offers (request_id,seller_id,price,description) values (${q(w)},${q(seller.id)},5000,'Есть в наличии') returning id`);
    await b.evaluate(()=>refreshAll());await b.waitForSelector(`${B} button[data-choice="tomorrow"]`);
    assert.match(await b.locator(B).innerText(),/Когда выберешь/);
+   await b.waitForSelector('.g-room-row');
+   assert.ok(await b.locator(B).evaluate(e=>{const row=document.querySelector('.g-room-row');return row&&row.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING&&row.getBoundingClientRect().top<e.getBoundingClientRect().top;}),'Предложения и фокус перед необязательным днём решения');
    await b.locator(`${B} button[data-choice="tomorrow"]`).click();await b.waitForSelector(`${B} button[data-op="move"]`);
    assert.match(await b.locator(B).innerText(),/Плановый день решения/);
    assert.match(await b.locator(B).innerText(),/19:00/);assert.match(await b.locator(B).innerText(),/Переносов осталось: 2/);
