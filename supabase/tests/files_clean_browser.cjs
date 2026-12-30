@@ -152,7 +152,17 @@ async function open(browser, who, size, theme) {
     up = sent.filter(x => x.bucket === 'hochu-social-v27');
     check('лента сообщества: снимок ушёл без места съёмки и данных телефона', !!r.path && up.length === 1 && isJpeg(up[0].body) && leaks(up[0].body).length === 0, [r, up[0] && leaks(up[0].body)]);
     const src = f => fs.readFileSync(path.join(S.ROOT, f), 'utf8');
-    check('формы компании, ленты, спора и документов отправляют файл только через общий модуль', /gimmiFiles\)\)\.send\(BUCKET/.test(src('corp-v145.js')) && !/\.upload\(path, file/.test(src('corp-v145.js'))
+    // Файлы компании теперь лениво загружаются; проверяем оба этапа делегирования и запрещаем обход.
+    const corp = src('corp-v145.js'), corpFiles = src('corp-files-v164.js');
+    const corpShared = /const files\s*=\s*\(\)\s*=>\s*gimmiCore\.lazy\('corp-files-v164\.js',\s*\(\)\s*=>\s*window\.corpFilesV164\)/.test(corp)
+      && /const upload\s*=\s*\(\.\.\.args\)\s*=>\s*files\(\)\.then\(m\s*=>\s*m\.upload\(\.\.\.args\)\)/.test(corp)
+      && /await upload\(item\.file, item\.kind, p\.id, p\.actor\)/.test(corp)
+      && /await upload\(p\.kp\.file, p\.kp\.kind, p\.request, p\.actor\)/.test(corp)
+      && /const files\s*=\s*await gimmiCore\.lazy\('files-v164\.js',\s*\(\)\s*=>\s*window\.gimmiFiles\)/.test(corpFiles)
+      && /await files\.send\(BUCKET,\s*`\$\{actor\}\/\$\{requestId\}\/`,\s*file,\s*\{ only: kind \}\)/.test(corpFiles)
+      && /window\.corpFilesV164\s*=\s*\{download,checkFile,upload\}/.test(corpFiles)
+      && !/\.upload\s*\(/.test(corp.replace(/m\.upload\(\.\.\.args\)/, '')) && !/\.upload\s*\(/.test(corpFiles);
+    check('формы компании, ленты, спора и документов отправляют файл только через общий модуль', corpShared
       && /gimmiFiles\)\)\.send\('hochu-social-v27'/.test(src('social-screens-v164.js')) && /gimmiFiles\)\)\.send\('hochu-deal-evidence-v26'/.test(src('archives-protection.js')) && /files\.clean\(file, 10\)/.test(src('demand-page-v151.js')));
     /* Вторая линия: после каждой загрузки сайт просит сервер проверить файл и слушается только явного отказа */
     console.log('— пп. 561, 562: серверная проверка после загрузки');
