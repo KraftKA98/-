@@ -116,7 +116,7 @@ async function offer(browser, desktop, wishId) {
   console.log(`\n=== ПРЕДЛОЖЕНИЕ · ${tag.toUpperCase()} ===`);
   const { st, page, check: fn } = await start(browser, desktop, seller), form = `${M} form`;
   await page.evaluate(id => showRequest(id), wishId); await S.settle(page, 1500, 500);
-  await page.click(`${M} [data-on-click*="openOffer"]`); await page.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await S.settle(page, 900);
+  await page.click(S.wishAction('button[data-on-click^="openOffer("]')); await page.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await S.settle(page, 900);
   await page.fill(form + ' [name=price]', '21000'); await page.fill(form + ' [name=description]', 'Диван в наличии, фото приложено');
   const fold = page.locator(form + ' details.terms-fold-v87 > summary'); if (await fold.count()) { await fold.first().click(); await S.settle(page, 1500, 100); }
   for (const el of await page.locator(form + ' select[required], ' + form + ' input[required]').all()) {

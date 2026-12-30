@@ -52,7 +52,7 @@ const fillOffer = async (page, price, text) => {
   }
 };
 /* Условия предложения (наличие, доставка, гарантия) свёрнуты: раскрываем, как это делает продавец. */
-const openOfferForm = async (page, wish) => { await openWish(page, wish); await press(page, M + ' [data-on-click*="openOffer"]', 1400); await press(page, form + ' details.terms-fold-v87 > summary', 400); };
+const openOfferForm = async (page, wish) => { await openWish(page, wish); await press(page, S.wishAction('button[data-on-click^="openOffer("]'), 1400); await press(page, form + ' details.terms-fold-v87 > summary', 400); };
 
 /* ====================== 1. Полный путь: продавец → покупатель → изменение срока → поступление ====================== */
 async function flow(browser, mode) {

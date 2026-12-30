@@ -100,7 +100,12 @@ const parts = {
     check('п. 828: перебили — «Твой шаг», цена и срок', await see(p, /^Твой шаг · 1 Ноутбук рабочий Цену перебили: 42 000 ₽ · до завтра, [\d:]+ 45 000 ₽ Ждём покупателя · 1 Гантели/, LIST), await text(p, LIST));
     await shot(p, '828-low');
     await p.evaluate(id => showRequest(id), w);
-    check('п. 828: на странице желания — те же слова и «Снизить цену»', await see(p, /Цену перебили.*Снизить цену/, '#modal aside.next-step-v58'), await text(p, '#modal aside.next-step-v58'));
+    const lower = S.wishActionCandidates('aside.next-step-v58 [data-state-action-v121^="lower:"]').join(', ');
+    check('п. 828: на странице желания — те же слова и «Снизить цену»', await until(p, lower => {
+      const state = document.querySelector('#modal aside.next-step-v58')?.innerText || '';
+      const actions = [...document.querySelectorAll(lower)].filter(b => !b.hidden && !!b.offsetParent);
+      return /Цену перебили/.test(state) && actions.length === 1 && actions[0].innerText.trim() === 'Снизить цену';
+    }, lower), [await text(p, '#modal aside.next-step-v58'), await p.locator(S.wishAction('aside.next-step-v58 [data-state-action-v121^="lower:"]')).allTextContents()]);
     await p.evaluate(() => closeModal());
     S.rpc(B, 'hochu_auction_lower_v244', { p_offer_id: mineOne, p_price: 41000, p_expected_price: 45000 });
     await p.focus(`#activityContent [data-offer="${mineOne}"]`);

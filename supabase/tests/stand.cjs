@@ -529,4 +529,12 @@ async function adminTab(page, section) {
   await tab.waitFor({ state: 'attached', timeout: 20000 });
   await (await tab.isVisible() ? tab.click() : page.selectOption('.admin-pick-v165', section));
 }
-module.exports = { adminTab, markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };
+/* 883: на телефоне действие чужого желания переносится в нижнюю полосу.
+   Ищем видимую кнопку по её настоящему источнику (метка ставится только на зеркалируемый узел),
+   а не любую кнопку в полосе. На компьютере и у автора подходит прежний источник. */
+const wishActionCandidates = (...selectors) => selectors.flatMap(s => [
+  `#overlay.show #modal ${s}`,
+  `#overlay.show #modal:has(${s}[data-wbar-source-v164]) .wbar-v164:not([hidden]) [data-action="wish-bar-go"]`
+]);
+const wishAction = (...selectors) => wishActionCandidates(...selectors).map(s => s + ':visible').join(', ');
+module.exports = { wishAction, wishActionCandidates, adminTab, markPhoto, showOffer, hideOffer, noBatch, settle, reload, serve, openBrowser, addUser, people, admin, runAs, rpc, rest, session, q, ROOT, auth, login, linkFor, totp, preRequest };
