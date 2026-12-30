@@ -126,6 +126,12 @@ gimmiCore.actions.on('activity-show', () => {
   activityShowOpenV164 = !activityShowOpenV164;
   activityShowV164();
 });
+gimmiCore.actions.on('purchase-plan-open', () => {
+  const stamp = accountStampV29(), same = gimmiCore.same();
+  void gimmiCore.lazy('purchase-plan-v164.js', () => window.gimmiPurchasePlan).then(m => {
+    if (accountCurrentV29(stamp) && same()) m.open();
+  }).catch(e => { gimmiCore.report('purchase-plan', 'navigation-v34', e); if (same()) toast('Не удалось открыть планы. Попробуй ещё раз.'); });
+});
 /* Строки «Моих дел» — файл по требованию (offer-rows-v164.js); не загрузился — прежние карточки. */
 const activityRowsV164 = (host, serial, show, plain) => {
   if (window.gimmiOfferRows) return show(gimmiOfferRows);
@@ -190,6 +196,11 @@ function renderActivityListV34() {
     return;
   }
   if (activityMode === 'requests') {
+    const actor = user.id;
+    void window.gimmiV156?.loadFlags().then(flags => {
+      if (flags?.has('purchase_plan') && user?.id === actor && serial === activitySequenceV34)
+        tools.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost" data-action="purchase-plan-open">Собрать в план</button>');
+    });
     const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34).sort((a, b) => window.gimmiWishAsks(b) - window.gimmiWishAsks(a)); // те, что ждут ответа, — первыми
     /* Аудит 116, п. 689: строками, как «Предложения». */
     const head = activityArchiveV34 ? '<p class="small muted">Закрытые, скрытые и потерявшие актуальность желания. Сделки доступны в разделе «Сделки».</p>' : '',

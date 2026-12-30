@@ -296,6 +296,9 @@
     summary = state(s.deal_id);
     if (typeof loadHandoverV55 === 'function') void loadHandoverV55(s.deal_id, host);
     window.gimmiDealRules?.place(s, host);
+    if (window.gimmiV156?.flags?.has('other_recipient'))
+      gimmiCore.lazy('other-recipient-v164.js', () => window.gimmiRecipient)
+        .then(m => m.deal(s, host), e => gimmiCore.report('recipient_load', 'deal-screen', e));
     if (s.card?.photo) queueRequestPhotos();
     docs(host.querySelector('[data-deal-row="docs"]'));
     const tag = host.querySelector('[data-deal-tag]');

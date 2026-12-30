@@ -504,6 +504,9 @@
       if (on('choice_reason') && list('offers').some(o => o.request_id === id && o.seller_id === me()))
         tasks.push(choiceSeller(r, host));
     }
+    if (window.gimmiV156?.flags?.has('other_recipient'))
+      tasks.push(gimmiCore.lazy('other-recipient-v164.js', () => window.gimmiRecipient)
+        .then(m => m.show(id, host), e => gimmiCore.report('recipient_load', 'market-v156', e)));
     paintResponse();
     await Promise.allSettled(tasks);
   }

@@ -458,3 +458,8 @@ const socialV164 = (name, arg) => {
 };
 gimmiCore.hooks.on('auth:opened', ({ form }) => socialV164('mount', form), { order: 94, module: 'social-v73' });
 if (/[?&]code=/.test(location.search)) socialV164('resume', location.search);
+// П. 997: день решения — только вошедшим, при явно включённом флаге.
+gimmiCore.hooks.on('request:shown', async ctx => {
+  if (user && ctx.request && (await window.gimmiV156?.loadFlags())?.has('decision_day'))
+    void gimmiCore.lazy('decision-day-v164.js', () => window.gimmiDecisionDay).then(s => s.show(ctx), e => gimmiCore.report('decision-day','decision-day-v164',e));
+});

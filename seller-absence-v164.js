@@ -5,13 +5,36 @@
 .g-room-colb>[data-seller-absence-mark]{font-weight:400;text-decoration:none}`, 'screens');
   const rpc = (action, data = {}) => C.rpc('gimmi_seller_absence', { p_action: action, p_data: data });
   const date = s => gimmiCore.day(s + 'T12:00:00');
-  const phrase = a => 'Ответит ' + date(a.return_on);
+  const phrase = a => a.manager_name ? 'Ответит менеджер: ' + a.manager_name : 'Ответит ' + date(a.return_on);
   const own = () => user?.id;
   const report = e => C.report('seller-absence', 'seller-absence-v164', e);
   const maxDate = s => new Date(Date.parse(s+'T12:00:00Z')+86400000).toISOString().slice(0,10);
   let lastActor = null, prompted = '', lastPromptCheck = 0;
   function reset() {
     if (own() !== lastActor) { lastActor = own(); prompted = ''; lastPromptCheck = 0; }
+  }
+  const handoff = (action, data = {}) => C.rpc('gimmi_shop_handoff', { p_action: action, p_data: data });
+  async function handoffFields(host) {
+    if (!window.gimmiV156?.flags?.has('shop_handoff')) return;
+    const actor = own(), form = host.querySelector('form'), submit = form?.querySelector('button[type=submit]');
+    if (!submit) return;
+    try {
+      if (!(await handoff('status'))?.enabled || actor !== own() || !form.isConnected) return;
+      const data = await handoff('get');
+      if (actor !== own() || !form.isConnected || submit.disabled) return;
+      const row = document.createElement('div'); row.className = 'fieldset'; row.dataset.handoffFields = '';
+      if (!data.managers?.length) {
+        row.innerHTML = '<p class="small muted">Если в магазине есть действующий менеджер, он сможет ответить за тебя во время отсутствия.</p>';
+      } else {
+        row.innerHTML = '<label class="fieldset is-block"><span class="fieldlabel">Кто ответит за тебя?</span><select class="field" data-handoff-choice><option value="">Без замены</option>' +
+          data.managers.map((m,i) => '<option value="' + i + '">' + safe(m.shop_name + ' · ' + m.name) + '</option>').join('') +
+          '</select></label><p class="small muted">Только заявки с разрешением покупателя и сделки этого магазина без ответственного. Цена, условия и оплата останутся у тебя.</p>';
+        row.managers = data.managers;
+        const i = data.managers.findIndex(m => m.shop_id === data.active?.shop_id && m.employee_id === data.active?.employee_id);
+        row.querySelector('select').value = i < 0 ? '' : String(i);
+      }
+      submit.before(row);
+    } catch(e) { report(e); }
   }
   function draw(host, data) {
     const a = data.active;
@@ -26,6 +49,7 @@
       ${data.deals?.length ? `<section class="card"><h3>Действующие сделки</h3><ul>${data.deals.map(d => `<li>${safe(d.title)}${d.warned?' · предупреждён':''}</li>`).join('')}</ul>
         ${a && data.deals.some(d=>!d.warned) ? '<button type="button" class="btn ghost block" data-action="seller-absence-warn">Предупредить покупателей</button>' : '<p class="small muted">Не забудь согласовать сроки с покупателями.</p>'}</section>` : ''}
       <p class="small" role="alert" data-absence-error hidden></p>`;
+    void handoffFields(host);
     host.querySelector('form').addEventListener('submit', e => {
       e.preventDefault(); const f = new FormData(e.target);
       void mutate(host, 'set', { return_on: f.get('return_on'), note: f.get('note') });
@@ -36,7 +60,20 @@
     const hadFocus = host.contains(document.activeElement);
     buttons.forEach(b => b.disabled = true);
     try {
+      const row = host.querySelector('[data-handoff-fields]'), choice = row?.querySelector('[data-handoff-choice]');
       const updated = await rpc(action, data);
+      if (actor !== own() || !host.isConnected) return;
+      if (action === 'set' && choice) {
+        const m = choice.value === '' ? null : row.managers[Number(choice.value)];
+        try {
+          await handoff(m ? 'set' : 'clear', m ? { shop_id:m.shop_id, employee_id:m.employee_id } : {});
+        } catch(e) {
+          report(e); draw(host, updated);
+          const warn = host.querySelector('[data-absence-error]');
+          warn.hidden=false; warn.textContent='Дату отсутствия сохранили, замену не сохранили: ' + (e.message || 'повтори попытку');
+          return;
+        }
+      }
       if (actor !== own() || !host.isConnected) return;
       const keepFocus = hadFocus && (host.contains(document.activeElement) || document.activeElement === document.body);
       draw(host, updated);

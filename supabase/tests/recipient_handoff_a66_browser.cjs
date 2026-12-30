@@ -1,0 +1,63 @@
+/* Изолированный стенд. Сначала закрытые флаги, затем исключительно синтетическое mock-разрешение. */
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const S=require('./stand.cjs'),{q}=S;
+const port=Number(process.env.STAND_PORT||9234),origin='http://localhost:'+port+'/';
+(async()=>{
+ const server=await S.serve(port),browser=await chromium.launch();
+ const flag=(name,on,needs)=>S.admin(`update gimmi_v156_private.flags set enabled=${on},needs_edition=${needs} where key=${q(name)}`);
+ try{
+  const n=Date.now()%1000000,b=S.addUser('rec'+n),o=S.addUser('owner'+n),m=S.addUser('manager'+n);
+  const city='Екатеринбург';
+  const w=S.runAs(b,`insert into public.requests (buyer_id,title,description,category,city,budget) values(${q(b.id)},'Желание получателя','Новый товар с гарантией','Электроника',${q(city)},5000) returning id`);
+  S.admin(`insert into hochu_social_private.licenses(user_id,plan,valid_until,reason)values(${q(o.id)},'business',now()+interval '10 days','Проверка командной замены на стенде') on conflict(user_id)do update set plan='business',valid_until=excluded.valid_until`);
+  const shop=S.admin(`insert into hochu_growth_private.shops(owner_id,name,url,city) values(${q(o.id)},'Магазин тест','https://example.test/shop',${q(city)}) returning id`);
+  S.rpc(o,'hochu_social_v27',{p_action:'team_invite',p_data:{shop_id:shop,user_id:m.id,role:'manager'}});
+  S.rpc(m,'hochu_social_v27',{p_action:'team_accept',p_data:{shop_id:shop,accept:true}});
+  const buyer=await S.openBrowser(browser,{origin,startAs:b}),p=await buyer.open();
+  await p.waitForFunction(()=>!!user&&!!window.gimmiV156?.flags);
+  await p.evaluate(id=>openRequestEditor(id),w);
+  await p.locator('#modal [name=city]').waitFor({state:'attached'});
+  assert.equal(await p.locator('[data-recipient-settings]').count(),0);
+  // Подделанный клиентский флаг не включает серверную возможность.
+  await p.evaluate(async()=>{window.gimmiV156.flags.add('other_recipient'); const m=await gimmiCore.lazy('other-recipient-v164.js',()=>window.gimmiRecipient); await m.attach(document.querySelector('#modal form'),null)});
+  assert.equal(await p.locator('[data-recipient-settings]').count(),0);
+  console.log('ok 998: закрыто даже при подделанном клиентском флаге');
+  flag('other_recipient',true,false);
+  await p.evaluate(async id=>{const m=window.gimmiRecipient;await m.attach(document.querySelector('#modal form'),id)},w);
+  const host=p.locator('[data-recipient-settings]');await host.waitFor({state:'attached'});
+  await host.locator('[data-recipient-enabled]').check();await host.locator('[data-recipient-slot]').selectOption('evening');
+  await host.locator('[data-recipient-answer]').selectOption('recipient');
+  assert.equal(await host.locator('[name],input[type=tel],input[type=text]').count(),0);
+  const error=await p.evaluate(async({w,city})=>window.gimmiRecipient.save(document.querySelector('#modal form'),{id:w,city},user.id),{w,city});
+  assert.equal(error,'');
+  assert.equal(S.rpc(b,'gimmi_other_recipient',{p_action:'get',p_data:{request_id:w}}).time_slot,'evening');
+  console.log('ok 998: только условные поля, сохранены через фактический RPC');
+  await buyer.ctx.close();
+  const seller=await S.openBrowser(browser,{origin,startAs:o}),pg=await seller.open();
+  await pg.waitForFunction(()=>!!user&&!!window.gimmiV156?.flags);
+  await pg.evaluate(id=>showRequest(id),w);
+  const mark=pg.locator('[data-recipient-mark]');await mark.waitFor();
+  assert.match(await mark.innerText(),/Получит другой человек, Екатеринбург/);
+  assert.doesNotMatch(await mark.innerText(),/Вечером|отвечает/);
+  console.log('ok 998: невызбранный продавец на карточке видит только отметку и город');
+  await pg.evaluate(()=>{closeModal();openSellerCabinetV36()});
+  await pg.locator('[data-action="seller-absence-open"]').click();
+  let panel=pg.locator('[data-absence-panel]');
+  await panel.locator('[name=return_on]').waitFor();
+  assert.equal(await panel.locator('[data-handoff-fields]').count(),0);
+  flag('shop_handoff',true,false);
+  await pg.evaluate(()=>{window.gimmiV156.flags.add('shop_handoff');closeModal();openSellerCabinetV36()});
+  await pg.locator('[data-action="seller-absence-open"]').click();
+  panel=pg.locator('[data-absence-panel]');
+  const choice=panel.locator('[data-handoff-choice]');await choice.waitFor();
+  assert.equal(await choice.locator('option').count(),2);
+  await choice.selectOption('0');
+  const input=panel.locator('[name=return_on]');await input.fill(await input.getAttribute('max'));
+  await panel.locator('button[type=submit]').click();
+  await panel.locator('[data-action="seller-absence-end"]').waitFor();
+  assert.equal(S.rpc(o,'gimmi_shop_handoff',{p_action:'get',p_data:{}}).active.employee_id,m.id);
+  console.log('ok 999: менеджер выбран только из действующей команды, сохранён через UI');
+  await seller.ctx.close();
+ }finally{flag('other_recipient',false,true);flag('shop_handoff',false,true);await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

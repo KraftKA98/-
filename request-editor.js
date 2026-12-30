@@ -198,7 +198,8 @@ function openRequestEditor(id = null, prefill = {}) {
     keep: requestPhotoPaths(original),
     files: [],
     busy: false,
-    actorV54: user?.id || null
+    actorV54: user?.id || null,
+    purchasePlan: !original && user ? prefill.purchasePlan || null : null
   };
   const form = $('modal').querySelector('form');
   if (!original) window.suggestWishCategory?.(form, prefill);
@@ -218,6 +219,9 @@ function openRequestEditor(id = null, prefill = {}) {
   if (typeof simplifyWishFormV36 === 'function') simplifyWishFormV36(form);
   addSharingFieldsV49(form, original?.id || null);
   if (!original) gimmiDrafts.attach(form, 'wish', prefill);
+  if (user && window.gimmiV156?.flags?.has('other_recipient'))
+    gimmiCore.lazy('other-recipient-v164.js', () => window.gimmiRecipient).then(m => m.attach(form, original?.id),
+      e => gimmiCore.report('recipient_load', 'request-editor', e));
 }
 function validateRequestRecord(record, original) {
   if (!isKnownCategory(record.category) && record.category !== original?.category) throw Error('Выбери категорию');
@@ -367,7 +371,8 @@ async function submitRequestEditor(event) {
     }
     const removed = requestPhotoPaths(state.original).filter(path => !state.keep.includes(path));
     await removeUnreferencedRequestPhotos(removed);
-    const sharingWarning = await saveCreationSharingV49(saved.id, values, actor);
+    const recipientWarning = await window.gimmiRecipient?.save(form, { ...saved, city: record.city }, actor);
+    const sharingWarning = [await saveCreationSharingV49(saved.id, values, actor), recipientWarning].filter(Boolean).join(' ');
     if (user?.id !== actor) return;
     state.busy = false;
     gimmiDrafts.remove('wish', actor, record.id);
@@ -386,7 +391,7 @@ async function submitRequestEditor(event) {
     showRequest(saved.id);
     if (createdNow) {
       published153(saved);
-      gimmiCore.hooks.run('request:published', { id: saved.id, request: saved, held: known ? saved.is_hidden === true : null });
+      gimmiCore.hooks.run('request:published', { id: saved.id, request: saved, held: known ? saved.is_hidden === true : null, purchasePlan: state.purchasePlan });
     }
     const message =
       (createdNow ? 'Желание опубликовано' : 'Изменения сохранены') +
