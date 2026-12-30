@@ -106,4 +106,25 @@ ctx.rows = [{id:'a',request_id:'r',price:900,description:'Условия пре�
 ok(run('offerTotalV33(rows[0])'), null,'часовая ставка без часов не является итогом');
 ok(run('offerMarksV33(rows).cheap'), null,'нет метки при неизвестном количестве часов');
 ok(run('gimiPriceUnitV122.offerBaseText(rows[0])').replace(/\s/g,' '),'900 ₽ за час','ставка явно подписана в сравнении');
+// 18-point audit: exact integer slider thresholds, including the original 500/900 regression.
+for (const [fixed, rate, extras, expected] of [
+  [50000, 90000, 0, 'При 1 ч и больше дешевле цена за всю работу.'],
+  [90000, 90000, 0, 'При 1 ч цены равны, с 2 ч дешевле цена за всю работу.'],
+  [1200000, 90000, 0, 'При 1–13 ч дешевле почасовая оплата, с 14 ч дешевле цена за всю работу.'],
+  [180000, 90000, 0, 'При 1 ч дешевле почасовая оплата, при 2 ч цены равны, с 3 ч дешевле цена за всю работу.'],
+  [100000, 90000, 100000, 'При 1 ч и больше дешевле цена за всю работу.'],
+  [20000000, 90000, 0, 'При 1–168 ч дешевле почасовая оплата.'],
+  [15120000, 90000, 0, 'При 1–167 ч дешевле почасовая оплата, при 168 ч цены равны.']
+]) ok(ctx.gimiPriceUnitV122.hourlyBoundary(fixed,rate,extras),expected,'точная граница часов');
+const U=ctx.gimiPriceUnitV122, plan=U.compose({unit:'hour',unitPrice:'900',duration:'2,5'}), stored=U.setLines('Работа',plan.lines), info=U.parse(plan.price,stored);
+ok(plan.price,'900','оценка не умножает ставку');
+ok(info.hours,null,'часы не согласованы');
+ok(info.duration,2.5,'оценка читается отдельным полем');
+ok(U.totals(info,U.shipping(stored),{goods:false}).totalKop,null,'итог не известен');
+ok(U.calcText(info).includes('оценка мастера: 2,5 ч (не согласовано)'),true,'оценка подписана');
+ok(U.compose({unit:'hour',unitPrice:'900',hours:'2',duration:'5'}).price,'1800','договорные часы не переписываются оценкой');
+ok(U.compose({unit:'job',unitPrice:'500',duration:'1'}).price,'500','фикс не меняется');
+ok(U.compose({unit:'job',unitPrice:'500',duration:'0.25'}).field,'duration','невалидная оценка отклоняется');
+ok(U.parse(900,stored.replace('2.5','-1')).duration,null,'невалидная сохранённая оценка не используется');
+ok(U.parse(900,U.setLines(stored,[[U.LABELS.duration,null]])).duration,null,'оценку можно удалить');
 console.log(`offer_hints: проверок ${n}, все пройдены`);

@@ -75,6 +75,55 @@ const S = require('./stand.cjs');
       assert.equal(await page.locator('#homeRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).count(), 1);
     });
 
+    await check('каталог без сети: сразу предупреждение о сохранённых желаниях, при переходе оно следует за лентой', async () => {
+      await page.goto(origin + '?go=catalog', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#catalogRequests .wish-card', { timeout: 30000 });
+      await offline(true);
+      const note = page.locator('#catalog #offlineFeedV156');
+      await note.waitFor({ timeout: 15000 });
+      assert.match(await note.innerText(), /Нет сети.*Показаны сохранённые желания.*могут быть неактуальны/);
+      assert.equal(await page.locator('#offlineFeedV156').count(), 1);
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert(await note.isVisible(), 'пометка каталога скрыта при ' + width);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#catalogRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).waitFor();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await note.waitFor({ timeout: 30000 });
+      await page.locator('#catalogRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).waitFor();
+      await page.evaluate(() => navigate('home'));
+      await page.locator('#home #offlineFeedV156').waitFor();
+      await page.evaluate(() => navigate('catalog'));
+      await note.waitFor();
+      S.runAs(buyer, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${S.q(buyer.id)}, 'Лента снова на связи ${stamp}', 'Новое', 'Телефоны и аксессуары', 'Екатеринбург', 10000) returning id`);
+      assert.equal(await page.locator('#catalogRequests .wish-card', { hasText: 'Лента снова на связи ' + stamp }).count(), 0);
+      await offline(false);
+      await note.waitFor({ state: 'detached', timeout: 30000 });
+      await page.locator('#catalogRequests .wish-card', { hasText: 'Лента снова на связи ' + stamp }).waitFor({ timeout: 30000 });
+      assert.equal(await page.locator('#offlineFeedV156').count(), 0);
+      await page.evaluate(() => navigate('home'));
+    });
+    await check('каталог без сети при пустой сохранённой копии: явно нет данных, после восстановления — снова реальные карточки', async () => {
+      await page.evaluate(() => { localStorage.removeItem('gimmi_feed_v156'); sessionStorage.removeItem('gimmi_boot_v156'); });
+      await offline(true);
+      await page.goto(origin + '?go=catalog', { waitUntil: 'domcontentloaded' });
+      const failure = page.locator('#catalogRequests [data-load-failure-v601]');
+      await failure.waitFor({ timeout: 30000 });
+      assert.match(await failure.innerText(), /Нет подключения к интернету.*нет сохранённых желаний/);
+      assert.equal(await page.locator('#offlineFeedV156').count(), 0);
+      assert.equal(await page.locator('#catalogRequests .wish-card').count(), 0);
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert(await failure.isVisible(), 'нет сообщения об отсутствии копии при ' + width);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await offline(false);
+      await page.locator('#catalogRequests .wish-card', { hasText: 'Лента снова на связи ' + stamp }).waitFor({ timeout: 30000 });
+      assert.equal(await failure.count(), 0);
+      await page.evaluate(() => navigate('home'));
+    });
+
     // Новый аудит, п. 404: без сети — одна тонкая полоса. На экране она под шапкой, в окне — в его заголовке, под
     // «Назад» и «×»; про введённый текст говорит только в окне с начатой формой; связь вернулась — «Снова на связи»
     // на две секунды, данные обновляются сами.

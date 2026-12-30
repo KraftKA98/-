@@ -54,7 +54,8 @@ async function pageQueryV138(q,controller=new AbortController()){
 async function firstRequestsV138(valid){
   if(!valid())return null;
   // ГИММИ 156: первая страница из стартового запроса главной (один раз за загрузку страницы, тот же аккаунт).
-  const boot=typeof homeBootV156!=='undefined'?await homeBootV156.feed(user?.id||null):null;
+  if(navigator.onLine===false){homeBootV156.skip();homeBootV156.forget()}
+  const boot=navigator.onLine===false?null:await homeBootV156.feed(user?.id||null);
   if(boot){
     if(!valid())return null;
     resetPagesV138();
@@ -74,6 +75,7 @@ async function firstRequestsV138(valid){
   feedV164.show=false;
   const loaded=keep?Math.min(120,Math.max(40,initialV138.ids.length,...[...pagesV138.values()].filter(p=>p.base).map(p=>p.ids.length))):40;
   let data,count,saved=offlineCopy(false),slow=false;
+  if(navigator.onLine===false&&!saved)throw Error('Нет сохранённых желаний');
   if(!saved)try{
     const query=pageQueryV138(db.from('requests').select(requestSelectV164(),{count:'estimated'})
       .eq('status','open').eq('is_hidden',false).is('expired_at',null).or('expires_at.is.null,expires_at.gt.now')
@@ -132,16 +134,32 @@ async function retryFeedV157(now){
 }
 function offlineFeedV156(at,slow){
   let note=document.getElementById('offlineFeedV156');
-  if(!at){note?.remove();return}
-  const host=document.getElementById('homeRequests');
+  if(!at){note?.remove();clearTimeout(retryFeedV157.timer);return}
+  const host=document.getElementById(mode==='catalog'?'catalogRequests':'homeRequests');
   if(!host)return;
   if(!note){
     note=document.createElement('p');note.id='offlineFeedV156';note.className='notice small';note.setAttribute('role','status');
-    host.before(note);
-    addEventListener('online',()=>{if(document.getElementById('offlineFeedV156')&&typeof refreshAll==='function')void refreshAll()},{once:true});
   }
-  note.textContent=(slow?'Связь плохая. ':'Нет сети. ')+'Показана лента, сохранённая '+new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. Откликнуться и написать можно будет, когда связь вернётся.';
+  note.hidden=mode==='catalog'&&catalogKindV60!=='wishes';
+  note.textContent=(slow?'Связь плохая. ':'Нет сети. ')+'Показаны сохранённые желания от '+new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. Список и условия могут быть неактуальны. Откликнуться и написать можно будет, когда связь вернётся.';
+  if(host.previousElementSibling!==note)host.before(note);
 }
+// Одна пометка следует за лентой; в других разделах каталога данные этой копии не выдаём за данные групп.
+{
+const placeOfflineFeedV156=()=>{
+  const note=$('offlineFeedV156');
+  if(!note)return;
+  const host=$(mode==='catalog'?'catalogRequests':'homeRequests');
+  if(host&&host.previousElementSibling!==note)host.before(note);
+  note.hidden=mode==='catalog'&&catalogKindV60!=='wishes';
+}
+gimmiCore.hooks.on('navigate:after',placeOfflineFeedV156,{module:'pages-v138'});
+gimmiCore.hooks.on('catalog:after',placeOfflineFeedV156,{module:'pages-v138'});
+}
+addEventListener('offline',()=>{
+  const saved=homeBootV156.offline(user?.id||null);
+  if(requestsReadyV138&&saved)offlineFeedV156(saved.at,false);
+});
 function remoteV138(){return initialV138 && initialV138.total>initialV138.ids.length}
 function totalWishesV138(){
   if(!remoteV138())return publicRequests().length;

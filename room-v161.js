@@ -74,6 +74,7 @@
     }
   };
   const hourInfo = o => window.gimiPriceUnitV122?.parse(o.price, o.description);
+  const durationText = o => { const i = hourInfo(o); return !i?.error && i?.duration != null ? 'оценка мастера: ' + gimiPriceUnitV122.hoursText(i.duration) : ''; };
   const openHours = o => { const i = hourInfo(o); return i?.declared && !i.error && i.open; };
   const displayPrice = o => openHours(o) ? gimiPriceUnitV122.offerBaseText(o) : C.money(costOf(o));
   const sellerOff = o => !!window.gimiStatesV121?.row(o.id)?.seller_off;
@@ -310,6 +311,7 @@
     const rows = [
       ...(!goods && all.some(openHours) ? [['Прикидка', o=>openHours(o)?estimateText(o):totalOf(o)==null?'Не определён':C.money(totalOf(o)), null, 0]] : []),
       ['Цена', o => gimiPriceUnitV122.offerBaseText(o), null, 0],
+      ...(!goods && all.some(durationText) ? [['Длительность (оценка мастера)', o=>durationText(o) || 'Не указана', null, 0]] : []),
       [
         'Итого',
         o => (typeof offerTotalText === 'function' ? offerTotalText(o, r.category) : C.money(o.price)),
@@ -422,8 +424,7 @@
     room.estimate.querySelector('output').value = hours + ' ч';
     const fixed = active.filter(o => !openHours(o) && hourInfo(o)?.unit !== 'hour' && totalOf(o) != null);
     const i = hourly.length === 1 && hourInfo(hourly[0]);
-    const ratio = i && fixed.length === 1 && estimateOf(hourly[0]) != null ? (totalOf(fixed[0])*100-(i.extrasKop||0))/i.rateKop : 0;
-    room.estimate.querySelector('[data-estimate-boundary]').textContent = ratio > 0 ? 'До ' + Math.floor(ratio) + ' ч дешевле почасовая оплата' + (Number.isInteger(ratio) ? ', в '+ratio+' ч цены равны' : '') + ', дальше — цена за всё.' : '';
+    room.estimate.querySelector('[data-estimate-boundary]').textContent = i && fixed.length === 1 && estimateOf(hourly[0]) != null ? gimiPriceUnitV122.hourlyBoundary(totalOf(fixed[0])*100, i.rateKop, i.extrasKop || 0) : '';
     put(room.estimate.querySelector('[data-estimate-ask]'), toAsk(all,HOURS).length ? h`<button type="button" class="g-btn g-btn--secondary g-btn--block" data-action="room-ask-hours">Спросить мастера, сколько часов</button>`.toString() : '');
   }
   const estimateText = o => openHours(o) && estimateOf(o) != null ? '≈ ' + C.money(estimateOf(o)) + ' за ' + room.estimateHours + ' ч' : displayPrice(o);
@@ -449,7 +450,7 @@
           photo = room.photos.get(photosOf(o)[0]);
         const about = unavailable(o)
           ? ['уже недоступно']
-          : [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, sum ? shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой') : price, over && 'выше бюджета'].filter(Boolean);
+          : [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, sum ? shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой') : price, !goodsOf(r) && durationText(o), over && 'выше бюджета'].filter(Boolean);
         return [
           o.id,
           h`<button type="button" class="g-room-line${win ? ' is-best' : ''}${rank(o) ? ' is-dim' : ''}${over ? ' is-over' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">

@@ -159,7 +159,7 @@
   .g-field__error{font-size:var(--fs-14);font-weight:var(--fw-regular);color:var(--g-danger)}
   .g-seg{display:flex;gap:4px;padding:4px;border-radius:var(--g-radius-md,14px);background:var(--g-mist)}
   .g-seg>button{flex:1 1 0;min-width:0;min-height:var(--g-h-s);padding:0 8px;border:0;border-radius:var(--g-radius-sm,10px);background:transparent;color:var(--g-muted);
-    font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+    font:inherit;font-size:var(--fs-14);font-weight:var(--fw-semi);white-space:normal;overflow-wrap:anywhere;padding-block:4px;line-height:1.3;cursor:pointer}
   .g-seg>button[aria-selected=true]{background:var(--g-surface);color:var(--g-green);box-shadow:var(--g-shadow-1)}
   /* Аудит 164.3.117, п. 767: на тёмном экране тени не видно, и выбранная вкладка сливалась с полосой. Одно правило для всех
      переключателей: заливка — светлая зелень палитры, текст — тёмный. */

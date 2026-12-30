@@ -19,5 +19,4 @@ if [[ $(p -c "select to_regclass('cron.job') is not null") == t ]]; then
   printf 'schedule|cron.job|'
   p -c "select encode(sha256(convert_to((to_jsonb(j)-'jobid'-'database')::text,'UTF8')),'hex') from cron.job j order by 1" | sha256sum | cut -d' ' -f1
 fi
-printf 'files|count|'; find "$files" -type f -printf '.' | wc -c
-printf 'files|sha256|'; (cd "$files"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum -z) | sha256sum | cut -d' ' -f1
+"$root/move-files-manifest-v164.sh" "$files"

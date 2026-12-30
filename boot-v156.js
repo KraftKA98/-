@@ -62,7 +62,7 @@
     const session = storedSession();
     // 164.3.78 (п. 088): на устройстве есть вход — код кабинета скачивается сразу, вместе с остальными файлами.
     if (!session || session.uid) W.gimmiCore.preload('account-v164.js');
-    if (!session) return;                       // токен истёк: запрос уйдёт после проверки входа (later)
+    if (!session || navigator.onLine === false) return; // офлайн помечает сохранённую ленту основной код, а не свежая ранняя отрисовка
     const saved = cached(session.uid);
     if (saved) { begin(session.uid, Promise.resolve(saved), false); return; }
     begin(session.uid, viaFetch(session), true);
@@ -141,7 +141,7 @@
      Это те же открытые желания, что видны в ленте; при смене аккаунта копия удаляется. */
   const OFFLINE = 'gimmi_feed_v156', OFFLINE_MS = 7 * 86400000;
   function keep(uid, rows, total) {
-    try { if (Array.isArray(rows) && rows.length) W.localStorage.setItem(OFFLINE, JSON.stringify({ origin, uid: uid || null, at: Date.now(), rows: rows.slice(0, 40), total: Number(total) || rows.length })); } catch { /* нет места — без копии */ }
+    try { if (Array.isArray(rows)) { if (rows.length) W.localStorage.setItem(OFFLINE, JSON.stringify({ origin, uid: uid || null, at: Date.now(), rows: rows.slice(0, 40), total: Number(total) || rows.length })); else W.localStorage.removeItem(OFFLINE); } } catch { /* нет места — без копии */ }
   }
   function offline(uid) {
     try {

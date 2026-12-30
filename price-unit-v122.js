@@ -21,6 +21,7 @@
     rate: 'Цена за единицу, ₽',
     count: 'Количество единиц',
     hours: 'Согласовано часов',
+    duration: 'Оценка мастера, часов',
     kit: 'Состав комплекта',
     extras: 'Дополнительные услуги',
     extrasCost: 'Стоимость дополнительных услуг, ₽'
@@ -64,6 +65,8 @@
   const hoursText = hours => String(hours).replace('.', ',') + NBSP + 'ч';
   const plural = gimmiCore.pluralWord; // аудит, п. 099: общий помощник ядра
   const normal = text => String(text ?? '').replace(/\r\n/g, '\n');
+  /* Ориентировочная длительность — информационное условие, не влияет на цену или согласованные часы. */
+  const durationOf = raw => /^\d{1,5}(\.[05]0*)?$/.test(raw) && Number(raw) >= 0.5 && Number(raw) <= 10000 ? Number(raw) : null;
   function block(description) {
     const text = normal(description);
     return text.startsWith('Условия предложения:\n') ? text.split('\n\n')[0].split('\n') : [];
@@ -91,7 +94,7 @@
       baseKop = null,
       n = null,
       h = null;
-    for (const label of Object.values(L))
+    for (const label of Object.values(L).filter(x=>x!==L.duration))
       if (lines.filter(x => x.startsWith(label + ':')).length > 1) error = `Условие «${label}» указано дважды`;
     if (extras !== null) extrasKop = null; // услуги названы, стоимость пока неизвестна
     if (!error && extrasCost !== null) {
@@ -125,6 +128,8 @@
       };
     }
     const code = CODES[unit] || null;
+    const durationLine = get(L.duration);
+    const duration = (code === 'hour' || code === 'job') && lines.filter(x => x.startsWith(L.duration + ':')).length === 1 ? durationOf(durationLine ?? '') : null;
     if (!error && !code) error = 'Единица цены — за штуку, за комплект, за час или за всю работу';
     if (!error && code !== 'job') {
       rateKop = kop(rate);
@@ -181,6 +186,7 @@
       rateKop,
       count: n,
       hours: h,
+      duration,
       kit,
       extras,
       extrasKop,
@@ -192,7 +198,7 @@
   }
 
   /* Из заполненной формы — сумма за всё и строки условий. Здесь (и только здесь) цена за единицу умножается на количество. */
-  function compose({ unit, unitPrice, count, hours, kit, quantity = 1, extras = '', extrasCost = '' } = {}) {
+  function compose({ unit, unitPrice, count, hours, duration, kit, quantity = 1, extras = '', extrasCost = '' } = {}) {
     const fail = (field, error) => ({ error, field });
     if (!UNITS[unit]) return fail('unit', 'Выбери, за что указана цена');
     const rateKop = kop(unitPrice);
@@ -241,6 +247,13 @@
         lines.push([L.hours, String(h)]);
       }
     }
+    const rawDuration = String(duration ?? '').trim().replace(',', '.');
+    let estimate = null;
+    if ((unit === 'hour' || unit === 'job') && rawDuration) {
+      estimate = durationOf(rawDuration);
+      if (estimate === null) return fail('duration', 'Оценка длительности — от 0,5 до 10 000 часов с шагом 0,5');
+      lines.push([L.duration, String(estimate)]);
+    }
     if (priceKop > MAX) return fail('price', 'Итоговая сумма — не больше 1 000 000 000 ₽');
     const more = String(extras ?? '').trim(),
       cost = String(extrasCost ?? '').trim();
@@ -266,6 +279,7 @@
       priceKop,
       count: n,
       hours: h,
+      duration: estimate,
       lines,
       open: unit === 'hour' && h === null,
       extrasKop,
@@ -345,11 +359,12 @@
   /* Расчёт базовой стоимости словами: «1 500 ₽ за штуку × 3 шт. = 4 500 ₽». */
   function calcText(info) {
     if (!info.declared || info.error) return info.lot ? `за всё количество: ${info.lot}${NBSP}шт.` : UNKNOWN;
-    if (info.unit === 'job') return 'за всю работу';
+    const duration = info.duration == null ? '' : ' · оценка мастера: ' + hoursText(info.duration) + ' (не согласовано)';
+    if (info.unit === 'job') return 'за всю работу' + duration;
     if (info.unit === 'hour')
-      return info.open
+      return (info.open
         ? `${minorText(info.rateKop)} за час · количество часов не согласовано`
-        : `${minorText(info.rateKop)} за час × ${hoursText(info.hours)} = ${minorText(info.baseKop)} · предполагаемая сумма`;
+        : `${minorText(info.rateKop)} за час × ${hoursText(info.hours)} = ${minorText(info.baseKop)} · предполагаемая сумма`) + duration;
     const what = info.unit === 'piece' ? 'шт.' : plural(info.count, 'комплект', 'комплекта', 'комплектов');
     return info.count === 1
       ? `${minorText(info.rateKop)} ${info.label}`
@@ -457,11 +472,26 @@
     return rows.filter(([, was, now]) => was !== now).map(([label, was, now]) => ({ label, was, now }));
   }
 
+  /* Прикидка использует целые часы 1–168. Порог сравниваем в копейках, без округления дробной границы. */
+  function hourlyBoundary(fixedKop, rateKop, extrasKop = 0) {
+    if (![fixedKop, rateKop, extrasKop].every(Number.isFinite) || rateKop <= 0) return '';
+    const delta = Math.round(fixedKop) - Math.round(extrasKop);
+    const floor = Math.floor(delta / rateKop), equal = delta % rateKop === 0;
+    if (delta < rateKop) return 'При 1 ч и больше дешевле цена за всю работу.';
+    if (floor > 168 || (floor === 168 && !equal)) return 'При 1–168 ч дешевле почасовая оплата.';
+    const last = equal ? floor - 1 : floor;
+    return [
+      last >= 1 ? (last === 1 ? 'При 1 ч' : 'При 1–' + last + ' ч') + ' дешевле почасовая оплата' : '',
+      equal ? 'при ' + floor + ' ч цены равны' : '',
+      floor < 168 ? 'с ' + (floor + 1) + ' ч дешевле цена за всю работу' : ''
+    ].filter(Boolean).join(', ').replace(/^./, c=>c.toUpperCase()) + '.';
+  }
   /* Бюджет желания за всё количество по данным формы. */
   const wishBudget = data => Number(data.get('budget')) * (data.get('budget_for') === 'one' ? Number(data.get('quantity')) : 1);
 
   const CORE = {
     wishBudget,
+    hourlyBoundary,
     offerBaseText(o) { const i = parse(o.price, o.description); return i?.declared && !i.error && i.open ? minorText(i.rateKop) + ' за час' : gimmiCore.money(o.price); },
     UNITS,
     LABELS: L,
@@ -571,6 +601,7 @@
       <label class="fieldset" data-unit-row-v122="count" hidden><span class="fieldlabel">Количество комплектов</span><input class="field" name="offer_unit_count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1" disabled></label>
       <label class="fieldset" data-unit-row-v122="kit" hidden><span class="fieldlabel">Состав комплекта</span><input class="field" name="offer_unit_kit" maxlength="300" placeholder="Например: телефон, чехол, зарядное устройство" disabled></label>
       <label class="fieldset" data-unit-row-v122="hours" hidden><span class="fieldlabel">Количество часов — если уже согласовано</span><input class="field" name="offer_unit_hours" type="number" inputmode="decimal" min="0.5" max="10000" step="0.5" placeholder="Пусто — часы пока не согласованы" disabled><span class="small muted">Без часов покупатель увидит ставку, а не итоговую сумму.</span></label>
+      ${isService(request?.category) ? '<label class="fieldset" data-unit-row-v122="duration" hidden><span class="fieldlabel">Предполагаемая длительность работы, ч</span><input class="field" name="offer_unit_duration" type="number" inputmode="decimal" min="0.5" max="10000" step="0.5" disabled><span class="small muted">Необязательно. Это оценка мастера, не согласованные часы, цену не меняет.</span></label>' : ''}
       <p class="unit-total-v122" id="unitTotalV122" data-unit-total-v122 role="status" aria-live="polite"></p>
       <details class="unit-extras-v122"><summary>Дополнительные услуги и расходы</summary>
         <label class="fieldset"><span class="fieldlabel">Что предлагается дополнительно — необязательно</span><input class="field" name="offer_extras" maxlength="200" placeholder="Например: подъём на этаж, установка"></label>
@@ -586,6 +617,7 @@
       unitPrice: el.price?.value,
       count: el.offer_unit_count?.value,
       hours: el.offer_unit_hours?.value,
+      duration: el.offer_unit_duration?.disabled ? '' : el.offer_unit_duration?.value,
       kit: el.offer_unit_kit?.value,
       quantity: quantityOf(request),
       extras: el.offer_extras?.value,
@@ -603,10 +635,11 @@
     for (const row of box.querySelectorAll('[data-unit-row-v122]')) {
       const on =
         (row.dataset.unitRowV122 === 'hours' && unit === 'hour') ||
-        (unit === 'kit' && row.dataset.unitRowV122 !== 'hours');
+        (row.dataset.unitRowV122 === 'duration' && (unit === 'hour' || unit === 'job')) ||
+        (unit === 'kit' && ['count', 'kit'].includes(row.dataset.unitRowV122));
       row.hidden = !on;
       row.querySelector('input').disabled = !on;
-      row.querySelector('input').required = on && row.dataset.unitRowV122 !== 'hours';
+      row.querySelector('input').required = on && ['count', 'kit'].includes(row.dataset.unitRowV122);
     }
     const caption = {
       piece: 'Цена за штуку, ₽',
@@ -644,6 +677,7 @@
         ? 'Итоговая сумма не определена: часы не согласованы. Покупатель увидит ставку за час.'
         : `Предполагаемая сумма: ${minorText(plan.rateKop)} × ${hoursText(plan.hours)} = ${minorText(plan.priceKop)}`;
     else text = `Вся работа: ${minorText(plan.priceKop)}`;
+    if (!plan.error && plan.duration != null) text += ' · оценка мастера: ' + hoursText(plan.duration) + ' (не согласовано)';
     const limit = kop(price?.getAttribute('max'));
     if (!plan.error && limit !== null && limit < MAX && plan.priceKop > limit) {
       text = `Итого ${minorText(plan.priceKop)} — выше допустимого: не больше ${minorText(limit)} за всё.`;
@@ -730,6 +764,7 @@
       count: 'offer_unit_count',
       kit: 'offer_unit_kit',
       hours: 'offer_unit_hours',
+      duration: 'offer_unit_duration',
       extras: 'offer_extras',
       extrasCost: 'price_extras'
     };
@@ -1054,6 +1089,7 @@
     const rows = [['Единица цены', unitText(info)]];
     if (info.declared && !info.error) {
       if (info.unit !== 'job') rows.push(['Расчёт цены', calcText(info)]);
+      else if (info.duration != null) rows.push(['Длительность (оценка мастера)', hoursText(info.duration) + ' · не согласована']);
       if (info.kit) rows.push(['Состав комплекта', info.kit]);
     }
     if (info.extras !== null && info.extras !== undefined)

@@ -6,7 +6,7 @@ function resetDataV138() {
   profileLoadsV138.clear();
   attentionCacheV138=null;
   crowdStateV164='open';crowdListAtV164=0;crowdListErrorV164='';
-  resetPagesV138();
+  resetPagesV138();offlineFeedV156(false);
   catalogWindowsV62.clear();
   if(typeof priorities149!=='undefined'){priorities149.clear();queue149=null;window149=null;activityReadsV149.clear()}
   resetAlertsV138();

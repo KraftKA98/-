@@ -166,6 +166,15 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.waitForFunction(()=>document.querySelector('.g-room-wrap [role=status]')?.textContent.includes('предложение недоступно'));
       check('930: снятое предложение больше не в списке, изменение видно', (await p.locator('.g-room-row').count())===3);
 
+      // Точный дефект из повторного аудита на живом интерфейсе стенда: 500 ₽ за всё / 900 ₽ за час.
+      await p.evaluate(()=>closeModal());
+      S.admin("set session_replication_role=replica; insert into public.requests (buyer_id,title,description,category,city,budget,expires_at,status) values ("+q(buyer.id)+",'Оценка"+n+"','Настроить сеть','Услуги','Екатеринбург',5000,now()+interval '10 days','open'); insert into public.offers (request_id,seller_id,price,description) select id,"+q(s1.id)+",900,'Условия предложения:\nЕдиница цены: за час\nЦена за единицу, ₽: 900\nОценка мастера, часов: 2.5\n\nРабота' from public.requests where buyer_id="+q(buyer.id)+" and title='Оценка"+n+"'; insert into public.offers (request_id,seller_id,price,description) select id,"+q(s2.id)+",500,'Условия предложения:\nЕдиница цены: за всю работу\n\nРабота' from public.requests where buyer_id="+q(buyer.id)+" and title='Оценка"+n+"'; set session_replication_role=origin");
+      const edgeWish = S.admin("select id from public.requests where buyer_id="+q(buyer.id)+" and title='Оценка"+n+"'");
+      await p.evaluate(async()=>{for(const t of ['offers','requests']){const result=await db.from(t).select('*');if(!result.error){if(t==='offers')offers=result.data;else requests=result.data;}}});
+      await openWish(p,edgeWish,2);
+      check('934: при 500 за всё и 900 за час ни одного нулевого часа', (await p.locator('[data-estimate-boundary]').innerText()) === 'При 1 ч и больше дешевле цена за всю работу.');
+      check('оценка мастера видна при сравнении, не подменяет прикидку покупателя', (await p.locator('.g-room-line').allTextContents()).some(t=>t.includes('оценка мастера: 2,5 ч')) && (await p.locator('#gRoomHours').inputValue()) !== '2.5');
+      await p.evaluate(()=>closeModal());
       check('нет ошибок страницы (телефон)', st.pageErrors.length === 0, st.pageErrors);
       await st.context?.close?.();
     }

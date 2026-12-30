@@ -59,7 +59,7 @@
     const docName = document.querySelector('nav.docs a[aria-current]')?.textContent || 'Документ', title = document.querySelector('h1')?.textContent || docName;
     const label = i => { if (i < 0) return [docName, title]; const text = heads[i].textContent.trim(), n = number(heads[i]);
       return last ? (n ? [`Раздел ${n} из ${last}`, text.replace(/^\d+\.\s*/, '')] : [docName, text]) : [`Раздел ${i + 1} из ${heads.length}`, text]; };
-    const line = () => bar.offsetHeight + 14;        /* заголовок выше этой черты — раздел уже читают (отступ якоря в docs.css — 64 px) */
+    const line = () => Math.max(116, bar.offsetHeight + 14);        /* заголовок выше этой черты — раздел уже читают (отступ якоря в docs.css — 114 px) */
     let aim = -1, shown = -2, lastY = window.scrollY, pin = 0, idle = 0, queued = false, finding = false, dialog = null;
     function current() {
       let i = -1; for (let k = 0; k < heads.length && heads[k].getBoundingClientRect().top <= line(); k++) i = k;
@@ -76,7 +76,7 @@
       else if (y > lastY + 4) bar.classList.add('off');
       lastY = y;
     }
-    const jump = () => { aim = heads.findIndex(h => '#' + h.id === decodeURIComponent(location.hash)); pin = performance.now() + 1200; update(); };
+    const jump = () => { aim = heads.findIndex(h => '#' + h.id === decodeURIComponent(location.hash)); pin = performance.now() + 1200; update(); if (phone.matches && aim >= 0) { const top = heads[aim].getBoundingClientRect().top; if (top >= 0 && top < bar.offsetHeight + 6) window.scrollBy(0, top - bar.offsetHeight - 6); } };
     window.addEventListener('scroll', () => {
       if (!queued) { queued = true; requestAnimationFrame(update); }
       clearTimeout(idle); idle = setTimeout(() => { pin = performance.now() + 50; update(); }, 350);   /* остановился — полоса снова под рукой */

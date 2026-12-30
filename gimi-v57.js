@@ -354,7 +354,11 @@ const connectionBarV57 = (() => {
     changed();
     setTimeout(update, 2050);
     void loadPopulationV57();
-    Promise.resolve(refreshAll()).catch(e => gimmiCore.report('online_refresh', 'gimi-v57', e));
+    const pending = !!refreshFlightV601, stamp = accountStampV29();
+    Promise.resolve(refreshAll()).then(result => {
+      // Возврат сети во время старого прохода: его ответ может быть из копии или с обрывом. После него читаем заново.
+      if (pending && navigator.onLine !== false && accountCurrentV29(stamp) && (result === false || $('offlineFeedV156'))) return refreshAll();
+    }).catch(e => gimmiCore.report('online_refresh', 'gimi-v57', e));
   });
   // Начатая форма: по ней полоса решает, говорить ли про введённый текст.
   document.addEventListener('input', e => {

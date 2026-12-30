@@ -86,10 +86,12 @@ async function offerForm(browser) {
   check('для услуги по умолчанию «за всю работу»', await p.inputValue(M + ' [name=offer_unit]') === 'job' && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Цена за всю работу, ₽');
   await p.selectOption(M + ' [name=offer_unit]', 'hour'); await S.settle(p, 1500, 100);
   await fill(p, 'price', '1200'); await fill(p, 'description', 'Настрою сеть и роутер');
+  await fill(p, 'offer_unit_duration', '2.5');
+  check('оценка мастера показана отдельно, не согласована и не меняет ставку', /оценка мастера: 2,5 ч \(не согласовано\)/.test(await total(p)) && await p.inputValue(M + ' [name=offer_unit_hours]') === '');
   check('за час без часов: «Итоговая сумма не определена», подпись — «Ставка за час, ₽»', /Итоговая сумма не определена: часы не согласованы/.test(await total(p)) && await p.getAttribute(M + ' [name=price]', 'aria-label') === 'Ставка за час, ₽', await total(p));
   await send(p);
   o = offerOf(wWork, sellers[2]);
-  check('отправлено: сумма равна ставке, строки «Согласовано часов» нет', !!o && o.price === '1200.00' && /Единица цены: за час\nЦена за единицу, ₽: 1200/.test(o.description) && !/Согласовано часов/.test(o.description), o);
+  check('отправлено: сумма равна ставке, строки «Согласовано часов» нет', !!o && o.price === '1200.00' && /Единица цены: за час\nЦена за единицу, ₽: 1200/.test(o.description) && !/Согласовано часов/.test(o.description) && /Оценка мастера, часов: 2\.5/.test(o.description), o);
 
   // за час с часами + потеря связи: введённая ставка возвращается в поле
   ({ page: p, st } = await as(sellers[3]));
@@ -130,7 +132,7 @@ async function display(browser, seeded) {
   const K = T(['Единица цены: за комплект', 'Цена за единицу, ₽: 30000', 'Количество единиц: 2', 'Состав комплекта: монитор и кронштейн', 'Получение товара: Самовывоз']);
   const oP = seedOffer(s1, wA, 63001.50, P), oK = seedOffer(s2, wA, 60000, K), oL = seedOffer(s3, wA, 64000, 'Три монитора, привезу сам');
   const oOld = seedOffer(s1, wOld, 4500, 'Отдам за 4500, почти новый');
-  const oH = seedOffer(s1, wHour, 1200, T(['Единица цены: за час', 'Цена за единицу, ₽: 1200'], 'Занимаюсь с 5 по 11 класс'));
+  const oH = seedOffer(s1, wHour, 1200, T(['Единица цены: за час', 'Цена за единицу, ₽: 1200', 'Оценка мастера, часов: 2.5'], 'Занимаюсь с 5 по 11 класс'));
   const { st, page: p } = await open(browser, buyer);
   // карточки желаний
   await p.evaluate(() => { navigate('activity'); activityMode = 'requests'; renderActivity(); }); await S.settle(p, 1500, 500);
@@ -164,7 +166,7 @@ async function display(browser, seeded) {
   check('старое предложение без единицы: «Не указано, за что цена», без догадок по тексту', await cardUnit(oOld) === 'unknown|Не указано, за что цена' && (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] dd[data-unit-v122]`)].map(x => x.dataset.unitV122 + '|' + x.textContent).join(''), oOld)) === 'unknown|Единица цены требует уточнения', await cardUnit(oOld));
   // ставка за час
   await openWish(p, wHour);
-  check('ставка за час без часов: показана ставка, а не фиксированная стоимость', await cardUnit(oH) === 'hour|1 200 ₽ за час · количество часов не согласовано' && /Ставка 1 200 ₽ за час · итог зависит от часов|Ставка за час/.test(await p.evaluate(id => document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent.replace(/[  ]/g, ' '), oH)), await cardUnit(oH));
+  check('ставка за час без часов: показана ставка, а не фиксированная стоимость', await cardUnit(oH) === 'hour|1 200 ₽ за час · количество часов не согласовано · оценка мастера: 2,5 ч (не согласовано)' && /Ставка 1 200 ₽ за час · итог зависит от часов|Ставка за час/.test(await p.evaluate(id => document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent.replace(/[  ]/g, ' '), oH)), await cardUnit(oH));
   check('сверка с бюджетом за час идёт по ставке', await p.evaluate(ids => { const r = requests.find(x => x.id === ids[0]), o = offers.find(x => x.id === ids[1]); const c = offerFit(r, o).checks.find(c => /Ставка за час/.test(c.label)); return !!c && c.state === 'match'; }, [wHour, oH]));
   await shot(p, '2-hour');
   // переписка и список переписок

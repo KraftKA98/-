@@ -26,6 +26,7 @@
         <form data-action-submit="offer-edit-save" data-offer="${id}">
         <div class="fieldset"><label class="fieldlabel" for="offerEditPrice">${LABELS[i.unit] || 'Твоя цена, ₽'}</label><input class="field" id="offerEditPrice" type="number" name="price" min="0.01" max="1000000000" step="0.01" required><span class="small muted" data-offer-edit-total role="status"></span></div>
         ${i.declared || i.lot || quantityForV55(r) > 1 ? '' : H`<div class="fieldset"><label class="fieldlabel" for="offerEditUnit">За что цена</label><select class="field" id="offerEditUnit" name="edit_unit"><option value="">Не указано</option>${UNITS[offerGoodsCategory(r.category) ? 'goods' : 'work'].map(x => H`<option value="${x}">${gimiPriceUnitV122.UNITS[x]}</option>`)}</select></div>`}
+        ${!offerGoodsCategory(r.category) && ['hour','job'].includes(i.unit) ? H`<label class="fieldset"><span class="fieldlabel">Предполагаемая длительность работы, ч</span><input class="field" name="offer_unit_duration" type="number" inputmode="decimal" min="0.5" max="10000" step="0.5" value="${i.duration ?? ''}"><span class="small muted">Необязательно, не меняет согласованные часы и цену.</span></label>` : ''}
         <div class="fieldset"><label class="fieldlabel" for="offerEditText">Что предлагаешь?</label><textarea class="field" id="offerEditText" name="description" minlength="4" maxlength="2000" required>${body(o.description)}</textarea></div>
         <details class="terms-fold-v87"><summary>Срок и условия</summary>${H.raw(offerTermsMarkup(r.category))}${H.raw(offerExpiryFormV55())}</details>
         <p class="small muted">Покупатель увидит «было → стало» и уведомление. Правка ${used + 1} из 5; после выбора условия меняются только с его согласия.</p>
@@ -64,8 +65,9 @@
       if (!(Number(price) > 0)) throw Error('Укажи цену');
       if (!form.elements.edit_unit?.value) return { priceKop: Math.round(Number(price) * 100), lines: [] };
     }
-    const plan = gimiPriceUnitV122.compose({ unit: i.unit || form.elements.edit_unit?.value, unitPrice: price, count: i.count, hours: i.hours ?? '', kit: i.kit, quantity: i.count || 1, extras: i.extras || '', extrasCost: i.extrasKop == null ? '' : i.extrasKop / 100 });
+    const plan = gimiPriceUnitV122.compose({ unit: i.unit || form.elements.edit_unit?.value, unitPrice: price, count: i.count, hours: i.hours ?? '', duration: form.elements.offer_unit_duration?.value ?? i.duration, kit: i.kit, quantity: i.count || 1, extras: i.extras || '', extrasCost: i.extrasKop == null ? '' : i.extrasKop / 100 });
     if (plan.error) throw Error(plan.error);
+    if (form.elements.offer_unit_duration && plan.duration == null) plan.lines.push([gimiPriceUnitV122.LABELS.duration, null]);
     return plan;
   }
   /* Новый текст: прежний блок условий с заменёнными строками и новое описание. */
@@ -215,7 +217,7 @@
     const f=form.elements,i=gimiPriceUnitV122.parse(draft.price,draft.description),t=offerTerms(draft);
     const put=(name,value)=>{if(f[name]&&value!=null)f[name].value=String(value);};
     put('description',String(draft.description||'').startsWith('Условия предложения:\n')?draft.description.split('\n\n').slice(1).join('\n\n'):draft.description);
-    if(i.declared&&!i.error){ put('offer_unit',i.unit);f.offer_unit?.dispatchEvent(new Event('change',{bubbles:true}));put('offer_unit_count',i.count);put('offer_unit_kit',i.kit);put('offer_unit_hours',i.hours);put('offer_extras',i.extras);put('price_extras',i.extrasKop==null?null:i.extrasKop/100); }
+    if(i.declared&&!i.error){ put('offer_unit',i.unit);f.offer_unit?.dispatchEvent(new Event('change',{bubbles:true}));put('offer_unit_count',i.count);put('offer_unit_kit',i.kit);put('offer_unit_hours',i.hours);put('offer_unit_duration',i.duration);put('offer_extras',i.extras);put('price_extras',i.extrasKop==null?null:i.extrasKop/100); }
     put('price',i.declared&&!i.error&&i.rateKop!=null?i.rateKop/100:draft.price);
     for(const key of ['availability','condition','delivery','shipping','shipping_cost','handover','handover_days','warranty','warranty_months']){
       put('offer_'+key,t[key]);syncOfferTermFields(form);

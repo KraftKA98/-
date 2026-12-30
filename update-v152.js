@@ -32,23 +32,36 @@
       if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return;
       const fresh=build+':'+names(assets);
       const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;
-      if(fresh!==local&&fresh!==offered){if(!await quiet(fresh))show(fresh)}
+      if(fresh!==local&&fresh!==offered)show(fresh);
       } finally {clearTimeout(timer)}
     } catch { /* нет сети — проверим при следующем возвращении */ } finally { busy = false; }
   }
 
-  /* ГИММИ 156.2: новая сборка найдена сразу после открытия, а человек ещё ничего не трогал, — тихо перезагружаем
-     один раз на эту сборку (сначала просим браузер подтянуть новый служебный скрипт). Иначе — прежняя плашка. */
-  const opened = Date.now();
-  let touched = false;
-  for (const type of ['pointerdown', 'keydown', 'input', 'touchstart', 'wheel']) addEventListener(type, () => { touched = true; }, { capture: true, passive: true, once: true });
-  async function quiet(fresh) {
-    if (touched || Date.now() - opened > 15000 || document.querySelector('#overlay.show') || document.getElementById('wishInputV64')?.value) return false;
-    try { if (sessionStorage.getItem('gimmi-autoreload-v156') === fresh) return false; sessionStorage.setItem('gimmi-autoreload-v156', fresh); } catch { return false; }
-    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r => setTimeout(r, 4000))]); } catch { /* без служебного скрипта — просто перезагрузка */ }
-    if (touched) return false;
-    location.reload();
-    return true;
+  /* Не перезагружаем видимую страницу без подтверждения: ответ манифеста может прийти
+     непосредственно перед первым нажатием, ещё до события pointerdown. Текст не копируем
+     в новое хранилище (в том числе пароли и сообщения), оставляем поля на месте. */
+  let interaction = 0;
+  const edited = new Set();
+  for (const type of ['pointerdown', 'keydown', 'input', 'change', 'touchstart']) {
+    addEventListener(type, event => {
+      interaction++;
+      if ((type === 'input' || type === 'change') &&
+          event.target instanceof Element &&
+          event.target.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),[contenteditable=true]')) {
+        edited.add(event.target);
+      }
+    }, { capture: true, passive: true });
+  }
+  function unfinished() {
+    if (document.querySelector('#overlay.show') || document.getElementById('wishInputV64')?.value) return true;
+    for (const el of edited) {
+      if (!el.isConnected) { edited.delete(el); continue; }
+      if (el.getClientRects().length && (('value' in el ? el.value : el.textContent) || (el.type === 'file' && el.files?.length))) return true;
+    }
+    return false;
+  }
+  function remind() {
+    toast('Заверши ввод или закрой окно, затем обнови страницу.');
   }
 
   function show(fresh) {
@@ -60,11 +73,15 @@
       + '<button type="button" class="update-later-v152" aria-label="Позже">×</button>';
     bar.querySelector('.update-go-v152').addEventListener('click', async event => {
       const button=event.currentTarget;
+      if (unfinished()) { remind(); return; }
+      const started = interaction, address = location.href;
       button.disabled=true;
       try {
         if (!await gimmiDrafts.flush()) return;
         if (typeof socialFlushDraft==='function') await Promise.race([socialFlushDraft(),new Promise(r=>setTimeout(r,2000))]);
-        if (document.querySelector('#overlay.show') && !confirm('Открыто окно. Несохранённые изменения могут потеряться. Обновить страницу?')) return;
+        try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r=>setTimeout(r,4000))]); } catch { /* без служебного скрипта — проверим возможность обновления и дальше */ }
+        // После ожидания сохранения и служебного скрипта пользователь уже мог начать другое действие.
+        if (unfinished() || interaction !== started || location.href !== address || document.visibilityState !== 'visible') { remind(); return; }
         location.reload();
       } finally {button.disabled=false}
     });

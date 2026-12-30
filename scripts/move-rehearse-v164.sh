@@ -10,8 +10,22 @@ trap 'pg_ctl -D "$tmp/db" -m fast stop >/dev/null 2>&1 || true; rm -rf "$tmp"' E
 initdb -D "$tmp/db" -U postgres -A trust > /dev/null
 pg_ctl -D "$tmp/db" -o "-h 127.0.0.1 -p $PGPORT -k ''" -l "$tmp/log" start >/dev/null
 psql -XAt -c 'select version()'
-mkdir "$tmp/objects"
+mkdir -p "$tmp/objects/source bucket"
 printf 'synthetic data' > "$tmp/objects/example"
+printf '\000\001\377' > "$tmp/objects/source bucket/фото 1"
+: > "$tmp/objects/source bucket/empty"
+# Отдельная копия файлов, которую каждый раз разворачиваем в новый каталог.
+tar -C "$tmp/objects" -cf "$tmp/objects.tar" .
+scripts/move-files-manifest-v164.sh "$tmp/objects" > "$tmp/objects.expected"
+expect_file_diff() {
+  local target=$1 label=$2 code=0
+  scripts/move-compare-v164.sh source "$target" "$tmp/objects" "$tmp/objects-$target" > "$tmp/file-diff" 2>&1 || code=$?
+  [[ $code == 1 ]] && grep -q '^[-+]files|' "$tmp/file-diff" && grep -q 'FAIL: migration manifests differ' "$tmp/file-diff" || {
+    echo "FAIL: сверка файлов не выявила $label" >&2; exit 1;
+  }
+  echo "OK: сверка выявила $label"
+}
+
 psql -Xv ON_ERROR_STOP=1 -c 'create database source'
 psql -Xv ON_ERROR_STOP=1 -d source <<'SQL'
 create role anon;
@@ -40,20 +54,38 @@ pg_dump -Fc -d source -f "$tmp/source.dump"
 for n in 1 2; do
  start=$(date +%s)
  createdb "target$n"
+ mkdir "$tmp/objects-target$n"
+ tar -C "$tmp/objects-target$n" -xf "$tmp/objects.tar"
  pg_restore -d "target$n" -e "$tmp/source.dump"
  psql -d "target$n" -Xv ON_ERROR_STOP=1 -f "$tmp/settings.sql"
- scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects"
+ scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects-target$n"
+ # Отказ должен относиться именно к файлам, а не случайному сбою базы. Тестируем до изменения SQL.
+ printf 'changed bytes!' > "$tmp/objects-target$n/example"
+ expect_file_diff "target$n" 'подмену содержимого при том же размере'
+ tar -C "$tmp/objects-target$n" -xf "$tmp/objects.tar"
+ rm "$tmp/objects-target$n/source bucket/empty"
+ expect_file_diff "target$n" 'потерю пустого файла'
+ tar -C "$tmp/objects-target$n" -xf "$tmp/objects.tar"
+ : > "$tmp/objects-target$n/added"
+ expect_file_diff "target$n" 'лишний файл'
+ rm "$tmp/objects-target$n/added"
+ mv "$tmp/objects-target$n/source bucket/фото 1" "$tmp/objects-target$n/source bucket/фото 2"
+ expect_file_diff "target$n" 'изменение пути при тех же данных'
+ mv "$tmp/objects-target$n/source bucket/фото 2" "$tmp/objects-target$n/source bucket/фото 1"
+ scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects-target$n"
+ scripts/move-files-manifest-v164.sh "$tmp/objects" > "$tmp/objects.after"
+ cmp "$tmp/objects.expected" "$tmp/objects.after"
  psql -d "target$n" -Xv ON_ERROR_STOP=1 -c "select gimmi_access.selfcheck()->>'pre_request'" | grep gimmi_access.pre_request
  if psql -d "target$n" -Xv ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claims','{\"role\":\"authenticated\",\"session_id\":\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"}',false); select gimmi_access.pre_request()" > "$tmp/gate" 2>&1; then echo 'FAIL closed session accepted';exit 1;fi
  grep 'session_ended' "$tmp/gate"
  psql -d "target$n" -Xv ON_ERROR_STOP=1 -c "drop policy read_policy on public.example"
- if scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects" >/dev/null 2>&1; then exit 1; fi
+ if scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects-target$n" >/dev/null 2>&1; then exit 1; fi
  psql -d "target$n" -Xv ON_ERROR_STOP=1 -c "create policy read_policy on public.example for select using (owner=current_user)" -c "drop trigger example_touch on public.example"
- if scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects" >/dev/null 2>&1; then exit 1; fi
+ if scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects-target$n" >/dev/null 2>&1; then exit 1; fi
  psql -d "target$n" -Xv ON_ERROR_STOP=1 -c "create trigger example_touch before update on public.example for each row execute function public.touch()" -c "alter role authenticator in database target$n reset pgrst.db_pre_request"
- if scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects" >/dev/null 2>&1; then exit 1; fi
+ if scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects-target$n" >/dev/null 2>&1; then exit 1; fi
  psql -d "target$n" -Xv ON_ERROR_STOP=1 -f "$tmp/settings.sql"
- scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects"
+ scripts/move-compare-v164.sh source "target$n" "$tmp/objects" "$tmp/objects-target$n"
  dropdb "target$n"
  echo "rehearsal $n rollback by discarding isolated target: $(( $(date +%s) - start )) s"
 done

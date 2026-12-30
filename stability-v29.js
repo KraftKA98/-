@@ -449,7 +449,7 @@ function refreshSingleFlightV601() {
           // Invalidate the timed-out pass before a retry; late replies cannot paint the UI.
           run.active = false;
           refreshSequenceV29++;
-          if (attempt === 0) {
+          if (attempt === 0 && navigator.onLine !== false) {
             showLoadFailureV601('Загрузка задерживается. Повторяем попытку…', 'slow');
             await new Promise(resolve => setTimeout(resolve, loadTimingV601.retry));
             if (refreshFlightV601 !== run || !accountCurrentV29(run.stamp)) return false;
@@ -463,7 +463,7 @@ function refreshSingleFlightV601() {
           else
             showLoadFailureV601(
               navigator.onLine === false
-                ? 'Нет подключения к интернету. Проверь соединение и повтори попытку.'
+                ? requestsReadyV138 && requests.length ? 'Нет подключения к интернету. Показаны ранее загруженные желания; условия могут быть неактуальны.' : 'Нет подключения к интернету. На этом устройстве нет сохранённых желаний. Подключись к интернету и повтори попытку.'
                 : gData.lastDown() >= from || error?.name !== 'LoadTimeoutError' && !['timeout', 'network'].includes(gData.classify(error, error?.status).kind)
                   ? 'ГИММИ сейчас не отвечает. Это на нашей стороне — попробуй через минуту.'
                   : 'Не получилось загрузить желания: ответ не пришёл. Возможно, дело в связи — попробуй другую сеть или отключи VPN.'
