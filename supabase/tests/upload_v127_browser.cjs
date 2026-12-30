@@ -702,7 +702,7 @@ async function photos(browser, mode) {
   const [B, p] = await start(browser, mode, seller);
   const form = '.overlay.show .modal form', FIG = form + ' [data-offer-photo-preview-v54] > figure';
   await p.evaluate(id => showRequest(id), wish); await S.settle(p, 1500, 500);
-  await p.click('.overlay.show .modal [data-on-click*="openOffer"]'); await p.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await S.settle(p, 900);
+  await p.click(S.wishAction('button[data-on-click^="openOffer("]')); await p.waitForSelector(form + ' [name=price]', { timeout: 10000 }); await S.settle(p, 900);
   await p.fill(form + ' [name=price]', '61000'); await p.fill(form + ' [name=description]', 'Самокат в наличии, три фото');
   const fold = p.locator(form + ' details.terms-fold-v87 > summary'); if (await fold.count()) { await fold.first().click(); await S.settle(p, 1500, 100); }
   for (const el of await p.locator(form + ' select[required], ' + form + ' input[required]').all()) {

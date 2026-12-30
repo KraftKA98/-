@@ -10,6 +10,7 @@ import { collect, problems, stamp } from './scripts/handler-calls-v164.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 const MINIFY = !process.argv.includes('--no-minify');
 let esbuild = null;
 if (MINIFY) {
@@ -64,8 +65,19 @@ function cssBody(files) {
   flush();
   return parts.join('\n');
 }
+// Keep full provenance/license records in the source files and documentation. The browser only consumes
+// the name, logo key and category, so avoid sending unused source URLs and license objects in startup bundles.
+const brandFields = { 'car-brands.js': ['carBrandDirectory', ['name','slug']], 'product-brands.js': ['productBrandDirectory', ['name','id','groups']] };
+function runtimeText(file) {
+  const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  const spec = MINIFY && brandFields[file];
+  if (!spec) return text;
+  const [name, keys] = spec, rows = runInNewContext(text + '\n' + name, Object.create(null), { timeout: 1000 });
+  if (!Array.isArray(rows) || rows.some(row => keys.some(key => !Object.hasOwn(row, key)))) throw Error('Invalid brand directory: ' + file);
+  return 'const ' + name + '=' + JSON.stringify(rows.map(row => Object.fromEntries(keys.map(key => [key, row[key]])))) + ';';
+}
 function bundle(kind, files) {
-  const body = kind === 'css' ? cssBody(files) : files.map(file => `/* ${file} */\n` + shrink(kind, readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n');
+  const body = kind === 'css' ? cssBody(files) : files.map(file => `/* ${file} */\n` + shrink(kind, runtimeText(file), file)).join('\n;\n');
   const hash = createHash('sha256').update(body).digest('hex').slice(0, 10);
   const name = `bundle-${++count}-${hash}.${kind}`;
   writeFileSync(name, body + '\n');

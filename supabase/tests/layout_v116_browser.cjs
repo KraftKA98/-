@@ -81,7 +81,7 @@ const measure = page => page.evaluate(() => {
       await g.evaluate(id => showRequest(id), wish); await g.waitForSelector(M); await S.settle(g, 2500, 500);
       const card = await screen(g, '04-карточка-гость');
       check(`${size.tag} · карточка: подпись «Загружаем фото…» не остаётся после загрузки`, await g.evaluate(() => { const box = document.querySelector('.overlay.show .modal'); return ![...box.querySelectorAll('*')].some(el => el.children.length === 0 && /Загружаем фото/.test(el.textContent) && el.getBoundingClientRect().height > 0) && ![...box.querySelectorAll('.request-cover,.request-photo-gallery')].some(c => /Загружаем фото/.test(getComputedStyle(c, '::before').content) || /Загружаем фото/.test(getComputedStyle(c, '::after').content)); }), card);
-      await g.locator(M + ' [data-on-click*="openOffer"]').first().click(); await S.settle(g, 600);
+      await g.locator(S.wishAction('button[data-on-click^="openOffer("]')).first().click(); await S.settle(g, 600);
       await screen(g, '05-вход');
       await g.locator(M + ' input[name=email]').focus();
       const vp = g.viewportSize(); await g.setViewportSize({ width: vp.width, height: Math.max(260, vp.height - (size.desktop ? 0 : 290)) }); await S.settle(g, 500);
@@ -112,7 +112,7 @@ const measure = page => page.evaluate(() => {
       allErrors.push(...B.pageErrors); await B.ctx.close();
 
       const C = await S.openBrowser(browser, { desktop: !!size.desktop, origin: ORIGIN, startAs: S.addUser('lsel2' + size.pre + n), context: size.context }), c = await C.open('?wish=' + wish);
-      await c.waitForSelector(M + ' [data-on-click*="openOffer"]', { timeout: 15000 }); await c.locator(M + ' [data-on-click*="openOffer"]').first().click(); await c.waitForSelector(M + ' form [name=price]'); await screen(c, '15-форма-предложения');
+      await c.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await c.locator(S.wishAction('button[data-on-click^="openOffer("]')).first().click(); await c.waitForSelector(M + ' form [name=price]'); await screen(c, '15-форма-предложения');
       /* Состояние ошибки: база не отвечает. */
       await C.ctx.route('**/rest/v1/requests*', route => route.abort()); await C.ctx.route('**/rest/v1/rpc/**', route => route.abort());
       const e = await C.open(); await e.evaluate(() => navigate('catalog')); await S.settle(e, 1200, 500); const early = await e.evaluate(() => document.querySelector('#catalog [data-feed-state-v116]')?.dataset.feedStateV116 || document.querySelector('#catalog .empty')?.innerText.slice(0, 40) || ''); check(`${size.tag} · пока желания не загрузились, каталог показывает загрузку, а не «Такого желания пока нет»`, early === 'loading' || early === 'error', early);

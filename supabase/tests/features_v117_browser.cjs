@@ -125,7 +125,7 @@ async function featureAlt(browser, desktop) {
   await openWish(b, wish);
   const sellerView = await blockText(b, M + ' [data-alt-view-v117]');
   check(`${tag}: продавец видит в карточке, что покупатель готов рассмотреть, и что это не согласие`, sellerView.includes('Другая модель') && /Покупатель готов посмотреть такой вариант\. Это не согласие на другие условия/.test(sellerView), sellerView);
-  await press(b, M + ' [data-on-click*="openOffer"]', 1200);
+  await press(b, S.wishAction('button[data-on-click^="openOffer("]'), 1200);
   const of = form + ' [data-alt-offer-v117]';
   await b.locator(form + ' details.terms-fold-v87').evaluate(d => { d.open = true; }); // п. 500: альтернатива — под «Срок и условия»
   check(`${tag}: в форме предложения есть отметка альтернативы, по умолчанию выключена`, await b.locator(of).isVisible() && !await b.locator(form + ' [name=alt_offer_v117]').isChecked() && !await b.locator(form + ' [name=alt_diff_v117]').isVisible(), await blockText(b, of));
@@ -144,7 +144,7 @@ async function featureAlt(browser, desktop) {
   check(`${tag}: предложение-альтернатива сохранено с отличиями (одна запись)`, one(`select is_alternative::text || '|' || alternative_diff from public.offers where request_id = ${q(wish)} and seller_id = ${q(seller.id)}`) === 'true|' + diff && count('public.offers', `request_id = ${q(wish)}`) === 1, { db: one(`select is_alternative::text || '|' || coalesce(alternative_diff,'') from public.offers where request_id = ${q(wish)}`), errors: noisy(B), toast: await toastText(b), text: (await modalText(b)).slice(0, 300) });
   /* обычное предложение второго продавца — кнопками, без отметки */
   const C = await S.openBrowser(browser, { desktop, origin: ORIGIN, startAs: seller2 }), c = await C.open();
-  await openWish(c, wish); await press(c, M + ' [data-on-click*="openOffer"]', 1200);
+  await openWish(c, wish); await press(c, S.wishAction('button[data-on-click^="openOffer("]'), 1200);
   await fillOffer(c, 69000, 'iPhone 15 256 ГБ чёрный, новый, гарантия год');
   await press(c, form + ' [type=submit]', 3500);
   check(`${tag}: обычное предложение уходит без новых полей`, one(`select is_alternative::text || '|' || coalesce(alternative_diff, 'null') from public.offers where request_id = ${q(wish)} and seller_id = ${q(seller2.id)}`) === 'false|null', { errors: noisy(C), toast: await toastText(c) });

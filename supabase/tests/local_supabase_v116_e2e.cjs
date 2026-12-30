@@ -7,6 +7,7 @@
 // Запуск: LOCAL_SUPABASE_DIR=/путь/к/папке/с/supabase node supabase/tests/local_supabase_v116_e2e.cjs [папка для скриншотов]
 require('./prod-guard.cjs'); // CL2-FIX-04: без GIMMI_ALLOW_PROD=1 рабочий проект недоступен
 const { chromium, devices } = require('playwright');
+const { wishAction } = require('./stand.cjs');
 const http = require('http'), fs = require('fs'), path = require('path'), { execSync, execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), DIR = process.env.LOCAL_SUPABASE_DIR || '/var/tmp/gimi-supa', SHOTS = process.argv[2] || '';
 const env = Object.fromEntries(execSync('npx --yes supabase@3.5.0 status -o env', { cwd: DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map(l => l.match(/^([A-Z_]+)="(.*)"$/)).filter(Boolean).map(m => [m[1], m[2]]));
@@ -136,12 +137,12 @@ async function deal(browser, ctx) {
   await until(b, () => (window.__shared ? window.__shared.length : /скопир/i.test(document.getElementById('toast')?.innerText || '')), null, 6000);
   const link = ((B.desktop ? await b.evaluate(() => navigator.clipboard.readText()) : await b.evaluate(() => window.__shared[0]?.text || '')).match(/https?:\/\/\S+$/) || [''])[0];
   check('«Поделиться» выдаёт ссылку на эту карточку на адресе стенда', link === `${ORIGIN}open/?wish=${wish}&share=1`, link);
-  const Sx = await context(browser, !B.desktop), s0 = await Sx.open(`${ORIGIN}?wish=${wish}`); await s0.waitForSelector(M + ' [data-on-click*="openOffer"]');
+  const Sx = await context(browser, !B.desktop), s0 = await Sx.open(`${ORIGIN}?wish=${wish}`); await s0.waitForSelector(wishAction('button[data-on-click^="openOffer("]'));
   const card = await modalText(s0);
   check('чистый браузер по ссылке видит именно эту карточку, без почты покупателя', card.includes(title) && !card.includes(buyerMail), card.slice(0, 200));
   check('фото в карточке у гостя загрузилось', await until(s0, () => [...document.querySelectorAll('.overlay.show .modal .request-photo-gallery img')].some(i => !i.hidden && i.naturalWidth > 0)));
   await shot(s0, pre + '-3-guest-card');
-  await press(s0, M + ' [data-on-click*="openOffer"]'); await s0.waitForSelector(M + ' input[name=email]');
+  await press(s0, wishAction('button[data-on-click^="openOffer("]')); await s0.waitForSelector(M + ' input[name=email]');
   const at = await signup(s0, sellerMail), mail = await mailFor(sellerMail, at);
   await toBack(s0);
   const s = await Sx.open(mail.link); await s.waitForSelector(FORM + ' [name=price]').catch(() => {});
