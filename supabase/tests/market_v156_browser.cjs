@@ -268,10 +268,17 @@ async function control(browser, size, people, d) {
   check(tag, 'здоровье без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-health`);
   await go('flags');
-  // Семь функций ждут новой редакции документов (moderate_items, seller_pro_sale, match_feed, match_meaning, messenger_notify, photo_draft, outside_reviews): вместо кнопки — пояснение.
-  // Число кнопок — по базе: новые переключатели (например, auth_gate — проверка входа перед каждым запросом) тест не ломают.
-  const buttons = Number(one('select count(*) from gimmi_v156_private.flags where not needs_edition'));
-  check(tag, `переключатели: у владельца кнопка у каждой функции, не ждущей документов (${buttons}), 7 ждут новой редакции`, buttons >= 10 && await p.locator('#adminControlV156 [data-c156-act="flag"]').count() === buttons && (await text(p, '#adminControlV156')).split('Включить можно после новой редакции документов').length === 8);
+  // Каждая функция проверяется по имени: новые переключатели не ломают число строк, а юридическая блокировка не исчезает.
+  const legal = ['moderate_items','seller_pro_sale','match_feed','match_meaning','messenger_notify','photo_draft','outside_reviews','other_recipient','shop_handoff'];
+  const keys = where => one(`select coalesce(string_agg(key, ',' order by key), '') from gimmi_v156_private.flags where ${where}`).split(',').filter(Boolean);
+  const buttons = keys('not needs_edition'), blocked = keys('needs_edition and not enabled');
+  const actual = await p.evaluate(() => ({
+    buttons: [...document.querySelectorAll('#adminControlV156 [data-c156-act="flag"]')].map(e=>e.dataset.id).sort(),
+    blocked: [...document.querySelectorAll('#adminControlV156 article.c156-user')].filter(e=>[...e.querySelectorAll('.c156-note')].some(n=>n.textContent.includes('Включить можно после новой редакции документов'))).map(e=>e.querySelector('p.small.muted')?.textContent.split(' · ')[0]).sort()
+  }));
+  check(tag, `переключатели: ${buttons.length} доступны, ${blocked.length} ждут документов; все ключи совпадают`,
+    buttons.length >= 10 && ['decision_day','purchase_plan'].every(k=>buttons.includes(k)) && legal.every(k=>blocked.includes(k)) &&
+    JSON.stringify(actual.buttons) === JSON.stringify(buttons) && JSON.stringify(actual.blocked) === JSON.stringify(blocked), {actual,buttons,blocked});
   check(tag, 'защита входа команды: сводка и «Выйти на всех устройствах»', (await text(p, '#adminControlV156')).includes('Защита входа команды') && await p.locator('#adminControlV156 [data-c156-act="signout-all"]').count() === 1);
   const flagBtn = p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]');
   await flagBtn.click();
