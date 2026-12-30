@@ -235,6 +235,12 @@ async function openLicenseHistoryImpl153() {
     toast(workspaceError(e));
   }
 }
+const catalogImportCodecV164 = Object.freeze({
+  decode(bytes) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { return new TextDecoder('windows-1251').decode(bytes); }
+  }
+});
 function parseCatalogCSVImpl153(text) {
   text = text.replace(/^\uFEFF/, '');
   const first = text.split(/\r?\n/)[0],
@@ -274,10 +280,12 @@ function parseCatalogCSVImpl153(text) {
     ссылка: 'url'
   };
   const headers = (rows.shift() || []).map(x => aliases[x.trim().toLowerCase()] || x.trim().toLowerCase());
+  if (!headers.some(h => Object.values(aliases).includes(h))) return [];
   return rows.map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])));
 }
 function parseCatalogXMLImpl153(text) {
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('DTD и сущности XML не поддерживаются');
+  if (!/<offer(?:\s|>)/i.test(text)) return [];
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.querySelector('parsererror')) throw Error('Некорректный XML/YML');
   const categories = new Map(
@@ -300,6 +308,7 @@ function parseCatalogXMLImpl153(text) {
   });
 }
 function normalizeCatalogRowsImpl153(rows, fallback = '') {
+  if (!rows.length) throw Error('Товаров в файле нет');
   if (rows.length > 2000) throw Error('До 2000 товаров');
   return rows.map((r, index) => {
     const item = {
@@ -322,27 +331,16 @@ function normalizeCatalogRowsImpl153(rows, fallback = '') {
     } catch {
       /* ignore: возможность браузера недоступна или уже освобождена — интерфейс работает без неё */
     }
-    if (
-      !item.sku ||
-      item.sku.length > 80 ||
-      item.title.length < 2 ||
-      item.title.length > 150 ||
-      !isKnownCategory(item.category) ||
-      !Number.isFinite(item.price) ||
-      item.price < 1 ||
-      item.price > 1e9 ||
-      item.price !== Math.round(item.price * 100) / 100 ||
-      String(r.stock ?? '').trim() === '' ||
-      !Number.isInteger(item.stock) ||
-      item.stock < 0 ||
-      item.stock > 1e6 ||
-      url?.protocol !== 'https:' ||
-      url.username ||
-      url.password
-    )
-      throw Error(
-        'Строка ' + (index + 2) + ': проверь артикул, название, категорию, цену, обязательный остаток и HTTPS-ссылку'
-      );
+    const invalid = [
+      [!item.sku || item.sku.length > 80, 'Артикул: от 1 до 80 символов'],
+      [item.title.length < 2 || item.title.length > 150, 'Название: от 2 до 150 символов'],
+      [!isKnownCategory(item.category), 'Категория: выбери существующую категорию'],
+      [item.brand.length > 80, 'Бренд: до 80 символов'],
+      [!Number.isFinite(item.price) || item.price < 1 || item.price > 1e9 || item.price !== Math.round(item.price * 100) / 100, 'Цена: от 1 до 1 000 000 000 ₽, до двух знаков после запятой'],
+      [String(r.stock ?? '').trim() === '' || !Number.isInteger(item.stock) || item.stock < 0 || item.stock > 1e6, 'Остаток: целое число от 0 до 1 000 000'],
+      [url?.protocol !== 'https:' || url.username || url.password || item.url.length < 11 || item.url.length > 508 || /\s/.test(item.url), 'Ссылка: HTTPS без имени и пароля, от 11 до 508 символов']
+    ].filter(([bad]) => bad).map(([, message]) => message);
+    if (invalid.length) throw Error('Товар ' + (index + 1) + ': ' + invalid.join('; '));
     return item;
   });
 }
@@ -352,20 +350,30 @@ function openCatalogImportImpl153(shop) {
     'Импорт каталога CSV / XML / YML',
     () => Promise.resolve(null),
     () =>
-      `<p class="small muted">Файл обрабатывается в браузере. До 2 МБ и 2000 товаров. Остаток обязателен: выдуманное наличие не подставляется.</p><select id="importFallback" class="field"><option value="">Категории из файла</option>${categoryTree.map(([, name, children]) => [name, ...children].map(c => `<option>${esc(c)}</option>`).join('')).join('')}</select><label class="g-file"><span>Выбрать файл каталога</span><input id="catalogImportFile" type="file" accept=".csv,.xml,.yml,text/csv,application/xml" aria-label="Файл каталога CSV, XML или YML" data-on-change="previewCatalogImport(this,'${shop}')"><span class="g-file-name" data-g-file-name></span></label><p id="catalogImportStatus" class="small muted"></p><div id="catalogImportPreview"></div><button id="catalogImportSave" class="btn block" disabled data-on-click="saveCatalogImport('${shop}',this)">Загрузить после просмотра</button>`
+      `<p class="small muted">Файл обрабатывается в браузере. До 2 МБ и 2000 товаров. Остаток обязателен: выдуманное наличие не подставляется. CSV: артикул, название, категория, бренд, цена, остаток, ссылка. XML/YML: offer с id, name, category/categoryId, vendor, price, quantity/stock и url.</p><button class="btn ghost" type="button" data-action="catalog-example-v164">Скачать пример CSV</button><select id="importFallback" class="field"><option value="">Категории из файла</option>${categoryTree.map(([, name, children]) => [name, ...children].map(c => `<option>${esc(c)}</option>`).join('')).join('')}</select><label class="g-file"><span>Выбрать файл каталога</span><input id="catalogImportFile" type="file" accept=".csv,.xml,.yml,text/csv,application/xml" aria-label="Файл каталога CSV, XML или YML" data-on-change="previewCatalogImport(this,'${shop}')"><span class="g-file-name" data-g-file-name></span></label><p id="catalogImportStatus" class="small muted"></p><div id="catalogImportPreview"></div><button id="catalogImportSave" class="btn block" disabled data-on-click="saveCatalogImport('${shop}',this)">Загрузить после просмотра</button>`
   );
 }
 async function previewCatalogImportImpl153(input, shop) {
   const actor = user?.id,
     file = input.files[0];
-  if (!file) return;
+  window.businessImportPreview = null;
   const host = $('catalogImportPreview');
+  if (!host) return;
+  $('catalogImportSave').disabled = true;
+  $('catalogImportStatus').textContent = '';
+  host.textContent = '';
+  if (!file) return;
   try {
     if (file.size > 2097152) throw Error('Файл больше 2 МБ');
-    const text = await file.text();
-    if (user?.id !== actor || !host.isConnected) return;
-    const raw = /\.csv$/i.test(file.name) ? parseCatalogCSV(text) : parseCatalogXML(text),
-      items = normalizeCatalogRows(raw, $('importFallback').value);
+    $('catalogImportSave').disabled = true;
+    $('catalogImportStatus').textContent = 'Читаем файл…';
+    host.textContent = '';
+    const bytes = await file.arrayBuffer();
+    const text = catalogImportCodecV164.decode(bytes);
+    if (user?.id !== actor || !host.isConnected || input.files[0] !== file) return;
+    if (text.includes('\u0000')) throw Error('Товаров в файле нет');
+    const raw = /\.csv$/i.test(file.name) ? parseCatalogCSVImpl153(text) : parseCatalogXMLImpl153(text),
+      items = normalizeCatalogRowsImpl153(raw, $('importFallback').value);
     window.businessImportPreview = { actor, shop, items };
     host.innerHTML = items
       .slice(0, 5)
@@ -377,8 +385,10 @@ async function previewCatalogImportImpl153(input, shop) {
     $('catalogImportStatus').textContent = 'Готово к загрузке: ' + items.length + '. Показаны первые 5.';
     $('catalogImportSave').disabled = !items.length;
   } catch (e) {
+    if (user?.id !== actor || !host.isConnected || input.files[0] !== file) return;
     window.businessImportPreview = null;
     if (host.isConnected) {
+      $('catalogImportStatus').textContent = '';
       host.textContent = gimmiCore.humanError(e.message);
       $('catalogImportSave').disabled = true;
     }
@@ -657,3 +667,11 @@ function openNetworkLeadImpl153(id) {
 /* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
 gimmiCore.actions.on('manufacturer-report', (el, event) => { event.preventDefault(); openManufacturerReport({ city: el.elements.city.value.trim(), category: el.elements.category.value }); });
 gimmiCore.actions.on('network-search', (el, event) => { event.preventDefault(); growthNetwork.search = el.elements.search.value.trim(); openNetworkHub(); });
+
+gimmiCore.actions.on('catalog-example-v164', () => {
+  const csv = '\uFEFFартикул;название;категория;бренд;цена;остаток;ссылка\r\nEX-01;Пример товара;Электроника;;1500;5;https://example.invalid/product\r\n';
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'gimmi-catalog-example.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});

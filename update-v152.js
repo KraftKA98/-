@@ -41,47 +41,57 @@
      непосредственно перед первым нажатием, ещё до события pointerdown. Текст не копируем
      в новое хранилище (в том числе пароли и сообщения), оставляем поля на месте. */
   let interaction = 0;
-  const edited = new Set();
+  const edited = new WeakSet();
+  const fields = 'textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),[contenteditable=true]';
   for (const type of ['pointerdown', 'keydown', 'input', 'change', 'touchstart']) {
     addEventListener(type, event => {
       interaction++;
       if ((type === 'input' || type === 'change') &&
           event.target instanceof Element &&
-          event.target.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),[contenteditable=true]')) {
+          event.target.matches(fields) && event.target.id !== 'search') {
         edited.add(event.target);
       }
     }, { capture: true, passive: true });
   }
   function unfinished() {
-    if (document.querySelector('#overlay.show') || document.getElementById('wishInputV64')?.value) return true;
-    for (const el of edited) {
-      if (!el.isConnected) { edited.delete(el); continue; }
-      if (el.getClientRects().length && (('value' in el ? el.value : el.textContent) || (el.type === 'file' && el.files?.length))) return true;
+    if (document.querySelector('#overlay.show')) return { text: 'Закрой окно, затем обнови страницу.' };
+    const home = document.getElementById('wishInputV64');
+    if (home?.value) return { text: 'Сначала допиши или сотри текст на Главной.', home };
+    for (const el of document.querySelectorAll(fields)) {
+      if (edited.has(el) && el.getClientRects().length && (('value' in el ? el.value : el.textContent) || (el.type === 'file' && el.files?.length)))
+        return { text: 'Сначала заверши ввод или сотри введённый текст.' };
     }
-    return false;
+    return null;
   }
-  function remind() {
-    toast('Заверши ввод или закрой окно, затем обнови страницу.');
+  function remind(bar, reason = unfinished()) {
+    bar.querySelector('.update-reason-v152').textContent = reason?.text || 'Ты начал другое действие. Повтори обновление, когда закончишь.';
+    bar.querySelector('.update-show-v152').hidden = !(reason?.home && !reason.home.getClientRects().length);
   }
 
   function show(fresh) {
+    gimmiCore.style('update-reason-v152', `.update-reason-v152:not(:empty){display:block;margin-top:6px;font-weight:650}.update-v152 .update-show-v152:not([hidden]){display:block;color:inherit;background:transparent;text-decoration:underline;font-size:14px;padding:0;min-height:44px}.update-v152 button:focus-visible{outline:2px solid var(--g-surface);outline-offset:2px}`, 'screens');
     if (document.getElementById('updateV152')) return;
     const bar = document.createElement('div');
     bar.id = 'updateV152'; bar.className = 'update-v152'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<p><b>Вышло обновление ГИММИ.</b> Обнови страницу, чтобы увидеть изменения.</p>'
+    bar.innerHTML = '<p><b>Вышло обновление ГИММИ.</b> <span class="update-reason-v152">Обнови страницу, чтобы увидеть изменения.</span><button type="button" class="update-show-v152" hidden>Показать</button></p>'
       + '<button type="button" class="update-go-v152">Обновить</button>'
       + '<button type="button" class="update-later-v152" aria-label="Позже">×</button>';
+    bar.querySelector('.update-show-v152').addEventListener('click', () => {
+      navigate('home');
+      document.getElementById('wishInputV64')?.focus();
+      remind(bar);
+    });
     bar.querySelector('.update-go-v152').addEventListener('click', async event => {
       const button=event.currentTarget;
-      if (unfinished()) { remind(); return; }
+      if (unfinished()) { remind(bar); return; }
       const started = interaction, address = location.href;
       button.disabled=true;
       try {
-        if (!await gimmiDrafts.flush()) return;
+        if (!await gimmiDrafts.flush()) { remind(bar, { text: 'Не удалось сохранить черновик. Повтори после восстановления связи.' }); return; }
         if (typeof socialFlushDraft==='function') await Promise.race([socialFlushDraft(),new Promise(r=>setTimeout(r,2000))]);
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r=>setTimeout(r,4000))]); } catch { /* без служебного скрипта — проверим возможность обновления и дальше */ }
         // После ожидания сохранения и служебного скрипта пользователь уже мог начать другое действие.
-        if (unfinished() || interaction !== started || location.href !== address || document.visibilityState !== 'visible') { remind(); return; }
+        if (unfinished() || interaction !== started || location.href !== address || document.visibilityState !== 'visible') { remind(bar); return; }
         location.reload();
       } finally {button.disabled=false}
     });

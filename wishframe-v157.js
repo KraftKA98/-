@@ -20,6 +20,15 @@
 .wf-pause-v157.btn{min-height:44px;padding:4px 8px;margin:0}
 `, 'screens');
   scene.querySelector('.wf-nav-v157').hidden = false;
+  /* Карточки продавцов создаются сценой, поэтому их стили нужны только вместе с ней. */
+  gimmiCore.style('wish-frame-tags-v157', `.wf-tag-v157{padding:4px 6px;border-radius:var(--g-radius-md,14px);background:var(--g-paper);border:1px solid var(--g-line-warm);color:var(--g-ink);text-align:center;line-height:1.2;box-shadow:0 10px 22px -16px rgba(0,0,0,.5)}
+.wf-tag-v157 small{display:block;font-size:13px;font-weight:600;color:var(--g-muted);white-space:nowrap}
+.wf-tag-v157 b{display:block;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wf-tag-v157 em{display:block;font-style:normal;font-size:13px;font-weight:750;color:var(--g-ink);max-height:0;overflow:hidden;transition:max-height var(--motion-slow)}
+.wf-tag-v157.why em{max-height:56px}
+.wf-tag-v157.why:not(.win){background:var(--g-bg);border-color:var(--g-line-warm)}
+.wf-tag-v157.win{border-color:var(--g-green)}
+`);
   const steps = [...panel.querySelectorAll('.wf-steps-v157 li')];
   const bars = [...scene.querySelectorAll('.wf-seg-v157 b')];
   const capNum = scene.querySelector('.wf-cn-v157');
@@ -275,7 +284,7 @@
       flag(tg, 'win', end > 0 && best);
       const tx = end ? x.W * (i + 0.5) / 3 - x.tW / 2 : x.desk ? X + 45 * K + 12 : X - x.tW / 2,
         ty = end ? Math.min(x.H * 0.72, x.H - (x.compact ? 65 : 82)) : x.desk ? Y - 26 : Y + 45 * K + 6;
-      tf(tg, tx, ty, 1, end ? end * (best ? 1 : 0.6) : fi * (best ? 1 - Eo : (1 - 0.8 * Eo) * (1 - F)));
+      tf(tg, tx, ty, 1, end ? end : fi * (best ? 1 - Eo : (1 - 0.8 * Eo) * (1 - F)));
     });
     const wq = seg(t, 0.03, 0.1);
     tf(x.wish, x.compact ? 8 : cx - x.wW / 2, x.compact ? (x.H - x.wH) / 2 : cy - 45 * k - x.wH - (x.desk ? 16 : 10), 1, wq * (1 - seg(t, 0.78, 0.84)));

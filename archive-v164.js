@@ -21,6 +21,7 @@ button.deal-row-v164{cursor:pointer}
 .deal-text-v164{flex:1 1 0;min-width:0;display:grid;gap:2px}
 .deal-text-v164>*,.deal-sum-v164>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.deal-sum-v164>b{white-space:normal;overflow-wrap:anywhere}
 .deal-sum-v164{flex:none;max-width:40%;display:grid;gap:2px;justify-items:end;text-align:right}
 .deal-month-v164{margin:var(--g-space-4) 0 var(--g-space-1);font-size:var(--fs-14);font-weight:600;color:var(--g-muted)}
 .archive-filter-v164{display:flex;gap:var(--g-space-2);margin:var(--g-space-2) 0;overflow-x:auto;scrollbar-width:none}
@@ -35,13 +36,14 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
 
   /* ---------- Строки сделок ---------- */
   function rows(items, role) {
+    const snapshots = new Map(deals.map(d=>[d.id,d]));
     let last = '';
     return items.map(d => {
       /* п. 655: месяц и число — по одной дате: закрытия, а у действующей — выбора. Пока сервер даты закрытия не присылает
          (closed_at), он и сортирует по дате выбора — её и показываем. */
       const at = d.closed_at || d.selected_at, head = month(at), who = d.peer || (role === 'seller' ? 'Покупатель' : 'Продавец');
       const line = `<button type="button" class="deal-row-v164" data-action="archive-open" data-id="${esc(d.id)}">${pic(d.photo, gimmiWishArtV159(d.category, d.title))}<span class="deal-text-v164"><b>${
-        esc(d.title)}</b><span class="small muted">${esc(who)}, ${STATE[d.status] || 'в работе'}</span></span><span class="deal-sum-v164"><b>${money(d.price)}</b><span class="small muted">${
+        esc(d.title)}</b><span class="small muted">${esc(who)}, ${STATE[d.status] || 'в работе'}</span></span><span class="deal-sum-v164"><b>${esc(gimiPriceUnitV122.dealPriceText(d.offer_price != null ? d : snapshots.get(d.id) || d, true))}</b><span class="small muted">${
         esc(date(at))}</span></span></button>`;
       if (head === last) return line;
       last = head;
@@ -64,10 +66,19 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
 
   /* ---------- Окно архива ---------- */
   let seq = 0, timer = 0;
+  async function loadArchive(f) {
+    const data = await growthRpc('archive', f);
+    const ids = (data.items || []).map(d=>d.id);
+    if (!ids.length) return data;
+    const { data: snapshots, error } = await db.from('deals').select('id,offer_price,offer_description').in('id',ids);
+    if (error) throw error;
+    const byId = new Map((snapshots || []).map(d=>[d.id,d]));
+    return {...data, items:data.items.map(d=>({...d,...byId.get(d.id)}))};
+  }
   function open(role = 'buyer', offset = 0) {
     growthArchive = { ...growthArchive, role, offset };
     /* условия поиска берутся в момент загрузки: «Назад» из сделки возвращает архив с тем же поиском и фильтром */
-    return growthView(role === 'buyer' ? 'Мои покупки' : 'Мои продажи', () => growthRpc('archive', (growthArchive = { ...growthArchive, role })), data => {
+    return growthView(role === 'buyer' ? 'Мои покупки' : 'Мои продажи', () => loadArchive((growthArchive = { ...growthArchive, role })), data => {
       const f = growthArchive;
       return `<div class="archive-v164"><input class="field" type="search" id="archiveSearchV164" maxlength="100" value="${esc(f.search)}" placeholder="Вещь, ${role === 'buyer' ? 'продавец' : 'покупатель'} или город" aria-label="Поиск по архиву" data-action-input="archive-search">` +
         `<div class="archive-filter-v164" role="group" aria-label="Какие сделки показать">${STATUS.map(([value, label]) => `<button type="button" class="chip" data-action="archive-status" data-status="${value}" aria-pressed="${value === f.status}">${label}</button>`).join('')}</div>` +
@@ -79,7 +90,7 @@ button.deal-row-v164 .deal-text-v164>b{display:-webkit-box;-webkit-line-clamp:2;
     const host = $('archiveListV164'), f = { ...growthArchive }, mine = ++seq, actor = user?.id;
     if (!host || !actor) return;
     try {
-      const data = await growthRpc('archive', f);
+      const data = await loadArchive(f);
       if (mine !== seq || user?.id !== actor || !host.isConnected) return;
       host.innerHTML = listMarkup(data, f);
       queueRequestPhotos();

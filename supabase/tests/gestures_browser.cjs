@@ -190,6 +190,26 @@ async function finger(page) {
         const r = notice.getBoundingClientRect(), c = cap.getBoundingClientRect(), b = notice.querySelector('[data-consent-open-v157]').getBoundingClientRect();
         return r.bottom <= c.top && notice.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
       }));
+      // П. 966: конкурирующая нижняя капсула — уведомление об обновлении документов в потоке,
+      // после шапки и непосредственно перед содержимым, не перекрывает вкладки при узком/широком экране.
+      for (const [width,height] of [[320,844],[390,844],[844,390],[1280,900]]) {
+        await p.setViewportSize({width,height});
+        for (const screen of ['catalog','matches','meet']) {
+          await p.evaluate(x=>{navigate(x);scrollTo(0,0)},screen);
+          await S.settle(p,1000,200);
+          await p.evaluate(()=>scrollTo({top:0,left:0,behavior:'instant'}));
+          await p.waitForFunction(()=>scrollY===0);
+          await p.waitForFunction(()=>getComputedStyle(document.querySelector('[data-consent-bar-v157]')).position==='relative');
+          const spacing = await p.evaluate(()=>{
+            const notice=document.querySelector('[data-consent-bar-v157]'), header=document.querySelector('.app>header'), content=document.querySelector('#main > .page.active');
+            const r=notice.getBoundingClientRect(), h=header.getBoundingClientRect(), c=content?.getBoundingClientRect();
+            return {header:r.top>=h.bottom-1,headerBottom:h.bottom,noticeTop:r.top,next:!c||r.bottom<=c.top+1,visible:r.width>0,wide:document.documentElement.scrollWidth<=innerWidth+1};
+          });
+          check('966: уведомление в потоке '+width+'×'+height+' '+screen, spacing.header&&spacing.next&&spacing.visible&&spacing.wide, spacing);
+          await shot(p,'g21-966-'+width+'-'+screen);
+        }
+      }
+      await p.setViewportSize({width:390,height:844});await p.evaluate(()=>navigate('home'));await still();
       const first = await look();
       check('в капсуле — что сейчас, вещь, время встречи и одна кнопка «Забрал»', /встреча/.test(first.text) && /Велосипед/.test(first.text) && first.go === 'Забрал', first);
       await shot(p, 'g21-433-mini');

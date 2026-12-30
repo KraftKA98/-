@@ -125,7 +125,7 @@ async function openNotificationsV36() {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
   modal({
-    title: '🔔 Уведомления',
+    title: '🔔 Уведомления',
     body: '<section id="noticePanelV36" data-workspace-private><p class="loader">Загружаем события…</p></section>'
   });
   gimmiCore.hooks.run('notices:opened'); // блок «Настройки уведомлений» дописывает push-v67.js

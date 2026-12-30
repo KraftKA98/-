@@ -1,41 +1,121 @@
-let socialDraftContext = null,
-  socialIdentity = null;
-function syncSocialIdentity() {
-  const actor = user?.id || null;
-  if (actor === socialIdentity) return;
-  socialIdentity = actor;
-  clearTimeout(socialDraftTimer);
-  socialDraftContext = null;
-  window.businessImportPreview = null;
-  const page = $('socialContent');
-  if (page) page.innerHTML = '';
-  if (actor) {
-    const localIds = [...favorites];
-    socialRpc('favorites')
-      .then(async ids => {
-        if (user?.id !== actor || !Array.isArray(ids)) return;
-        const merged = new Set(ids);
-        for (const id of localIds) {
-          if (user?.id !== actor) return;
-          if (merged.has(id)) continue;
-          try {
-            await socialRpc('favorite_set', { id, saved: true });
-            merged.add(id);
-          } catch (e) {
-            reportError('caught_error', 'personal-tools', 'mergeFavorites', e);
-          }
-        }
-        if (user?.id !== actor) return;
-        favorites = merged;
-        await includeRequestsV138([...merged], () => user?.id === actor);
-        if (user?.id !== actor) return;
-        localStorage.setItem('hochu_favorites_' + actor, JSON.stringify([...favorites]));
-        renderHomeFeed();
-        renderCatalog();
-        renderActivity();
-      })
-      .catch(() => {});
+let socialDraftContext = null;
+const gimmiFavoriteTransferV164 = (() => {
+  let socialIdentity = null;
+  const guestWishFavoritesV164 = 'hochu_favorites_guest';
+  const guestCrowdFavoritesV164 = 'hochu_crowd_favorites_guest_v45';
+  function favoriteIdsV164(key) {
+    try {
+      const ids = JSON.parse(localStorage.getItem(key) || '[]');
+      return new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id)) : []);
+    } catch { /* ignore: недоступное хранилище не мешает входу */ return new Set(); }
   }
+  function restoreGuestFavoriteV164(key, id) {
+    try { const ids = favoriteIdsV164(key); ids.add(id); localStorage.setItem(key, JSON.stringify([...ids])); }
+    catch (e) { gimmiCore.report('guest-favorite-storage', 'personal-tools', e); }
+  }
+  function clearGuestFavoriteV164(key, id) {
+    try {
+      // Не перезаписываем свежие отметки в другой вкладке снимком старого списка.
+      const remaining = favoriteIdsV164(key);
+      remaining.delete(id);
+      if (remaining.size) localStorage.setItem(key, JSON.stringify([...remaining]));
+      else localStorage.removeItem(key);
+    } catch (e) { gimmiCore.report('guest-favorite-storage', 'personal-tools', e); }
+  }
+  async function mergeGuestFavoritesV164(key, merged, put, stamp) {
+    const added = [];
+    for (const id of favoriteIdsV164(key)) {
+      if (!accountCurrentV29(stamp)) break;
+      if (!merged.has(id)) {
+        try {
+          await put(id);
+          if (!accountCurrentV29(stamp)) break;
+          merged.add(id);
+          added.push(id);
+        } catch (e) {
+          // Предел в аккаунте или обрыв сети: этот номер останется гостевым для следующего входа.
+          gimmiCore.report('guest-favorite-save', 'personal-tools', e);
+          continue;
+        }
+      }
+      clearGuestFavoriteV164(key, id); // сохранён или уже был в аккаунте
+    }
+    return added;
+  }
+  async function mergeWishFavoritesV164(actor, stamp) {
+    const localIds = [...favorites];
+    const ids = await socialRpc('favorites');
+    if (!accountCurrentV29(stamp) || !Array.isArray(ids)) return [];
+    const merged = new Set(ids);
+    for (const id of localIds) {
+      if (!accountCurrentV29(stamp)) return [];
+      if (merged.has(id)) continue;
+      try {
+        await socialRpc('favorite_set', { id, saved: true });
+        merged.add(id);
+      } catch (e) { reportError('caught_error', 'personal-tools', 'mergeFavorites', e); }
+    }
+    const added = await mergeGuestFavoritesV164(guestWishFavoritesV164, merged, id => socialRpc('favorite_set', { id, saved: true }), stamp);
+    if (!accountCurrentV29(stamp)) return [];
+    favorites = merged;
+    try { localStorage.setItem('hochu_favorites_' + actor, JSON.stringify([...favorites])); }
+    catch (e) { gimmiCore.report('favorite-storage', 'personal-tools', e); }
+    try { await includeRequestsV138([...merged], () => accountCurrentV29(stamp)); }
+    catch (e) { gimmiCore.report('favorite-requests', 'personal-tools', e); }
+    if (accountCurrentV29(stamp)) {
+      renderHomeFeed(); renderCatalog(); renderActivity();
+    }
+    return added;
+  }
+  function favoriteTransferNoticeV164(wishes, groups, stamp) {
+    if (!accountCurrentV29(stamp) || !wishes.length && !groups.length) return;
+    const labels = [wishes.length && gimmiCore.plural(wishes.length, 'желание', 'желания', 'желаний'), groups.length && gimmiCore.plural(groups.length, 'группу', 'группы', 'групп')].filter(Boolean);
+    const wording = 'Сохранили ' + labels.join(' и ') + ' в избранное';
+    offerUndoV57(wording, async () => {
+      for (const id of wishes) {
+        if (!accountCurrentV29(stamp)) return;
+        if (favorites.has(id)) await socialRpc('favorite_set', { id, saved: false });
+        if (!accountCurrentV29(stamp)) return;
+        favorites.delete(id);
+        restoreGuestFavoriteV164(guestWishFavoritesV164, id);
+        localStorage.setItem('hochu_favorites_' + user.id, JSON.stringify([...favorites]));
+      }
+      for (const id of groups) {
+        if (!accountCurrentV29(stamp)) return;
+        if (crowdSavedV45.has(id)) await crowdFavoritesRpcV45('set', { id, saved: false });
+        if (!accountCurrentV29(stamp)) return;
+        crowdSavedV45.delete(id);
+        restoreGuestFavoriteV164(guestCrowdFavoritesV164, id);
+      }
+      paintCrowdFavoritesV45(); renderHomeFeed(); renderCatalog(); renderActivity();
+      toast('Перенос избранного отменён');
+    }, 'Отменить', 30000);
+  }
+  function sync() {
+    const actor = user?.id || null;
+    if (actor === socialIdentity) return;
+    socialIdentity = actor;
+    clearTimeout(socialDraftTimer);
+    socialDraftContext = null;
+    window.businessImportPreview = null;
+    const page = $('socialContent');
+    if (page) page.innerHTML = '';
+    if (!actor) return;
+    const stamp = accountStampV29();
+    const guarded = work => Promise.resolve(work).catch(e => {
+      gimmiCore.report('favorite-transfer', 'personal-tools', e); return [];
+    });
+    // Группы должны переноситься даже если человек ещё не открыл «Вместе».
+    return Promise.all([guarded(mergeWishFavoritesV164(actor, stamp)), guarded(syncCrowdFavoritesV45())])
+      .then(([wishes, groups]) => favoriteTransferNoticeV164(wishes, Array.isArray(groups) ? groups : [], stamp));
+  }
+  return Object.freeze({
+    sync,
+    mergeGroups: (merged, stamp) => mergeGuestFavoritesV164(guestCrowdFavoritesV164, merged, id => crowdFavoritesRpcV45('set', { id, saved: true }), stamp)
+  });
+})();
+function syncSocialIdentity() {
+  return gimmiFavoriteTransferV164.sync();
 }
 function socialBindDraft(form) {
   if (!form || requestEditorState?.editing) return;

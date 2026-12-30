@@ -66,7 +66,7 @@ const head = (title, description, file, hidden = false) => `<!doctype html><html
 // ГИММИ 158 (AUDIT-147): логотип в шапке документов — как на остальных страницах.
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="ГИММИ" height="28" style="width:auto;margin-right:12px;flex:none" ');
 // 164.3.58 (п. 005): шапка как у поисковых страниц — знак, «Открыть ГИММИ →», кнопка тёмного экрана.
-const top = `<div class="doc-top"><a class="back" href="./" aria-label="ГИММИ — на главную">${LOGO}</a><a class="open" href="./">Открыть ГИММИ →</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
+const top = `<div class="doc-top" role="banner"><a class="back" href="./" aria-label="ГИММИ — на главную">${LOGO}</a><a class="open" href="./">Открыть ГИММИ →</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
 /* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
 const previous = doc => doc.archive ? doc.archive.map(a => `<p class="meta previous">${esc(a.text)} · <a href="./${a.pdf}" type="application/pdf">PDF</a></p>`).join('') : doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
 /* Новый аудит, п. 615: на телефоне кнопки документов свёрнуты в одну строку «Соглашение · Другие документы». Кнопку показывает
@@ -81,6 +81,7 @@ function docPage(doc) {
   const button = pdfButton(doc);
   return `${head(`${doc.title} — ГИММИ`, doc.description,doc.slug+".html", /^Проект/.test(doc.revisionText || ''))}<body><div class="wrap with-toc">${top}
 ${tabs(doc.slug)}
+<main>
 <header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">ГИММИ · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
 ${toc}
 <article>
@@ -88,7 +89,7 @@ ${body}
 </article>
 <footer class="doc-foot"><a href="./${cfg.hub.file}">Все документы и правила</a></footer>
 <button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>
-</div></body></html>
+</main></div></body></html>
 `;
 }
 
@@ -106,6 +107,7 @@ function hubPage() {
   };
   return `${head(`${cfg.hub.title} — ГИММИ`, cfg.hub.description,cfg.hub.file)}<body><div class="wrap">${top}
 ${tabs('hub')}
+<main>
 <header><h1>${esc(cfg.hub.title)}</h1>${DRAFT}<p class="hub-lead">${esc(cfg.hub.lead)}</p>
 <div class="hub-card"><p><strong>На информационном ресурсе применяются рекомендательные технологии</strong></p><div class="hub-actions"><a class="read" href="./recommendations.html">Как работают рекомендации →</a></div></div></header>
 ${cfg.groups.map(g => `<section class="hub-group"><h2>${esc(g.title)}</h2>${g.slugs.map(slug => card(cfg.docs.find(d => d.slug === slug))).join('')}</section>`).join('\n')}
@@ -113,7 +115,7 @@ ${cfg.hub.owner ? `<section class="hub-group" id="owner"><h2>${esc(cfg.hub.owner
 ${cfg.hub.help ? `<section class="hub-group"><h2>${esc(cfg.hub.help.title)}</h2><div class="hub-card"><p>${cfg.hub.help.html}</p></div></section>` : ''}
 ${cookies()}
 <button type="button" class="to-top" id="docTop" aria-label="Наверх" title="Наверх" hidden>↑</button>
-</div></body></html>
+</main></div></body></html>
 `;
 }
 

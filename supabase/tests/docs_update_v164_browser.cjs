@@ -28,6 +28,47 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   const errors = [];
   try {
+    /* 974: обычные кнопки отзыва, входа и повторного согласия на том же устройстве. */
+    {
+      const buyer = S.addUser('a66rev' + n), seller = S.addUser('a66sell' + n);
+      const tab = await S.openBrowser(browser, { origin, startAs: buyer, context: phone });
+      const p = await tab.open();
+      await p.waitForFunction(() => user && profile?.id === user.id && window.gimmiConsentStateV157?.() === 'active');
+      const ids = [];
+      for (let i=0;i<3;i++) ids.push(S.runAs(buyer, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(buyer.id)},'Диван ${n}-${i}','Новый','Электроника','Екатеринбург',40000) returning id`));
+      for (const id of ids.slice(0,2)) S.runAs(seller,`insert into public.offers (request_id,seller_id,price,description) values (${q(id)},${q(seller.id)},32000,'Новый') returning id`);
+      S.admin('select gimmi_outbox.drain()');
+      const unread = () => Number(S.admin(`select count(*) from notifications where recipient_id=${q(buyer.id)} and title like 'Новое предложение%' and read_at is null`));
+      await p.evaluate(() => refreshAll());
+      check('974: до отзыва два новых предложения', unread() === 2, unread());
+      await p.waitForFunction(() => user && profile?.id === user.id && requestsReadyV138 && typeof account153 === 'function');
+      await p.locator('#headerProfileV43').click();
+      await p.waitForSelector('#profile.active .pdocs-v164');
+      await p.locator('.pdocs-v164 summary').click();
+      await p.locator('[data-action="consent-revoke-v164"]').click();
+      await p.locator('.g-ask-actions button[value=ok]').click();
+      await p.waitForFunction(() => !user);
+      await p.evaluate(() => openAuth());
+      await p.fill('#authEmailV65', buyer.email);
+      await p.fill('#authPasswordV65', 'correct-password');
+      await p.locator('button[value=login]').click();
+      await p.waitForSelector(BAR, { timeout: 20000 });
+      await p.waitForFunction(() => window.gimmiConsentStateV157?.() === 'revoked');
+      check('974: желания на паузе, уведомления не погашены', unread() === 2 && await p.evaluate(ids => ids.every(id => requests.find(r => r.id === id)?.status === 'closed') && notifications.filter(n => n.title.startsWith('Новое предложение')).every(n => gimmiNoticePast.state(n) === 'На паузе — нужно согласие'), ids), unread());
+      await p.evaluate(() => openNotifications());
+      const pausedRow = p.locator('#noticePanelV36 .notice-row-v164', { hasText: 'На паузе — нужно согласие' }).first();
+      await pausedRow.waitFor();
+      check('974: предложение на паузе не открывается и не гасится', await pausedRow.isDisabled() && unread() === 2);
+      await p.evaluate(() => closeModal());
+      await p.locator(BAR + ' [data-consent-open-v157]').click();
+      const f = p.locator('#modal [data-consent-form-v157]');
+      await f.locator('[name=consent]').check();
+      await f.locator('[type=submit]').click();
+      await p.waitForFunction(ids => window.gimmiConsentStateV157?.() === 'active' && ids.every(id => requests.find(r => r.id === id)?.status === 'open'), ids, { timeout: 20000 });
+      check('974: все три желания открыты без перезагрузки, два новых предложения не погашены', unread() === 2 && await p.evaluate(() => notifications.filter(n => n.title.startsWith('Новое предложение') && !n.read_at).length === 2), unread());
+      await tab.ctx.close();
+    }
+
     /* ---------- старый аккаунт ---------- */
     let { st, p } = await enter(old);
     await p.waitForSelector(BAR, { timeout: 15000 });
@@ -42,10 +83,12 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     check('текст уведомления не перехватывает касание, кнопка доступна', hit.textFree && hit.buttonHit, hit);
     await p.focus(BAR + ' [data-consent-open-v157]'); await p.keyboard.press('Enter');
     const form = p.locator('#modal [data-consent-form-v157]'); await form.waitFor({state:'visible'});
-    // дату «действует с …» окно называет, пока она впереди; сами даты — из docs-src/docs.json, чтобы новая редакция не ломала проверку
-    const asked = ['terms', 'consent'].map(s => DOC[s]), last = k => day(asked.map(d => d[k]).sort().pop()), ahead = asked.some(d => d.effective > new Date().toISOString().slice(0, 10));
-    const title = 'Редакция от ' + last('revision') + (ahead ? ', действует с ' + last('effective') : '') + ' Что';
-    check('две отметки и дата вступления в силу', await form.locator('input[type=checkbox]').count() === 2 && (await form.textContent()).includes(title), [title, await form.textContent()]);
+    check('две отметки', await form.locator('input[type=checkbox]').count() === 2);
+    for (const slug of ['terms', 'consent']) {
+      const d = DOC[slug], text = await form.locator('[data-doc-edition="' + slug + '"]').textContent();
+      check('своя дата и описание ' + slug, text.includes(day(d.revision)) && text.includes(day(d.effective)) && text.includes('Что нового: ' + d.noticeChanges.text), text);
+    }
+    check('нет ложного обещания о начале документа', !(await form.textContent()).includes('в начале каждого документа'));
     await shot(p, 'accept');
     await form.locator('[name=terms]').check(); await form.locator('[name=consent]').check(); await form.locator('[type=submit]').click();
     await p.waitForSelector(BAR, { state: 'detached' });
@@ -75,6 +118,7 @@ const day = d => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'n
     await p.click(BAR + ' [data-consent-open-v157]');
     const note = p.locator('#modal [data-consent-notice-v164]'); await note.waitFor({state:'visible'});
     check('в окне нет отметок, есть ссылка и даты', await note.locator('input').count() === 0 && await note.locator('a[href="./privacy.html"]').count() === 1 && /20 января 2027.*действует с 1 февраля 2027/.test(await note.textContent()), await note.textContent());
+    check('не показываем краткое описание прежней редакции', !(await note.textContent()).includes('Что нового:'));
     await shot(p, 'notice');
     await note.locator('[data-consent-seen-v164]').click();
     await p.waitForSelector(BAR, { state: 'detached' }); await S.settle(p, 5000);

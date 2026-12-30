@@ -46,12 +46,12 @@ window.gimmiNoticePast = (() => {
     if (/^Новое предложение/.test(n.title || '')) {
       const deal = d || deals.find(x => r && x.request_id === r.id && x.status !== 'cancelled');
       if (deal) return deal.status === 'completed' ? 'Сделка завершена' : deal.status === 'cancelled' ? 'Сделка отменена' : 'Продавец выбран';
-      if (r?.status === 'closed') return 'Желание закрыто';
+      if (r?.status === 'closed') return window.gimmiConsentStateV157?.(true) || '';
     }
     return '';
   }
   function read() {
-    if (!user) return;
+    if (!user || window.gimmiConsentStateV157?.() !== 'active' || refreshFlightV601) return;
     const stale = notifications.filter(n => !n.read_at && state(n));
     if (stale.length) {
       const actor = user.id, readAt = new Date().toISOString();

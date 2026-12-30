@@ -188,31 +188,50 @@
   function updateSnapshot(r, all, best) {
     const prev = room.baseline, before = prev?.offers || {};
     const now = Object.fromEntries(all.map(o => {
-      const i = hourInfo(o);
+      const i = hourInfo(o), terms = offerTerms(o);
       const last = room.msgsReady ? room.msgs.get(o.id)?.filter(m => m.sender_id !== me()).at(-1)?.id : before[o.id]?.[3];
-      return [o.id, [totalOf(o), [i?.unit, i?.hours, i?.count, i?.kit, offerTerms(o).delivery, offerShippingCost(o)].join('|'), !!unavailable(o), last || null]];
+      const base = Number(o.price);
+      // Первые четыре поля сохраняют формат прежнего снимка; пятого поля раньше не было.
+      return [o.id, [totalOf(o), [i?.unit, i?.hours, i?.count, i?.kit, terms.delivery, offerShippingCost(o)].join('|'), !!unavailable(o), last || null,
+        Number.isFinite(base) && o.price != null ? base : null,
+        JSON.stringify([terms, i?.duration, i?.extras, i?.extrasKop]), openHours(o) ? 'hour' : goodsOf(r) ? 'delivery' : 'unknown']];
     }));
     snapshot(r, { at: Date.now(), offers: now, best });
     const changes = room.changes = new Map();
     if (!prev) return '';
-    let added=0, lowered=0, reduction=0, answers=0, removed=0;
-    for (const [id,[price,basis,off,last]] of Object.entries(now)) {
-      const was = before[id], [old,terms,oldOff,oldLast] = was || [], labels=[];
+    let added=0, lowered=0, reduction=0, raised=0, increase=0, answers=0, removed=0, changed=0;
+    const rawChanges=[];
+    for (const [id,[price,basis,off,last,base,termsNow,kind]] of Object.entries(now)) {
+      const was = before[id], [old,oldBasis,oldOff,oldLast,oldBase,oldTerms,oldKind] = was || [], labels=[];
       if (off && was && !oldOff) { removed++; labels.push('Недоступно'); }
       else if (!off) {
         if (!was || oldOff) { added++; labels.push('новое'); }
-        else if (terms === basis && old != null && price != null && price < old) {
-          lowered++; reduction += old-price; labels.push('было '+C.money(old)+', стало '+C.money(price));
+        else {
+          const sameTerms = oldBasis === basis && (oldTerms === undefined || oldTerms === termsNow);
+          const baseChanged = oldBase != null && base != null && oldBase !== base;
+          if (!sameTerms && baseChanged) { changed++; labels.push('Условия и цена изменились'); }
+          else if (sameTerms && old != null && price != null && old !== price) {
+            if (price < old) { lowered++; reduction += old-price; }
+            else { raised++; increase += price-old; }
+            labels.push('было '+C.money(old)+', стало '+C.money(price));
+          } else if (sameTerms && old == null && price == null && baseChanged && oldKind === kind) {
+            const down = base < oldBase, verb = down ? 'снизилась' : 'выросла', amount = C.money(Math.abs(base-oldBase));
+            const note = kind === 'hour' ? 'ставка '+verb+' на '+amount+' за час' : 'цена '+verb+' на '+amount+(kind === 'delivery' ? ', доставка не указана' : ', итог не определён');
+            rawChanges.push(note); labels.push(note);
+          }
         }
       }
       if (!off && last && oldLast!==last && room.msgsReady) { answers++; labels.push('Новый ответ'); }
       if (labels.length) changes.set(id,labels);
     }
     removed += Object.keys(before).filter(id=>!now[id]&&!before[id][2]).length;
-    const winner = best && (prev.best!==best || before[best]?.[0]!==now[best][0]);
-    if (winner && !changes.has(best)) changes.set(best,['Теперь дешевле всех']);
+    const winner = best && prev.best && prev.best !== best;
+    if (winner) changes.set(best,[...(changes.get(best)||[]),'Теперь дешевле всех']);
     const details=[added&&C.plural(added,'новое предложение','новых предложения','новых предложений'),
       lowered&&(C.plural(lowered,'подешевело','подешевели','подешевели')+(lowered===1?' на '+C.money(reduction):'')),
+      raised&&(C.plural(raised,'подорожало','подорожали','подорожали')+(raised===1?' на '+C.money(increase):'')),
+      changed&&(C.plural(changed,'предложение: условия и цена изменились','предложения: условия и цена изменились','предложений: условия и цена изменились')),
+      ...rawChanges,
       answers&&C.plural(answers,'новый ответ','новых ответа','новых ответов'),
       removed&&C.plural(removed,'предложение недоступно','предложения недоступны','предложений недоступны'),
       winner&&'Теперь дешевле всех — '+C.money(now[best][0])].filter(Boolean);
@@ -398,12 +417,8 @@
   /* Кого спросить: условие не названо, и этот вопрос ему ещё не задавали. */
   const toAsk = (all, by) =>
     by.ask && room.msgsReady
-      ? all.filter(o => !unavailable(o) && by.of(o) == null && (by !== HOURS || openHours(o)) && !(by === BY.warranty && refused(o)) && !room.msgs.get(o.id)?.some(m => m.sender_id === me() && m.body === questionOf(by)))
+      ? all.filter(o => !unavailable(o) && by.of(o) == null && (by !== HOURS || openHours(o) && masterHours(o) == null) && !(by === BY.warranty && refused(o)) && !room.msgs.get(o.id)?.some(m => m.sender_id === me() && m.body === questionOf(by)))
       : [];
-  function estimateOf(o) {
-    const i = hourInfo(o);
-    return openHours(o) ? (i.extras != null && i.extrasKop == null ? null : (i.rateKop * room.estimateHours + (i.extrasKop || 0)) / 100) : totalOf(o);
-  }
   function answeredHours(o) {
     const msgs = room.msgs.get(o.id) || [];
     const ask = msgs.findLastIndex(m=>m.sender_id === me() && m.body === questionOf(HOURS));
@@ -411,23 +426,31 @@
     const hours = Number(reply?.body?.trim().match(/^(\d{1,3})\s*(?:час(?:а|ов)?|ч\.?)$/i)?.[1]);
     return hours >= 1 && hours <= 168 ? hours : null;
   }
+  const masterHours = o => { const i = hourInfo(o); return !i?.error && i?.duration != null ? i.duration : answeredHours(o); };
+  const hoursFor = o => !room.estimateTouched && masterHours(o) != null ? masterHours(o) : room.estimateHours;
+  function estimateOf(o) {
+    const i = hourInfo(o);
+    return openHours(o) ? (i.extras != null && i.extrasKop == null ? null : (i.rateKop * hoursFor(o) + (i.extrasKop || 0)) / 100) : totalOf(o);
+  }
   function estimateControls(r, all) {
     const active = all.filter(o => !unavailable(o)), hourly = active.filter(openHours);
     const show = room.view === 'cmp' && !goodsOf(r) && hourly.length > 0;
     room.estimate.hidden = !show;
     if (!show) return;
-    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="1" max="168" step="1"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
-    const replies = new Set(hourly.map(answeredHours).filter(Boolean));
-    if (!room.estimateTouched && replies.size === 1) room.estimateHours = [...replies][0];
+    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="g-room-estimate-presets" role="group" aria-label="Быстрая прикидка"><button type="button" class="chip" data-action="room-estimate" data-hours="2">2 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="4">4 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="8">8 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="48">2 дня</button></div><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="1" max="24" step="0.5"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
+    const estimates = new Set(hourly.map(masterHours));
+    if (!room.estimateTouched) room.estimateHours = estimates.size === 1 && !estimates.has(null) ? [...estimates][0] : 4;
     const hours = room.estimateHours;
-    room.estimate.querySelector('input').value = hours;
-    room.estimate.querySelector('output').value = hours + ' ч';
+    room.estimate.querySelector('input').value = Math.max(1,Math.min(24,hours));
+    const different = !room.estimateTouched && estimates.size > 1 && [...estimates].some(v=>v!=null);
+    room.estimate.querySelector('output').value = different ? 'По оценкам мастеров' : gimiPriceUnitV122.hoursText(hours);
+    for (const b of room.estimate.querySelectorAll('[data-hours]')) b.setAttribute('aria-pressed',String(!different && Number(b.dataset.hours) === hours));
     const fixed = active.filter(o => !openHours(o) && hourInfo(o)?.unit !== 'hour' && totalOf(o) != null);
     const i = hourly.length === 1 && hourInfo(hourly[0]);
     room.estimate.querySelector('[data-estimate-boundary]').textContent = i && fixed.length === 1 && estimateOf(hourly[0]) != null ? gimiPriceUnitV122.hourlyBoundary(totalOf(fixed[0])*100, i.rateKop, i.extrasKop || 0) : '';
     put(room.estimate.querySelector('[data-estimate-ask]'), toAsk(all,HOURS).length ? h`<button type="button" class="g-btn g-btn--secondary g-btn--block" data-action="room-ask-hours">Спросить мастера, сколько часов</button>`.toString() : '');
   }
-  const estimateText = o => openHours(o) && estimateOf(o) != null ? '≈ ' + C.money(estimateOf(o)) + ' за ' + room.estimateHours + ' ч' : displayPrice(o);
+  const estimateText = o => openHours(o) && estimateOf(o) != null ? '≈ ' + C.money(estimateOf(o)) + ' за ' + gimiPriceUnitV122.hoursText(hoursFor(o)) + (!room.estimateTouched && masterHours(o) != null ? ', по оценке мастера' : '') : displayPrice(o);
   function putBars(r, all, cheapId) {
     const key = byNow(r),
       by = activeBy(r, all),
@@ -863,11 +886,24 @@
     }
     const foot = $in('.g-room-foot'),
       markup = footMarkup(r, o);
-    if (foot.dataset.sig === markup) return;
-    put(foot, markup);
-    updateSavedSellerButtons();
-    scheduleSavedSellerIds();
-    updateAuctionControls(r.id);
+    if (foot.dataset.sig !== markup) {
+      put(foot, markup);
+      updateSavedSellerButtons();
+      scheduleSavedSellerIds();
+      updateAuctionControls(r.id);
+    }
+    if (foot.dataset.absenceOffer !== o.id) {
+      foot.dataset.absenceOffer = o.id;
+      foot.querySelector('[data-seller-absence-mark]')?.remove();
+    }
+    if (user) {
+      void sellerAbsenceV164('face', foot, o.id);
+      const lead=slideOf(o.id)?.querySelector('.g-room-lead');
+      if (lead) {
+        lead.dataset.absenceOffer=o.id;
+        void sellerAbsenceV164('face', lead, o.id, false);
+      }
+    }
   }
   /* Остановились: переписка и прежняя карточка переезжают сюда. */
   function settle(all) {
@@ -899,7 +935,6 @@
     }
     const card = list().querySelector(':scope > [data-offer-id="' + CSS.escape(id) + '"]');
     if (card) heavy.querySelector('.g-room-card').replaceChildren(card);
-    if (user) void sellerAbsenceV164('face',heavy,id);
   }
   const allNow = () => offersOf(reqOf(room.rid));
   function look(i) {
@@ -1262,7 +1297,7 @@
   });
   C.actions.on('room-ask-all', el => room && askAll(el));
   C.actions.on('room-ask-hours', el => room && askAll(el,HOURS));
-  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = Math.max(1,Math.min(168,room.estimateHours+Number(el.dataset.step))); sync(); } });
+  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = Math.max(0.5,Math.min(10000,el.dataset.hours ? Number(el.dataset.hours) : room.estimateHours+Number(el.dataset.step))); sync(); } });
   C.actions.on('room-select', el => {
     if (typeof selectOffer === 'function') selectOffer(el.dataset.offer);
   });
@@ -1437,7 +1472,10 @@
   }
 
   /* Сравнение на месте. */
-  .g-room-estimate-controls input { flex: 1 1 120px; min-width: 0; }
+  .g-room-estimate-presets { display: flex; flex-wrap: wrap; gap: var(--g-space-2); margin: var(--g-space-2) 0; }
+  .g-room-estimate-controls { flex-wrap: wrap; }
+  .g-room-estimate-controls input { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 44px; accent-color: var(--g-green); }
+  [data-estimate-ask]:not(:empty) { margin-top: var(--g-space-3); }
   .g-room-cmp { display: none; }
   .g-room-wrap[data-view="cmp"] .g-room-list { display: none; }
   .g-room-wrap[data-view="cmp"] .g-room-cmp { display: grid; gap: 12px; }
@@ -1455,7 +1493,7 @@
     background: none; color: var(--g-ink); font: inherit; text-align: left; cursor: pointer; }
   .g-room-line > .g-room-pic { grid-row: 1 / span 3; align-self: center; width: 40px; height: 40px; }
   .g-room-line > b { font-size: var(--fs-14); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g-room-line > small { grid-column: 2 / 4; grid-row: 2; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+  .g-room-line > small { grid-column: 2 / 4; grid-row: 2; min-width: 0; overflow-wrap: anywhere; white-space: normal; font-size: var(--fs-13, 13px); color: var(--g-muted); }
   .g-room-val { font-size: var(--fs-16); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .g-room-fill { grid-column: 2 / 4; align-self: center; height: 6px; border-radius: var(--g-radius-pill,999px); overflow: hidden; background: var(--g-mist); }
   .g-room-fill::before { content: ""; display: block; width: max(4%, calc(100% * var(--part))); height: 100%; border-radius: var(--g-radius-pill,999px); background: var(--g-sage); }
@@ -1543,6 +1581,8 @@
   .g-room-send textarea { min-height: var(--g-h-m); max-height: 160px; padding: 10px 12px; border: 1px solid var(--g-line-warm); border-radius: var(--g-radius-md,14px); background: var(--g-paper); color: var(--g-ink); font: inherit; font-size: var(--fs-16); resize: vertical; }
   .g-room-all { justify-self: start; }
   .g-room-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--g-line); background: var(--g-milk); }
+  .g-room-foot:has(>[data-seller-absence-mark]) { flex-wrap: wrap; }
+  .g-room-foot > [data-seller-absence-mark] { flex: 1 0 100%; margin: 0; }
   .g-room-foot > .card-icon-v45 { flex: none; width: 48px; height: 48px; }
   .g-room-pick { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
 

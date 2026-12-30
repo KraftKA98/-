@@ -4,11 +4,13 @@
 
 AddDefaultCharset utf-8
 Options -Indexes
+ErrorDocument 404 /404.html
 
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
   AddType font/woff2 .woff2
   AddType text/javascript .js .mjs
+  AddType text/plain .md
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -20,6 +22,9 @@ Options -Indexes
   # Служебное содержимое репозитория наружу не отдаём (лучше его вообще не загружать на хостинг).
   RewriteRule ^(supabase|deploy|audit|node_modules|\.git)(/|$) - [F,L]
   RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  # Публичные модули распознавания речи и тексты лицензий: разрешаем только указанные пути.
+  RewriteRule ^stt/.+\.mjs$ - [L]
+  RewriteRule ^(CAR_BRAND_SOURCES|DIRECTORY_SOURCES|MODEL_CATALOG_SOURCES|PHONE_MODEL_LICENSE|PRODUCT_BRAND_SOURCES|PRODUCT_ICONS_DISCLAIMER|PRODUCT_ICONS_LICENSE)\.md$ - [L]
   RewriteRule \.(md|sql|sh|cjs|mjs|py|log|map)$ - [F,L]
   RewriteRule ^(index\.src\.html|build\.mjs|package(-lock)?\.json)$ - [F,L]
 </IfModule>

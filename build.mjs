@@ -5,6 +5,7 @@
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
+import { noticeChanges } from './scripts/consent-revisions-v157.mjs';
 import { sitePolicy, backendOrigin } from './scripts/csp-v164.mjs';
 import { collect, problems, stamp } from './scripts/handler-calls-v164.mjs';
 import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
@@ -70,6 +71,7 @@ function cssBody(files) {
 const brandFields = { 'car-brands.js': ['carBrandDirectory', ['name','slug']], 'product-brands.js': ['productBrandDirectory', ['name','id','groups']] };
 function runtimeText(file) {
   const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  if (file === 'docs-v164.js') return text.replace('/* DOC_NOTICE_CHANGES */ {}', JSON.stringify(noticeChanges()));
   const spec = MINIFY && brandFields[file];
   if (!spec) return text;
   const [name, keys] = spec, rows = runInNewContext(text + '\n' + name, Object.create(null), { timeout: 1000 });
@@ -170,7 +172,7 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   const lazyFiles = roots.filter(f => !direct.has(f) && new RegExp(`['"]${f.replace(/\./g, '\\.')}['"]`).test(texts));
   mkdirSync('lazy', { recursive: true });
   const map = lazyFiles.map(file => {
-    const code = shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file) + '\n';
+    const code = shrink('js', runtimeText(file), file) + '\n';
     const name = `lazy/${file.replace(/\.js$/, '')}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
     if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
     return [file, name];

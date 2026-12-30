@@ -72,9 +72,36 @@
       root.querySelector('[data-dm-retry]').onclick = () => render(root);
     }
   }
+  /* RPC возвращает полный список своих покупок. Ставка без часов — не сумма.
+     Пересчитываем только расходы из известных итогов, не меняя число сделок. */
+  function knownExpenses(d) {
+    const unknown = (d.purchases || []).filter(p=>gimiPriceUnitV122.dealRate(p) != null);
+    if (!unknown.length) return d;
+    const complete = d.purchases.filter(p=>p.status === 'completed' && gimiPriceUnitV122.dealRate(p) == null && p.offer_price != null);
+    const months = new Map(), categories = new Map();
+    const cutoff = new Date(d.today || new Date().toISOString().slice(0,10));
+    cutoff.setUTCFullYear(cutoff.getUTCFullYear()-1);
+    const mKey = p=>p.completed_at?.slice(0,7);
+    function add(map,key,p) {
+      const row = map.get(key) || { total:0, count:0 };
+      row.total += Number(p.offer_price);
+      row.count++;
+      map.set(key,row);
+    }
+    for (const p of complete) {
+      if (p.completed_at && new Date(p.completed_at)>cutoff) add(months,mKey(p),p);
+      add(categories,p.category,p);
+    }
+    return { ...d,
+      stats:{...d.stats, spent_total:complete.reduce((a,p)=>a+Number(p.offer_price),0),
+        savings_total:complete.reduce((a,p)=>a+Number(p.savings?.amount||0),0), savings_count:complete.filter(p=>p.savings?.amount).length,
+        missing_total:unknown.filter(p=>p.status==='completed').length},
+      months:[...months].sort(([a],[b])=>a.localeCompare(b)).map(([month,row])=>({month,...row})),
+      categories:[...categories].sort((a,b)=>b[1].total-a[1].total).map(([category,row])=>({category,...row})) };
+  }
   function paint() {
     const root = state.root,
-      d = state.data;
+      d = state.data && knownExpenses(state.data);
     if (!root || !d) return;
     root.removeAttribute('aria-busy');
     const P = d.purchases || [],
@@ -116,7 +143,7 @@
       saved = Number(s.savings_total || 0),
       soon = Number(s.warranties_soon || 0);
     return `<div class="dm-tiles-v151">
-      <section class="dm-tile-v151"><h2>Потрачено</h2><p class="dm-num-v151">${rub(s.spent_total)}</p><p class="dm-sub-v151">${n ? `${n} ${plural(n, 'завершённая покупка', 'завершённые покупки', 'завершённых покупок')}` : 'Завершённых покупок пока нет'}${s.active_count ? ` · ${s.active_count} в процессе` : ''}</p></section>
+      <section class="dm-tile-v151"><h2>Потрачено</h2><p class="dm-num-v151">${rub(s.spent_total)}</p><p class="dm-sub-v151">${n ? `${n} ${plural(n, 'завершённая покупка', 'завершённые покупки', 'завершённых покупок')}` : 'Завершённых покупок пока нет'}${s.active_count ? ` · ${s.active_count} в процессе` : ''}${s.missing_total ? ' · Без известного итога: ' + s.missing_total : ''}</p></section>
       <section class="dm-tile-v151 dm-save-v151"><h2>Подтверждённая экономия <button type="button" class="dm-info-v151" aria-expanded="false" aria-controls="dmSaveHowV151" data-dm-info aria-label="Как считается экономия">?</button></h2>
         <p class="dm-num-v151">${saved > 0 ? rub(saved) : '—'}</p><p class="dm-sub-v151">${saved > 0 ? `по ${s.savings_count} ${plural(Number(s.savings_count), 'покупке', 'покупкам', 'покупкам')}` : 'Пока не с чем честно сравнить'}</p>
         <p class="dm-how-v151" id="dmSaveHowV151" hidden>Считаем только по завершённым сделкам, где по тому же желанию пришло не меньше двух предложений других продавцов: медиана их цен минус цена выбранного. «Скидки от рекомендованной цены» и предположения не учитываем — если сравнить не с чем, экономию не показываем.</p></section>
@@ -187,12 +214,14 @@
       ${buyer ? `<button type="button" class="dm-link-v151" data-dm-warranty="${p.deal_id}">Изменить</button>` : ''}</div>`;
   }
   function savingsMarkup(p) {
+    if (gimiPriceUnitV122.dealRate(p) != null) return '';
     const s = p.savings || {};
     if (s.amount)
       return `<span class="dm-saved-v151" title="Медиана ${s.compared} других предложений по этому желанию — ${rub(s.median)}">Экономия ${rub(s.amount)}</span>`;
     return '';
   }
   function savingsNote(p) {
+    if (gimiPriceUnitV122.dealRate(p) != null) return '';
     const s = p.savings || {};
     if (s.amount)
       return `<p class="dm-note-v151">Экономия подтверждена: медиана ${s.compared} ${plural(Number(s.compared), 'другого предложения', 'других предложений', 'других предложений')} по этому желанию — ${rub(s.median)}.</p>`;
@@ -236,7 +265,7 @@
     return row(` data-dm-deal="${p.deal_id}"${more.has(p.deal_id) ? ' open' : ''}`, {
       title: p.title, category: p.category, facts: [p.seller_name, brief(p.completed_at || p.selected_at)],
       note: left >= 0 && left <= 30 ? `Гарантия: ${left ? 'осталось ' + gimmiCore.plural(left, 'день', 'дня', 'дней') : 'последний день'}` : '',
-      sum: p.offer_price != null ? rub(p.offer_price) : '—', side: (STATUS[p.status] || [p.status])[0],
+      sum: p.offer_price != null ? esc(gimiPriceUnitV122.dealPriceText(p, true)) : '—', side: (STATUS[p.status] || [p.status])[0],
       body: `<div class="dm-price-v151">${Number(p.quantity) > 1 ? `<span>${p.quantity} шт.</span>` : ''}${savingsMarkup(p)}<span>${esc(day(p.completed_at || p.selected_at))} · ${esc(p.category)}${p.city ? ' · ' + esc(p.city) : ''}</span></div>
       ${savingsNote(p)}
       ${p.status === 'cancelled' ? '' : warrantyMarkup(p)}

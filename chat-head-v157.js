@@ -115,7 +115,7 @@
       pin.type = 'button';
       pin.className = 'chat-pin-v157';
       pin.dataset.action = 'chat-pin';
-      pin.innerHTML = gimmiCore.html`<span>${wish?.title || 'Предложение'}</span><b>${typeof money === 'function' ? money(offer.price) : offer.price + ' ₽'}</b>`;
+      pin.innerHTML = gimmiCore.html`<span>${wish?.title || 'Предложение'}</span><b>${gimiPriceUnitV122.chatPrice(offer,deals)}</b>`;
       pin.setAttribute('aria-label', 'Показать предложение целиком');
       scroll.before(pin);
     }
@@ -214,10 +214,10 @@
         name = t.other_name || (sellerSide ? 'Покупатель' : 'Продавец'),
         other = sellerSide ? wish?.buyer_id : o.seller_id;
       if (other && t.other_name) names.set(other, name); // п. 757: шапка чата возьмёт готовое имя
-      const price = typeof money === 'function' ? money(o.price) : o.price + ' ₽';
+      const price = gimiPriceUnitV122.chatPrice(o,deals);
       const last = wait ? bar : t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : threads ? 'Сообщений пока нет' : '';
       const fresh = window.gimmiTasks?.chats(id) || 0; // новый аудит, п. 454: непрочитанное — строка выделена и с числом
-      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${wait ? bar : name}</b><span class="small muted">${role}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
+      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${wait ? bar : name}</b><span class="small muted">${role}</span></span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-row-v164"><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
     });
     const html = fail + gimmiCore.html`<div class="inbox-list-v158"${wait ? gimmiCore.html` aria-busy="true"` : ''}>${rows}</div>`;
     if (host.rowsV164 !== html || !host.querySelector('.inbox-list-v158')) { host.innerHTML = host.rowsV164 = html; queueRequestPhotos(); } // то же самое не перерисовываем: фото не мигают

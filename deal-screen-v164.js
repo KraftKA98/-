@@ -87,11 +87,13 @@
     H`<button type="button" class="${H.raw(kind ? 'btn ghost block' : 'btn block')}" ${H.raw(kind ? '' : MAIN)} data-action="deal-step" data-deal="${s.deal_id}" data-step="${step}" data-rev="${Number(s.revision)}">${label}</button>`;
 
   /* ---------- Вещь: фото или рисунок категории, название, цена, вторая сторона ---------- */
-  const price = c => (c.price == null ? '' : H.raw(window.gimmiDealRules?.agreed(c.price, c.was) || gimmiCore.esc(money(c.price))));
+  const rate = s => window.gimiPriceUnitV122?.dealRate(deals.find(d => d.id === s.deal_id)) ?? null;
+  const price = (s,c) => c.price == null ? '' : rate(s) != null ? window.gimiPriceUnitV122.rub(rate(s)) + ' за час'
+    : H.raw(window.gimmiDealRules?.agreed(c.price, c.was) || gimmiCore.esc(money(c.price)));
   const pic = (s, c) =>
     H`<span class="g-deal-pic" aria-hidden="true">${H.raw(window.gimmiWishArtV159?.(c.category, s.title) || '')}${c.photo ? H`<img data-request-photo="${c.photo}" alt="" hidden>` : ''}</span>`;
   const what = (s, c, id) =>
-    H`<span class="g-deal-what"><b${H.raw(id ? ' id="' + id + '"' : '')}>${s.title || 'Сделка'}</b><span class="g-deal-price">${price(c)}</span><span class="g-deal-peer">${s.is_buyer ? 'Продавец' : 'Покупатель'}: ${c.peer || '—'}</span></span>`;
+    H`<span class="g-deal-what"><b${H.raw(id ? ' id="' + id + '"' : '')}>${s.title || 'Сделка'}</b><span class="g-deal-price">${price(s,c)}</span><span class="g-deal-peer">${s.is_buyer ? 'Продавец' : 'Покупатель'}: ${c.peer || '—'}</span></span>`;
   const thing = (s, c) =>
     H`<button type="button" class="g-deal-thing" data-action="deal-wish" data-request="${s.request_id}" aria-label="Открыть желание «${s.title || ''}»">${pic(s, c)}${what(s, c)}</button>`;
 
@@ -266,7 +268,7 @@
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
         ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
-        ${date(s, c, live, !/data-main-action-v51/.test(act))}${H.raw(act)}
+        ${date(s, c, live, !/data-main-action-v51/.test(act))}${rate(s) != null && s.stage === "selected" ? H`<p class="small g-deal-note">Сумма не определена: часы не согласованы</p>` : ''}${H.raw(act)}
         <div class="g-deal-quick"><button type="button" class="btn ghost" data-action="deal-chat" data-offer="${s.offer_id}">Чат</button>${
           live ? H`<button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">${uiIconRaw('calendar')}Дата</button>` : ''}</div>
       </section><!--deal-team-->

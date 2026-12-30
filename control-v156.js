@@ -4,6 +4,12 @@
 (() => {
   'use strict';
   if (window.gimmiControlV156) return;
+  gimmiCore.style('control-back-v164', `@media(min-width:900px){
+    /* CONTROL шире обычной страницы; область стрелки повторяет его ширину. */
+    .page-back-row-v50:has(~#main>#admin.active .c156){width:min(calc(100% - 64px),1440px);max-width:none}
+    .page-back-row-v50:has(~#main>#admin.active .c156)>button{left:0}
+    @media(min-width:1280px){#workNav:not([hidden])~.page-back-row-v50:has(~#main>#admin.active .c156){width:min(calc(100% - 320px),1440px);max-width:none}}
+}`, 'screens');
   const E = s =>
     typeof esc === 'function'
       ? esc(s)
@@ -218,7 +224,7 @@
         `<button type="button" role="tab" aria-selected="${k === sec}" class="btn ${k === sec ? '' : 'ghost'}" data-c156-tab="${k}">${t}</button>`
     ).join('');
     host.innerHTML = `<div class="c156" data-c156="${sec}"><h2 class="c164-head"><select class="c164-pick" data-c156-pick aria-label="Раздел">${pick}</select>${back}</h2>
-      <div class="c156-tabs" role="tablist" aria-label="Разделы">${tabs}</div><div data-c156-body><div class="loader">Загрузка…</div></div></div>`;
+      <div class="c156-tabs" role="tablist" aria-label="Разделы">${tabs}</div><p class="notice" role="status" data-maintenance-control hidden></p><div data-c156-body><div class="loader">Загрузка…</div></div></div>`;
     const root = host.firstElementChild;
     root.addEventListener('click', e => {
       const t = e.target.closest('[data-c156-tab]');
@@ -245,6 +251,7 @@
       const f = e.target.closest('[data-c164-filter]');
       if (f) void load(root, 'concierge', { ...calls.filter, [f.dataset.c164Filter]: f.value });
     });
+    void maintenance().then(m => m.bindControl(root), error => gimmiCore.report('maintenance', 'control', error));
     void load(root, sec, {});
   }
   /* п. 418: на телефоне таблица читается строками «название — число»: подпись столбца берётся из заголовка. */

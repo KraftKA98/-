@@ -118,7 +118,7 @@ const workspaceLists = (() => {
       if (actor) void load();
       else if (left)
         try {
-          localStorage.removeItem(KEY);
+          if (JSON.parse(localStorage.getItem(KEY))?.u === left) localStorage.removeItem(KEY);
         } catch {
           /* ignore: хранилище недоступно — копии и не было */
         }

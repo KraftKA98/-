@@ -539,8 +539,8 @@ async function featureDelivery(browser, desktop) {
 
 /* ====================== 3. Объединение похожих желаний ====================== */
 async function featureMatch(browser, desktop) {
-  const tag = desktop ? 'компьютер' : 'телефон', pre = (desktop ? 'd' : 'm') + '3', n = Date.now() % 100000;
-  const buyer = S.addUser('mtb' + n), u2 = S.addUser('mtc' + n), u2b = S.addUser('mte' + n), u3 = S.addUser('mtf' + n), u4 = S.addUser('mtg' + n), u5 = S.addUser('mth' + n), u6 = S.addUser('mti' + n), stranger = S.addUser('mtx' + n);
+  const tag = desktop ? 'компьютер' : 'телефон', pre = (desktop ? 'd' : 'm') + '3', n = 54321;
+  const key = (desktop ? 'd' : 'm') + Date.now(), buyer = S.addUser('mtb' + key), u2 = S.addUser('mtc' + key), u2b = S.addUser('mte' + key), u3 = S.addUser('mtf' + key), u4 = S.addUser('mtg' + key), u5 = S.addUser('mth' + key), u6 = S.addUser('mti' + key), stranger = S.addUser('mtx' + key);
   console.log(`\n=== 3. ОБЪЕДИНЕНИЕ ПОХОЖИХ ЖЕЛАНИЙ · ${tag.toUpperCase()} ===`);
   admin(`truncate public.requests cascade; truncate public.hochu_crowd_campaigns_v200 cascade`); /* только стенд: подбор проверяется на известном наборе записей */
   const pubs = who => count('gimi_buyer_private.publications', `user_id = ${q(who.id)}`);

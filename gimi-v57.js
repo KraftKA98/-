@@ -205,7 +205,7 @@ setAccountV29 = function (next) {
   return result;
 };
 /* back — другое действие вместо «Вернуть»: п. 715, «Открыть», когда человек уже ушёл на другой экран */
-function offerUndoV57(message, work, back) {
+function offerUndoV57(message, work, back, duration = 10000) {
   clearUndoV57();
   const host = document.createElement('aside');
   host.className = 'undo-v57';
@@ -223,7 +223,7 @@ function offerUndoV57(message, work, back) {
     stamp: accountStampV29(),
     timer: setTimeout(() => {
       if (undoV57 === item) clearUndoV57();
-    }, 10000)
+    }, duration)
   });
   button.onclick = async () => {
     if (button.disabled || !accountCurrentV29(item.stamp)) return;
@@ -310,8 +310,13 @@ const connectionBarV57 = (() => {
   host.setAttribute('role', 'status');
   host.hidden = true;
   const windowOpen = () => !!$('overlay')?.classList.contains('show');
+  function syncOffset() {
+    const height = !host.hidden && host.previousElementSibling?.matches('header') ? host.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty('--connection-h-v57', height + 'px');
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(syncOffset).observe(host);
   function place() {
-    if (host.hidden) return;
+    if (host.hidden) { syncOffset(); return; }
     // О сбое обновления ленты говорим на экране; о связи — и в открытом окне: экран под ним не виден.
     const head = host.dataset.state !== 'failed' && windowOpen() && $('modal').querySelector('.modalhead');
     if (head) {
@@ -320,6 +325,7 @@ const connectionBarV57 = (() => {
       const header = document.querySelector('header');
       if (header.nextElementSibling !== host) header.after(host);
     }
+    syncOffset();
   }
   function update() {
     const off = navigator.onLine === false,

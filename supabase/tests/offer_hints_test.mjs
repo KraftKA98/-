@@ -127,4 +127,7 @@ ok(U.compose({unit:'job',unitPrice:'500',duration:'1'}).price,'500','фикс н
 ok(U.compose({unit:'job',unitPrice:'500',duration:'0.25'}).field,'duration','невалидная оценка отклоняется');
 ok(U.parse(900,stored.replace('2.5','-1')).duration,null,'невалидная сохранённая оценка не используется');
 ok(U.parse(900,U.setLines(stored,[[U.LABELS.duration,null]])).duration,null,'оценку можно удалить');
+ok(U.dealRate({offer_price:900,offer_description:stored}),90000,'972: оценка мастера не превращает ставку в сумму');
+ok(U.dealPriceText({offer_price:900,offer_description:stored},true).replace(/\s/g,' '),'900 ₽ за час · итог не указан','972: архив явно подписывает неизвестный итог');
+ok(U.dealRate({offer_price:500,offer_description:'Работа'}),null,'972: историческая фиксированная цена не меняется');
 console.log(`offer_hints: проверок ${n}, все пройдены`);

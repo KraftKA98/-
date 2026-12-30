@@ -219,7 +219,7 @@
       ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
       ask('corp', r) && 'корпоративный заказ', what].filter(Boolean).join(' · ');
     const side = deal ? '' : live ? C.plural(live, 'предложение', 'предложения', 'предложений') : r.status === 'open' ? 'нет ответов' : '';
-    return line('wish-row', r.id, yours(s), pic(r), r.title, [(s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения') + (s?.action?.kind === 'again' ? ' · создать такое же' : ''), more], deal?.offer_price ? C.money(deal.offer_price) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
+    return line('wish-row', r.id, yours(s), pic(r), r.title, [(s?.label || gimmiCard.baseStatus(r) || 'Ищет предложения') + (s?.action?.kind === 'again' ? ' · создать такое же' : ''), more], deal?.offer_price ? gimiPriceUnitV122.dealPriceText(deal) : r.budget ? 'до ' + C.money(r.budget) : 'цена обсуждается', side);
   }
   /* head и tail — пояснение архива и кнопка «Загрузить более ранние желания»: их передаёт navigation-v34.js. */
   function wishes(host, rows, archive, head, tail) {
@@ -244,7 +244,7 @@
   function dealRow([d, s]) {
     const at = d.status === 'selected' && S.row(d.id)?.agreed_at, r = { category: d.category, title: d.title, image_paths: d.photo ? [d.photo] : [] };
     const state = s?.label || { completed: 'Сделка завершена', cancelled: 'Сделка отменена' }[d.status] || 'В работе';
-    return line('my-deal', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + short(at)].filter(Boolean).join(' · ')], C.money(d.price), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
+    return line('my-deal', d.id, yours(s), pic(r), d.title, [state, [d.peer || (dealing.role === 'buyer' ? 'Продавец' : 'Покупатель'), at && 'встреча ' + short(at)].filter(Boolean).join(' · ')], gimiPriceUnitV122.dealPriceText(deals.find(x=>x.id===d.id) || d), d.status === 'selected' ? '' : C.day(d.closed_at || d.completed_at || d.selected_at, true));
   }
   function deals(host, page, role, archive) {
     const at = document.activeElement?.dataset.action === 'deals-more' && host.querySelectorAll('.offer-row-v164').length;

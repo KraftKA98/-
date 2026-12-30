@@ -45,6 +45,14 @@ async function open(browser, origin, desktop, version, rollback) {
         await o.page.locator('#updateV152 .update-go-v152').click();
         assert.equal(o.loads(), 1, T + ': обновление при незавершённом вводе');
         assert.equal(await input.inputValue(), 'Не потеряй мой текст');
+        const reason = o.page.locator('#updateV152 .update-reason-v152');
+        assert.match(await reason.innerText(), /Сначала допиши или сотри текст на Главной/);
+        assert(await reason.evaluate(el => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + 2, r.y + r.height / 2)); }));
+        await o.page.evaluate(() => navigate('catalog'));
+        await o.page.locator('#updateV152 .update-go-v152').click();
+        await o.page.locator('#updateV152 .update-show-v152').click();
+        assert.equal(await input.inputValue(), 'Не потеряй мой текст');
+        assert(await input.isVisible());
         await input.fill('');
         await Promise.all([o.page.waitForNavigation({ waitUntil:'domcontentloaded' }),o.page.locator('#updateV152 .update-go-v152').click()]);
         await until(o.page, async () => await o.page.locator('#updateV152').count() === 1, 9000);
@@ -113,6 +121,44 @@ async function open(browser, origin, desktop, version, rollback) {
         await c.st.ctx.close();
         console.log('ok  ' + T + ': откат с отметкой — плашка и только явная перезагрузка');
       }
+    }
+    // 948: каталог — уже применённый поиск, не черновик.
+    {
+      const o = await open(browser, origin, false);
+      await o.page.goto(origin + '?go=catalog', { waitUntil: 'domcontentloaded' });
+      await o.page.fill('#search', 'монитор');
+      await o.page.locator('#updateV152 .update-go-v152').waitFor();
+      await Promise.all([o.page.waitForNavigation({ waitUntil:'domcontentloaded' }),o.page.locator('#updateV152 .update-go-v152').click()]);
+      assert.equal(o.loads(), 2);
+      await o.page.waitForFunction(() => document.getElementById('search')?.value === 'монитор');
+      await o.st.ctx.close();
+      console.log('ok  948: обновление при введённом поиске каталога');
+    }
+    // 964: реальные открытия и закрытия редактора. После GC поле не удерживает целый DOM формы.
+    {
+      const who = S.addUser('a66memory-' + Date.now()), st = await S.openBrowser(browser, { origin, desktop: true, startAs: who });
+      const p = await st.open();
+      await p.waitForFunction(() => user && requestsReadyV138 && profile?.id === user.id);
+      const cdp = await st.ctx.newCDPSession(p);
+      const cycle = async () => {
+        await p.evaluate(() => openRequest());
+        await p.fill('#modal form [name=title]', 'Тест закрытой формы');
+        await p.evaluate(() => closeModal());
+        await p.locator('#overlay:not(.show)').waitFor({ state: 'attached' });
+      };
+      for (let i=0;i<3;i++) await cycle();
+      await S.settle(p, 2000);
+      await cdp.send('HeapProfiler.collectGarbage');
+      const before = await cdp.send('Memory.getDOMCounters');
+      for (let i=0;i<30;i++) await cycle();
+      await S.settle(p, 2000);
+      await cdp.send('HeapProfiler.collectGarbage');
+      const after = await cdp.send('Memory.getDOMCounters');
+      console.log('964: DOM counters ' + JSON.stringify({before,after}));
+      assert(after.nodes <= before.nodes + 150, 'DOM nodes held after closing forms');
+      assert(after.jsEventListeners <= before.jsEventListeners + 25, 'listeners held after closing forms');
+      await st.ctx.close();
+      console.log('ok  964: 30 закрытий редактора не удерживают DOM');
     }
   } finally { await browser.close(); server.close(); }
   console.log('autoupdate_v156: все проверки пройдены');

@@ -20,7 +20,7 @@ const spare = new Function(core.slice(from, to) + '; return parseWish;')();
 globalThis.parseWishV72 = spare; // как в браузере: полный разбор запоминает запасной и подменяет его
 const require = createRequire(import.meta.url);
 const { parseWishSpeechV151: speech, parsePriceV164: search } = require('../../voice-parse-v151.js');
-const { parse: full, modelOf } = require('../../wish-phrase-v164.js');
+const { parse: full, modelOf, phoneTail } = require('../../wish-phrase-v164.js');
 
 let passed = 0, failed = 0;
 const check = (name, ok, detail) => { if (ok) passed++; else { failed++; console.log('FAIL ' + name + (detail === undefined ? '' : ' — ' + JSON.stringify(detail))); } };
@@ -150,7 +150,9 @@ check('город в конце без предлога — только кру�
   const m = s => modelOf(speech(s));
   const want = [['Смартфон iPhone 15 256 ГБ 37412', 'iPhone 15'], ['хочу купить чёрный айфон 15 про на 256 гигабайт до 70 тысяч', 'iPhone 15 Pro'], ['samsung galaxy s24 ultra', 'Galaxy S24 Ultra'],
     ['ноутбук asus vivobook 15', 'vivobook 15'], ['пылесос dyson v15', 'v15'], ['лада веста до 900 тысяч', 'Веста'], ['телевизор lg 55 дюймов', ''], ['кроссовки найк 42 размер', ''],
-    ['холодильник бош двухкамерный', ''], ['смартфон самсунг', '']];
+    ['холодильник бош двухкамерный', ''], ['смартфон самсунг', ''],
+    ['iPhone 11 128 ГБ 9000', 'iPhone 11'], ['iPhone 13 2022', 'iPhone 13'], ['Samsung Galaxy S21 8500', 'Galaxy S21'], ['Nokia 3310', 'Nokia 3310'], ['Ryzen 5 5600', 'Ryzen 5 5600'], ['Core i7 8700', 'Core i7 8700'], ['iPad Pro 11 2022', 'iPad Pro 11'], ['RTX 4060', 'RTX 4060']];
+  check('четыре цифры: цена предлагается, год переносится, не подставляя бюджет', phoneTail(speech('iPhone 11 128 ГБ 9000')).budgetHint === 9000 && phoneTail(speech('iPhone 13 2022')).year === '2022' && !phoneTail(speech('iPhone 13 2022')).budgetHint);
   for (const [text, model] of want) check(`модель из «${text}»`, m(text) === model, m(text));
 }
 

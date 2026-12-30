@@ -47,6 +47,21 @@ export function prepare(w, known) {
    Полной гарантии проверка слов не даёт: «Ленина 5» без слова «улица» она не узнает. */
 const PRICES = /\d{1,3}(?:\s\d{3})+\s*[-–—]\s*\d{1,3}(?:\s\d{3})+\s*(?:₽|руб|км)/gi; // «12 000 - 15 000 ₽» — не телефон
 const CONTACT = /@|https?:|www\.|\d[\d\s()+-]{8,}\d|t\.me\//i;
+/* Только при сборке поисковых страниц: псевдонимы, написанная словами почта,
+   регистрационные знаки и VIN не должны выйти вместе с описанием. Max/ВК —
+   также обычные названия, поэтому для них нужны явные признаки обращения или ника. */
+const WORD_MAIL = /[a-z0-9._%+-]+\s+собака\s+[a-z0-9-]+(?:\s+точка\s+[a-z0-9-]+)+/i;
+const CAR_NUMBER = /(?:^|[^\p{L}\p{N}])[АВЕКМНОРСТУХABEKMHOPCTYX]\s*\d{3}\s*[АВЕКМНОРСТУХABEKMHOPCTYX]{2}\s*\d{2,3}(?![\p{L}\p{N}])/iu;
+const VIN = /(?:^|[^\p{L}\p{N}])(?=[A-HJ-NPR-Z0-9]{17}(?![\p{L}\p{N}]))(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])(?=[A-HJ-NPR-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}/iu;
+const MESSENGER = /(?:^|[^\p{L}\p{N}])(?:телеграм[а-яё]*|telegram|тг|в[ао]тсап[а-яё]*|whatsapp|вайбер|viber)(?![\p{L}\p{N}])(?:\s*[:–—-]?\s*)([a-z][a-z0-9_]{2,}|ник(?![а-яё]))/giu;
+const AMBIGUOUS = /(?:^|[^\p{L}\p{N}])(?:max|макс|вк|vk)(?![\p{L}\p{N}])\s*[:–—-]?\s*(?:ник\s*[:–—-]?\s*)?([a-z][a-z0-9_]{2,})(?![a-z0-9_])/giu;
+const CONTACT_CONTEXT = /(?:^|[^а-яё])(?:ник|мой|пиши[а-яё]*|напиши[а-яё]*|аккаунт|профиль|связь)(?![а-яё])/i;
+function hiddenContact(line) {
+  if (WORD_MAIL.test(line) || CAR_NUMBER.test(line) || VIN.test(line)) return true;
+  const merchandise = /(?:наклейк|стикер|значок|футболк|логотип|сувенир)/i.test(line);
+  if ([...line.matchAll(MESSENGER)].some(m => !merchandise || /[_0-9]|ник/i.test(m[1]) || CONTACT_CONTEXT.test(line))) return true;
+  return [...line.matchAll(AMBIGUOUS)].some(m => /[_0-9]/.test(m[1]) || CONTACT_CONTEXT.test(line));
+}
 const ENTRANCE = /\d\s*-?[а-яё]{0,2}\s*подъезде?(?![а-яё])|подъезд[а-яё]*[\s:№]*\d/i;
 const STREET = '(?:ул(?=[.\\s])|улиц|просп|пр-т|переул|пер(?=\\.)|наб(?=\\.)|набережн|бульвар|б-р|мкр|шоссе)[а-яё]*';
 const ORDINARY = [
@@ -58,7 +73,7 @@ const ORDINARY = [
 /** Есть ли в строке личное: адрес, имя, контакт, просьба позвонить. words — PERSONAL из same-v108.js. */
 export function personal(line, words) {
   line = line.replace(PRICES, ' ');
-  if (CONTACT.test(line) || ENTRANCE.test(line)) return true;
+  if (CONTACT.test(line) || ENTRANCE.test(line) || hiddenContact(line)) return true;
   return words.test(ORDINARY.reduce((t, re) => t.replace(re, ' '), line));
 }
 /** Список PERSONAL из текста same-v108.js: один на приложение и на сборку страниц. */

@@ -51,8 +51,12 @@ function syncCrowdFavoritesV45() {
       const ids = await crowdFavoritesRpcV45('ids');
       if (!accountCurrentV29(stamp)) return;
       if (!Array.isArray(ids)) throw Error('Не удалось загрузить избранное');
-      crowdSavedV45 = new Set(ids);
+      const merged = new Set(ids);
+      const added = await gimmiFavoriteTransferV164.mergeGroups(merged, stamp);
+      if (!accountCurrentV29(stamp)) return [];
+      crowdSavedV45 = merged;
       paintCrowdFavoritesV45();
+      return added;
     } catch (e) {
       if (accountCurrentV29(stamp)) {
         crowdFavoriteActorV45 = undefined;
@@ -60,7 +64,7 @@ function syncCrowdFavoritesV45() {
       }
     }
   })();
-  crowdFavoritePromiseV45.catch(() => {});
+  crowdFavoritePromiseV45.catch(e => gimmiCore.report('crowd-favorite-sync', 'compact-favorites-v45', e));
   return crowdFavoritePromiseV45;
 }
 async function toggleCrowdFavoriteV45(id) {

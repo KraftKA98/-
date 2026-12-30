@@ -10,6 +10,23 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 const state = page => page.evaluate(() => ({ ...window.wishFrameV157.state(), expanded: document.getElementById('wishFrameBtnV157').getAttribute('aria-expanded'), hidden: document.getElementById('wishFramePanelV157').hidden, loop: +document.getElementById('wishFrameV157').dataset.loopV157 || 0, scrollY, sw: document.documentElement.scrollWidth, vw: innerWidth }));
 
+async function checkContrast(page,panel,label) {
+    for (const scheme of ['light','dark']) {
+      await page.evaluate(t=>{const dark=document.documentElement.dataset.themeV78==='dark';if(dark!==(t==='dark'))document.getElementById('themeToggleV78').click();},scheme);
+      await page.waitForFunction(t=>{const dark=document.documentElement.dataset.themeV78==='dark',sheet=document.querySelector('link[data-dark-v164]');return dark===(t==='dark')&&(!dark||sheet?.media==='all'&&!!sheet.sheet);},scheme);
+      const checks = await panel.evaluate(p => {
+        const rgb = c => (c.match(/[\d.]+/g) || []).slice(0,3).map(Number);
+        const lum = c => rgb(c).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+        const ratio = (a,b) => (Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+        const tags = [...p.querySelectorAll('.wf-tag-v157')];
+        const contrasts = tags.map(tag=>({opacity:+getComputedStyle(tag).opacity,ratio:ratio(getComputedStyle(tag.querySelector('em')).color,getComputedStyle(tag).backgroundColor)}));
+        const num = p.querySelector('.wf-cn-v157').getBoundingClientRect(), caption = p.querySelector('.wf-ct-v157').getBoundingClientRect();
+        return { contrasts, aligned: Math.abs(num.top-caption.top)<=2 };
+      });
+      assert(checks.aligned && checks.contrasts.every(t=>t.opacity===1&&t.ratio>=4.5), `${label} ${scheme}: контраст и подпись ${JSON.stringify(checks)}`);
+    }
+}
+
 async function closedAtStart(page, T, desktop) {
   const s = await state(page);
   assert.equal(s.open, false, T + ': блок открыт при входе');
@@ -82,6 +99,7 @@ async function scenario(browser, origin, desktop, who) {
   assert.match(await next.getAttribute('aria-label'), /Сначала/);
   const final = await page.locator(root + ' .wf-fin-v157').evaluate(e => +getComputedStyle(e).opacity);
   assert.equal(final, 1, T + ': видна выбранная сделка');
+  if (desktop) await checkContrast(page,page.locator(root),T);
   await prev.click(); await verify(2);
   await prev.focus(); await page.keyboard.press('Enter'); await verify(1);
   assert(await next.evaluate(e => e === document.activeElement), T + ': фокус после возврата на первый шаг');
@@ -196,7 +214,7 @@ async function firstScreen(browser, origin) {
   await next.click(); assert.equal((await state(page)).step, 2);
   await next.click(); assert.equal((await state(page)).step, 3);
   const end = () => page.evaluate(() => { const o = e => +getComputedStyle(e).opacity, h = document.querySelector('#wishFrameHeroV164'); return { deal: o(h.querySelector('.wf-fin-v157')), tags: [...h.querySelectorAll('.wf-tag-v157')].map(o), win: h.querySelectorAll('.wf-tag-v157.win').length }; });
-  assert.deepEqual(await end(), { deal: 1, tags: [.6, 1, .6], win: 1 }, T + ': последний кадр');
+  assert.deepEqual(await end(), { deal: 1, tags: [1, 1, 1], win: 1 }, T + ': последний кадр');
   /* Смена окна в другом разделе не должна оставлять сцену прежней ширины. */
   await page.evaluate(() => navigate('catalog'));
   await page.setViewportSize({ width: 1040, height: 900 });
@@ -273,6 +291,7 @@ async function compactSheet(browser, origin) {
     assert(Math.max(...frames.map(x=>x.y))-Math.min(...frames.map(x=>x.y)) <= 1 && Math.max(...frames.map(x=>x.x))-Math.min(...frames.map(x=>x.x)) <= 1, `${width}×${height}: кнопка смещается между этапами`);
     const {tags, area} = frames[2];
     assert(tags.length === 3 && tags.filter(t=>t.win).length === 1 && tags.every(t=>t.opacity>0&&t.left>=area.left-1&&t.right<=area.right+1&&t.top>=area.top-1&&t.bottom<=area.bottom+1), `${width}×${height}: не все варианты выбора помещаются ${JSON.stringify(tags)}`);
+    await checkContrast(page, panel, `${width}×${height}`);
     assert.deepEqual(st.pageErrors, []);
     await st.ctx.close();
     console.log(`ok  ${width}×${height}: видимый и устойчивый шаг, три предложения в финале`);

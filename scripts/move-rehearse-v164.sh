@@ -89,3 +89,6 @@ for n in 1 2; do
  dropdb "target$n"
  echo "rehearsal $n rollback by discarding isolated target: $(( $(date +%s) - start )) s"
 done
+# Следующая репетиция: снимок структуры и все миграции ГИММИ; только синтетика.
+supabase/tests/ci/make-stand.sh gimi_move_full
+STAND_DB=gimi_move_full node supabase/tests/move_manifest_v164_dbtest.mjs

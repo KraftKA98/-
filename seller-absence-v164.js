@@ -1,6 +1,8 @@
 /* П. 932. Пауза продавца: дата, состояние сделок и возврат. Окно загружается по требованию. */
 (() => {
   const C = gimmiCore, safe = C.esc;
+  C.style('seller-absence-badge-v164', `[data-seller-absence-mark].seller-absence-mark-v164{display:block;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;margin:4px 0;color:var(--g-ink)}
+.g-room-colb>[data-seller-absence-mark]{font-weight:400;text-decoration:none}`, 'screens');
   const rpc = (action, data = {}) => C.rpc('gimmi_seller_absence', { p_action: action, p_data: data });
   const date = s => gimmiCore.day(s + 'T12:00:00');
   const phrase = a => 'Ответит ' + date(a.return_on);
@@ -16,8 +18,8 @@
     host.innerHTML = `<p class="small muted">Новые приглашения приостановятся. Покупатели увидят дату возвращения. Текущие сделки остаются в работе.</p>
       ${a ? `<p class="notice" role="status">${safe(phrase(a))}</p>` : ''}
       <form data-absence-form>
-        <label class="field"><span>Дата возвращения</span><input type="date" name="return_on" min="${safe(maxDate(data.today))}" max="${safe(data.max_date)}" value="${safe(a?.return_on || '')}" required></label>
-        <label class="field"><span>Сообщение покупателям (необязательно)</span><textarea name="note" maxlength="160" placeholder="Например, в поездке">${safe(a?.note || '')}</textarea></label>
+        <div class="fieldset"><label class="fieldlabel" for="absenceReturnOn">Дата возвращения</label><input class="field" id="absenceReturnOn" type="date" name="return_on" min="${safe(maxDate(data.today))}" max="${safe(data.max_date)}" value="${safe(a?.return_on || '')}" required></div>
+        <div class="fieldset"><label class="fieldlabel" for="absenceNote">Сообщение покупателям (необязательно)</label><textarea class="field" id="absenceNote" name="note" maxlength="160" placeholder="Например, в поездке">${safe(a?.note || '')}</textarea></div>
         <button type="submit" class="btn block">${a ? 'Обновить дату' : 'Меня не будет до этой даты'}</button>
       </form>
       ${a ? '<button type="button" class="btn ghost block" data-action="seller-absence-end">Я уже вернулся</button>' : ''}
@@ -31,11 +33,14 @@
   }
   async function mutate(host, action, data = {}) {
     const actor = own(), buttons = [...host.querySelectorAll('button')], error = host.querySelector('[data-absence-error]');
+    const hadFocus = host.contains(document.activeElement);
     buttons.forEach(b => b.disabled = true);
     try {
       const updated = await rpc(action, data);
       if (actor !== own() || !host.isConnected) return;
+      const keepFocus = hadFocus && (host.contains(document.activeElement) || document.activeElement === document.body);
       draw(host, updated);
+      if (keepFocus) host.querySelector('button[type=submit]')?.focus({ preventScroll: true });
     } catch (e) {
       report(e);
       if (actor === own() && error?.isConnected) { error.hidden=false; error.textContent=e.message || 'Не удалось сохранить. Повтори попытку.'; }
@@ -53,18 +58,18 @@
       draw(host,data);
     } catch(e) { report(e); if(host?.isConnected) host.innerHTML='<p role="alert">Настройки не загрузились. Открой раздел ещё раз.</p>'; }
   }
-  function badge(el,a) {
+  function badge(el,a,short = false,prepend = false) {
     if (!el?.isConnected) return;
     const target=el.querySelector('.g-room-who')||el.querySelector('.g-room-line > small')||el;
     const previous=target.querySelector(':scope > [data-seller-absence-mark]');
-    const text=a?phrase(a)+(a.note?' · '+a.note:''):'';
+    const text=a?phrase(a)+(!short&&a.note?' · '+a.note:''):'';
     if(previous?.textContent===text)return;
     previous?.remove();
     if (!a) return;
     const mark=document.createElement(el.matches('button')?'span':'p');
-    mark.className=target===el?'notice small':'g-room-last small'; mark.dataset.sellerAbsenceMark='';
+    mark.className='seller-absence-mark-v164 small'; mark.dataset.sellerAbsenceMark='';
     mark.textContent=text;
-    target.append(mark);
+    if (prepend) target.prepend(mark); else target.append(mark);
   }
   /* Один запрос на видимый набор предложений; повторная раскладка комнаты не размножает запрос. */
   let fetched=new Map(), pending=new Map(), fetchedActor=null;
@@ -88,13 +93,13 @@
     try {
       const data=await status(ids);
       if(actor!==own()||!host.isConnected)return;
-      cards.forEach(el=>badge(el,data[el.dataset.offerId||el.dataset.offer]));
+      cards.forEach(el=>badge(el,data[el.dataset.offerId||el.dataset.offer],el.classList.contains('g-room-colb')));
     } catch(e){report(e);}
   }
-  async function face(host,id){
+  async function face(host,id,short=true){
     if(!own()||!host?.isConnected)return;
     const actor=own();
-    try {const data=await status([id]); if(actor!==own()||!host.isConnected||!host.querySelector(`[data-offer-id="${CSS.escape(id)}"]`))return; badge(host.querySelector('.g-room-lead'),data[id]);}catch(e){report(e);}
+    try {const data=await status([id]); if(actor!==own()||!host.isConnected||host.dataset.absenceOffer!==id)return; badge(host,data[id],short,short);}catch(e){report(e);}
   }
   async function chat() {
     if(!own())return;

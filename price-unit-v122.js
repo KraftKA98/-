@@ -489,10 +489,24 @@
   /* Бюджет желания за всё количество по данным формы. */
   const wishBudget = data => Number(data.get('budget')) * (data.get('budget_for') === 'one' ? Number(data.get('quantity')) : 1);
 
+  // Цена сделки хранит ставку в рублях, пока число часов не согласовано.
+  // Не подменяем её оценкой мастера или текущим (уже изменившимся) предложением.
+  const dealRate = d => {
+    const info = parse(d?.offer_price ?? d?.price, d?.offer_description ?? d?.description);
+    return info?.declared && !info.error && info.open ? info.rateKop : null;
+  };
+  const dealPriceText = (d, unknown = false) => {
+    const rate = dealRate(d);
+    return rate != null ? minorText(rate) + ' за час' + (unknown ? ' · итог не указан' : '') : gimmiCore.money(d?.offer_price ?? d?.price);
+  };
+
   const CORE = {
     wishBudget,
     hourlyBoundary,
+    dealRate,
+    dealPriceText,
     offerBaseText(o) { const i = parse(o.price, o.description); return i?.declared && !i.error && i.open ? minorText(i.rateKop) + ' за час' : gimmiCore.money(o.price); },
+    chatPrice(o, deals) { const d = deals.find(row => row.offer_id === o.id); return d?.offer_price != null ? dealPriceText(d) : this.offerBaseText(o); },
     UNITS,
     LABELS: L,
     UNKNOWN,

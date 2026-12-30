@@ -18,7 +18,16 @@ const DOCS = { terms: true, rules: true, consent: true, privacy: true, publicity
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const meta = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).docs;
 
+export function noticeChanges(docs = meta) {
+  return Object.fromEntries(Object.keys(DOCS).map(slug => {
+    const doc = docs.find(d => d.slug === slug), summary = doc?.noticeChanges;
+    if (!doc || !summary || summary.revision !== doc.revision || typeof summary.text !== 'string' || !summary.text.trim())
+      throw Error('Нет описания изменений для действующей редакции ' + slug);
+    return [slug, summary];
+  }));
+}
 export function revisions() {
+  noticeChanges();
   const rows = [];
   for (const slug of Object.keys(DOCS)) {
     const doc = meta.find(d => d.slug === slug);

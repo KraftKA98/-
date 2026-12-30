@@ -7,6 +7,15 @@
    5) Подсказка бюджета в форме желания: обычный разброс бюджетов в выбранной подкатегории (если желаний там хватает). */
 (() => {
   'use strict';
+  gimmiCore.style('small-chat-v164', `.inbox-last-row-v164{display:flex;align-items:baseline;gap:6px;min-width:0}
+.inbox-last-row-v164>.inbox-last-v158{flex:1;min-width:0}
+.inbox-last-row-v164>time{flex:none;font-size:var(--fs-13);color:var(--muted)}
+@media(max-width:360px){
+#modal:has(#noticePanelV36) .modalhead h2{font-size:var(--fs-18);white-space:nowrap;min-width:0}
+#modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){gap:4px}
+#modal.chat-modal .safe-v143[data-folded="1"]{flex:1 0 86px;min-width:86px}
+#modal.chat-modal .safe-v143[data-folded="1"]>.mini-link{font-size:var(--fs-13);white-space:nowrap}
+}`, 'screens');
   const safe = gimmiCore.esc;
   const form = (n, one, few, many) => {
     const a = n % 10,
@@ -209,7 +218,7 @@
   /* ---------- 3. Памятка о безопасной сделке ---------- */
   const SAFE_HTML = folded =>
     folded
-      ? '<button type="button" class="mini-link" data-safe-open-v143>Как не попасться мошенникам</button>'
+      ? '<button type="button" class="mini-link" data-safe-open-v143>Безопасность</button>'
       : '<b>Безопасная сделка</b><ul><li>Не переводи предоплату незнакомому продавцу — плати при получении или после проверки товара.</li><li>Никому не сообщай коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайся здесь, в переписке ГИММИ: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйся на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
   function paintSafety() {
     const box = modalNode();

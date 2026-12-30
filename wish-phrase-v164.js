@@ -48,9 +48,19 @@
      а по этому полю сайт ищет похожие желания: мусор в нём прячет совпадения. Берём то, что стоит после марки (или с
      первого латинского слова), без длинных чисел; годится только то, что похоже на модель: с цифрой, латиницей или с
      заглавной буквы («Веста»), а не «двухкамерный». */
+  /* Четыре отдельные цифры после уже названной модели телефона/планшета —
+     чаще цена или год. Не применяем к компьютерам и моделям без номера до них. */
+  function phoneTail(p) {
+    const model = String(p.model || '');
+    if (!['Телефоны и аксессуары', 'Планшеты и электронные книги'].includes(p.category)) return { model };
+    const hit = model.match(/^(.+\d.*?)\s+(\d{4})$/);
+    if (!hit) return { model };
+    const n = Number(hit[2]);
+    return { model: hit[1], ...(n >= 1990 && n <= new Date().getFullYear() + 1 ? { year: hit[2] } : { budgetHint: n }) };
+  }
   function modelOf(p) {
     const brand = String(p.brand || ''),
-      all = String(p.model || ''),
+      all = phoneTail(p).model,
       at = brand ? all.toLowerCase().indexOf(brand.toLowerCase()) : -1,
       rest = (at >= 0 ? all.slice(at + brand.length) : all.replace(/^(?:[а-яё-]+\s+)+/i, ''))
         .split(/\s+/)
@@ -60,7 +70,7 @@
   }
   root.parseWishV72 = parse;
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined' && module.exports) module.exports = { parse, modelOf };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { parse, modelOf, phoneTail };
     return;
   }
 
@@ -98,7 +108,8 @@
     if (p.diagonal) specs.push('диагональ ' + p.diagonal);
     if (p.tire) specs.push(p.tire);
     if (p.size && !has(form, 'detail_size') && !put(form, 'detail_size', p.size)) specs.push('размер ' + p.size);
-    if (p.year && !has(form, 'detail_year') && !put(form, 'detail_year', p.year)) specs.push('год выпуска от ' + p.year);
+    const year = p.year || phoneTail(p).year;
+    if (year && !has(form, 'detail_year') && !put(form, 'detail_year', year)) specs.push('год выпуска от ' + year);
     if (p.mileage && !has(form, 'detail_mileage') && !put(form, 'detail_mileage', p.mileage))
       specs.push('пробег до ' + p.mileage + ' км');
     const line = [...new Set(specs)].join(', ').slice(0, 120);
@@ -126,13 +137,14 @@
         items = [];
       if (condition) items.push([form.elements.detail_condition ? 'detail_condition' : 'description', condition === 'Не имеет значения' ? 'новое или б/у' : condition.toLowerCase()]);
       if (Number(value('budget')) > 0) items.push(['budget', 'до ' + core.rub(Number(value('budget')))]);
+      else if (!p.budget && phoneTail(p).budgetHint) items.push(['budget', 'Бюджет до ' + core.rub(phoneTail(p).budgetHint) + '?', phoneTail(p).budgetHint]);
       if (value('city')) items.push(['city', value('city')]);
       if (/^\d{4}-\d\d-\d\d$/.test(until || ''))
         items.push([form.elements.detail_deadline ? 'detail_deadline' : 'description', 'нужно до ' + dateRu(until)]);
       if (Number(value('quantity')) > 1) items.push(['quantity', value('quantity') + ' шт.']);
       const html = items.length
         ? '<span class="small muted">Из фразы:</span>' +
-          items.map(([field, text]) => core.html`<button type="button" class="chip" data-action="phrase-edit" data-field="${field}" aria-label="${text} — изменить">${text}</button>`).join('')
+          items.map(([field, text, amount]) => core.html`<button type="button" class="chip" data-action="phrase-edit" data-field="${field}" data-amount="${amount || ''}" aria-label="${text} — изменить">${text}</button>`).join('')
         : '';
       if (row.dataset.was !== html) {
         row.dataset.was = html;
@@ -147,7 +159,9 @@
   }
   core.actions.on('phrase-edit', button => {
     const form = button.closest('form');
-    if (form && typeof focusWishFieldV53 === 'function') focusWishFieldV53(form, button.dataset.field);
+    if (!form) return;
+    if (button.dataset.field === 'budget' && Number(button.dataset.amount) > 0) put(form, 'budget', Number(button.dataset.amount));
+    if (typeof focusWishFieldV53 === 'function') focusWishFieldV53(form, button.dataset.field);
   });
   core.style(
     'phrase-v164',

@@ -203,10 +203,25 @@ const S = require('./stand.cjs'), pw = require('playwright'), q = S.q;
   for (const width of [390, 1366]) await part('819', async () => {
     S.admin('delete from hochu_deletion_private.jobs'); // заявки прошлой части не занимают очередь
     const who = S.addUser('wp1del' + width + n), p = await open(who, width);
+    const ownWish = wish('Удаление и история ' + width + n, { by: who });
+    offer(seller, ownWish, 32000);
+    await p.evaluate(async id => { await refreshAll(); showRequest(id); }, ownWish);
+    await p.waitForFunction(id => Object.keys(JSON.parse(localStorage.getItem('gimmi-room-changes') || '{}')).some(k => k === user.id + ':' + id), ownWish);
+    const unrelated = other.id + ':example';
+    const before = await p.evaluate(key => {
+      for (const [k,v] of [['gimmi-room-changes',{offers:{}}],['gimmi-room-seen-v164',[]]]) {
+        const data = JSON.parse(localStorage.getItem(k) || '{}'); data[key] = v; localStorage.setItem(k, JSON.stringify(data));
+      }
+      localStorage.setItem('gimmi_hidden_v164', JSON.stringify({u:user.id,h:[],b:[],c:[]}));
+      localStorage.setItem('hochu_favorites_' + user.id, '[]');
+      sessionStorage.setItem('gimi_context_v57_' + user.id, '{}');
+      return localStorage.getItem('gimmi_cookie_choice');
+    }, unrelated);
     let ops = await deletion(p, who, 'never'); await ask(p);
     check(`819 · ${width}: обрыв — «Удаление могло уже начаться. Проверяем…», а не «не удалось»`, await says(p, /Связь оборвалась\. Удаление могло уже начаться\. Проверяем…/), await modal(p));
     await shot(p, '819-check-' + width);
     check(`819 · ${width}: запрос не дошёл — «Удаление не началось», заявки нет, человек в аккаунте`, await says(p, /Удаление не началось/, 25000) && jobs(who) === 0 && await p.evaluate(() => !!user && !document.querySelector('#modal form [type=submit]').disabled), await modal(p));
+    check(`977 · ${width}: при неподтверждённом удалении история ещё доступна`, await p.evaluate(id => ['gimmi-room-changes','gimmi-room-seen-v164'].every(k => localStorage.getItem(k)?.includes(id)), who.id));
     await p.unroute(/\/functions\/v1\/hochu-delete-account-v31/); ops = await deletion(p, who, 'lost'); await ask(p, 'wrong');
     check(`819 · ${width}: неверный пароль — прежний понятный отказ, без проверки`, await says(p, /Не удалось подтвердить пароль/) && jobs(who) === 0, await modal(p));
     await ask(p);
@@ -215,6 +230,12 @@ const S = require('./stand.cjs'), pw = require('playwright'), q = S.q;
     await shot(p, '819-progress-' + width);
     for (let i = 0; i < 6 && S.admin(`select count(*) from auth.users where id = ${q(who.id)}`).trim() !== '0'; i++) await finish(); await p.reload();
     check(`819 · ${width}: сервер закончил — сайт говорит, что аккаунт удалён`, await says(p, /Аккаунт и связанные данные удалены/, 25000) && S.admin(`select count(*) from auth.users where id = ${q(who.id)}`).trim() === '0', await modal(p));
+    const history = await p.evaluate(({id,unrelated}) => ({
+      deleted: ['gimmi-room-changes','gimmi-room-seen-v164','gimmi_hidden_v164'].some(k => localStorage.getItem(k)?.includes(id)) || localStorage.getItem('hochu_favorites_' + id) !== null || sessionStorage.getItem('gimi_context_v57_' + id) !== null,
+      other: ['gimmi-room-changes','gimmi-room-seen-v164'].every(k => unrelated in JSON.parse(localStorage.getItem(k) || '{}')),
+      cookie: localStorage.getItem('gimmi_cookie_choice')
+    }), {id:who.id, unrelated});
+    check(`977 · ${width}: после удаления и перезагрузки история удалённого исчезла, чужая история и выбор cookie сохранены`, !history.deleted && history.other && history.cookie === before, history);
     /* заявку оставили на другом устройстве: здесь сайт открыт заново */
     const two = S.addUser('wp1det' + width + n), other2 = await open(two, width); await deletion(other2, two, 'mute');
     worker('begin', { user_id: two.id, token: crypto.randomBytes(32).toString('hex') }); await other2.reload();

@@ -78,6 +78,7 @@ window.gimmiDeletion = (() => {
   /* Удаление идёт: выходим из аккаунта на этом устройстве и показываем ход. */
   async function leave(receipt, actor) {
     void gimmiCore.drafts.forgetAccount(actor);
+    gimmiCore.hooks.run('account:forget-private-views', {actor});
     if (receipt.token) {
       deletionReceiptV31 = receipt;
       try {
@@ -87,6 +88,13 @@ window.gimmiDeletion = (() => {
       }
     }
     setAccountV29(null);
+    // При обычном выходе сохраняем избранное и контекст; при удалении очищаем ключи этого аккаунта.
+    try { localStorage.removeItem('hochu_favorites_' + actor); } catch (e) { gimmiCore.report('local_storage', 'account-deletion-v31', e); }
+    try {
+      sessionStorage.removeItem('gimi_context_v57_' + actor);
+      sessionStorage.removeItem('gimi_upload_v127:' + actor);
+      if (sessionStorage.getItem('gimmi-consent-later-v157') === actor) sessionStorage.removeItem('gimmi-consent-later-v157');
+    } catch (e) { gimmiCore.report('local_storage', 'account-deletion-v31', e); }
     /* Окно — до выхода: человек видит объяснение сразу, а не после ответа сервера. */
     if (!receipt.token) notice(receipt.sure);
     try {

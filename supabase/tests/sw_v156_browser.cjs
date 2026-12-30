@@ -15,6 +15,7 @@ const S = require('./stand.cjs');
   const stamp = Date.now().toString(36);
   const buyer = S.addUser('sw' + stamp);
   S.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${S.q(buyer.id)}, 'Лента без сети ${stamp}', 'Состояние: Новое', 'Телефоны и аксессуары', 'Екатеринбург', 9000) returning id`);
+  S.admin(`set session_replication_role=replica; insert into public.requests (buyer_id,title,description,category,city,budget) select ${S.q(buyer.id)}, 'Карточка каталога ${stamp} ' || i, 'Проверка прокрутки', 'Электроника', 'Екатеринбург', 10000 from generate_series(1,12) i`);
   const browser = await chromium.launch();
   let failed = 0;
   const check = async (name, fn) => { try { await fn(); console.log('ok  ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + String(e.message || e).split('\n')[0].slice(0, 300)); } };
@@ -87,6 +88,19 @@ const S = require('./stand.cjs');
         await page.setViewportSize({ width, height: 844 });
         assert(await note.isVisible(), 'пометка каталога скрыта при ' + width);
       }
+      await check('959: строка поиска полностью доступна при прокрутке без сети', async () => {
+        for (const width of [320,390]) {
+          await page.setViewportSize({ width, height: 844 });
+          await page.evaluate(() => scrollTo(0,600));
+          await page.waitForFunction(() => scrollY >= 500);
+          const hit = await page.locator('#search').evaluate(el => {
+            const r = el.getBoundingClientRect(), connection = document.querySelector('#connectionV57').getBoundingClientRect();
+            const hits = [r.top+2,r.top+r.height/2,r.bottom-2].map(y => el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+            return {hits,top:r.top,bottom:connection.bottom,overflow:document.documentElement.scrollWidth > innerWidth+1};
+          });
+          assert(hit.hits.every(Boolean) && hit.top >= hit.bottom-1 && !hit.overflow, JSON.stringify(hit));
+        }
+      });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.locator('#catalogRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).waitFor();
       await page.reload({ waitUntil: 'domcontentloaded' });

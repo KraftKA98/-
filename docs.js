@@ -52,7 +52,7 @@
     bar.id = 'docBar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Разделы и поиск по документу');
     tocBtn.type = 'button'; form.setAttribute('role', 'search'); count.setAttribute('aria-live', 'polite');
     Object.assign(input, { type: 'search', id: 'docQuery', placeholder: 'Поиск', autocomplete: 'off', enterKeyHint: 'search' }); input.setAttribute('aria-label', 'Поиск по документу');
-    at.append(small, name); form.append(input, count, prev, next, shut); bar.append(at, findBtn, tocBtn, form); document.body.append(bar);
+    at.append(small, name); form.append(input, count, prev, next, shut); bar.append(at, findBtn, tocBtn, form); (document.querySelector('main') || document.body).append(bar);
 
     /* Номер раздела — тот же, что в заголовке документа; «из» — номер последнего раздела. Раздел без номера (например, «Термины») показан названием. */
     const number = h => (h.textContent.trim().match(/^(\d+)\./) || [])[1], last = Math.max(0, ...heads.map(h => Number(number(h)) || 0));

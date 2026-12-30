@@ -39,12 +39,32 @@ function accountStampV29() {
 function accountCurrentV29(stamp) {
   return stamp === accountStampV29();
 }
+/* История просмотров привязана к аккаунту; чужие ключи и cookie сохраняются. */
+gimmiCore.hooks.on('account:forget-private-views', ({actor}) => {
+  if (!actor) return;
+  for (const key of ['gimmi-room-changes', 'gimmi-room-seen-v164']) {
+    try {
+      const values = JSON.parse(localStorage.getItem(key) || '{}');
+      if (!values || typeof values !== 'object') continue;
+      const owned = Object.keys(values).filter(id => id.startsWith(actor + ':'));
+      if (!owned.length) continue;
+      for (const id of owned) delete values[id];
+      if (Object.keys(values).length) localStorage.setItem(key, JSON.stringify(values));
+      else localStorage.removeItem(key);
+    } catch (e) { gimmiCore.report('local_storage', 'stability-v29', e); }
+  }
+  try {
+    if (JSON.parse(localStorage.getItem('gimmi_hidden_v164'))?.u === actor)
+      localStorage.removeItem('gimmi_hidden_v164');
+  } catch (e) { gimmiCore.report('local_storage', 'stability-v29', e); }
+}, { module: 'stability-v29' });
 function setAccountV29(next) {
   const id = next?.id || null;
   if (id === (user?.id || null)) {
     user = next;
     return;
   }
+  gimmiCore.hooks.run('account:forget-private-views', {actor:user?.id});
   if (typeof resetViewNavigationV50 === 'function') resetViewNavigationV50();
   if (typeof resetCrowdFavoritesV45 === 'function') resetCrowdFavoritesV45();
   if (typeof resetCrowdV43 === 'function') resetCrowdV43();

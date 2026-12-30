@@ -335,9 +335,39 @@ async function sellerAndStranger(browser, size, theme) {
   await st.ctx.close();
 }
 
+async function hourlyFlow(browser) {
+  const b=S.addUser('hourbuyer972'+Date.now()), se=S.addUser('hourseller972'+Date.now());
+  const text='Условия предложения:\nЕдиница цены: за час\nЦена за единицу, ₽: 900\n\nРабота';
+  const w=seedWish(b,'Почасовой ремонт',{category:'Ремонт техники'}),o=seedOffer(se,w,900,text);
+  const d=makeDeal(b,se,w,o,900,text,false);
+  const fixed=seedWish(b,'Историческая покупка',{category:'Велосипеды'}),fo=seedOffer(se,fixed,35000,'Велосипед');
+  makeDeal(b,se,fixed,fo,35000,'Велосипед',true);
+  for(const who of [b,se]) {
+    const {st,page}=await open(browser,who,'m','light');
+    await page.evaluate(id=>openDealFlow(id),d);
+    await page.waitForSelector('#dealFlowPanel .g-deal-price');
+    const dealText=(await page.locator('#dealFlowPanel').innerText()).replace(/\s/g,' ');
+    check('972: ставка и неизвестная сумма в сделке обеих сторон',dealText.includes('900 ₽ за час')&&dealText.includes('Сумма не определена: часы не согласованы'),dealText);
+    await closeAll(page);
+    await page.evaluate(id=>openChat(id),o);
+    await page.waitForSelector('.chat-pin-v157');
+    check('972: ставка в закреплённом предложении чата обеих сторон',(await page.locator('.chat-pin-v157').first().innerText()).replace(/\s/g,' ').includes('900 ₽ за час'));
+    await st.ctx.close();
+  }
+  // Историческая завершённая почасовая сделка: итог не был указан. Моделируем только в изолированной базе.
+  one("set session_replication_role=replica; update public.deals set status='completed',completed_at=now() where id="+q(d)+"; set session_replication_role=origin");
+  const {st,page}=await open(browser,b,'m','light');
+  await page.evaluate(()=>openDemandV151());
+  await page.waitForSelector('.dm-card-v151[data-dm-deal="'+d+'"]');
+  check('972: почасовая покупка не входит в итог расходов', (await page.locator('.dm-tile-v151').first().innerText()).replace(/\s/g,' ').includes('35 000 ₽'));
+  check('972: список покупок не выдаёт ставку за сумму', (await page.locator('.dm-card-v151[data-dm-deal="'+d+'"] summary').innerText()).replace(/\s/g,' ').includes('900 ₽ за час · итог не указан'));
+  check('972: отдельная категория без известного итога исключена', !(await page.locator('.dm-cats-v151').innerText()).includes('Ремонт техники'));
+  await st.ctx.close();
+}
 (async () => {
   const server = await S.serve(PORT); const browser = await chromium.launch();
   try {
+    tag='972'; await hourlyFlow(browser);
     for (const size of SIZES) for (const theme of THEMES) {
       tag = (size === 'd' ? 'компьютер 1280' : 'телефон 390') + ' · ' + (theme === 'dark' ? 'тёмная' : 'светлая');
       // Документы и уведомления каждого прогона — с чистого листа

@@ -145,7 +145,9 @@ const PRIVATE_LINES = [
   'дом 5, корпус 2', 'живу в доме № 5', '2-й подъезд, код 45', 'подъезд № 3', 'Домофон 45К', 'по адресу Гагарина 3', 'Звоните после 18',
   'Позвоните мне', 'Пишите в вотсап', 'напишите в WhatsApp', 'тел. 22-33-44', 'телефон 343-22-33', 'Спросить Анну', '+7 912 345-67-89', 'почта a@b.ru',
   't.me/ivanov', 'проспект Космонавтов 12 квартира 45, 3 этаж', 'бульвар Есенина 1905 года, 7', 'улица 50 лет Октября, 5',
-  'Нужно привезти на ул. Малышева, 36, офис 5'
+  'Нужно привезти на ул. Малышева, 36, офис 5',
+  'Мой ник в телеграме petr1990', 'Telegram ivanov_ivan', 'ivan собака mail точка ru', 'А123ВС777', 'XTA210990Y2766389',
+  'ник max vik2026', 'вк: user_name', 'тг petr1990', 'пиши max ivanov', 'Telegram: user123'
 ];
 const PLAIN_LINES = [
   'Ремонт квартиры 45 м²', 'Ремонт квартиры 45-50 м²', 'Квартира 2-комнатная, 3-й этаж', '3-й этаж, лифт есть', 'этаж 5 из 9', 'Дом 120 м²',
@@ -153,7 +155,8 @@ const PLAIN_LINES = [
   'Бюджет: 12 000 - 15 000 ₽', 'Дверь для подъезда', 'Домофон на 2 подъезда', 'Дверной звонок', 'Опиши состояние и комплект', 'Телефон 128 ГБ',
   'телефон 15 Pro', 'Телефон для бабушки', 'Цвет: зелёный', 'Нужен чек и гарантия.', 'Самовывоз, доставка до квартиры', 'Уличный светильник, 2 шт',
   'Пробег: до 100 000 км', 'Год: 2018–2020', 'Велосипед для шоссе 28 дюймов', 'Табличка с адресом', 'Кухня 9 м², дом панельный',
-  'Город и доставка: самовывоз', 'Состояние: новое', 'Квартира в новостройке, 60 кв.м'
+  'Город и доставка: самовывоз', 'Состояние: новое', 'Квартира в новостройке, 60 кв.м',
+  'чехол для телефона Max', 'наклейка Telegram', 'iPhone 15 Pro Max 256', 'чехол Max Samsung', 'Артикул: ABC-12345', 'ВК 256', 'наклейка Telegram logo'
 ];
 ok(`личные строки узнаются все (${PRIVATE_LINES.length})`, PRIVATE_LINES.every(l => personal(l, WORDS)), PRIVATE_LINES.filter(l => !personal(l, WORDS)));
 ok(`обычные строки не трогаются (${PLAIN_LINES.length})`, PLAIN_LINES.every(l => !personal(l, WORDS)), PLAIN_LINES.filter(l => personal(l, WORDS)));
@@ -164,11 +167,14 @@ ok('пропал список слов в same-v108.js — сборка оста
   const kid = wish('Няня для ребёнка 3 лет', 'Казань', { category: 'Услуги', description: 'Ребёнка зовут Миша, живём у метро Кремлёвская\nЗвоните после 18' });
   const street = wish('Уборка на улице Ленина, 5', 'Казань', { category: 'Услуги' }), place = wish('Диван угловой', 'Казань, ул. Мира 7', { category: 'Мебель' });
   const all = PRIVATE_LINES.map((l, i) => wish('Полка настенная ' + 'абвгдежзиклмнопрстуфхцчшэюя'[i % 27] + (i > 26 ? 'ы' : ''), 'Казань', { description: l + '\nЦвет: белый' }));
-  const p = build([home, kid, street, place, ...all]), html = p.read(`wish/${home.id}/index.html`), meta = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1];
+  const ordinary = PLAIN_LINES.slice(-7).map(title => wish(title, 'Казань', { description: 'Цвет: белый' }));
+  const secretTitle = wish('Telegram ivanov_ivan', 'Казань');
+  const p = build([home, kid, street, place, ...all, ...ordinary, secretTitle]), html = p.read(`wish/${home.id}/index.html`), meta = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1];
   ok('на странице и в описании для выдачи нет адреса и имени, а «Ремонт квартиры 45 м²» и срок остались', p.code === 0 && !/Ленина|кв\. 12|Анна|Адрес/.test(html) && /Ремонт квартиры 45 м²/.test(html) && /Срок: до марта/.test(meta), { meta, log: p.log.slice(-300) });
   ok('имя ребёнка, метро и «звоните» на страницу не попали', !/Миша|Кремлёвская|Звоните/.test(p.read(`wish/${kid.id}/index.html`)));
   const ids = JSON.parse(p.read('wish/pages.json'));
   ok('адрес в названии или городе — страницы нет совсем', !ids.includes(street.id) && !ids.includes(place.id) && ids.includes(home.id));
+  ok('обычные названия Max/Telegram и артикул остаются на поисковой странице, личный ник в заголовке исключён', !ids.includes(secretTitle.id) && ordinary.every(w => ids.includes(w.id) && p.read(`wish/${w.id}/index.html`).includes(w.title)));
   const every = p.files.filter(f => /\.(html|xml|json)$/.test(f) && /^(wish|category|prodavcam|sitemap)/.test(f)).map(f => p.read(f)).join('\n');
   const found = PRIVATE_LINES.map(l => l.replace(/^[^:]{1,9}:\s*(?=.{5})/, '')).filter(l => every.includes(l));
   ok('ни одна личная строка из набора не нашлась ни на одной странице', found.length === 0, found);

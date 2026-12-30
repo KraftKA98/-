@@ -55,6 +55,7 @@
   ];
   const near = act => `grid-template:"ph ti ti mo" 20px "ph ti ti te" 20px "ph lo lo ac" 18px "ph t1 t2 ac" 18px "ph t3 t4 ac" 18px/64px minmax(0,1fr) fit-content(55%) ${act};height:116px`;
   const wide = act => `grid-template:"ph ti mo t1 fa ac" 18px "ph ti mo t1 fa ac" 18px "ph lo te t2 fa ac" 18px "ph lo te t3 fa ac" 18px "ph lo te t4 fa ac" 18px/64px minmax(0,1fr) 136px minmax(245px,1.15fr) 44px ${act};height:110px`;
+  const compact = act => wide(act).replace('minmax(245px,1.15fr)', '164px');
   const apart = [
     [' .wloc-v152', 'flex-wrap:wrap;row-gap:0'],
     [' .wtop-v152', 'flex-wrap:wrap;justify-content:flex-start;align-items:center;align-content:center;gap:0 6px;min-width:0'],
@@ -76,6 +77,10 @@ ${C},${C}:not(:has(.wchance-v152)){${near('224px')};align-content:center;align-i
 ${rules(C, line)}
 @container feed-v164 (min-width:820px){${C + guest}{${wide('134px')};row-gap:0}${rules(C + guest, apart)}}
 @container feed-v164 (min-width:960px){${C}:has(.wmore-v152,.wshare-v164){${wide('224px')};row-gap:0}${rules(C + ':has(.wmore-v152,.wshare-v164)', apart)}}
+@media (min-width:1180px) and (max-width:1439.98px){
+@container feed-v164 (min-width:820px){${C + guest}{${compact('134px')}}}
+@container feed-v164 (min-width:960px){${C}:has(.wmore-v152,.wshare-v164){${compact('224px')}}}
+}
 #catalog[data-tab-v152="stars"]{position:relative}
 #catalog[data-tab-v152="stars"] .phead-v152{position:absolute;top:28px;left:24px;width:var(--side-v164);padding:16px;border:1px solid var(--g-line);border-radius:var(--g-radius-lg,20px);background:var(--g-paper)}
 }`, 'screens');

@@ -28,7 +28,7 @@ function notificationActionMarkup(notice){
 function upsertAuctionNoticeRequest(request){const item=requests.find(r=>r.id===request.id);if(item)Object.assign(item,request);else requests.push(request)}
 function upsertAuctionNoticeOffer(offer){const item=offers.find(o=>o.id===offer.id);if(item)Object.assign(item,offer);else offers.push(offer)}
 async function markAuctionNoticeRead(id,owner){
- if(user?.id!==owner)return false;
+ if(user?.id!==owner||['revoked','resuming'].includes(window.gimmiConsentStateV157?.()))return false;
  const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',owner);if(error)throw error;
  if(user?.id!==owner)return false;await loadNotifications();return user?.id===owner;
 }

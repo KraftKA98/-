@@ -66,15 +66,15 @@ if(require.main===module)(async()=>{
   try{
     for(const device of ['mobile','desktop']){
       const runs=[];
-      for(let i=0;i<3;i++)runs.push(await run(browser,'http://127.0.0.1:'+server.address().port+'/',device==='mobile'));
+      for(let i=0;i<5;i++)runs.push(await run(browser,'http://127.0.0.1:'+server.address().port+'/',device==='mobile'));
       const comparison={};
       for(const [metric,limit] of Object.entries(baseline[device])){
-        const median=runs.map(r=>r[metric]).sort((a,b)=>a-b)[1];
+        const median=runs.map(r=>r[metric]).sort((a,b)=>a-b)[2];
         comparison[metric]={median,limit};
         if(median>limit)report.errors.push(device+' '+metric+': '+median+' > '+limit);
       }
       const cold={};
-      for(const metric of ['requests','encodedBytes'])cold[metric]=runs.map(r=>r[metric]).sort((a,b)=>a-b)[1];
+      for(const metric of ['requests','encodedBytes'])cold[metric]=runs.map(r=>r[metric]).sort((a,b)=>a-b)[2];
       report.tests[device]={runs,comparison,cold};
       console.log(device,'cold first view',cold);
       console.log(device,comparison);

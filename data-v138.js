@@ -111,7 +111,9 @@ async function olderAlertsV138(button) {
   finally{button.disabled=false}
 }
 async function readAllAlertsV138(){
-  if(!user||!startAction('alerts:all'))return;
+  if(!user)return;
+  if(['revoked','resuming'].includes(window.gimmiConsentStateV157?.()))return toast('События на паузе, пока не обновятся данные аккаунта.');
+  if(!startAction('alerts:all'))return;
   const stamp=accountStampV29(),panel=$('noticePanelV36');
   try{
     const {error}=await db.from('notifications').update({read_at:new Date().toISOString()})
