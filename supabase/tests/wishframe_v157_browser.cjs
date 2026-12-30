@@ -1,4 +1,4 @@
-// «Путь желания»: исходная сцена, три ручных этапа, без автоматического перехода.
+// «Путь желания»: автоматический показ, три ручных этапа через прозрачные края, пауза.
 // Сохраняем первый экран и раскрываемое «Как работает ГИММИ?», а также клавиатуру и режим меньше движения.
 // Запуск: STAND_DB=gimi_ci STAND_PORT=8791 node supabase/tests/wishframe_v157_browser.cjs [папка скриншотов]
 const { chromium } = require('playwright');
@@ -13,7 +13,7 @@ const state = page => page.evaluate(() => ({ ...window.wishFrameV157.state(), ex
 async function closedAtStart(page, T, desktop) {
   const s = await state(page);
   assert.equal(s.open, false, T + ': блок открыт при входе');
-  assert.equal(s.expanded, 'false'); assert.equal(s.hidden, true); assert.equal(s.raf, false); assert.equal(s.playing, false);
+  assert.equal(s.expanded, 'false'); assert.equal(s.hidden, true); if (!desktop) { assert.equal(s.raf, false); assert.equal(s.playing, false); }
   assert.equal(await page.locator('#storyV64').count(), 0, T + ': старый блок «Путь желания» остался');
   assert(await page.locator('#wishFrameBtnV157').isVisible(), T + ': кнопки «Как работает ГИММИ?» не видно');
   assert.equal((await page.locator('#wishFrameBtnV157').innerText()).trim(), 'Как работает ГИММИ?');
@@ -44,7 +44,7 @@ async function scenario(browser, origin, desktop, who) {
   await page.locator('#wishFrameBtnV157').click();
   await stand.settle(page, 500);
   let s = await state(page);
-  assert(s.open && s.expanded === 'true' && !s.hidden && !s.playing && !s.raf && s.step === 1);
+  assert(s.open && s.expanded === 'true' && !s.hidden && s.playing && s.raf && s.step === 1);
   assert.equal(s.still, false);
   assert(s.scrollY >= y0 - 1, T + ': страница прыгнула вверх');
   assert(s.sw <= s.vw, T + ': горизонтальная прокрутка');
@@ -64,12 +64,22 @@ async function scenario(browser, origin, desktop, who) {
     assert(layout, T + ': кнопки за шириной экрана');
   }
   await verify(1);
+  const started = (await state(page)).T;
+  await page.waitForFunction(t => wishFrameV157.state().T > t + 0.02, started);
+  await page.locator(root + ' .wf-pause-v157').click();
+  assert.equal((await state(page)).playing, false);
   await stand.settle(page, 1500);
-  await verify(1); /* этап остаётся после ожидания */
+  await verify(1); /* пауза сохраняет выбранный этап */
+  const edges = await page.locator(root + ' .wf-viewport-v157').evaluate(p => {
+    const r = p.getBoundingClientRect(), l = p.querySelector('.wf-prev-v157'), n = p.querySelector('.wf-next-v157');
+    const a = l.getBoundingClientRect(), b = n.getBoundingClientRect();
+    return { left: a.left === r.left && a.right < r.left + r.width / 2, right: b.right === r.right && b.left > r.left + r.width / 2, hidden: getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(n.querySelector('span')).opacity === '0', hit: document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('button')===n };
+  });
+  assert.deepEqual(edges, { left: true, right: true, hidden: true, hit: true }, T + ': прозрачные боковые зоны');
   await next.click(); await verify(2);
   if (SHOTS) await page.locator(root).screenshot({ path: `${SHOTS}/${desktop ? 'desktop' : 'phone'}-offers.png` });
   await next.click(); await verify(3);
-  assert.match(await next.innerText(), /Сначала/);
+  assert.match(await next.getAttribute('aria-label'), /Сначала/);
   const final = await page.locator(root + ' .wf-fin-v157').evaluate(e => +getComputedStyle(e).opacity);
   assert.equal(final, 1, T + ': видна выбранная сделка');
   await prev.click(); await verify(2);
@@ -171,7 +181,10 @@ async function firstScreen(browser, origin) {
   assert.deepEqual(await look(), { hero: true, collage: false, short: false, inside: true, stage: 1 }, T + ': компьютер');
   assert.equal((await state(page)).open, false);
   assert.equal((await state(page)).step, 1);
-  assert.equal((await state(page)).raf, false);
+  const autoplay = await state(page); assert(autoplay.raf || autoplay.T === 1);
+  const firstPause = page.locator('#wishFrameHeroV164 .wf-pause-v157');
+  if ((await state(page)).playing) await firstPause.click();
+  await page.locator('#wishFrameHeroV164 .wf-next-v157').focus(); await page.keyboard.press('Home');
   const collage = () => performance.getEntriesByType('resource').some(e => e.name.includes('stage-v95'));
   assert.equal(await page.evaluate(collage), false, T + ': на компьютере загружен код скрытого коллажа');
   const seller = page.locator('.wf-seller-link');
@@ -249,7 +262,7 @@ async function compactSheet(browser, origin) {
       const top = Math.max(0, sheet.top), bottom = Math.min(innerHeight, sheet.bottom);
       const visible = r => r.top >= top - 1 && r.bottom <= bottom + 1 && r.left >= 0 && r.right <= innerWidth + 1;
       const tags = [...p.querySelectorAll('.wf-tag-v157')].map(e => ({ opacity: +getComputedStyle(e).opacity, win: e.classList.contains('win'), left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right, top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom }));
-      return { stage: visible(stage), caption: visible(caption), nav: visible(nav), ordered: stage.bottom <= caption.top && (innerWidth >= 560 || caption.bottom <= nav.top + 1), y: nav.top, x: nav.left, tags, area: {left:stage.left,right:stage.right,top:stage.top,bottom:stage.bottom} };
+      return { stage: visible(stage), caption: visible(caption), nav: visible(nav), ordered: stage.bottom <= caption.top && nav.top === stage.top && nav.bottom === stage.bottom, y: nav.top, x: nav.left, tags, area: {left:stage.left,right:stage.right,top:stage.top,bottom:stage.bottom} };
     });
     const frames = [];
     for(let i=0;i<3;i++) {

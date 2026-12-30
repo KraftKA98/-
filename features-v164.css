@@ -1220,10 +1220,19 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .wf-cap-v157{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px;min-height:44px;font-size:14px}
 .wf-cn-v157{flex:none;font-family:var(--serif,"Playfair Display",Georgia,serif);font-style:italic;font-size:16px;color:var(--c-sand-58)}
 .wf-ct-v157{flex:1 1 135px;min-width:0;font-weight:750;color:var(--g-ink)}
-.wf-nav-v157{display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}
-.wf-nav-v157 .btn{min-height:44px;padding:6px 10px;margin:0;font-size:13px;white-space:nowrap}
-.wf-nav-v157 .wf-prev-v157{min-width:44px}
-.wf-nav-v157 .btn:disabled{cursor:not-allowed}
+/* Края сцены — прозрачные кнопки, фокус клавиатуры остаётся видимым. */
+.wf-viewport-v157{position:relative;touch-action:pan-y pinch-zoom}
+.wf-nav-v157{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}
+.wf-nav-v157 button{pointer-events:auto;width:27%;min-width:44px;height:100%;padding:0;border:0;border-radius:var(--g-radius-lg,20px);background:transparent;color:var(--g-ink);cursor:pointer;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
+.wf-nav-v157 button span{opacity:0}
+.wf-nav-v157 button:focus-visible{outline:2px solid var(--g-green);outline-offset:-3px}
+.wf-nav-v157 button:focus-visible span{opacity:1}
+.wf-nav-v157 button:disabled{cursor:default}
+.wf-pause-v157.btn{min-width:44px;min-height:44px;padding:4px 8px;margin:0;margin-left:auto;font-size:16px;flex:none;display:grid;place-items:center}
+.wf-pause-v157.btn::before{content:"";box-sizing:border-box;width:12px;height:14px;border-inline:3px solid currentColor}
+.wf-pause-v157.btn[data-state=paused]::before{border:0;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.wf-pause-v157.btn[hidden]{display:none}
+
 
 /* Сцена «Рамка желания»: только transform и opacity, один SVG. */
 .wf-svg-v157{position:absolute;inset:0;overflow:visible}

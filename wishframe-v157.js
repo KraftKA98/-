@@ -1,6 +1,5 @@
-/* «Путь желания» на главной: исходная сцена с тремя ручными этапами — желание, предложения, выбор.
-   Покупатель сам перелистывает демонстрацию; нет автопоказа, кругов и ожидания. На компьютере сцена
-   справа от поля, на телефоне — под кнопкой «Как работает ГИММИ?». Все продавцы и цены — пример. */
+/* «Путь желания»: автоматическое движение фирменной сцены, три этапа и ручное перелистывание краями.
+   Автопоказ всегда можно остановить; в режиме уменьшенного движения остаются статичные кадры. */
 (() => {
   const host = document.getElementById('wishFrameV157');
   const button = document.getElementById('wishFrameBtnV157');
@@ -10,6 +9,8 @@
   const hero = document.getElementById('wishFrameHeroV164'); /* место сцены на первом экране компьютера */
   const scene = document.querySelector('.wf-right-v157');
   const stage = scene.querySelector('.wf-stage-v157');
+  const viewport = scene.querySelector('.wf-viewport-v157');
+  const pauseBtn = scene.querySelector('.wf-pause-v157');
   const prevBtn = scene.querySelector('.wf-prev-v157');
   const nextBtn = scene.querySelector('.wf-next-v157');
   const steps = [...panel.querySelectorAll('.wf-steps-v157 li')];
@@ -34,8 +35,9 @@
   shade.setAttribute('aria-hidden', 'true');
   document.body.append(shade);
 
-  /* Три читаемых кадра из той же фирменной сцены; зритель не ждёт завершения движения. */
+  /* Три читаемых кадра для ручного управления и прежняя плавная сцена для автопоказа. */
   const FRAMES = [0.13, 0.45, 1];
+  const DURATION = 11000, HOLD = 2500;
   const CAPS = [
     'Покупатель публикует желание',
     'Продавцы присылают предложения',
@@ -120,9 +122,10 @@
   let x = null,
     step = 0,
     isOpen = false,
-    still = false;
+    still = false, T = 0, wanted = true, raf = 0, last = 0, holding = 0, seen = false;
   const beside = matchMedia('(min-width:1024px)');
-  const active = () => isOpen || (beside.matches && !!host.offsetParent);
+  const active = () => !!host.offsetParent && (isOpen || beside.matches);
+  const canPlay = () => active() && !document.hidden && (isOpen || seen) && !still && wanted;
 
   function build() {
     stage.textContent = '';
@@ -211,7 +214,7 @@
       );
     const F = eio(seg(t, 0.8, 0.92)),
       cx = lerp(x.c.x, x.fin.x, F),
-      cy = lerp(!x.desk && t <= 0.13 ? Math.max(x.c.y, x.H * 0.60) : x.c.y, x.fin.y, F),
+      cy = lerp(!x.desk ? lerp(Math.max(x.c.y, x.H * 0.60), x.c.y, eio(seg(t, 0.13, 0.30))) : x.c.y, x.fin.y, F),
       k = lerp(x.k, x.fin.k, F);
     /* 1. Золотая точка — желание появляется. */
     const dq = back(seg(t, 0, 0.08)),
@@ -275,10 +278,13 @@
     tf(x.finT, (x.W - x.fW) / 2 + (x.compact ? x.W / 4 : 0), x.compact ? Math.max(2, x.fin.y - x.finT.offsetHeight / 2) : x.fin.y + 45 * x.fin.k + (x.H < 270 ? 4 : 12), 1, seg(t, 0.9, 1));
   }
 
-  function setStep(i) {
+  /* Меняем текст и aria-current только при переходе между этапами, не на каждом кадре. */
+  function show(t, i) {
     step = cl(i, 0, FRAMES.length - 1);
+    T = cl(t);
     if (!x || !active()) return;
-    render(FRAMES[step]);
+    render(T);
+    if (host.dataset.stepV157 === String(step + 1)) return;
     bars.forEach((b, n) => {
       b.style.transform = `scaleX(${n <= step ? 1 : 0})`;
     });
@@ -293,11 +299,66 @@
     stage.setAttribute('aria-label', PICTURES[step]);
     const moveFocus = step === 0 && document.activeElement === prevBtn;
     nextBtn.setAttribute('aria-label', step === FRAMES.length - 1 ? 'Сначала: первый этап' : 'Далее: следующий этап');
-    nextBtn.textContent = step === FRAMES.length - 1 ? 'Сначала ↺' : 'Далее →';
     prevBtn.disabled = step === 0;
     if (moveFocus) nextBtn.focus({ preventScroll: true });
     host.dataset.stepV157 = String(step + 1);
-    host.dataset.playV157 = 'manual';
+  }
+  function stopFrame() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  function syncPlay() {
+    pauseBtn.hidden = still;
+    pauseBtn.dataset.state = wanted ? 'playing' : 'paused';
+    pauseBtn.setAttribute('aria-label', wanted ? 'Приостановить демонстрацию' : T === 1 ? 'Повторить демонстрацию' : 'Продолжить демонстрацию');
+    host.dataset.playV157 = still ? 'still' : !active() ? 'stopped' : wanted ? 'playing' : 'manual';
+  }
+  const automaticStep = t => t < 0.30 ? 0 : t < 0.64 ? 1 : 2;
+  function tick(now) {
+    raf = 0;
+    if (!canPlay()) return;
+    const dt = Math.max(0, Math.min(60, now - last));
+    last = now;
+    if (T < 1) {
+      const t = Math.min(1, T + dt / DURATION);
+      show(t, automaticStep(t));
+    } else if (!isOpen) {
+      wanted = false;
+      syncPlay();
+      return;
+    } else {
+      holding += dt;
+      if (holding >= HOLD) {
+        holding = 0;
+        show(0, 0);
+        host.dataset.loopV157 = String((+host.dataset.loopV157 || 0) + 1);
+      }
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function resumeFrame() {
+    if (!canPlay() || raf || !x) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+  function setStep(i) {
+    wanted = false;
+    stopFrame();
+    holding = 0;
+    const n = cl(i, 0, FRAMES.length - 1);
+    show(FRAMES[n], n);
+    syncPlay();
+  }
+  function togglePlay() {
+    if (still) return;
+    wanted = !wanted;
+    if (!wanted) stopFrame();
+    else {
+      if (T === 1) show(0, 0);
+      holding = 0;
+      resumeFrame();
+    }
+    syncPlay();
   }
 
   /* Где раскрывается карточка: на телефоне — сразу под кнопкой, на компьютере — во всю ширину под первым экраном. */
@@ -351,7 +412,10 @@
     hero.classList.toggle('still', still);
     if (!stage.clientWidth || !stage.clientHeight) return;
     build();
-    setStep(i);
+    if (still) { wanted = false; stopFrame(); show(FRAMES[i], i); }
+    else show(T, step);
+    syncPlay();
+    resumeFrame();
   }
   function open() {
     place();
@@ -359,6 +423,7 @@
     panel.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     host.dataset.openV157 = 'true';
+    stopFrame(); wanted = true; T = 0; step = 0; holding = 0; host.dataset.loopV157 = '0';
     begin();
     if (!beside.matches) enableSwipe();
     if (sheet()) {
@@ -377,8 +442,9 @@
     host.dataset.openV157 = 'false';
     shade.hidden = true;
     if (restoreFocus) button.focus({ preventScroll: true });
-    if (beside.matches) return; /* сцена на первом экране остаётся на выбранном пользователем кадре */
-    step = 0;
+    wanted = false; stopFrame(); syncPlay();
+    if (beside.matches) return; /* сцена на первом экране остаётся на выбранном кадре */
+    step = 0; T = 0;
     host.dataset.playV157 = 'stopped';
     stage.textContent = '';
     x = null;
@@ -426,6 +492,7 @@
   const prev = () => setStep(step - 1);
   gimmiCore.actions.on('wish-frame-prev', prev);
   gimmiCore.actions.on('wish-frame-next', next);
+  gimmiCore.actions.on('wish-frame-play', togglePlay);
   scene.addEventListener('keydown', e => {
     if (!active() || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
@@ -440,7 +507,7 @@
     if (swipe) return;
     swipe = true;
     gimmiCore.lazy('motion-v164.js', () => window.gimmiMotion).then(M => {
-      M.drag(stage, {
+      M.drag(viewport, {
         axis: 'x',
         end: ({ dx, vx, lost }) => {
           if (lost || !active() || !gimmiCore.flung(Math.abs(dx), vx * Math.sign(dx), stage.clientWidth)) return false;
@@ -459,31 +526,34 @@
       lastW = innerWidth; lastH = innerHeight;
       place();
       if (!isOpen && !beside.matches) {
-        x = null;
+        stopFrame(); x = null;
         stage.textContent = '';
         host.dataset.playV157 = 'stopped';
       }
-      if (!active()) return;
+      if (!active()) { stopFrame(); return; }
       begin(step);
       if (!beside.matches) enableSwipe();
     }, 160);
   });
   /* Настройка меньше движения: ручные шаги всегда доступны. */
   const motionChanged = () => {
-    if (x && active() && motionOff() !== still) begin(step);
+    if (x && active() && motionOff() !== still) { wanted = !motionOff(); begin(step); }
   };
   new MutationObserver(motionChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', motionChanged);
 
   function wake() {
     if (active() && stage.clientWidth && stage.clientHeight && (!x || x.W !== stage.clientWidth || x.H !== stage.clientHeight)) begin(step);
+    if (!canPlay()) stopFrame(); else resumeFrame();
+    syncPlay();
   }
   place();
   gimmiCore.hooks.on('navigate:before', ({ page }) => {
-    if (page !== 'home' && isOpen) close();
+    if (page !== 'home') { if (isOpen) close(); stopFrame(); }
   }, { module: 'wishframe-v157' });
   gimmiCore.hooks.on('navigate:after', wake, { module: 'wishframe-v157' });
-  new IntersectionObserver(wake, { threshold: 0.3 }).observe(hero);
+  new IntersectionObserver(entries => { seen = entries.at(-1).isIntersecting; wake(); }, { threshold: 0.3 }).observe(hero);
+  document.addEventListener('visibilitychange', wake);
   if ('ResizeObserver' in window) new ResizeObserver(wake).observe(stage);
   /* Живые карточки коллажа (stage-v95.js) нужны только там, где он виден, — на экранах уже 1024 px. */
   const collage = () => {
@@ -504,6 +574,6 @@
   window.wishFrameV157 = {
     open: () => isOpen || open(),
     close: () => isOpen && close(),
-    state: () => ({ open: isOpen, playing: false, still, rested: step === FRAMES.length - 1, T: FRAMES[step], step: step + 1, raf: false })
+    state: () => ({ open: isOpen, playing: !!raf, still, rested: T === 1 && !wanted, T, step: step + 1, raf: !!raf })
   };
 })();
