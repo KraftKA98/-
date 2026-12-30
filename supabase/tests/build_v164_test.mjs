@@ -1,6 +1,7 @@
 // ГИММИ 164.3.92 (аудит, п. 092): собранных файлов в репозитории нет, сайт собирает «Deploy Pages v151». Без сети.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -14,6 +15,16 @@ let passed = 0;
 const ok = (name, value, detail) => { assert.ok(value, name + (detail === undefined ? '' : ': ' + JSON.stringify(detail))); passed++; console.log('ok   ' + name); };
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 
+// Production bundle must preserve all runtime keys exactly, while source provenance remains intact.
+for (const [file, name, keys] of [['car-brands.js','carBrandDirectory',['name','slug']],['product-brands.js','productBrandDirectory',['name','id','groups']]]) {
+  const source = readFileSync(file, 'utf8'), full = runInNewContext(source + '\n' + name, Object.create(null));
+  const bundle = readdirSync('.').filter(f => /^bundle-.*\.js$/.test(f)).map(f => readFileSync(f,'utf8')).find(s => s.includes('/* '+file+' */'));
+  assert.ok(bundle, file);
+  const section = bundle.split('/* '+file+' */')[1].split(/\/\* [\w.-]+\.js \*\//)[0];
+  const actual = runInNewContext(section + '\n' + name, Object.create(null));
+  ok('каталог брендов: все нужные поля и порядок совпадают ('+file+')', JSON.stringify(actual) === JSON.stringify(full.map(r => Object.fromEntries(keys.map(k => [k,r[k]])))));
+  ok('исходные сведения о происхождении сохранены ('+file+')', full.every(r => Object.hasOwn(r, 'source')));
+}
 ok('собранных файлов нет в git', !git('ls-files').split('\n').some(isBuilt));
 ok('исходники не считаются собранными', !['index.src.html', 'design.src.html', 'brand.src.html', 'sw.src.js', 'release.json', 'config.js', 'core-helpers-v156.js', '404.html', 'offline.html'].some(isBuilt));
 ok('сборка создала страницу, служебный сценарий, стили, скрипты и разделы', ['index.html', 'design.html', 'brand.html', 'sw.js', 'version.json', 'performance.json', 'lazy/manifest.json'].every(f => builtFiles().includes(f)) && builtFiles().filter(f => /^bundle-/.test(f)).length >= 6);

@@ -35,7 +35,7 @@ const tab = async (page, mode, extra = '') => { await closeAll(page); await page
 /* Подписи статуса на всех поверхностях для одной сделки/желания. */
 const cardChip = (page, wish) => txt(page, `#activityContent [data-action="wish-row"][data-id="${wish}"] small`);
 const dealsChip = (page, deal) => page.evaluate(id => { const c = document.querySelector(`#activityContent [data-action="my-deal"][data-id="${id}"]`); let h = c; while (h && h.tagName !== 'H3') h = h.previousElementSibling; return c ? c.querySelector('small').textContent + '|' + (h?.textContent.replace(/ · \d+$/, '') || '') : ''; }, deal);
-const blockOf = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); return b ? { chip: b.querySelector('.state-chip-v121')?.textContent || '', who: b.querySelector('.state-who-v121')?.textContent || '', hint: b.querySelector('.state-hint-v121')?.textContent || '', action: [...b.querySelectorAll('.state-action-v121 > *')].filter(x => !x.hidden).map(x => x.innerText.trim()).join(' + '), aria: b.querySelector('.state-chip-v121')?.getAttribute('aria-label') || '' } : null; }, sel);
+const blockOf = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); return b ? { chip: b.querySelector('.state-chip-v121')?.textContent || '', who: b.querySelector('.state-who-v121')?.textContent || '', hint: b.querySelector('.state-hint-v121')?.textContent || '', action: [...b.querySelectorAll('.state-action-v121 > *')].filter(x => !x.hidden).map(x => (x.hasAttribute('data-wbar-source-v164') ? x.textContent : x.innerText).trim()).join(' + '), aria: b.querySelector('.state-chip-v121')?.getAttribute('aria-label') || '' } : null; }, sel);
 const surfaces = async (page, d, role) => {
   const out = {};
   if (role === 'buyer') { await tab(page, 'requests', 'activityArchiveV34 = true'); out.card = await cardChip(page, d.wish); } /* после выбора продавца желание закрыто для новых предложений и лежит в архиве желаний */
@@ -117,7 +117,7 @@ async function wishes(browser) {
   const s = await open(browser, seller), sp = s.page;
   await openWish(sp, wB); blk = await blockOf(sp, M + ' aside.next-step-v58');
   check('продавец (покупатель написал): «Покупатель ждёт ответа», твой шаг, действие — открыть переписку', blk && blk.chip === 'Покупатель ждёт ответа' && blk.who === 'Твой шаг' && blk.action === 'Открыть переписку', blk);
-  await press(sp, M + ' aside.next-step-v58 [data-state-action-v121]', 1800);
+  await press(sp, S.wishAction('aside.next-step-v58 [data-state-action-v121^="chat:"]'), 1800);
   check('действие рядом со статусом открывает переписку', await sp.evaluate(() => !!document.querySelector('.overlay.show .chat-composer, .overlay.show textarea[name=body]')), await txt(sp, M + ' .modalhead h2'));
   await press(sp, '.overlay.show .back-arrow-v50', 1500);
   check('«назад» из переписки возвращает к желанию', (await txt(sp, M + ' .modalhead h2')).includes('Samsung Galaxy'), await txt(sp, M + ' .modalhead h2'));
@@ -134,12 +134,12 @@ async function wishes(browser) {
   // посторонний и гость
   const x = await open(browser, stranger), xp = x.page;
   await openWish(xp, wA); blk = await blockOf(xp, M + ' aside.next-step-v58');
-  check('посторонний продавец: «Ищет предложения», главное действие — существующая кнопка «Предложить вариант» наверху', blk && blk.chip === 'Ищет предложения' && /Предложить/.test(blk.action) && await xp.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="openOffer("]')) && await xp.evaluate(() => document.querySelectorAll('.overlay.show .modal button[data-on-click^="openOffer("]').length === 1), blk);
+  check('посторонний продавец: «Ищет предложения», главное действие использует существующую кнопку «Предложить вариант»', blk && blk.chip === 'Ищет предложения' && /Предложить/.test(blk.action) && await xp.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="openOffer("]')) && await xp.evaluate(() => document.querySelectorAll('.overlay.show .modal button[data-on-click^="openOffer("]').length === 1), blk);
   /* Новый аудит, п. 463: на телефоне блок «Ищет предложения» стоит ниже требований, а главное действие закреплено внизу экрана
      (полоса .wbar-v164 нажимает ту же кнопку блока состояния); на широком экране — прежняя кнопка наверху. */
   await xp.waitForFunction(() => !!window.gimmiWishReader);
-  check('посторонний: главное действие на первом экране', await xp.evaluate(() => [...document.querySelectorAll('.overlay.show .modal aside.next-step-v58 button[data-on-click^="openOffer("], .overlay.show .modal .wbar-v164 [data-action="wish-bar-go"]')].some(b => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && /Предложить/.test(b.textContent); })));
-  await press(xp, M + ' aside.next-step-v58 button[data-on-click^="openOffer("]', 1500);
+  check('посторонний: главное действие на первом экране', await xp.evaluate(sel => [...document.querySelectorAll(sel)].some(b => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && /Предложить/.test(b.textContent); }), S.wishActionCandidates('aside.next-step-v58 button[data-on-click^="openOffer("]').join(', ')));
+  await press(xp, S.wishAction('aside.next-step-v58 button[data-on-click^="openOffer("]'), 1500);
   check('перенесённая кнопка открывает форму предложения', await xp.evaluate(() => !!document.querySelector('.overlay.show .modal form [name=price]')));
   await press(xp, '.overlay.show .back-arrow-v50', 1500);
   check('«назад» из формы предложения возвращает в карточку желания со статусом', (await blockOf(xp, M + ' aside.next-step-v58') || {}).chip === 'Ищет предложения');
@@ -168,7 +168,7 @@ async function dealsFlow(browser) {
   check('в карточке желания со сделкой без доставки: свой шаг, способ передачи выбирают в сделке (аудит 119, п. 817); кнопка сделки осталась в карточке', blk.chip === 'Нужно согласовать доставку' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal button[data-on-click^="showDeal("]')), blk);
   await openWish(p, A.wish); blk = await blockOf(p, M + ' aside.next-step-v58');
   check('в карточке желания со сделкой: главное действие — существующая кнопка сделки, перенесённая к статусу (новая кнопка не создаётся)', blk.chip === 'Требуется подтверждение условий' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]') && !document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > [data-state-action-v121]')), blk);
-  await press(p, M + ' aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]', 2600);
+  await press(p, S.wishAction('aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]'), 2600);
   check('перенесённая кнопка открывает сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')));
   // сделка: статус и следующий шаг вверху
   await closeAll(p); await p.evaluate(id => openDealFlow(id), A.deal); await S.settle(p, 2600, 500);

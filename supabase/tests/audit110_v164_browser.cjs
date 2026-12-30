@@ -39,7 +39,8 @@ async function run(engine) {
       for (const r of [live, none, bids]) auction(r);
       give(bids); over(none); over(bids);
       const words = p => p.evaluate(ids => Object.fromEntries(ids.map(([k, id]) => { const c = document.querySelector(`#catalogRequests [data-wish-id="${id}"]`); return [k, c ? { text: c.textContent.replace(/\s+/g, ' '), offer: !!c.querySelector('[data-on-click^="quickV149("],[data-on-click^="openOffer("]') } : null]; })), [['live', live], ['none', none], ['bids', bids], ['plain', plain]]);
-      const page = async (p, id) => { await p.evaluate(x => { closeModal(); showRequest(x); }, id); await until(p, () => { const n = document.querySelector('#modal [data-auction-panel]'); return n && !/Проверяем/.test(n.innerText); }, null, 5000); await S.settle(p, 500); return p.evaluate(() => { const m = document.getElementById('modal'), seen = b => b && b.offsetParent !== null; return { status: m.querySelector('.next-step-v58')?.innerText.replace(/\s+/g, ' ') || '', panel: m.querySelector('[data-auction-panel]')?.textContent.replace(/\s+/g, ' ') || '', offer: [...m.querySelectorAll('[data-on-click^="openOffer("],[data-state-action-v121^="offer:"]')].some(seen), write: [...m.querySelectorAll('.next-step-v58 button, .wbar-v164 button')].filter(b => seen(b) && /Написать покупателю|Чат с покупателем|Связаться/.test(b.innerText)).length }; }); };
+      const offerCandidates = S.wishActionCandidates('[data-on-click^="openOffer("]', '[data-state-action-v121^="offer:"]').join(', ');
+      const page = async (p, id) => { await p.evaluate(x => { closeModal(); showRequest(x); }, id); await until(p, () => { const n = document.querySelector('#modal [data-auction-panel]'); return n && !/Проверяем/.test(n.innerText); }, null, 5000); await S.settle(p, 500); return p.evaluate(offerCandidates => { const m = document.getElementById('modal'), seen = b => b && b.offsetParent !== null; return { status: m.querySelector('.next-step-v58')?.innerText.replace(/\s+/g, ' ') || '', panel: m.querySelector('[data-auction-panel]')?.textContent.replace(/\s+/g, ' ') || '', offer: [...document.querySelectorAll(offerCandidates)].some(seen), write: [...m.querySelectorAll('.next-step-v58 button, .wbar-v164 button')].filter(b => seen(b) && /Написать покупателю|Чат с покупателем|Связаться/.test(b.innerText)).length }; }, offerCandidates); };
       for (const [name, who] of [['гость', null], ['продавец', other]]) {
         const { st, p } = await open(who, name === 'гость' ? PHONE : WIDE);
         await p.evaluate(() => navigate('catalog')); await p.waitForSelector(`#catalogRequests [data-wish-id="${live}"]`);
@@ -51,25 +52,25 @@ async function run(engine) {
         check(`${name}, карточка: торги со ставками — покупатель выбирает, «Предложить» нет`, /Покупатель выбирает/.test(c.bids?.text) && !c.bids.offer && !/Ищет предложения/.test(c.bids.text), c.bids);
         check(`${name}, карточка без торгов не изменилась`, !/Торги|торги/.test(c.plain?.text) && c.plain.offer, c.plain);
         // Снимок первого синхронного кадра до ответа подробной сводки: даже известные из ленты завершённые торги не зовут предложить.
-        const first = await p.evaluate(id => {
+        const first = await p.evaluate(([id, offerCandidates]) => {
           closeModal(); showRequest(id);
           const m = document.getElementById('modal');
           const visible = b => !b.hidden && !!b.offsetParent;
-          return [...m.querySelectorAll('[data-on-click^="openOffer("],[data-state-action-v121^="offer:"]')].some(visible);
-        }, none);
+          return [...document.querySelectorAll(offerCandidates)].some(visible);
+        }, [none, offerCandidates]);
         check(name + ', первый кадр: в завершённых торгах нет кнопки предложения', !first);
         check(name + ', открытый диалог доступен', await p.evaluate(() => !document.getElementById('overlay').inert && document.getElementById('overlay').getAttribute('aria-hidden') !== 'true'));
         const closed = await p.evaluate(() => { closeModal(); navigate('catalog'); const overlay = document.getElementById('overlay'); return overlay.inert && overlay.getAttribute('aria-hidden') === 'true' && [...document.querySelectorAll('.page:not(#earlyCatalog):not(.active)')].every(el => el.inert && el.getAttribute('aria-hidden') === 'true'); });
         check(name + ', закрытый диалог и ушедшие экраны исключены из дерева доступности', closed);
 
         // И при неизвестной сводке показываем ожидание, а не предложение.
-        const waiting = await p.evaluate(id => {
+        const waiting = await p.evaluate(([id, offerCandidates]) => {
           closeModal(); auctionFeedSeen.delete(id); auctionFeedSummaries.delete(id); auctionStates.delete(auctionKey(id)); showRequest(id);
           const m = document.getElementById('modal');
-          return { offer: [...m.querySelectorAll('[data-on-click^="openOffer("],[data-state-action-v121^="offer:"]')].some(b => !b.hidden && !!b.offsetParent), text: m.querySelector('.next-step-v58')?.textContent || '' };
-        }, plain);
+          return { offer: [...document.querySelectorAll(offerCandidates)].some(b => !b.hidden && !!b.offsetParent), text: m.querySelector('.next-step-v58')?.textContent || '' };
+        }, [plain, offerCandidates]);
         check(name + ', неизвестная сводка: ждём, не зовём предложить', !waiting.offer && /Проверяем торги/.test(waiting.text), waiting);
-        await until(p, () => [...document.querySelectorAll('#modal button[data-on-click^="openOffer("]')].some(b => !b.hidden && !!b.offsetParent), null, 10000);
+        await until(p, offerCandidates => [...document.querySelectorAll(offerCandidates)].some(b => !b.hidden && !!b.offsetParent), offerCandidates, 10000);
         let v = await page(p, live); check(`${name}, желание: идут торги — есть лучшая цена и кнопка предложения`, /Идут торги/.test(v.panel) && v.offer, v);
         v = await page(p, none); check(`${name}, желание: торги без ставок — статус тот же, что на карточке, «Связаться» одна (п. 801)`, /Торги завершены/.test(v.status) && /Ставок не было/.test(v.status + v.panel) && !v.offer && v.write === 1, v);
         v = await page(p, bids); check(`${name}, желание: торги со ставками — покупатель выбирает`, /выбирает/.test(v.status) && !v.offer && v.write === 1, v);

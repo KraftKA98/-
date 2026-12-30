@@ -193,7 +193,7 @@ async function pair(browser) {
   info = await s.evaluate(() => ({ contact: [...document.querySelectorAll('.overlay.show .request-actions-v49 [data-contact-v122]')].map(e => e.innerText.trim() + '|' + e.dataset.contactV122.split(':')[0] + '|' + (e.getAttribute('aria-label') || '')), old: /Чат с покупателем/.test(document.querySelector('.overlay.show .request-actions-v49')?.innerText || '') }));
   check('в карточке желания у продавца «Чат с покупателем» стал кнопкой «Связаться»', info.contact.length === 1 && /^Связаться\|request\|Связаться с покупателем$/.test(info.contact[0]) && !info.old, info);
   /* Главный шаг у продавца — «Открыть переписку»: вторая такая же кнопка ниже скрыта (screens-v159.css). */
-  const step1 = s.locator(`${M} .next-step-v58 [data-state-action-v121^="chat:"]`).first();
+  const step1 = s.locator(S.wishAction('.next-step-v58 [data-state-action-v121^="chat:"]')).first();
   check('пока главный шаг — «Открыть переписку», кнопка «Связаться» его не повторяет', await step1.isVisible() && !await trigger(s, 'request:' + W).count());
   await step1.click(); await S.settle(s, 1800, 500);
   check('связь с покупателем из желания открывает существующую переписку по предложению, личный чат не создаётся', await s.locator(`${M} #chatMessages[data-offer-id="${O}"]`).count() === 1 && chats(seller, buyer) === 0 && /Есть ли гарантия/.test(await modalText(s)));
