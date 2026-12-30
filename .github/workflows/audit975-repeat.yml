@@ -1,0 +1,99 @@
+name: Audit 975 · десять повторов
+
+# Только одноразовая ветка приёмки A. Main и обычный CI не меняются.
+on:
+  push:
+    branches:
+      - backup/gimmi-audit-66-a-975-final
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit975-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  match-repeat:
+    # П. 975: десять независимых повторов на штатном Chromium. Ошибки/таймауты нельзя
+    # скрывать общим механизмом browser_retry. Матрица не отменяет остальные повторы.
+    name: 975 · похожие желания, повтор ${{ matrix.repeat }} из 10
+    if: ${{ github.ref == 'refs/heads/backup/gimmi-audit-66-a-975-final' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['54329:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2 # один тестовый коммит поверх точно проверяемой версии A
+      - name: Проверить неизменность продукта
+        run: |
+          test "$(git rev-parse HEAD^)" = "d3186d39e8a1f10c9974565a17facba875472eca"
+          # Два и только два файла тестового запуска; исходники продукта совпадают с A.
+          expected=$(printf '%s\n' '.github/workflows/audit975-repeat.yml' 'scripts/ci/repeat-match-v164.sh')
+          test "$(git diff --name-only HEAD^ HEAD)" = "$expected"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Клиент PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Playwright 1.63.0
+        timeout-minutes: 4
+        run: npm install --no-save playwright@1.63.0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-1.63.0-chromium
+          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-1.63.0-all
+      - name: Playwright (Chromium, до 8 минут на попытку)
+        timeout-minutes: 18
+        run: scripts/ci/install-playwright-v164.sh chromium
+      - name: Повтор на новой базе без повтора при сбое
+        timeout-minutes: 17
+        run: scripts/ci/repeat-match-v164.sh ${{ matrix.repeat }}
+      - name: Отчёт даже при ошибке подготовки
+        if: always()
+        env:
+          REPEAT: ${{ matrix.repeat }}
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p audit975-results
+          if [ ! -f "audit975-results/repeat-$REPEAT.tsv" ]; then
+            printf 'repeat\tstage\tstatus\n%s\tsetup\t%s\n' "$REPEAT" "$STATUS" > "audit975-results/repeat-$REPEAT.tsv"
+          fi
+          cat "audit975-results/repeat-$REPEAT.tsv" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: audit975-repeat-${{ matrix.repeat }}-${{ github.sha }}
+          path: audit975-results/
+          if-no-files-found: error
+          retention-days: 30
+
+  match-repeat-all:
+    name: 975 · все десять повторов
+    if: ${{ always() && github.ref == 'refs/heads/backup/gimmi-audit-66-a-975-final' }}
+    needs: [match-repeat]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Все десять независимых результатов зелёные
+        env:
+          RESULT: ${{ needs.match-repeat.result }}
+        run: |
+          echo "975: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+          test "$RESULT" = success
