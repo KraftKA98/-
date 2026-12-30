@@ -110,6 +110,34 @@ start "$prefix-source" "$source_socket"
 start "$prefix-target" "$target_socket"
 wait_db "$prefix-source" "$source_socket" initial
 wait_db "$prefix-target" "$target_socket" initial
+# Extract complete statements, never execute the ordinary stand's schema grants
+# or extension stubs against the official default database. Require the exact
+# known conditional NOLOGIN bootstrap; a changed shape must be reviewed.
+python3 - "$tmp" <<'PYFIXTURE'
+from pathlib import Path
+import re
+import sys
+
+out = Path(sys.argv[1])
+bootstrap = Path('supabase/tests/ci/bootstrap.sql').read_text()
+roles = re.findall(r'^do \$\$ declare r text; begin foreach r in array.*?end \$\$;', bootstrap, re.M | re.S)
+assert len(roles) == 1, 'Expected exactly one complete role bootstrap DO block'
+expected = "do $$ declare r text; begin foreach r in array array['anon','authenticated','service_role','supabase_admin','supabase_auth_admin','supabase_storage_admin','authenticator','dashboard_user','pgbouncer','supabase_realtime_admin','supabase_replication_admin','supabase_read_only_user','postgres'] loop if not exists(select 1 from pg_roles where rolname=r) then execute format('create role %I nologin',r); end if; end loop; end $$;"
+assert ' '.join(roles[0].split()) == expected, 'Unexpected role bootstrap; review fixture only'
+(out / 'fixture-roles.sql').write_text(roles[0] + '\n')
+# Target restore excludes net/vault schemas with synthetic API stubs. Extract
+# only the four named complete SQL definitions; no unrelated SQL/grants.
+patterns = [r'^create function net\.http_post\b[^;]*?\$\$;',
+            r'^create function net\.http_get\b[^;]*?\$\$;',
+            r'^create table net\._http_response\b[^;]*;',
+            r'^create view vault\.decrypted_secrets\b[^;]*;']
+stubs = []
+for pattern in patterns:
+    found = re.findall(pattern, bootstrap, re.M)
+    assert len(found) == 1, 'Expected one complete net/vault fixture statement'
+    stubs.extend(found)
+(out / 'fixture-api.sql').write_text('create schema if not exists net; create schema if not exists vault;\n' + '\n'.join(stubs) + '\n')
+PYFIXTURE
 for socket in "$source_socket" "$target_socket"; do
   # Self-host builds can leave postgres as a superuser. Tighten to the hosted model,
   # never grant cron rights; verify native role and native extension permissions.
@@ -123,7 +151,7 @@ end $$;
 create extension if not exists pg_cron;
 SQL
   # Bootstrap only missing test roles (never change official role memberships).
-  grep '^do .*foreach r in array' supabase/tests/ci/bootstrap.sql | ps "$socket" supabase_admin postgres
+  ps "$socket" supabase_admin postgres -f "$tmp/fixture-roles.sql"
   ps "$socket" postgres postgres <<'SQL'
 begin;
 create function public.gimmi_ci_native_guard_probe() returns trigger language plpgsql as $$begin return null;end$$;
@@ -164,7 +192,9 @@ cmp "$tmp/cron-hook-source.sql" "$tmp/cron-hook-target.sql"
 history="$tmp/history"
 mkdir -p "$history/supabase/tests/ci" "$history/supabase/schema" "$history/supabase/migrations"
 cp supabase/tests/ci/{make-stand.sh,bootstrap.sql,reference-data.sql,stand-tools.sql} "$history/supabase/tests/ci/"
-sed -E '/^create extension if not exists (pg_cron|pg_net|supabase_vault|pg_stat_statements) /d' supabase/schema/baseline-v150.1.sql > "$history/supabase/schema/baseline-v150.1.sql"
+# Baseline extension declarations are single-line SQL. Validate all four
+# before omitting them, so an incomplete/multiline deletion fails closed.
+awk '/^create extension if not exists (pg_cron|pg_net|supabase_vault|pg_stat_statements) / { if ($0 !~ /;[[:space:]]*$/) exit 2; n++; next } { print } END { if (n != 4) exit 2 }' supabase/schema/baseline-v150.1.sql > "$history/supabase/schema/baseline-v150.1.sql"
 # Original maintenance SQL and all later migrations will really run as postgres.
 for f in supabase/migrations/*.sql; do
   stamp=$(basename "$f" | cut -d_ -f1)
@@ -296,7 +326,7 @@ grep -vE ' EXTENSION - (pg_cron|dblink)( |$)| COMMENT - EXTENSION (pg_cron|dblin
 # The source fixture archive has application-owned objects; the same restricted
 # role restores them. The real cron extension remains owned by supabase_admin.
 PGHOST="$target_socket" PGUSER=postgres PGDATABASE="$target_db" pg_restore --exit-on-error --no-owner -L "$tmp/target.list" -d "$target_db" "$tmp/02-app.dump"
-{ printf 'create schema if not exists net; create schema if not exists vault;\n'; grep -E '^create (function net\.|table net\.|view vault\.)' supabase/tests/ci/bootstrap.sql; } | ps "$target_socket" postgres "$target_db"
+ps "$target_socket" postgres "$target_db" -f "$tmp/fixture-api.sql"
 # IDs deliberately advance on target before the name-based replay.
 ps "$target_socket" postgres "$target_db" -c "select cron.unschedule(cron.schedule('ci-discard','0 0 1 1 *','select 1'))"
 ps "$target_socket" postgres "$target_db" -f "$tmp/04-schedule.sql"

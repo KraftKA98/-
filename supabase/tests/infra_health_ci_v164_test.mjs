@@ -31,12 +31,62 @@ print('ok: работы подавляют только heartbeat; просро�
 `],{encoding:'utf8'});assert.equal(py.status,0,py.stderr);console.log(py.stdout.trim());
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pw-retry-'));
 try{
- const attempt=path.join(tmp,'attempts');
- fs.writeFileSync(path.join(tmp,'npx'),'#!/bin/sh\necho try >> "$ATTEMPTS"\n[ "$(wc -l < "$ATTEMPTS")" = 1 ] && sleep 10\n[ "$FAIL_BOTH" != 1 ]\n',{mode:0o700});
- const env={...process.env,PATH:tmp+':'+process.env.PATH,ATTEMPTS:attempt,PW_INSTALL_TIMEOUT:'0.1s'};
- let r=spawnSync('bash',['scripts/ci/install-playwright-v164.sh','chromium'],{env,encoding:'utf8',timeout:3000});assert.equal(r.status,0,r.stderr);assert.equal(fs.readFileSync(attempt,'utf8').trim().split('\n').length,2);
- fs.unlinkSync(attempt);r=spawnSync('bash',['scripts/ci/install-playwright-v164.sh','chromium'],{env:{...env,FAIL_BOTH:'1'},encoding:'utf8',timeout:3000});assert.notEqual(r.status,0);assert.equal(fs.readFileSync(attempt,'utf8').trim().split('\n').length,2);
- assert.match(fs.readFileSync('scripts/ci/install-playwright-v164.sh','utf8'),/PW_INSTALL_TIMEOUT:-8m/);
- const workflow=fs.readFileSync('.github/workflows/ci-v151.yml','utf8');assert.match(workflow,/actions\/cache@[0-9a-f]{40}/);assert.match(workflow,/playwright.*1\.63\.0/);
- console.log('ok: тайм-аут, ровно одна повторная попытка, повторный отказ');
+ const attempt=path.join(tmp,'attempts'), sudoLog=path.join(tmp,'sudo-log'), orphan=path.join(tmp,'orphan');
+ const install=path.resolve('scripts/ci/install-playwright-v164.sh');
+ fs.mkdirSync(path.join(tmp,'node_modules/playwright'),{recursive:true});
+ fs.writeFileSync(path.join(tmp,'node_modules/playwright/cli.js'),'// fake, never executed');
+ // Fake sudo runs the requested timeout unprivileged; no packages or browsers are downloaded.
+ fs.writeFileSync(path.join(tmp,'sudo'),`#!/bin/sh
+ echo "$*" >> "$SUDO_LOG"
+ [ "$1" = -n ] || exit 2
+ shift
+ exec "$@"
+ `,{mode:0o700});
+ fs.writeFileSync(path.join(tmp,'node'),`#!/bin/sh
+ if [ "$1" = -e ]; then phase=verify
+ elif [ "$2" = install-deps ]; then phase=deps
+ elif [ "$2" = install ]; then phase=install
+ else exit 2; fi
+ printf '%s\\n' "$phase" >> "$ATTEMPTS"
+ n=$(grep -c "^$phase$" "$ATTEMPTS")
+ case "$SCENARIO:$phase:$n" in
+ retry_deps:deps:1) (sleep 1; echo leaked > "$ORPHAN") & wait ;;
+ retry_install:install:1) sleep 5 ;;
+ fail_deps:deps:*) exit 7 ;;
+ missing_browser:verify:*) exit 8 ;;
+ retry_verify:verify:1) exit 8 ;;
+ shared_budget:deps:1|shared_budget:install:1) sleep 0.6 ;;
+ esac
+ exit 0
+ `,{mode:0o700});
+ const env={...process.env,PATH:tmp+':'+process.env.PATH,ATTEMPTS:attempt,SUDO_LOG:sudoLog,ORPHAN:orphan,PW_INSTALL_TIMEOUT:'0.5s'};
+ function scenario(name,expected,success,budget='0.5s'){
+   fs.rmSync(attempt,{force:true});fs.rmSync(sudoLog,{force:true});
+   const r=spawnSync('bash',[install,'chromium','webkit','firefox'],{env:{...env,SCENARIO:name,PW_INSTALL_TIMEOUT:budget},cwd:tmp,encoding:'utf8',timeout:15000});
+   assert.equal(r.status,success?0:1,r.stderr||r.error);assert.deepEqual(fs.readFileSync(attempt,'utf8').trim().split('\n'),expected,r.stderr);
+   // Timeout должен запускаться внутри sudo, иначе root apt-get переживает родителя.
+   if(process.getuid?.()!==0) {
+     const sudo=fs.readFileSync(sudoLog,'utf8').trim().split('\n');
+     assert.equal(sudo.length,expected.filter(x=>x==='deps').length);
+     assert(sudo.every(l=>l.startsWith('-n /usr/bin/timeout --signal=TERM --kill-after=10s ')&&l.includes(' install-deps chromium webkit firefox')));
+   }
+ }
+ scenario('retry_deps',['deps','deps','install','verify'],true);
+ scenario('fail_deps',['deps','deps'],false);
+ scenario('retry_install',['deps','install','deps','install','verify'],true);
+ scenario('missing_browser',['deps','install','verify','deps','install','verify'],false);
+ scenario('retry_verify',['deps','install','verify','deps','install','verify'],true);
+ // Both phases run less than the full per-attempt limit individually; their sum exceeds it.
+ scenario('shared_budget',['deps','install','deps','install','verify'],true,'1s');
+ assert(!fs.existsSync(orphan),'дочерний процесс первой попытки пережил timeout');
+ assert.match(fs.readFileSync(install,'utf8'),/PW_INSTALL_TIMEOUT:-8m/);
+ const workflow=fs.readFileSync('.github/workflows/ci-v151.yml','utf8');
+ assert.match(workflow,/actions\/cache@[0-9a-f]{40}/);assert.match(workflow,/playwright.*1\.63\.0/);
+ assert.match(workflow,/id: pw_install/);assert.match(workflow,/steps\.pw_install\.outcome == 'success'/);
+ const jobs=Object.fromEntries([...workflow.matchAll(/^  ([a-z][a-z-]+):\s*\n([\s\S]*?)(?=^  [a-z][a-z-]+:\s*$|$(?![\s\S]))/gm)].map(([,name,body])=>[name,body]));
+ for(const name of ['browser','smoke',...(jobs['supabase-official']?['supabase-official']:[])]){
+   assert.match(jobs[name],/runs-on: ubuntu-24\.04/);assert.match(jobs[name],/ubuntu24\.04-1\.63\.0-/);
+   assert.match(jobs[name],/install-playwright-v164\.sh/);
+ }
+ console.log('ok: общий предел, root timeout внутри sudo, одна повторная попытка, ложный успех без запуска браузера запрещён, suite не стартует после неуспешной установки');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

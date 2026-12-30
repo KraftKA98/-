@@ -94,6 +94,7 @@
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r=>setTimeout(r,4000))]); } catch { /* без служебного скрипта — проверим возможность обновления и дальше */ }
         // После ожидания сохранения и служебного скрипта пользователь уже мог начать другое действие.
         if (unfinished() || interaction !== started || location.href !== address || document.visibilityState !== 'visible') { remind(bar); return; }
+        if (document.getElementById('search')?.value && !saveContextV57()) { remind(bar, { text: 'Не удалось сохранить поиск. Повтори обновление позже.' }); return; }
         location.reload();
       } finally {button.disabled=false}
     });

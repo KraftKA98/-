@@ -128,9 +128,24 @@ async function open(browser, origin, desktop, version, rollback) {
       await o.page.goto(origin + '?go=catalog', { waitUntil: 'domcontentloaded' });
       await o.page.fill('#search', 'монитор');
       await o.page.locator('#updateV152 .update-go-v152').waitFor();
+      // The exact same context storage can fail (private mode/quota); don't reload and lose the applied search.
+      await o.page.evaluate(() => {
+        const original = Storage.prototype.setItem;
+        window.__restoreContextStorage948 = () => { Storage.prototype.setItem = original; };
+        Storage.prototype.setItem = function(key, value) { if (key.startsWith('gimi_context_v57_')) throw Error('test quota'); return original.call(this,key,value); };
+      });
+      await o.page.locator('#updateV152 .update-go-v152').click();
+      await o.page.waitForFunction(() => document.querySelector('.update-reason-v152')?.textContent.includes('Не удалось сохранить поиск'));
+      assert.equal(o.loads(), 1);
+      assert.equal(await o.page.locator('#search').inputValue(), 'монитор');
+      await o.page.evaluate(() => window.__restoreContextStorage948());
+      // A slow deferred script makes the route navigate before DOMContentLoaded: it used to overwrite the saved search with blank state.
+      await o.page.route('**/pwa.js', async route => { await new Promise(resolve => setTimeout(resolve, 5000)); await route.continue(); });
       await Promise.all([o.page.waitForNavigation({ waitUntil:'domcontentloaded' }),o.page.locator('#updateV152 .update-go-v152').click()]);
       assert.equal(o.loads(), 2);
       await o.page.waitForFunction(() => document.getElementById('search')?.value === 'монитор');
+      assert.equal(await o.page.evaluate(() => JSON.parse(sessionStorage.getItem('gimi_context_v57_guest')).catalog.query), 'монитор');
+      assert(!/монитор|%D0%BC%D0%BE/i.test(o.page.url()), 'поиск не должен попадать в URL');
       await o.st.ctx.close();
       console.log('ok  948: обновление при введённом поиске каталога');
     }

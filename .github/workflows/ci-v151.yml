@@ -115,7 +115,7 @@ jobs:
     # два независимых временных контейнера без сети, секретов и обращения к рабочему проекту.
     name: Supabase PostgreSQL 17 — режим работ и репетиция восстановления
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read
@@ -135,19 +135,25 @@ jobs:
           export PATH=/usr/lib/postgresql/17/bin:$PATH
           psql --version | grep '17\.'
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
-      - name: Сборка и Chromium
+      - run: node build.mjs
+      - name: Playwright 1.63.0
+        timeout-minutes: 4
+        run: npm install --no-save playwright@1.63.0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-chromium
+          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-all
+      - name: Chromium (до 8 минут на попытку)
         timeout-minutes: 18
-        run: |
-          node build.mjs
-          npm install --no-save playwright@1.63.0
-          scripts/ci/install-playwright-v164.sh chromium
+        run: scripts/ci/install-playwright-v164.sh chromium
       - name: Реальные права pg_cron, полная синтетическая схема, CONTROL и перенос
         run: scripts/ci/supabase-official-v164.sh
 
   browser:
     name: Браузерные тесты, часть ${{ matrix.part }} из 8
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     # ГИММИ 164.3.79 (аудит, п. 094): тесты делятся на части и идут одновременно — проверка короче, и в неё помещаются
     # сценарии, которые раньше запускались только вручную. 164.3.84 (п. 102): частей 8, а не 3 — ответ за 15–20 минут, а не за 40.
@@ -179,8 +185,9 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-1.63.0-all
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-all
       - name: Playwright и браузеры (до 8 минут на попытку)
+        id: pw_install
         timeout-minutes: 18
         run: scripts/ci/install-playwright-v164.sh chromium webkit firefox
       - name: Проверка старта и навигации при недоступном API
@@ -193,7 +200,9 @@ jobs:
           path: perf-ci.json
           retention-days: 30
       - name: Тесты
-        if: success() || failure()
+        # Если установка неуспешна, задача уже красная; не запускать сотни тестов без браузеров.
+        # При ошибке отдельного замера производительности сценарии всё равно нужны.
+        if: ${{ !cancelled() && steps.pw_install.outcome == 'success' }}
         env:
           REQUIRE_ALL_BROWSERS: '1'
           SHARD: ${{ matrix.part }}/8
@@ -237,7 +246,7 @@ jobs:
     # (главная, каталог, карточка). Ловит расхождение кода страницы со схемой и правами рабочего проекта до публикации.
     name: Дымовой тест с рабочей базой (гость, только чтение)
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -251,8 +260,8 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-1.63.0-chromium
-          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-1.63.0-all
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-chromium
+          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-all
       - name: Playwright (Chromium, до 8 минут на попытку)
         timeout-minutes: 18
         run: scripts/ci/install-playwright-v164.sh chromium
