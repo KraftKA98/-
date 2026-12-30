@@ -110,6 +110,40 @@ jobs:
       - run: npm ci
       - run: scripts/ci/run-tests-v151.sh db
 
+  supabase-official:
+    # Дополнительный обязательный барьер выпуска Б: настоящая версия Supabase PostgreSQL,
+    # два независимых временных контейнера без сети, секретов и обращения к рабочему проекту.
+    name: Supabase PostgreSQL 17 — режим работ и репетиция восстановления
+    if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Клиент PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          psql --version | grep '17\.'
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Сборка и Chromium
+        timeout-minutes: 18
+        run: |
+          node build.mjs
+          npm install --no-save playwright@1.63.0
+          scripts/ci/install-playwright-v164.sh chromium
+      - name: Реальные права pg_cron, полная синтетическая схема, CONTROL и перенос
+        run: scripts/ci/supabase-official-v164.sh
+
   browser:
     name: Браузерные тесты, часть ${{ matrix.part }} из 8
     if: ${{ !startsWith(github.ref, 'refs/heads/backup/') }}
@@ -231,7 +265,7 @@ jobs:
     name: Тег выпуска
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [site, analysis, unit, db, browser, smoke]
+    needs: [site, analysis, unit, db, supabase-official, browser, smoke]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: write

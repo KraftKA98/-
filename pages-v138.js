@@ -257,7 +257,7 @@ function filterPayloadV138(source,f){
   const aliases=named.length||canonical||!query?named:[query];
   return {terms:canonical.split(' ').filter(Boolean),aliases,categories,city:directoryNormalize(f.city),
     min:f.min||'',max:f.max||'',sort:source==='catalog'&&f.sort==='chance'?'priority':f.sort,smart,band:map?null:band,comp:map?null:comp,map,
-    counts:map||comp!=null||smart.includes('zero'),auction:!!auctionFeedFilters[source]?.only,
+    buyer_kind:source==='catalog'?window.corpFilterV145?.()||'':'',counts:map||comp!=null||smart.includes('zero'),auction:!!auctionFeedFilters[source]?.only,
     soon:!!auctionFeedFilters[source]?.soon,hidden:[...workspaceHidden],blocked:[...workspaceBlocks]};
 }
 async function addProductFilterV138(filter,f){
@@ -274,7 +274,7 @@ async function addProductFilterV138(filter,f){
 }
 function remoteResultsV138(source){
   if(!requestsReadyV138||!initialV138)return null;
-  if(!remoteV138()&&!auctionFeedFilters[source].only){
+  if(!remoteV138()&&!auctionFeedFilters[source].only&&!(source==='catalog'&&window.corpFilterV145?.())){
     const previous=pagesV138.get(source);
     if(previous){cancelPageV138(previous);pagesV138.delete(source)}
     return null;
@@ -288,7 +288,7 @@ function remoteResultsV138(source){
   const product=!!(f.brand||f.model||Object.values(f.details||{}).some(Boolean));
   const base=!product && !filter.terms.length&&!filter.aliases.length&&!filter.categories.length&&!filter.city&&!filter.min&&!filter.max
     &&(!filter.sort||filter.sort==='new')&&!filter.smart.length&&filter.band==null&&!filter.counts
-    &&!filter.auction&&!filter.hidden.length&&!filter.blocked.length;
+    &&!filter.auction&&!filter.buyer_kind&&!filter.hidden.length&&!filter.blocked.length;
   page={source,key,filter,f,product,base,ids:base?[...initialV138.ids]:[],total:base?initialV138.total:null,
     offset:base?initialV138.ids.length:0,stamp:accountStampV29(),busy:!base,failed:false,controller:new AbortController()};
   if(base){

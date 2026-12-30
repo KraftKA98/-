@@ -156,9 +156,17 @@
       if (!banned.check) card.querySelector(':scope > .card-primary-v34')?.remove();
       return words(card);
     }
-    if (!brief || card.dataset.own) return;
+    if (!brief) return;
+    const can = /offer-edit/.test(window.gimmiOffers?.tools(o) || '');
+    const changed=S.row(o.id)?.wish_changed, note=card.querySelector('[data-wish-changed]');
+    if (!can || !Array.isArray(changed) || !changed.length) note?.remove();
+    else if (note?.dataset.wishChanged !== changed.join(', ')) {
+      note?.remove();
+      brief.insertAdjacentHTML('beforebegin', H`<p class="notice small" data-wish-changed="${changed.join(', ')}">После твоего предложения изменилось: ${changed.join(', ')}. <button type="button" class="mini-link" data-action="offer-edit" data-offer="${o.id}">Изменить предложение</button></p>`);
+    }
+    if (card.dataset.own) return;
     card.dataset.own = '1';
-    const r = requests.find(x => x.id === o.request_id), t = offerTerms(o), goods = offerGoodsCategory(r?.category || ''), can = /offer-edit/.test(window.gimmiOffers?.tools(o) || '');
+    const r = requests.find(x => x.id === o.request_id), t = offerTerms(o), goods = offerGoodsCategory(r?.category || '');
     const unit = brief.querySelector('small.unit-v122[data-unit-v122="unknown"]'), delivery = [...brief.querySelectorAll('small')].find(x => x.textContent === 'Доставка: цену нужно уточнить');
     const gaps = [
       !t.handover && t.handover_days == null && ['Срок не указан', 'offer_handover'],
@@ -268,7 +276,7 @@
     if (activityMode === 'deals' && dealing?.host.querySelector('.offer-rows-v164') && !gimmiDrafts.view.open) drawDeals();
   };
   C.hooks.on('states:loaded', again, { module: 'offer-rows-v164' });
-  document.addEventListener('gimmi:states', again);
+  document.addEventListener('gimmi:states',()=>{again();ownAll();});
   document.addEventListener('gimmi:auctions', again);
   C.actions.on('offer-more', el => {
     const { part: name } = el.dataset, box = el.closest('.offer-rows-v164').parentElement, at = [...box.querySelectorAll('.offer-row-v164')].indexOf(el.previousElementSibling);

@@ -900,16 +900,19 @@
     };
   }
   function syncWishForm(form) {
+    window.gimmiWishQuestionsSync?.(form);
     const box = form?.querySelector?.('[data-unit-wish-v122]'),
       select = form?.elements?.budget_unit;
     if (!box || !select) return;
     const category = form.elements.category?.value || '',
-      blocked = noteBlocked(category, form.elements.detail_intent?.value);
+      policy = window.gimmiWishQuestions?.(category),
+      preserve = select.dataset.unitTouchedV122 && requestEditorState?.editing && requestEditorState.original?.category===category,
+      blocked = noteBlocked(category, form.elements.detail_intent?.value) || (policy?.unit === '' && !preserve);
     box.hidden = blocked;
     select.disabled = blocked;
     if (blocked) return;
     if (!select.dataset.unitTouchedV122) {
-      const preset = isService(category) ? 'job' : 'piece';
+      const preset = policy?.unit || (isService(category) ? 'job' : 'piece');
       if (select.value !== preset) select.value = preset;
     }
     const n =

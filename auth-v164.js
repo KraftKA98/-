@@ -22,6 +22,7 @@
 ${consent('consent_terms', `Принимаю ${page('terms', 'пользовательское соглашение')} и ${page('rules', 'правила площадки')}; мне исполнилось 18 лет`)}
 ${consent('consent', `Даю согласие на обработку моих персональных данных на условиях ${page('consent', 'Согласия')}`)}
 <p class="field-error-v158" id="authConsentErrorV165" role="alert" hidden></p>
+<p class="auth-policy-v157">Также ознакомься: ${page('posting-rules', 'Правила размещения')}, ${page('prohibited', 'Запрещённый контент')}, ${page('recommendations', 'Правила рекомендаций')}.</p>
 <p class="auth-policy-v157">Как мы обрабатываем данные — ${page('privacy', 'Политика обработки персональных данных')}</p>
 <button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
 </form>
@@ -141,7 +142,11 @@ ${consent('consent', `Даю согласие на обработку моих �
       if (signup && !(await passwordAllowed(form, email, password))) return;
       if (signup) gimmiCore.preload('security-v164.js');
       gimmiCore.hooks.run('auth:submit', step);
-      const consents = { docs: ['terms', 'rules', 'consent', 'privacy'], source: 'email' };
+      // Редакции именно этих показанных ссылок. При смене документа сервер не запишет старую как новую.
+      let notices = {};
+      try { notices = JSON.parse(decodeURIComponent(document.querySelector('meta[name=gimmi-signup-notices]')?.content || '%7B%7D')); }
+      catch { /* Нет сведений о редакции — сервер не фиксирует эти уведомления автоматически. */ }
+      const consents = { docs: ['terms', 'rules', 'consent', 'privacy'], source: 'email', notices };
       const { data, error } = signup
         ? await db.auth.signUp({ email, password, options: { data: { ...step.data, gimmi_consent: consents } } })
         : await db.auth.signInWithPassword({ email, password });

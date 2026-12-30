@@ -10,6 +10,8 @@ const EVENTS = new Set(['schedule', 'workflow_dispatch', 'push']); // не pull_
 export const ALLOW = {
   'gimmi-shops-import-v148.yml': ['gimi_shops_feeds_v148', 'gimi_shops_begin_v148', 'gimi_shops_cats_v148', 'gimi_shops_upsert_v148', 'gimi_shops_finish_v148'],
   'ci-v151.yml': ['gimmi_applied_migrations'],
+  'deploy-pages-v151.yml': ['gimmi_seo_page_ready'],
+  'gimmi-seo-pages-v140.yml': ['gimmi_seo_page_ready'],
 };
 const SKEW = 60; // секунд: небольшое расхождение часов
 
@@ -35,8 +37,8 @@ export async function verify(token, keyById, now = Date.now() / 1000) {
   if (claims.iss !== ISSUER || claims.aud !== AUDIENCE) throw new Denied('токен не для этой функции');
   if (!(claims.exp > now - SKEW) || !(claims.nbf < now + SKEW) || !(claims.iat < now + SKEW)) throw new Denied('токен просрочен');
   if (String(claims.repository_id) !== REPOSITORY_ID) throw new Denied('другой репозиторий');
-  if (claims.ref !== 'refs/heads/main' || !EVENTS.has(claims.event_name)) throw new Denied('не ветка main');
   const flow = /^[^@]+\/\.github\/workflows\/([\w.-]+\.yml)@refs\/heads\/main$/.exec(String(claims.workflow_ref || ''))?.[1];
+  if (claims.ref !== 'refs/heads/main' || !(EVENTS.has(claims.event_name) || flow === 'deploy-pages-v151.yml' && claims.event_name === 'workflow_run')) throw new Denied('не ветка main');
   if (!flow || !Object.hasOwn(ALLOW, flow)) throw new Denied('этой задаче доступ не выдан');
   const jwk = await keyById(head.kid);
   if (!jwk || jwk.kty !== 'RSA') throw new Denied('неизвестный ключ подписи');

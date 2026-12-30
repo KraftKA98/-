@@ -105,7 +105,7 @@ function updateFilterPreviewV54(source) {
     overlay.querySelector('.mobile-filter-footer').before(note);
   }
   note.textContent = 'По текущему загруженному списку. Количество обновится при поступлении новых объявлений.';
-  if (button && count !== null && remoteV138() && !crowd)
+  if (button && count !== null && (remoteV138() || (source === 'catalog' && window.corpFilterV145?.())) && !crowd)
     previewCountV138(source, f, button, note);
 }
 function filterChipsV54(source) {

@@ -10,7 +10,9 @@ declare t record; v text;
 begin
  perform pg_catalog.pg_advisory_xact_lock(151,925);
  if to_regclass('cron.job') is not null then
-   update cron.job set active=true where jobid in(select jobid from gimmi_maintenance.paused_jobs);
+   for t in select jobid from gimmi_maintenance.paused_jobs loop
+     perform cron.alter_job(t.jobid,active:=true);
+   end loop;
  end if;
  for t in select n.nspname,c.relname from pg_trigger g join pg_class c on c.oid=g.tgrelid join pg_namespace n on n.oid=c.relnamespace where g.tgname='gimmi_maintenance_guard' loop
    execute format('drop trigger gimmi_maintenance_guard on %I.%I',t.nspname,t.relname);

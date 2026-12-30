@@ -314,7 +314,7 @@ console.log('\n== 8. Переключение pg_cron → диспетчер');
 {
   const cronRows = CRON.map(j => `(${j.jobid}, ${q(j.schedule)}, ${q(j.command)}, ${q(j.jobname)}, true)`).join(',\n');
   const r = tx(`
-    create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null)
+    create or replace function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null)
       returns void language sql as $f$ update cron.job set active = coalesce(alter_job.active, cron.job.active) where jobid = job_id $f$;
     insert into cron.job (jobid, schedule, command, jobname, active) values ${cronRows}, (900, '* * * * *', 'call gimmi_ops_v151.dispatch()', 'gimmi-dispatch-v151', true);
     ${MIG('rollback/20270107129000_gimmi_ops_switch_v151_rollback.sql')}

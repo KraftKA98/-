@@ -13,14 +13,14 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
 const ME = '00000000-0000-4000-8000-000000000001', DEAL = '00000000-0000-4000-8000-000000000010';
 const FILES = [{ bucket: 'gimmi-docs-v151', path: `${DEAL}/chek.pdf`, created_at: '2027-01-20T10:00:00Z', size: 2048 }, { bucket: 'hochu-deal-evidence-v26', path: `${DEAL}/${ME}/spor.jpg`, created_at: '2027-01-21T10:00:00Z', size: 4096 },
   { bucket: 'hochu-chat-files-v30', path: `${ME}/chat/foto.jpg`, created_at: '2027-01-22T10:00:00Z', size: 1024 }];
-const state = { files: FILES, storage: 'ok', again: 'ok', rate: false }, log = [];
+const state = { files: FILES, storage: 'ok', again: 'ok', rate: false, maintenance: false }, log = [];
 const body = req => new Promise(resolve => { const parts = []; req.on('data', c => parts.push(c)); req.on('end', () => resolve(Buffer.concat(parts).toString())); });
 const mock = http.createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), raw = await body(req), auth = req.headers.authorization || '';
   const json = (status, data) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
   if (p === '/auth/v1/user') return auth === 'Bearer token-me' ? json(200, { id: ME }) : json(401, { message: 'bad token' });
   if (p === '/rest/v1/rpc/gimi_data_export_v144') { log.push({ rpc: 'export', auth });
-    return state.rate ? json(400, { code: 'P0001', hint: 'rate_limited', message: 'рано' }) : json(200, { 'Профиль': { 'идентификатор': ME }, 'Желания': [], _files: state.files }); }
+    return state.maintenance ? json(400,{code:'P0001',hint:'maintenance'}) : state.rate ? json(400, { code: 'P0001', hint: 'rate_limited', message: 'рано' }) : json(200, { 'Профиль': { 'идентификатор': ME }, 'Желания': [], _files: state.files }); }
   if (p === '/rest/v1/rpc/gimmi_export_again') { log.push({ rpc: 'again', auth, args: JSON.parse(raw || '{}') });
     return state.again === 'old' ? json(404, { code: 'PGRST202', message: 'Could not find the function' }) : json(200, true); }
   const sign = p.match(/^\/storage\/v1\/object\/sign\/([^/]+)$/);
@@ -68,6 +68,9 @@ try {
   check('файлов больше 500: в выгрузке 500 и приписка в «чего здесь нет»', r.status === 200 && r.body['Мои файлы'].length === 500 && /У тебя больше 500 файлов/.test(r.body['О файле']['чего здесь нет']), [r.status, r.body?.['Мои файлы']?.length]);
   state.files = []; state.storage = 'down'; r = await call();
   check('файлов нет: сбой хранилища выгрузке не мешает', r.status === 200 && r.body['Мои файлы'].length === 0, r);
+  state.maintenance = true; log.length = 0; r = await call();
+  check('во время работ — понятная 503, без выдачи ссылок и сброса ограничения', r.status === 503 && r.body?.maintenance === true && /после завершения работ/.test(r.body.error) && !log.some(x => x.sign || x.rpc === 'again'), r);
+  state.maintenance = false;
   state.rate = true; r = await call();
   check('раньше 10 минут — 429 с текстом на «ты»', r.status === 429 && r.body?.rate_limited === true && r.body.error === 'Выгрузку можно запрашивать не чаще одного раза в 10 минут. Попробуй чуть позже.', r);
 } catch (e) { check('сценарий прерван', false, String(e?.stack || e) + '\n' + denoOut.slice(-1500)); }

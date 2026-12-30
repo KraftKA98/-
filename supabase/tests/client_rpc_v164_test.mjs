@@ -19,7 +19,7 @@ const REASONS = {
   hochu_account_active_v10: 'правила записи: аккаунт не ограничен', hochu_can_post_v10: 'правила записи: можно публиковать',
   gimi_product_match_v138: 'каталог (права вызывающего)', gimmi_due_v149: 'каталог (права вызывающего)', gimmi_match_v149: 'каталог (права вызывающего)',
   gimmi_match_ready: 'каталог (права вызывающего)', gimmi_words_v149: 'каталог (права вызывающего)', gimmi_priority_v153: 'каталог (права вызывающего)', gimmi_offer_counts_v158: 'каталог (права вызывающего)',
-  gimmi_request_owner: 'каталог (права вызывающего)', gimmi_request_on_review_v151: 'изменение желания (права вызывающего)'
+  gimmi_corp_catalog_mark: 'каталог (права вызывающего): публичный признак заказа компании', gimmi_request_owner: 'каталог (права вызывающего)', gimmi_request_on_review_v151: 'изменение желания (права вызывающего)'
 };
 let failed = 0;
 const check = (name, bad) => { if (bad.length) failed++; console.log((bad.length ? 'FAIL ' : 'ok   ') + name + (bad.length ? ': ' + bad.join(', ') : '')); };

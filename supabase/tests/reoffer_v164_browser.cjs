@@ -16,6 +16,13 @@ const S=require('./stand.cjs'),pw=require('playwright'),assert=require('node:ass
   await page.waitForFunction(()=>typeof user!=='undefined'&&!!user&&typeof window.gimmiOffers==='object'&&requests.length>0);
   await page.evaluate(()=>openNotificationsV36());
   await page.locator('#noticePanelV36 [data-action="offer-reuse"][data-offer="'+source+'"]').click({timeout:20000});
+  await page.locator('[data-action="offer-reuse-sold"]').click();
+  await page.locator('.undo-v57 button', {hasText:'Вернуть'}).click();
+  await page.waitForFunction(()=>!document.querySelector('.undo-v57'));
+  assert.equal(S.admin("select state from gimmi_reoffer.stock where source="+q(source)),'available');
+  await page.evaluate(()=>openNotificationsV36());
+  await page.locator('#noticePanelV36 [data-action="offer-reuse"][data-offer="'+source+'"]').click({timeout:20000});
+  console.log('965: Уже продал → Вернуть, исходная вещь снова доступна — PASS');
   await page.locator('[data-action="offer-reuse-find"]').click();
   await page.locator('[data-action="offer-reuse-draft"][data-target="'+target+'"]').click();
   const form=page.locator('#modal form[data-recover="offer-'+target+'"]');

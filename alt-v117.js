@@ -11,8 +11,30 @@
     ['model', 'Другая модель'],
     ['brand', 'Другой бренд'],
     ['used', 'Б/у вместо нового'],
+    ['time', 'Другое время'],
+    ['provider', 'Другой мастер'],
     ['custom', 'Свой вариант']
   ];
+  // Единая таблица вопросов по разделам. Сохранённые старые ключи остаются читаемыми.
+  const GOODS={keys:['color','model','brand','used','custom'],unit:'piece',timing:'Когда планируешь покупку?',trade:true};
+  const SERVICE={keys:['time','provider','custom'],unit:'job',timing:'Когда нужно?',trade:false};
+  const PLAIN={keys:['custom'],unit:'',timing:'Когда нужно?',trade:false};
+  const QUESTIONS={
+    'Электроника':GOODS,'Авто':GOODS,'Запчасти и аксессуары':GOODS,'Недвижимость':PLAIN,
+    'Работа':{...SERVICE,unit:''},'Услуги':SERVICE,'Одежда':GOODS,'Детские товары':GOODS,'Красота':GOODS,
+    'Мебель':GOODS,'Бытовая техника':GOODS,'Для дома и дачи':GOODS,'Стройматериалы':GOODS,
+    'Инструменты':GOODS,'Сад':GOODS,'Компьютеры':GOODS,'Спорт':GOODS,'Хобби и отдых':GOODS,
+    'Животные':PLAIN,'Бизнес и оборудование':GOODS,'Путешествия':PLAIN,
+    'Продукты питания':{...GOODS,keys:['brand','custom'],trade:false},'Цветы и подарки':{...GOODS,keys:['color','model','custom'],trade:false},'Другое':PLAIN
+  };
+  window.gimmiWishQuestions=category=>QUESTIONS[categoryGroup(category)?.[1]||category]||PLAIN;
+  const syncQuestions=form=>{
+    const policy=window.gimmiWishQuestions(form.elements.category?.value);
+    for(const input of form.querySelectorAll('input[name="alt_v117"]')) input.closest('label').hidden=!policy.keys.includes(input.value);
+    const timing=form.elements.purchase_timing?.closest('label')?.querySelector('.fieldlabel');
+    if(timing)timing.textContent=policy.timing;
+    const trade=form.querySelector('[data-trade-new]'); if(trade)trade.hidden=!policy.trade;
+  };
   const LABEL = Object.fromEntries(OPTIONS);
   const ORDER = OPTIONS.map(([key]) => key);
   const safe = gimmiCore.esc;
@@ -42,7 +64,8 @@
 
   /* ---------- Желание: блок в форме ---------- */
   function formValue(form) {
-    const options = [...form.querySelectorAll('input[name="alt_v117"]:checked')].map(input => input.value);
+    const original=requestEditorState?.editing&&requestEditorState.original?.category===form.elements.category?.value;
+    const options = [...form.querySelectorAll('input[name="alt_v117"]:checked')].filter(input=>original||!input.closest('label').hidden).map(input => input.value);
     return normal(options, form.elements.alt_note_v117?.value);
   }
   function syncNote(form) {
@@ -103,7 +126,10 @@
       anchor?.before(box);
     }
     if (!box.isConnected) form.append(box);
+    syncQuestions(form);
+    form.addEventListener('change',()=>syncQuestions(form));
   }
+  window.gimmiWishQuestionsSync=form=>{if(form?.elements?.category)syncQuestions(form);};
   const wishPending = new Map();
   function loadWish(id, fresh = false) {
     const cached = wishAlt.get(id);

@@ -169,6 +169,7 @@
     e => {
       const box = e.target.querySelector?.('[data-trade-new]');
       if (!box) return;
+      if (box.hidden) { pendingWish=null; return; }
       const f = e.target.elements,
         model = String(f.trade_model?.value || '').trim();
       pendingWish =

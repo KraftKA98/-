@@ -65,6 +65,16 @@ console.log('2. Покупатель — «Самовывоз», продаве�
   check('потерянный ответ: повтор ничего не меняет', twice.ok && json(twice).repeated === true && trace(d) === was, twice);
 }
 
+// 963: NULL в ответе «в чате» не пропускает проверку увиденной версии.
+{
+  const {d}=deal(A,S,'Товар · 963');
+  const sent=way(S,d,'ship',{cost:'900'});
+  check('963: продавец предложил доставку 900 ₽',sent.ok && view(A,d).card.way.cost===900,sent);
+  same('963: покупатель не видел доставку, «в чате» отклонено',d,()=>way(A,d,'chat'),'Вторая сторона уже ответила. Посмотри её ответ.');
+  const seen=view(A,d).card.way.id;
+  const updated=way(A,d,'chat',{change_id:seen});
+  check('963: после просмотра доставки осознанный выбор чата проходит',updated.ok,updated);
+}
 console.log('3. «Договоримся в чате»');
 {
   const { d } = deal(A, S, 'Ищу лампу'), n = [count(A), count(S)], r = way(A, d, 'chat');

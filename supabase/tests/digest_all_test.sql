@@ -181,6 +181,10 @@ begin
     left join gimmi_digest.plan() p on p.seller_id = s.id
    where coalesce(p.wishes, 0) <> w.wishes or coalesce(p.unanswered, 0) <> (case when w.wishes = 0 then 0 else w.unanswered end);
   if bad <> 0 then raise exception 'FAIL числа сводки расходятся с прежним расчётом у % продавцов из 100', bad; end if;
+  select count(*) into bad from sample s cross join lateral gimmi_digest.week(s.id) w
+    left join gimmi_digest.plan_slice(array(select id from sample)) p on p.seller_id=s.id
+   where coalesce(p.wishes,0)<>w.wishes or coalesce(p.unanswered,0)<>w.unanswered;
+  if bad<>0 then raise exception 'FAIL расчёт порции отличается у % продавцов из 100',bad;end if;
   if exists (select 1 from gimmi_digest.plan() p where p.wishes = 0) then raise exception 'FAIL в плане продавец без новых желаний'; end if;
   raise notice 'ok  п. 554: числа общего запроса совпали с прежним расчётом у 100 продавцов (с желаниями %, без желаний %)', m, z;
 end $$;

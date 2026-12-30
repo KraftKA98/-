@@ -103,6 +103,7 @@
       // Подтверждённое сервером изменение сразу отражаем; ответ прежнего запроса больше не актуален.
       if(data) { faultGeneration++; lastAt=Date.now(); show(data); }
       else await refresh(null,true);
+      if (Array.isArray(data?.failed_jobs) && data.failed_jobs.length) return say('Не удалось включить задачи: '+data.failed_jobs.join(', ')+'. Проверь расписание и повтори завершение работ.');
       say('Режим работ сохранён');
       reload();
     } catch(error) {

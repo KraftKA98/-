@@ -39,8 +39,8 @@ const port=Number(process.env.STAND_PORT||9234),origin='http://localhost:'+port+
   await panel.locator('[data-action="seller-absence-end"]').click();
   await panel.getByText('Меня не будет до этой даты').waitFor();
   assert.equal(S.rpc(s,'gimmi_seller_absence',{p_action:'get',p_data:{}}).active,null);
-  assert.equal(S.admin(`select count(*) from public.notifications where recipient_id=${q(s.id)} and title='Пока тебя не было'`),'1');
-  console.log('ok  932: возврат и одна сводка');
+  assert.equal(S.admin(`select count(*) from public.notifications where recipient_id=${q(s.id)} and title='Пока тебя не было'`),'0');
+  console.log('ok  932: возврат без пустой сводки');
   assert.deepEqual(seller.pageErrors,[]);
   await seller.ctx.close();
  }finally{await browser.close();server.close();}

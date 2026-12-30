@@ -19,7 +19,7 @@ WITH relations AS (
  from pg_attribute a join relations c on c.oid=a.attrelid left join pg_attrdef d on d.adrelid=c.oid and d.adnum=a.attnum
  where a.attnum>0 and not a.attisdropped and c.relkind in ('r','p','v','m','c')
  union all
- select 'sequence',schemaname||'.'||sequencename,jsonb_build_array(data_type,start_value,min_value,max_value,increment_by,cycle,cache_size,last_value) from pg_sequences where schemaname !~ '^pg_' and schemaname not in ('information_schema','vault','net')
+ select 'sequence',schemaname||'.'||sequencename,jsonb_build_array(data_type,start_value,min_value,max_value,increment_by,cycle,cache_size,case when schemaname='cron' then null else last_value end) from pg_sequences where schemaname !~ '^pg_' and schemaname not in ('information_schema','vault','net')
  union all
  select 'view',c.qualified,to_jsonb(pg_get_viewdef(c.oid,true)) from relations c where c.relkind in ('v','m')
  union all

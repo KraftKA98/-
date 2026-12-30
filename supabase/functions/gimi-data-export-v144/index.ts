@@ -19,6 +19,7 @@ serveWithCors(async req=>{
   const actor=await who.json();if(!actor?.id)return json({error:T.again},401);
   const r=await fetch(base+'/rest/v1/rpc/gimi_data_export_v144',{method:'POST',headers:{apikey:anon,authorization,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(40000)});
   if(!r.ok){const d=await r.json().catch(()=>({}));
+   if(d?.hint==='maintenance')return json({error:'Идут работы. Выгрузка своих данных будет доступна после завершения работ.',maintenance:true},503);
    if(d?.hint==='rate_limited')return json({error:T.rate,rate_limited:true},429);
    if(d?.hint==='mfa_required')return json({error:T.mfa,mfa_required:true},403);
    console.error('gimi-data-export-v144','database',r.status,d?.code||'');return json({error:T.database},502)}

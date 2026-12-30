@@ -1,14 +1,14 @@
 name: Backup weekly v156
 
-# ГИММИ 156 (AUD-024) · 157.4.0 (CL2-DB-01): еженедельная резервная копия базы и файлов Supabase.
+# ГИММИ 156 (AUD-024) · 157.4.0 (CL2-DB-01): ежедневная резервная копия базы и файлов Supabase.
 # Репозиторий публичный, поэтому копии перед сохранением шифруются (gpg, AES-256) — без пароля их не прочитать.
 # Секреты репозитория (Settings → Secrets and variables → Actions), добавляет владелец:
 #   SUPABASE_DB_URL        — строка подключения к базе (Supabase → Project Settings → Database → Connection string, Session pooler)
 #   BACKUP_PASSPHRASE      — длинный пароль для шифрования (хранить отдельно: без него копию не восстановить)
-#   SUPABASE_S3_KEY_ID     — ключ S3 для файлов (Supabase → Storage → S3 Connection → Access keys); без него копируется только база
+#   SUPABASE_S3_KEY_ID     — ключ S3 для файлов (Supabase → Storage → S3 Connection → Access keys); без него копируется только база, весь запуск красный
 #   SUPABASE_S3_SECRET     — секрет этого ключа
 # Без SUPABASE_DB_URL или BACKUP_PASSPHRASE запуск завершается С ОШИБКОЙ (красный статус и письмо GitHub), а не «успехом».
-# Копия хранится 56 дней (8 последних недель) как artifact запуска. Каждая копия сразу восстанавливается в чистый PostgreSQL
+# Копия хранится 56 дней (8 недель) как artifact запуска. Каждая копия сразу восстанавливается в чистый PostgreSQL
 # и сверяется с рабочей базой (scripts/backup-restore-check-v157.sh); итог записывается в gimmi_ops_v151.backups и виден в CONTROL.
 # Новый аудит, п. 524: сверяются не только таблицы и функции, но и правила доступа, триггеры, права и число людей, желаний,
 # предложений, сделок и сообщений; ошибка восстановления в разделах сайта — провал. Причина провала пишется в журнал копий.
@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: backup-weekly-v156
@@ -40,17 +41,21 @@ jobs:
     env:
       SUPABASE_URL: https://vpgzqrwjttyasympoxjm.supabase.co
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Проверка секретов
+        id: secrets
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
-          if [ -z "$DB" ] || [ -z "$PASS" ]; then
-            echo "::error::Секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE не заданы — резервная копия НЕ сделана."; exit 1
+          missing=""
+          [ -n "$DB" ] || missing="$missing SUPABASE_DB_URL"
+          [ -n "$PASS" ] || missing="$missing BACKUP_PASSPHRASE"
+          if [ -n "$missing" ]; then
+            echo "::error::Не заданы:$missing. Настрой Settings → Secrets and variables → Actions — резервная копия НЕ сделана."; exit 1
           elif [ ${#PASS} -lt 20 ]; then
             echo "::error::BACKUP_PASSPHRASE короче 20 символов — копия не будет зашифрована надёжно."; exit 1
           fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Клиент PostgreSQL 17
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -100,20 +105,34 @@ jobs:
           set -euo pipefail
           umask 077
           if [ -z "$KEY" ] || [ -z "$SECRET" ]; then
-            echo "::warning::Секреты SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET не заданы — файлы (фото, вложения) НЕ скопированы."; exit 0
+            missing=""
+            [ -n "$KEY" ] || missing="$missing SUPABASE_S3_KEY_ID"
+            [ -n "$SECRET" ] || missing="$missing SUPABASE_S3_SECRET"
+            echo "::error::Не заданы:$missing. Настрой Settings → Secrets and variables → Actions — файлы НЕ скопированы."; exit 1
           fi
           sudo apt-get install -y -qq rclone
           export RCLONE_CONFIG_SB_TYPE=s3 RCLONE_CONFIG_SB_PROVIDER=Other RCLONE_CONFIG_SB_REGION=eu-west-1
           export RCLONE_CONFIG_SB_ENDPOINT="$SUPABASE_URL/storage/v1/s3" RCLONE_CONFIG_SB_ACCESS_KEY_ID="$KEY" RCLONE_CONFIG_SB_SECRET_ACCESS_KEY="$SECRET"
           mkdir -p "$RUNNER_TEMP/storage"
-          for b in $(rclone lsf sb: --dirs-only | tr -d '/'); do rclone copy "sb:$b" "$RUNNER_TEMP/storage/$b" --transfers 8 --s3-no-check-bucket; done
+          # Ошибка списка бакетов не должна превращаться в успешную пустую копию.
+          buckets=$(rclone lsf sb: --dirs-only)
+          while IFS= read -r b; do
+            b=${b%/}
+            [ -n "$b" ] || continue
+            case "$b" in .|..|*/*) echo "::error::Некорректное имя бакета"; exit 1 ;; esac
+            mkdir -p "$RUNNER_TEMP/storage/$b"
+            rclone copy "sb:$b" "$RUNNER_TEMP/storage/$b" --transfers 8 --s3-no-check-bucket
+            rclone check "sb:$b" "$RUNNER_TEMP/storage/$b" --download
+          done <<< "$buckets"
           S=gimmi-storage-$(date -u +%Y-%m-%d).tar.gz.gpg
           tar -C "$RUNNER_TEMP/storage" -czf - . | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$S" 3<<<"$PASS"
+          test -s "$S"
           echo "STORAGE_FILE=$S" >> "$GITHUB_ENV"
           echo "ST_BYTES=$(stat -c %s "$S")" >> "$GITHUB_ENV"
           echo "ST_SHA=$(sha256sum "$S" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           echo "ST_COUNT=$(find "$RUNNER_TEMP/storage" -type f | wc -l)" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
         if: ${{ !cancelled() && env.FILE != '' }}
         with:
           name: gimmi-backup-${{ github.run_id }}
@@ -128,17 +147,32 @@ jobs:
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           RESTORE_OK: ${{ steps.restore.outcome == 'success' }}
+          UPLOADED: ${{ steps.upload.outcome == 'success' }}
         run: |
           set -euo pipefail
           [ -n "$DB" ] || exit 0
           RUN="$GITHUB_RUN_ID"
-          if [ -n "${DB_SHA:-}" ]; then
-            psql "$DB" -X -q -v ON_ERROR_STOP=1 -v b="$DB_BYTES" -v s="$DB_SHA" -v r="$RUN" \
-              -c "insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id) values ('db', :'b', :'s', :'r')"
+          if [ "$UPLOADED" = true ] && [ -n "${DB_SHA:-}" ]; then
+            psql "$DB" -X -q -v ON_ERROR_STOP=1 -v b="$DB_BYTES" -v s="$DB_SHA" -v r="$RUN" <<'SQL'
+          insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id) values ('db', :'b', :'s', :'r');
+          SQL
           fi
-          psql "$DB" -X -q -v ON_ERROR_STOP=1 -v ok="$RESTORE_OK" -v n="${RESTORE_NOTE:-восстановление не выполнено}" -v r="$RUN" \
-            -c "insert into gimmi_ops_v151.backups (kind, ok, note, run_id) values ('restore_check', :'ok', left(:'n', 500), :'r')"
-          if [ -n "${ST_SHA:-}" ]; then
-            psql "$DB" -X -q -v ON_ERROR_STOP=1 -v b="$ST_BYTES" -v s="$ST_SHA" -v r="$RUN" -v n="файлов: ${ST_COUNT:-0}" \
-              -c "insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id, note) values ('storage', :'b', :'s', :'r', :'n')"
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -v ok="$RESTORE_OK" -v n="${RESTORE_NOTE:-восстановление не выполнено}" -v r="$RUN" <<'SQL'
+          insert into gimmi_ops_v151.backups (kind, ok, note, run_id) values ('restore_check', :'ok', left(:'n', 500), :'r');
+          SQL
+          if [ "$UPLOADED" = true ] && [ -n "${ST_SHA:-}" ]; then
+            psql "$DB" -X -q -v ON_ERROR_STOP=1 -v b="$ST_BYTES" -v s="$ST_SHA" -v r="$RUN" -v n="файлов: ${ST_COUNT:-0}" <<'SQL'
+          insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id, note) values ('storage', :'b', :'s', :'r', :'n');
+          SQL
           fi
+
+      - name: Сбой копирования — открыть или дополнить задачу
+        if: failure() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/backup-issues-v164.sh fail
+      - name: Полная копия успешна — закрыть задачу
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/backup-issues-v164.sh success

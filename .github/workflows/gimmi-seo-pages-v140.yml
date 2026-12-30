@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   pages: read
+  id-token: write # пропуск только для проверки порога авторов (п. 957)
 
 concurrency:
   group: gimmi-seo-pages-v140
@@ -40,7 +41,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Build pages
         if: steps.mode.outputs.type != 'workflow'
-        run: node build-seo.mjs
+        run: node build-seo.mjs --withhold-wishes # Пп. 957, 982, 983: поиск желаний закрыт до решения владельца
       - if: steps.mode.outputs.type != 'workflow'
         run: node scripts/ci/seo-audit.mjs --report
       - name: Commit if changed

@@ -12,3 +12,13 @@ returns void language sql security definer set search_path = '' as
 $$ select public.gimmi_report_hide_close_v158(p_report_id, p_reason) $$;
 revoke all on function public.stand_hide_close(uuid, text) from public, anon;
 grant execute on function public.stand_hide_close(uuid, text) to authenticated;
+
+-- Совместимый API pg_cron для тестов после сборки стенда. До исторического переключения диспетчера
+-- заглушки расписания остаются прежними. Тест режима работ меняет владельца функции на ограниченную роль.
+create function cron.alter_job(job_id bigint, schedule text default null, command text default null,
+ database text default null, username text default null, active boolean default null)
+ returns void language sql security definer set search_path='' as $$
+ update cron.job set active=coalesce(alter_job.active,cron.job.active) where jobid=job_id
+ $$;
+revoke insert,update,delete,truncate on cron.job from public,postgres;
+grant select on cron.job to postgres;

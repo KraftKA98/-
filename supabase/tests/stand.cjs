@@ -176,10 +176,10 @@ const people = {};
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 /* email, password, confirmed — для «настоящего входа» (ниже): адрес в базе совпадает с адресом человека, пароль хранится
    как в Supabase Auth (bcrypt), confirmed: false — почта ещё не подтверждена. Без них — прежний условный аккаунт. */
-function addUser(name, { moderator = false, city = 'Екатеринбург', email: exact, password, confirmed = true } = {}) {
+function addUser(name, { moderator = false, city = 'Екатеринбург', email: exact, password, confirmed = true, signupMeta } = {}) {
   const real = exact !== undefined || password !== undefined, email = exact || name + '@test.local';
   const id = real
-    ? admin(`insert into auth.users (email, encrypted_password, email_confirmed_at) values (${q(email)}, ${password === undefined ? 'null' : `extensions.crypt(${q(password)}, extensions.gen_salt('bf', 4))`}, ${confirmed ? 'now()' : 'null'}) returning id`)
+    ? admin(`insert into auth.users (email, encrypted_password, email_confirmed_at${signupMeta === undefined ? '' : ', raw_user_meta_data'}) values (${q(email)}, ${password === undefined ? 'null' : `extensions.crypt(${q(password)}, extensions.gen_salt('bf', 4))`}, ${confirmed ? 'now()' : 'null'}${signupMeta === undefined ? '' : ', ' + q(JSON.stringify(signupMeta)) + '::jsonb'}) returning id`)
     : admin(`insert into auth.users (email) values (${q(name + '-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@test.local')}) returning id`);
   admin(`insert into public.profiles (id, display_name, city) values (${q(id)}, ${q('Тест ' + name)}, ${q(city)}) on conflict (id) do nothing`);
   if (moderator) admin(`insert into public.hochu_admins (user_id) values (${q(id)}) on conflict do nothing`);
@@ -265,7 +265,9 @@ function gotrue(st, method, p, query, body, token) {
     /* Занятый адрес: Supabase отвечает так же, как новому, но письма не шлёт и аккаунт не трогает. */
     if (had?.email_confirmed_at) return ok({ id: nodeCrypto.randomUUID(), aud: 'authenticated', role: '', email, phone: '', confirmation_sent_at: stamp, app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], created_at: stamp, is_anonymous: false });
     const who = had ? Object.values(people).find(x => x.id === had.id) || (people[email.split('@')[0]] = { id: had.id, email, name: email.split('@')[0] })
-      : addUser(email.split('@')[0], { email, password: String(body.password), confirmed: !st.confirmEmail });
+      : addUser(email.split('@')[0], { email, password: String(body.password), confirmed: !st.confirmEmail,
+        // Supabase Auth вставляет пользовательские метаданные вместе с новым аккаунтом: INSERT-триггер согласий должен видеть их сразу.
+        signupMeta: body.data && typeof body.data === 'object' ? body.data : undefined });
     if (body.data && typeof body.data === 'object') { who.meta = { ...(who.meta || {}), ...body.data }; admin(`update auth.users set raw_user_meta_data = ${q(JSON.stringify(who.meta))}::jsonb where id = ${q(who.id)}`); }
     if (!st.confirmEmail && !had) return ok(login(who));
     letter('signup', email);

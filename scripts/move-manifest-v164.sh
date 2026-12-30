@@ -17,6 +17,6 @@ while IFS= read -r tbl; do
 done <<< "$tables"
 if [[ $(p -c "select to_regclass('cron.job') is not null") == t ]]; then
   printf 'schedule|cron.job|'
-  p -c "select encode(sha256(convert_to((to_jsonb(j)-'jobid'-'database')::text,'UTF8')),'hex') from cron.job j order by 1" | sha256sum | cut -d' ' -f1
+  p -c "select encode(sha256(convert_to((to_jsonb(j)-'jobid'-'database'-'nodename'-'nodeport')::text,'UTF8')),'hex') from cron.job j order by 1" | sha256sum | cut -d' ' -f1
 fi
 "$root/move-files-manifest-v164.sh" "$files"

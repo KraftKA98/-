@@ -171,7 +171,7 @@
     reofferSold.add(reuseKey(id)); reofferReady.delete(reuseKey(id));
     document.querySelectorAll('[data-action="offer-reuse"][data-offer="'+CSS.escape(id)+'"]').forEach(el=>el.remove());
   }
-  const reuseCandidate=n=>n.offer_id&&/^(Покупатель выбрал другое предложение|Сделка отменена|Появилось желание для твоей вещи)$/.test(n.title||'');
+  const reuseCandidate=n=>n.offer_id&&/^(Покупатель выбрал другое предложение|Сделка отменена|Появилось желание для твоей вещи|Есть ещё такая вещь\?)$/.test(n.title||'');
   const reuseNotice=n=>reuseCandidate(n)?reuseButton(n.offer_id,true):'';
   async function reuseNotices(rows,host){
     if(await reuseRefresh(rows.filter(reuseCandidate).map(n=>n.offer_id))&&host.isConnected)renderNotificationsV36();
@@ -236,7 +236,7 @@
   C.actions.on('offer-reuse',reuseAction(reuseOpen));
   C.actions.on('offer-reuse-find',reuseAction(reuseFind));
   C.actions.on('offer-reuse-draft',reuseAction(reuseDraft));
-  C.actions.on('offer-reuse-sold',reuseAction(async el=>{const stamp=accountStampV29();await reuseRpc('sold',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){hideReuse(el.dataset.offer);closeModal();toast('Больше не будем спрашивать об этой вещи');}}));
+  C.actions.on('offer-reuse-sold',reuseAction(async el=>{const stamp=accountStampV29();await reuseRpc('sold',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){const id=el.dataset.offer;hideReuse(id);closeModal();offerUndoV57('Больше не будем спрашивать об этой вещи',async()=>{await reuseRpc('undo',id);if(!accountCurrentV29(stamp))return;const key=reuseKey(id);reofferSold.delete(key);reuseChecked.delete(key);await reuseRefresh([id]);if(accountCurrentV29(stamp))renderNotificationsV36();});}}));
   C.actions.on('offer-reuse-watch',reuseAction(async el=>{const stamp=accountStampV29();await reuseRpc('watch',el.dataset.offer);if(accountCurrentV29(stamp)&&el.isConnected){closeModal();toast('Сообщим о подходящих желаниях в течение 60 дней');}}));
   window.gimmiOfferEdit = { open, off, reuseOpen, reuseButton, reuseRefresh, reuseNotice, reuseNotices };
 })();

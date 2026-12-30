@@ -299,9 +299,21 @@ async function control(browser, size, people, d) {
   const card = await found.innerText();
   check(tag, 'карточка: желания, предложения, сделки, жалобы, блокировки', ['Желания', 'Предложения', 'Сделки', 'Жалобы', 'Блокировки'].every(x => card.includes(x)), card.slice(0, 400));
   check(tag, 'просмотр карточки записан в журнал (кто, кого)', Number(one(`select count(*) from gimmi_v156_private.card_views where target_id = ${q(d.buyer.id)} and admin_id = ${q(people.owner.id)}`)) === before + 1);
+  // 962: открыть чужую сделку через обычное окно основания, затем увидеть одну строку обоих участников.
+  const reason = 'Проверка основания просмотра сделки ' + d.buyer.name + ' ' + size.key;
+  await p.evaluate(id => { void growthRpc('deal_context',{deal_id:id}).then(() => {window.__a66viewDone = true}).catch(() => {window.__a66viewDone = false}); }, d.deal);
+  await p.locator('dialog.g-ask[open] input').fill(reason);
+  await p.locator('dialog.g-ask[open] button[value="ok"]').click();
+  await p.waitForFunction(() => window.__a66viewDone === true);
   await p.click('#adminControlV156 [data-c156-act="views"]');
-  await p.waitForFunction(() => (document.querySelector('#adminControlV156 [data-c156-users]')?.innerText || '').includes('Журнал просмотров карточек'), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => (document.querySelector('#adminControlV156 [data-c156-users]')?.innerText || '').includes('Журнал просмотров'), null, { timeout: 8000 }).catch(() => {});
   check(tag, 'журнал просмотров показывает запись', (await text(p, '#adminControlV156 [data-c156-users]')).includes('Тест ' + d.buyer.name));
+  const viewRow = p.locator('#adminControlV156 .c156-views tbody tr', { hasText: reason });
+  check(tag, '962: один просмотр сделки, оба участника, причина и выравнивание столбцов', await viewRow.count() === 1 && (await viewRow.innerText()).includes('Сделка') && (await viewRow.innerText()).includes('Тест ' + d.buyer.name) && (await viewRow.innerText()).includes('Тест ' + d.s1.name) && (await viewRow.evaluate(row => {
+    const table = row.closest('table'), wrap = table.closest('.c156-wrap');
+    if (innerWidth <= 640) return wrap.scrollWidth <= wrap.clientWidth + 1 && row.cells[2].dataset.th === 'Что' && row.cells[4].dataset.th === 'Причина';
+    return [...table.querySelectorAll('th'), ...row.cells].every(n => getComputedStyle(n).textAlign === 'left');
+  })));
   check(tag, 'раздел пользователей без горизонтальной прокрутки', await noScroll(p));
   await shot(p, `${size.key}-control-users`);
   /* Панель владельца: список пользователей — серверный поиск, без загрузки 500 человек. */

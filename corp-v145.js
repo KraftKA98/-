@@ -737,15 +737,8 @@ if (typeof document !== 'undefined')
     );
 
     /* ── Фильтр каталога ────────────────────────────────────────────────── */
-    const baseVisible = visibleCatalogRequests;
-    visibleCatalogRequests = function () {
-      const list = baseVisible.apply(this, arguments);
-      return filter === 'corp'
-        ? list.filter(r => corp.has(r.id))
-        : filter === 'private'
-          ? list.filter(r => !corp.has(r.id))
-          : list;
-    };
+    // Фильтр уходит в общий запрос каталога, не отбрасываем строки первой страницы локально.
+    window.corpFilterV145 = () => filter;
     function filterBar() {
       const host = document.getElementById('catalogRequests');
       if (!host || document.getElementById('corpFilterV145')) return;

@@ -223,6 +223,11 @@ const build = digest.digest('hex').slice(0,16);
 html = html.replace('</head>', '<meta name="gimmi-build" content="'+build+'"></head>');
 // ГИММИ 156: номер выпуска для журнала ошибок (diagnostics-v62.js) — из release.json, без ручной правки скриптов.
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="gimmi-version" content="'+JSON.parse(readFileSync('release.json','utf8')).version+'">');
+// Редакции показанных при регистрации информационных документов; берём из тех же источников, что у страниц документов.
+const signupNotices = Object.fromEntries(JSON.parse(readFileSync('docs-src/docs.json','utf8')).docs
+  .filter(d => ['posting-rules','prohibited','recommendations'].includes(d.slug))
+  .map(d => [d.slug, d.revision]));
+html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="gimmi-signup-notices" content="' + encodeURIComponent(JSON.stringify(signupNotices)) + '">');
 // 164.3.84 (п. 135): отпечатки встроенных скриптов страницы — вместо 'unsafe-inline'. Считаются последними: дальше html не меняется.
 {
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/application\/ld\+json/.test(m[1]));

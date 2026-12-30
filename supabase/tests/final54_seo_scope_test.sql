@@ -16,18 +16,19 @@ begin
     (b,'Желание четыре','Описание','Мебель','г. Тестоград54.',1000,'open',false,now()+interval '1 day'),
     (c,'Желание пять','Описание','Электроника',city,1000,'open',false,now()+interval '1 day');
   set local session_replication_role=origin;
-  execute 'set local role anon';
+  execute 'set local role service_role';
   if public.gimmi_seo_city_ready(city) is distinct from false then raise exception 'FAIL не учитывается согласие'; end if;
   reset role;
   insert into gimmi_v157_private.consents(user_id,doc,revision,sha256,source,details) values
     (c,'publicity',d,h,'profile','{"seo_opt_in":"true"}');
-  execute 'set local role anon';
+  execute 'set local role service_role';
   if public.gimmi_seo_city_ready(city) is distinct from true then raise exception 'FAIL три автора'; end if;
   if public.gimmi_seo_city_ready('чужой город') is distinct from false then raise exception 'FAIL чужой город'; end if;
   reset role;
+  if has_function_privilege('anon','public.gimmi_seo_city_ready(text)','execute') then raise exception 'FAIL старый произвольный подсчёт доступен гостям'; end if;
   if has_function_privilege('anon','gimmi_pure.city_key(text)','execute') then raise exception 'FAIL служебная функция'; end if;
   update public.requests set is_hidden=true where buyer_id=c;
-  execute 'set local role anon';
+  execute 'set local role service_role';
   if public.gimmi_seo_city_ready(city) is distinct from false then raise exception 'FAIL скрытое желание'; end if;
   reset role;
   raise notice 'ok SEO: три автора с согласиями, учтены разные написания, скрытые записи исключены';

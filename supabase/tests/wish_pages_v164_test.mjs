@@ -45,7 +45,7 @@ for (const [name, title] of [['U+FFFE', 'Чайник \uFFFE с редким з�
 
 // 4. Сборка страниц целиком — на проверочных желаниях
 let n = 0;
-const wish = (title, city, more = {}) => ({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, title, description: 'Цвет: зелёный\nНужен в хорошем состоянии', category: 'Электроника', city, seo_city_ready: true, budget: 15000 + n, created_at: '2026-12-01T10:00:00Z', image_paths: [], expires_at: null, quantity: 1, ...more });
+const wish = (title, city, more = {}) => ({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, title, description: 'Цвет: зелёный\nНужен в хорошем состоянии', category: 'Электроника', city, seo_city_ready: true, seo_author_test:'a'+n, budget: 15000 + n, created_at: '2026-12-01T10:00:00Z', image_paths: [], expires_at: null, quantity: 1, ...more });
 const usual = [...['Ноутбук для учёбы', 'Монитор 27 дюймов', 'Наушники с шумоподавлением', 'Игровая мышь'].map(t => wish(t, 'Казань')), wish('Диван угловой', 'Тверь', { category: 'Мебель' })];
 const moscow = [...['Телефон Samsung', 'Планшет для рисования', 'Умные часы'].map(t => wish(t, 'Москва')), ...['Фотоаппарат зеркальный', 'Колонка умная', 'Робот-пылесос'].map(t => wish(t, 'москва')),
   ...['Электросамокат', 'Клавиатура механическая', 'Роутер Wi-Fi 6'].map(t => wish(t, 'Москва ')), wish('Проектор для дома', 'г. Москва'), wish('Микрофон студийный', 'МОСКВА.')];
@@ -68,9 +68,9 @@ const buildWithEnv = (rows, env, ...args) => {
 
 const rows = [...usual, ...moscow, ...rare, ...long, ...twins, ...empty, ...hidden];
 const small = build([wish('A','Казань'),wish('B','Казань'),wish('C','Казань')]);
-ok('910: три желания не создают страницу города', !small.files.some(f=>f.startsWith('category/city/')));
+ok('910: три желания не создают страницу города', !small.files.some(f=>f.startsWith('category/city/')&&f.endsWith('index.html')));
 const oneAuthor = build(['A','B','C','D','E'].map(t=>wish(t,'Казань',{seo_city_ready:false})));
-ok('910: отсутствие положительного ответа по авторам запрещает городские страницы', !oneAuthor.files.some(f=>f.startsWith('category/city/')));
+ok('910: отсутствие положительного ответа по авторам запрещает городские страницы', !oneAuthor.files.some(f=>f.startsWith('category/city/')&&f.endsWith('index.html')));
 const b = build(rows);
 ok('сборка с необычными желаниями доходит до конца (код 0)', b.code === 0 && /Желаний: 33, без страницы: 2,/.test(b.log), b.log.slice(-600));
 const pages = JSON.parse(b.read('wish/pages.json'));
@@ -83,8 +83,38 @@ ok('на странице желания город записан как в с�
 ok('редкий знак в название страницы не попадает', b.read(`wish/${rare[0].id}/index.html`).includes('<h1>Чайник с редким знаком</h1>') && !/[\uFFFE\u0007\u202E]/.test(b.read(`wish/${rare[0].id}/index.html`) + b.read(`wish/${rare[1].id}/index.html`)));
 ok(`город из ста букв: папка не длиннее ${SLUG_MAX} знаков, название на странице — не длиннее ${CITY_MAX}`, cities.every(c => c.length <= SLUG_MAX) && cities.some(c => c.length === SLUG_MAX && /^(sch)+$/.test(c)) && b.files.every(f => f.split('/').every(part => part.length <= 80)) && b.read(`wish/${long[0].id}/index.html`).includes('<li>' + 'щ'.repeat(CITY_MAX - 1) + '…</li>'), cities);
 ok('два разных города с одним адресом папки: страница одного собрана, про второй — предупреждение, сборка идёт', cities.includes('orel') && /::warning::Страница города не собрана: адрес category\/city\/orel\/ уже занят другим городом \(желаний: 5\)/.test(b.log) && twins.every(w => pages.includes(w.id)));
-ok('карта сайта: страница города — один раз, пропущенных желаний в ней нет', (s => s.split('category/city/moskva/</loc>').length === 2 && pages.every(id => s.includes(`wish/${id}/`)) && empty.every(w => !s.includes(w.id)))(b.read('sitemap.xml')));
+ok('карта сайта: страница города — один раз, пропущенных желаний в ней нет', (s => s.split('category/city/moskva/elektronika/</loc>').length === 2 && !s.includes('category/city/moskva/</loc>') && pages.every(id => s.includes(`wish/${id}/`)) && empty.every(w => !s.includes(w.id)))(b.read('sitemap.xml')));
 ok('страницы категорий и справочника собраны как обычно', ['category/index.html', 'category/elektronika/index.html', 'guide/index.html', 'prodavcam/index.html', 'biznesu/index.html', 'open/index.html'].every(f => b.files.includes(f)) && b.read('category/elektronika/index.html').includes('Ноутбук для учёбы'));
+
+// Пп. 957, 983: порог на точных карточках, предпочтение локальной странице, сохранение адреса.
+{
+  const local = ['Телефон','Планшет','Колонки','Монитор','Камера'].map(title=>wish(title,'Екатеринбург',{seo_author_test:'A'}));
+  const others = [wish('Диван','Екатеринбург',{category:'Мебель',seo_author_test:'B'}),wish('Стол','Екатеринбург',{category:'Мебель',seo_author_test:'C'})];
+  const exact=build([...local,...others]);
+  ok('957: трое авторов города, но только один электроники — раздел города не создаётся',exact.code===0&&exact.files.includes('category/city/ekaterinburg/index.html')&&!exact.files.includes('category/city/ekaterinburg/elektronika/index.html'),exact.log);
+  const contacts=build([...local,wish('Позвони мне','Екатеринбург',{category:'Мебель',seo_author_test:'B'}),wish('Напиши мне в WhatsApp','Екатеринбург',{category:'Мебель',seo_author_test:'C'})]);
+  ok('957: исключённые заголовки не добавляют авторов на страницу города',contacts.code===0&&!contacts.files.includes('category/city/ekaterinburg/index.html'),contacts.log);
+  const multi=local.map((w,i)=>({...w,seo_author_test:'a'+i%3})).concat(['Диван','Стол','Шкаф','Кресло','Кровать'].map((title,i)=>wish(title,'Екатеринбург',{category:'Мебель',seo_author_test:'a'+i%3})));
+  const base=build(multi), e='category/city/ekaterinburg/elektronika/index.html', m='category/city/ekaterinburg/mebel/index.html';
+  const map=base.read('sitemap.xml');
+  ok('983: локальные разделы предпочтительны, общий раздел закрыт от индекса',base.code===0&&base.files.includes(e)&&base.files.includes(m)&&map.includes(e.replace('index.html','</loc>'))&&map.includes(m.replace('index.html','</loc>'))&&!map.includes('/category/elektronika/</loc>')&&base.read('category/elektronika/index.html').includes('noindex')&&base.read(e).includes('Электроника в Екатеринбурге: что хотят купить')&&base.read(e).includes('Написать, что хочу купить'));
+  const runInto = (rows,out) => {
+    const list=join(dir,'reuse-'+(++n)+'.json');writeFileSync(list,JSON.stringify(rows));
+    return spawnSync(process.execPath,['build-seo.mjs','--wishes',list,'--out',out],{encoding:'utf8'});
+  };
+  const out=base.out, read=f=>readFileSync(join(out,f),'utf8');
+  const extra=wish('Камера в другом городе','Москва');
+  let r=runInto([...multi,extra],out);
+  ok('983: второй город открывает общий раздел, локальный адрес остаётся',r.status===0&&read('sitemap.xml').includes('/category/elektronika/</loc>')&&existsSync(join(out,e)),r.stderr);
+  r=runInto(multi,out);
+  ok('983: при закрытии желания второго города локальный адрес остаётся',r.status===0&&!read('sitemap.xml').includes('/category/elektronika/</loc>')&&existsSync(join(out,e)));
+  r=runInto(multi.slice(1),out);
+  ok('983: меньше пяти — адрес сохранён без индекса и карточек, ссылка на каталог',r.status===0&&existsSync(join(out,e))&&read(e).includes('noindex')&&!read('sitemap.xml').includes(e.replace('index.html','</loc>'))&&read(e).includes('Смотреть желания в каталоге')&&!read(e).includes('wish/'));
+  const history=JSON.parse(read('category/city/pages.json'));
+  writeFileSync(join(out,'category/city/pages.json'),JSON.stringify(history.map(x=>x.path===e.replace('index.html','')?{...x,lastReady:'2000-01-01'}:x)));
+  r=runInto(multi.slice(1),out);
+  ok('983: после 30 дней неполная страница удаляется',r.status===0&&!existsSync(join(out,e)));
+}
 
 // Новый аудит, п. 737: раздел без разрешённых желаний не говорит «желаний нет», а ведёт в каталог с этим разделом
 const tree = {}; vm.runInNewContext(readFileSync(new URL('../../categories.js', import.meta.url), 'utf8') + '\n;globalThis.__t = categoryTree;', tree);
@@ -122,7 +152,7 @@ ok('пропущено 4 из 9: сборка успешна, остальные
 const flow = readFileSync(new URL('../../.github/workflows/deploy-pages-v151.yml', import.meta.url), 'utf8').replace(/^\s*#.*\n/gm, ''); // без комментариев
 const seoStep = flow.slice(flow.indexOf('- name: Страницы желаний и категорий'), flow.indexOf('- name: Содержимое сайта по списку'));
 const notice = flow.slice(flow.indexOf('\n  skipped:'));
-ok('публикация: шаг страниц отдаёт число пропусков и не глушит ошибку сборки', /id: seo\n/.test(seoStep) && /\n          node build-seo\.mjs\n/.test(seoStep) && !/\|\| true|continue-on-error/.test(seoStep) && /many: \$\{\{ steps\.seo\.outputs\.many \}\}/.test(flow));
+ok('публикация: шаг страниц отдаёт число пропусков и не глушит ошибку сборки', /id: seo\n/.test(seoStep) && /\n          node build-seo\.mjs --withhold-wishes(?: #[^\n]*)?\n/.test(seoStep) && !/\|\| true|continue-on-error/.test(seoStep) && /many: \$\{\{ steps\.seo\.outputs\.many \}\}/.test(flow));
 ok('публикация: при many=true владельцу создаётся задача — отдельным заданием со своим правом, после выкладки', /needs: deploy\n    if: needs\.deploy\.outputs\.many == 'true'/.test(notice) && /permissions:\n      issues: write\n/.test(notice) && /gh issue create/.test(notice) && !/issues: write/.test(flow.slice(0, flow.indexOf('\n  skipped:'))) && !/\bwish\b|title/i.test(notice.match(/gh issue create[^\n]*/)[0].replace(/-t "\$T"/, '')));
 
 // 6. Настоящая ошибка сборки по-прежнему останавливает публикацию

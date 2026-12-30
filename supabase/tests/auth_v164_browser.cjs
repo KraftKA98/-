@@ -58,6 +58,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       await p.click(M + '[data-auth-tab-v77="signup"]');
       const tab = await p.evaluate(() => { const i = document.querySelector('#modal [name=password]'), first = document.querySelector('#modal form button[type=submit]'); return { title: document.querySelector('#modal h2').textContent, min: i.minLength, auto: i.autocomplete, first: first.value, main: first.classList.contains('primary-v56'), checked: document.querySelectorAll('#modal form input:checked').length, login: getComputedStyle(document.querySelector('#modal button[value=login]')).display }; });
       check('вкладка «Регистрация»: заголовок, 10 символов, Enter создаёт аккаунт, отметки не стоят заранее', tab.title === 'Регистрация в ГИММИ' && tab.min === 10 && tab.auto === 'new-password' && tab.first === 'signup' && tab.main && tab.checked === 0 && tab.login === 'none', tab);
+      check('993: на экране регистрации видны все три информационные ссылки', (await Promise.all(['posting-rules','prohibited','recommendations'].map(slug => p.locator(M + 'a[href="./' + slug + '.html"]').isVisible()))).every(Boolean));
       const mail = 'new' + n + '@example.test'; await p.fill(email, mail); await p.fill(password, LEAKED);
       const create = p.locator(M + 'button[value=signup]');
       await create.click();
@@ -76,6 +77,8 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       await p.fill(password, 'secret-password-' + n); await create.click();
       const body = JSON.parse((await sent).postData());
       check('регистрация: в запросе — почта, документы согласия', body.email === mail && body.data.gimmi_consent.docs.join() === 'terms,rules,consent,privacy' && body.data.gimmi_consent.source === 'email', body.data);
+      const notices = Object.fromEntries(require('../../docs-src/docs.json').docs.filter(d => ['posting-rules','prohibited','recommendations'].includes(d.slug)).map(d => [d.slug,d.revision]));
+      check('993: форма передала именно показанные редакции ссылок', JSON.stringify(body.data.gimmi_consent.notices) === JSON.stringify(notices), body.data.gimmi_consent.notices);
       await p.waitForFunction(() => /Подтверди почту/.test(document.querySelector('#modal h2')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
       check('ждём письмо: окно «Подтверди почту» с возвратом в карточку', /вернём тебя в карточку желания/.test(await text(p, '#modal')), await text(p, '#modal'));
       check('возврат привязан к этой почте (сохранён её отпечаток, не адрес)', await p.evaluate(m => { const v = localStorage.getItem('gimi_offer_return_v115') || ''; return /^[0-9a-f]{64}$/.test(JSON.parse(v).wait) && !v.includes(m); }, mail));
@@ -121,6 +124,33 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       check('«Не помню пароль» открывает восстановление', /^Восстановление пароля/.test(await text(p, '#modal h2')) && !(await p.locator(M + '.auth-form-v65').count()), await text(p, '#modal h2'));
       check('нет ошибок на странице', st.pageErrors.length === 0, st.pageErrors);
       await st.ctx.close();
+    }
+    {
+      // 993: настоящая для стенда регистрация запускает INSERT-триггер согласий. Новая форма не показывает «обновили».
+      const mail = 'a66docs-' + n + '@example.test';
+      const first = await start({ realAuth: true, context: { viewport: { width: 390, height: 844 } } });
+      const p = first.p;
+      await p.evaluate(() => openAuth());
+      await p.click(M + '[data-auth-tab-v77="signup"]');
+      await p.fill(email, mail); await p.fill(password, 'secret-password-' + n);
+      for (const name of ['consent_terms','consent']) await p.check(M + '[name="' + name + '"]');
+      await p.click(M + 'button[value=signup]');
+      await p.waitForFunction(mail => user?.email === mail && profile?.id === user.id && requestsReadyV138, mail, { timeout: 30000 });
+      await S.settle(p, 5000, 1500);
+      const newcomer = S.people[mail.split('@')[0]];
+      check('993: после регистрации полоса не появляется, три информационных документа в журнале',
+        await p.locator('[data-consent-bar-v157]').count() === 0 &&
+        S.admin(`select count(*) from gimmi_v157_private.consents where user_id=${S.q(newcomer.id)} and doc in ('posting-rules','prohibited','recommendations') and kind='notified'`) === '3');
+      await first.st.ctx.close();
+      const revision = S.admin("select revision from gimmi_v157_private.doc_revisions where doc='prohibited'");
+      S.admin("update gimmi_v157_private.doc_revisions set revision=revision+1 where doc='prohibited'");
+      try {
+        const second = await start({realAuth:true,startAs:newcomer,context:{viewport:{width:390,height:844}}});
+        const strip = second.p.locator('[data-consent-bar-v157]');
+        await strip.waitFor({timeout:15000});
+        check('993: после новой редакции появляется только её уведомление', /Запрещённый контент/.test(await strip.innerText()) && !(await strip.innerText()).includes('Правила размещения'));
+        await second.st.ctx.close();
+      } finally { S.admin(`update gimmi_v157_private.doc_revisions set revision=${S.q(revision)} where doc='prohibited'`); }
     }
   } finally { await browser.close(); server.close(); }
   console.log(failed ? 'auth_v164: не пройдено ' + failed : 'auth_v164: всё пройдено'); process.exit(failed ? 1 : 0);

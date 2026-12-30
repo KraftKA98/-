@@ -1,7 +1,9 @@
 import {cover} from './scripts/preview.mjs';
+import { jobsAvailable, jobsRpc } from './scripts/ci/jobs-client-v164.mjs';
 import { brief, cityKey, cityNames, cityShown, commonest, each, personal, personalWords, prepare, publicLines, slugCut, tooMany } from './scripts/wish-pages-v164.mjs';
 // Гимми 140 — публичные страницы для поисковиков и превью в мессенджерах.
-//   node build-seo.mjs            — собрать wish/<id>/index.html, wish/pages.json, open/index.html, category/<имя>/index.html и sitemap.xml
+//   node build-seo.mjs            — собрать публичные статические страницы без реальных желаний/городов
+//   node build-seo.mjs --prepare-approved-wishes --out /отдельная/папка — только подготовка после разрешения владельца
 //   node build-seo.mjs --check    — ничего не писать; код 1, если страницы устарели
 // Берутся только открытые, не скрытые и не истёкшие желания — те же, что видит любой посетитель в ленте
 // (публичный ключ из config.js, правила доступа базы те же). Телефоны, авторы и переписка на страницы не попадают.
@@ -14,8 +16,8 @@ import { brief, cityKey, cityNames, cityShown, commonest, each, personal, person
 // Ошибка самой сборки (нет связи с базой, сломан шаблон или рисование обложки) по-прежнему останавливает публикацию.
 //   node build-seo.mjs --wishes <файл.json> --out <папка> — проверочная сборка: желания из файла, страницы — в отдельную папку
 //   (только вместе: проверочные желания не должны попасть в папку сайта). Так работает supabase/tests/wish_pages_v164_test.mjs.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync, appendFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync, appendFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 /* 164.3.56 (аудит, п. 135): строгая политика для статических страниц — только свои скрипты, без 'unsafe-inline' для скриптов
@@ -32,7 +34,19 @@ const CHECK = process.argv.includes('--check');
 const LIMIT = 5000;
 const option = name => { const i = process.argv.indexOf(name); return i > 0 ? String(process.argv[i + 1] || '') : ''; };
 const OUT = option('--out') ? resolve(option('--out')) : ROOT, SAMPLE = option('--wishes');
-if (SAMPLE && OUT === ROOT) throw Error('--wishes работает только вместе с --out: проверочные желания не должны попасть в папку сайта');
+const PREPARE_APPROVED = process.argv.includes('--prepare-approved-wishes');
+const WITHHOLD = process.argv.includes('--withhold-wishes') || (!SAMPLE && !PREPARE_APPROVED);
+// До отдельного решения владельца нельзя собрать реальные или проверочные страницы в папку сайта даже через символьную ссылку.
+function realDestination(path) {
+  const tail=[];
+  while(!existsSync(path)){tail.unshift(basename(path));const parent=dirname(path);if(parent===path)break;path=parent;}
+  return resolve(realpathSync(path),...tail);
+}
+if (SAMPLE || PREPARE_APPROVED && !WITHHOLD) {
+  const rel=relative(realpathSync(ROOT),realDestination(OUT));
+  const inside=!rel || !isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('../')&&!rel.startsWith('..\\');
+  if (inside) throw Error(SAMPLE?'--wishes работает только вместе с --out вне папки сайта: проверочные желания не должны попасть в папку сайта':'--prepare-approved-wishes требует --out вне папки сайта');
+}
 
 const sandbox = { window: {} }; vm.runInNewContext(readFileSync(join(ROOT, 'config.js'), 'utf8'), sandbox);
 const { supabaseUrl, supabaseKey } = sandbox.window.HOCHU_CONFIG;
@@ -146,13 +160,21 @@ async function load() {
   const corp = await fetch(`${supabaseUrl}/rest/v1/rpc/gimi_corp_list_v145`, { method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
   if (!corp.ok) throw Error(`Не удалось получить корпоративные заказы: ${corp.status} ${await corp.text()}`);
   const marks = new Map((await corp.json() || []).filter(c => Number(c.quantity) >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(c.need_by)).map(c => [c.id, { quantity: Number(c.quantity), need_by: c.need_by }]));
-  /* CL2-LAW-10: желания авторов, запретивших показ на страницах для поисковиков, не публикуются. */
-  const hiddenRes = await fetch(`${supabaseUrl}/rest/v1/rpc/gimmi_seo_hidden_v157`, { method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
-  if (!hiddenRes.ok) throw Error(`Не удалось получить запреты показа: ${hiddenRes.status} ${await hiddenRes.text()}`);
-  const denied = await hiddenRes.json();
-  if (!Array.isArray(denied) || !denied.every(id => typeof id === 'string' && UUID.test(id))) throw Error('Нет достоверных настроек распространения');
-  const hidden = new Set(denied);
-  return rows.filter(w => !hidden.has(w.id)).filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim()).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
+  /* П. 982: проверяем точный список после чтения желаний. Нет явного разрешения — нет страницы.
+     Закрытие, удаление либо отзыв между запросами теперь только убирают желание из выдачи. */
+  const candidates = rows.filter(w => UUID.test(w.id) && String(w.title || '').trim() && String(w.city || '').trim());
+  if (!candidates.length) return [];
+  const ids = [...new Set(candidates.map(w => w.id))], requested = new Set(ids);
+  const allowRes = await fetch(`${supabaseUrl}/rest/v1/rpc/gimmi_seo_allowed`, {
+    method: 'POST', headers: { apikey: supabaseKey, 'content-type': 'application/json' },
+    body: JSON.stringify({p_ids: ids}), signal: AbortSignal.timeout(30000)
+  });
+  if (!allowRes.ok) throw Error('Не удалось получить разрешения показа: HTTP ' + allowRes.status);
+  const allowed = await allowRes.json();
+  if (!Array.isArray(allowed) || !allowed.every(id => typeof id === 'string' && UUID.test(id) && requested.has(id)))
+    throw Error('Нет достоверных настроек распространения');
+  const permitted = new Set(allowed);
+  return candidates.filter(w => permitted.has(w.id)).map(w => marks.has(w.id) ? { ...w, corp: marks.get(w.id) } : w);
 }
 /* Страница и обложка одного желания. Сбой здесь оставляет без страницы только это желание (п. 565). */
 async function wishFiles(w) {
@@ -176,7 +198,7 @@ function businessPage() {
 }
 
 const withheld = w => [w.title,w.city,w.category].some(t=>personal(String(t ?? ''),PERSONAL)||/телефон для связи|паспорт/i.test(t));
-const loaded = (process.argv.includes('--withhold-wishes') ? [] : await load()).filter(w => UUID.test(String(w?.id)));
+const loaded = (WITHHOLD ? [] : await load()).filter(w => UUID.test(String(w?.id)));
 /* Самопроверка (п. 565): обычное желание обязано собраться. Если нет — сломана сама сборка, а не чьё-то желание: публикация останавливается. */
 await wishFiles(prepare({ id: '00000000-0000-4000-8000-000000000000', title: 'Проверка сборки', description: 'Цвет: зелёный\nОбычный текст', category: TREE[0].name, city: 'москва ', budget: 1000, created_at: '2026-01-01T00:00:00Z', expires_at: '2027-01-01T00:00:00Z', quantity: 2, corp: { quantity: 2, need_by: '2027-01-01' } }, CITIES));
 const files = new Map();
@@ -307,43 +329,90 @@ for(const [i,[id,title,summary,...steps]] of guides.entries()){
 files.set('guide/shop-api/index.html', shopApiPage());
 files.set('guide/check/index.html', checkPage());
 for (const a of editorial) files.set('guide/' + a.id + '/index.html', editorialPage(a));
-const cityLinks=[], citySets=new Set();
+const cityLinks=[], cityIndex = new Set(), cityHistory = new Map(), CITY_HISTORY='category/city/pages.json';
+const today = new Date().toISOString().slice(0,10);
+const cutoff = new Date(Date.parse(today+'T00:00:00Z')-30*86400000).toISOString().slice(0,10);
+const cityBase = name => 'category/city/'+slugCut(slug(name))+'/';
+const cityPath = (name,c) => cityBase(name)+(c?slug(c.name)+'/':'');
 const cardSet = rows => rows.map(w=>w.id).sort().join(',');
-/* п. 565: город — по ключу без регистра, «ё» и лишних пробелов; на странице — самое частое написание. Сбой на одном городе
-   оставляет без страницы только его: совпавший адрес или ошибка — предупреждение, а не остановка сборки. */
-async function cityReady(key) {
- if (SAMPLE) return loaded.some(w => cityKey(cityShown(w.city,CITIES)) === key && w.seo_city_ready === true);
- try {
-   const r = await fetch(supabaseUrl+'/rest/v1/rpc/gimmi_seo_city_ready', {
-     method:'POST', headers:{apikey:supabaseKey,'content-type':'application/json'},
-     body:JSON.stringify({p_city:key}), signal:AbortSignal.timeout(10000)
-   });
-   return r.ok && await r.json() === true;
- } catch (e) { warnings.push('Не подтверждён порог авторов для города '+key+': '+brief(e)); return false; }
+const enough = rows => new Set(rows.map(r=>r.title.trim().toLowerCase())).size>=5;
+const previous = new Map();
+/* П. 983: запоминаем только адрес и последнее подтверждение порога — не заголовки
+   или номера желаний. На следующем выпуске Pages берёт журнал с прежнего сайта. */
+if (!WITHHOLD && wishes.length) {
+  let records = [];
+  if (existsSync(join(OUT,CITY_HISTORY))) records=JSON.parse(readFileSync(join(OUT,CITY_HISTORY),'utf8'));
+  else if (!SAMPLE) {
+    const r=await fetch(SITE+CITY_HISTORY,{signal:AbortSignal.timeout(10000),cache:'no-store'});
+    if (r.ok) records=await r.json(); else if(r.status!==404) throw Error('Журнал адресов городов недоступен: HTTP '+r.status);
+  }
+  if(!Array.isArray(records)||records.length>20000)throw Error('Неверный журнал адресов городов');
+  for(const entry of records){
+    const c=entry?.category?TREE.find(x=>x.name===entry.category):null;
+    if(typeof entry?.city!=='string'||entry.city.length<2||entry.city.length>60||entry.category&&!c||
+      !/^\d{4}-\d{2}-\d{2}$/.test(entry.lastReady||'')||entry.lastReady>today||
+      entry.path!==cityPath(entry.city,c)||!/^category\/city\/[a-z0-9-]+\/(?:[a-z0-9-]+\/)?$/.test(entry.path))throw Error('Неверная запись адреса города');
+    if(entry.lastReady>=cutoff)previous.set(entry.path,entry);
+  }
+}
+const seoRpc=jobsAvailable()?jobsRpc():null;
+let noPassWarning=false;
+/* Пп. 951/957: запрос только к задаче GitHub, по точному набору карточек.
+   Не подтверждённый ответ — сначала повтор, потом прежний сайт остаётся нетронут. */
+async function cityReady(rows,key) {
+ if (SAMPLE) return rows.every(w=>w.seo_city_ready!==false&&typeof w.seo_author_test==='string')&&new Set(rows.map(w=>w.seo_author_test)).size>=3;
+ if (!seoRpc) {
+   if(!noPassWarning){console.warn('::warning::Нет пропуска GitHub для проверки авторов: новые страницы городов не собираются.');noPassWarning=true;}
+   if(previous.size)throw Error('Нельзя удалить ранее собранные страницы без проверки авторов');
+   return false;
+ }
+ let last;
+ for(let attempt=0;attempt<2;attempt++){
+   try{
+     const answer=await seoRpc('gimmi_seo_page_ready',{p_ids:rows.map(w=>w.id)});
+     if(typeof answer!=='boolean')throw Error('ответ не является да/нет');
+     return answer;
+   }catch(e){last=e;console.warn('::warning::Не подтверждён порог авторов для '+key+' (попытка '+(attempt+1)+'): '+brief(e));}
+ }
+ throw Error('Проверка порога авторов не завершилась; прежний сайт не меняется: '+brief(last));
 }
 const byCity=new Map(); for(const w of wishes){const key=cityKey(w.city); byCity.set(key,[...(byCity.get(key)||[]),w]);}
 for(const [key,local] of byCity){
- const city=commonest(local.map(w=>w.city)), name=slugCut(slug(city)), base='category/city/'+name+'/';
- const enough=rows=>new Set(rows.map(r=>r.title.trim().toLowerCase())).size>=5;
- if(!name||!enough(local)||!await cityReady(key))continue;
+ const city=commonest(local.map(w=>w.city)), name=slugCut(slug(city)), base=cityBase(city);
+ if(!name)continue;
  if(files.has(base+'index.html')){warnings.push(`Страница города не собрана: адрес ${base} уже занят другим городом (желаний: ${local.length})`);continue}
- try{
-  const links=[], made=[];
-  for(const c of [...TREE,null]){
+ const planned=[];
+ for(const c of [...TREE.filter(x=>!['Работа','Другое'].includes(x.name)),null]){
    const rows=c?local.filter(w=>parentOf(w.category)===c):local;
-   if(!enough(rows)||c&&(['Работа','Другое'].includes(c.name)||rows.length===local.length||cardSet(rows)===cardSet(wishes.filter(w=>parentOf(w.category)===c))))continue;
-   const path=base+(c?slug(c.name)+'/':''),up=c?'../../../../':'../../../';
-   const label=(c?c.name+' · ':(rows.every(w=>wording(w)===GOODS)?'Что хотят купить · ':'Что ищут · '))+city;
-   const description='Открытые желания покупателей · '+(c?c.name+' · ':'')+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.';
-   made.push([path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,
-     ld:collection(rows),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?'<a href="../">'+esc(city)+'</a> › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1><ul class="cats">${c?'':links.join('')}</ul><ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul><div class="actions"><a class="btn" href="${up}prodavcam/">${c&&!section(c)[0].includes('купить')?'Предложить свой вариант':'Предложить товар местным покупателям'}</a></div>`})]);
-   if(c)links.push('<li><a href="./'+slug(c.name)+'/">'+esc(c.name)+'</a></li>');
-  }
-  for(const [f,body] of made)files.set(f,body);
-  citySets.add(cardSet(local));
-  cityLinks.push('<li><a href="../'+base+'">'+esc(city)+'</a></li>');
- }catch(e){warnings.push(`Страница города не собрана (адрес ${base}): ${brief(e)}`)}
+   if(!rows.length)continue;
+   const path=cityPath(city,c),prior=previous.get(path);
+   const ready=enough(rows)&&await cityReady(rows,key+(c?' / '+c.name:''));
+   const keep=prior&&cityKey(prior.city)===key;
+   if(!ready&&!keep)continue;
+   const entry={path,city,category:c?c.name:null,lastReady:ready?today:prior.lastReady};
+   cityHistory.set(path,entry);planned.push({c,rows,path,ready});
+ }
+ if(!planned.length)continue;
+ const sections=planned.filter(x=>x.c);
+ const links=sections.map(x=>'<li><a href="./'+slug(x.c.name)+'/">'+esc(x.c.name)+'</a></li>');
+ for(const {c,rows,path,ready} of planned){
+   const up=c?'../../../../':'../../../';
+   const label=c?(key==='екатеринбург'?c.name+' в Екатеринбурге: '+section(c)[0]:c.name+' — '+city):(rows.every(w=>wording(w)===GOODS)?'Что хотят купить · ':'Что ищут · ')+city;
+   // Если город и раздел имеют один набор карточек, предпочтителен раздел + город.
+   const duplicate=!c&&sections.some(x=>x.ready&&cardSet(x.rows)===cardSet(rows));
+   const index=ready&&!duplicate;
+   const description=ready?'Открытые желания покупателей · '+(c?c.name+' · ':'')+city+'. '+rows.slice(0,3).map(w=>w.title).join(', ')+'.':'Смотри актуальные желания в каталоге ГИММИ.';
+   const listing=ready?`<ul class="list">${rows.map(w=>wishCard(w,up)).join('')}</ul>`:`<div class="empty">Актуальные желания этого города доступны в каталоге.</div>`;
+   const catalog=`${feed(up,c)}&amp;city=${encodeURIComponent(city)}`;
+   const homeLink=files.has(base+'index.html')||planned.some(x=>!x.c)?'<a href="../">'+esc(city)+'</a>':esc(city);
+   files.set(path+'index.html',page({path,depth:c?4:3,title:label+' | ГИММИ',description,noindex:!index,
+     ...(ready?{ld:collection(rows)}:{}),body:`<p class="crumbs"><a href="${up}category/">Каталог</a> › ${c?homeLink+' › '+esc(c.name):esc(city)}</p><h1>${esc(label)}</h1>${c?'':'<ul class="cats">'+links.join('')+'</ul>'}${listing}<div class="actions"><a class="btn" href="${catalog}">Смотреть желания в каталоге</a><a class="btn ghost" href="${up}">Написать, что хочу купить</a><a class="btn ghost" href="${up}prodavcam/">${c&&!section(c)[0].includes('купить')?'Предложить свой вариант':'Предложить товар местным покупателям'}</a></div>`}));
+   if(index)cityIndex.add(path);
+ }
+ if(planned.some(x=>!x.c))cityLinks.push('<li><a href="../'+base+'">'+esc(city)+'</a></li>');
 }
+files.set(CITY_HISTORY,JSON.stringify([...cityHistory.values()].sort((a,b)=>a.path.localeCompare(b.path)))+'\n');
+const categoryIndexable = c => new Set(wishes.filter(w=>parentOf(w.category)===c).map(w=>cityKey(w.city))).size>=2;
 const sellerTitle='Найди покупателей, которые уже хотят купить твой товар';
 files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTitle+' | ГИММИ',description:'Узнай, что ищут в твоём городе. Выбери покупателя, предложи цену и согласуй условия в чате ГИММИ.',image:SITE+'prodavcam/cover.png',body:`
 <p class="crumbs"><a href="../">ГИММИ</a> › Продавцам</p><h1>${sellerTitle}</h1>
@@ -357,7 +426,7 @@ files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTit
 // 164.3.58 (п. 010): обложка «Продавцам» — фирменная, по шаблону «Бизнесу» (рисует scripts/covers-v164.mjs).
 files.set('prodavcam/cover.png',readFileSync('icon/og-prodavcam.png'));
 
-for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes, citySets.has(cardSet(wishes.filter(w=>parentOf(w.category)===c)))));
+for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes, !categoryIndexable(c)));
 files.set('category/index.html', categoryIndex(wishes));
 files.set('biznesu/index.html', businessPage());
 /* Документы берутся из docs-src/docs.json — новый документ попадает в карту сайта сам, с датой редакции. */
@@ -365,7 +434,7 @@ const DOCS = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).
 const DOC_DATE = new Map(DOCS.map(d => [d.slug + '.html', d.revision]));
 DOC_DATE.set('docs.html', DOCS.map(d => d.revision).sort().pop());
 const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', ...DOCS.map(d => d.slug + '.html'), 'category/'];
-files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^(guide|category\/city)\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1]))).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(c=>wishes.some(w=>parentOf(w.category)===c)&&!citySets.has(cardSet(wishes.filter(w=>parentOf(w.category)===c)))).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
+files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^guide\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1])) || f.startsWith('category/city/')&&cityIndex.has(f.replace(/index\.html$/,''))).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(categoryIndexable).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
 
 /* п. 565: что пропущено — в журнал; в GitHub ещё и в выходные значения шага: по ним задача «Желания без страницы» сообщает владельцу. */
 const many = tooMany(skipped.length, loaded.length);

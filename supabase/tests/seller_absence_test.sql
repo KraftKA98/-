@@ -40,7 +40,8 @@ begin
   perform public.gimmi_seller_absence('end','{}');
   if public.gimmi_seller_absence('get','{}')->'active' <> 'null'::jsonb then raise exception 'FAIL не вернулся'; end if;
   perform public.gimmi_seller_absence('end','{}');
-  if (select count(*) from public.notifications where recipient_id=s and title='Пока тебя не было')<>1 then raise exception 'FAIL сводка повторилась'; end if;
+  perform gimmi_absence.finish_due(s);
+  if (select count(*) from public.notifications where recipient_id=s and title='Пока тебя не было')<>0 then raise exception 'FAIL пустая сводка'; end if;
   if not exists (select 1 from gimmi_outbox.request_sellers((select r from public.requests r where r.id=w)) where seller_id=s) then raise exception 'FAIL подбор не восстановлен'; end if;
   -- Наступил день возврата: отдельный интервал, вопрос и желание во время паузы.
   perform public.gimmi_seller_absence('set',jsonb_build_object('return_on',due));
@@ -51,7 +52,7 @@ begin
   insert into public.messages(offer_id,sender_id,body,created_at) values(o,b,'Когда передадите?',now()-interval '36 hours'),(o,s,'Завтра',now()-interval '12 hours');
   set local session_replication_role = origin;
   perform gimmi_absence.finish_due(); perform gimmi_absence.finish_due();
-  if (select count(*) from public.notifications where recipient_id=s and title='Пока тебя не было')<>2 then raise exception 'FAIL сводка после наступления срока'; end if;
+  if (select count(*) from public.notifications where recipient_id=s and title='Пока тебя не было')<>1 then raise exception 'FAIL сводка после наступления срока'; end if;
   if not exists(select 1 from public.notifications where recipient_id=s and title='Пока тебя не было' and body='Сообщений: 1. Новых открытых желаний по твоей теме: 1.') then raise exception 'FAIL точные числа сводки'; end if;
   if exists(select 1 from gimmi_outbox.request_sellers((select r from public.requests r where r.id=w2)) where seller_id=s) then raise exception 'FAIL поздняя волна после отпуска'; end if;
   if (select median_minutes from gimmi_v156_private.response_compute(s))<>720 then raise exception 'FAIL расчёт скорости ответа после паузы'; end if;
