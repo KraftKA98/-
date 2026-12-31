@@ -74,13 +74,18 @@ async function round(browser, cfg, n, mod) {
   check('обычное сообщение без пометки', !info.safe);
   check('чат без горизонтальной прокрутки', await noScroll(b.page));
   await settle(b.page);
-  const note = b.page.locator(M + ' [data-safe-v143]');
-  const expand = note.locator('[data-safe-open-v143]');
-  check('общая памятка изначально свёрнута', await expand.isVisible() && !await note.locator('ul').count());
+  const note = b.page.locator(M + ' [data-safe-v143]'), body = b.page.locator(M + ' .safe-body-v143'), expand = note.locator('[data-safe-open-v143]');
+  check('общая памятка изначально свёрнута', await expand.isVisible() && await body.isHidden());
   await expand.click({ timeout: 3000 });
-  check('по нажатию видны советы', await note.locator('ul').isVisible());
+  check('по нажатию видны все четыре совета', await body.isVisible() && await body.locator('li').count() === 4);
+  const compact = await b.page.evaluate(() => {
+    const button = document.querySelector('[data-safe-fold-v143]'), panel = document.getElementById('safeBodyV143');
+    const a=button.getBoundingClientRect(), r=panel.getBoundingClientRect();
+    return { top:a.bottom<=r.top+1, hit:a.height>=44&&button.contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)), full:panel.scrollHeight<=panel.clientHeight+1, height:r.height, aria:button.getAttribute('aria-expanded')==='true'&&button.getAttribute('aria-controls')===panel.id };
+  });
+  check('«Понятно, свернуть» наверху, все советы без внутренней прокрутки', compact.top&&compact.hit&&compact.full&&compact.height<=170&&compact.aria, compact);
   await note.locator('[data-safe-fold-v143]').click();
-  check('памятка снова свёрнута', await expand.isVisible() && !await note.locator('ul').count());
+  check('памятка снова свёрнута', await expand.isVisible() && await body.isHidden() && await expand.getAttribute('aria-expanded')==='false');
   if (n === 1) { await S.settle(b.page, 1500, 100); await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.scrollIntoView({ block: 'end' }), d.bad); await S.settle(b.page, 1500, 100); await shot(b.page, 'chat-warning-390-light'); }
   const okShown = await tap(b.page, `[data-chat-message-v37="${d.bad}"] [data-safety-act-v151="not_fraud"]`, id => !!document.querySelector(`[data-chat-message-v37="${id}"] .safety-flag-v151.tone-ok`), d.bad);
   check('после «Это не мошенничество» предупреждение свёрнуто', okShown, { toast: await b.page.evaluate(() => document.getElementById('toast')?.textContent), errors: b.st.errors.filter(e => /safety/.test(e)), log: b.st.log.filter(x => /safety/.test(x)), html: await b.page.evaluate(id => document.querySelector(`[data-chat-message-v37="${id}"]`)?.outerHTML.slice(0, 400), d.bad) });

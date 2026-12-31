@@ -13,8 +13,8 @@
 @media(max-width:360px){
 #modal:has(#noticePanelV36) .modalhead h2{font-size:var(--fs-18);white-space:nowrap;min-width:0}
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){gap:4px}
-#modal.chat-modal .safe-v143[data-folded="1"]{flex:1 0 86px;min-width:86px}
-#modal.chat-modal .safe-v143[data-folded="1"]>.mini-link{font-size:var(--fs-13);white-space:nowrap}
+#modal.chat-modal .safe-v143{flex:1 0 86px;min-width:86px}
+#modal.chat-modal .safe-v143>.mini-link{font-size:var(--fs-13)}
 }`, 'screens');
   const safe = gimmiCore.esc;
   const form = (n, one, few, many) => {
@@ -216,23 +216,24 @@
   };
 
   /* ---------- 3. Памятка о безопасной сделке ---------- */
-  const SAFE_HTML = folded =>
-    folded
-      ? '<button type="button" class="mini-link" data-safe-open-v143>Безопасность</button>'
-      : '<b>Безопасная сделка</b><ul><li>Не переводи предоплату незнакомому продавцу — плати при получении или после проверки товара.</li><li>Никому не сообщай коды из SMS и данные карты, даже «для подтверждения».</li><li>Договаривайся здесь, в переписке ГИММИ: так остаётся история сделки.</li><li>Что-то насторожило — пожалуйся на собеседника в меню чата.</li></ul><button type="button" class="mini-link" data-safe-fold-v143>Понятно, свернуть</button>';
+  const SAFE_HTML = folded => `<button type="button" class="mini-link" aria-controls="safeBodyV143" aria-expanded="${!folded}" data-safe-${folded ? 'open' : 'fold'}-v143>${folded ? 'Безопасность' : 'Понятно, свернуть'}</button>`;
   function paintSafety() {
     const box = modalNode();
     if (!box) return;
     const head = box.querySelector('.chat-thread-heading-v36, .dm-chat-person');
-    if (!head) return;
-    if (head.querySelector(':scope > [data-safe-v143]')) return;
-    const note = document.createElement('aside');
+    if (!head || head.querySelector(':scope > [data-safe-v143]')) return;
+    const note = document.createElement('div'), body = document.createElement('aside');
     note.className = 'safe-v143';
     note.dataset.safeV143 = '';
-    note.setAttribute('aria-label', 'Памятка о безопасной сделке');
     note.dataset.folded = '1';
     note.innerHTML = SAFE_HTML(true);
-    head.prepend(note); // п. 490: одна строка с кнопками переписки, одинаковая в обоих чатах
+    body.className = 'safe-body-v143';
+    body.id = 'safeBodyV143';
+    body.hidden = true;
+    body.setAttribute('aria-label', 'Памятка о безопасной сделке');
+    body.innerHTML = '<ul><li>Без предоплаты незнакомым. Плати после проверки или при получении.</li><li>Не сообщай коды SMS и данные карты.</li><li>Договаривайся в чате ГИММИ — здесь история сделки.</li><li>Подозрительно? Пожалуйся через меню чата.</li></ul>';
+    head.prepend(note);
+    head.append(body);
   }
   document.addEventListener('click', event => {
     const fold = event.target.closest?.('[data-safe-fold-v143]'),
@@ -242,7 +243,7 @@
       folded = !!fold;
     note.dataset.folded = folded ? '1' : '0';
     note.innerHTML = SAFE_HTML(folded);
-    note.scrollTop = 0;
+    note.parentElement.querySelector('.safe-body-v143').hidden = folded;
     note.querySelector('button').focus({ preventScroll: true });
   });
 

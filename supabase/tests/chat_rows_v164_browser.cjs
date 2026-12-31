@@ -88,6 +88,15 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     const second = await p.evaluate(() => ({ head: document.querySelector('.chat-head-v157')?.innerText.replace(/\s+/g, ' ').trim(), profile: !!document.querySelector('.chat-head-v157 .dm-profile-link'), toast: /Удержи/.test(document.querySelector('.toast.show')?.innerText || ''),
       order: [...document.querySelectorAll('.chat-composer :is(.dm-attachment-row,textarea,.voice-start-v55,[type=submit])')].filter(x => x.offsetParent).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(x => x.matches('textarea') ? 'поле' : x.matches('[type=submit]') ? 'отправить' : x.matches('.voice-start-v55') ? 'голос' : 'файл') }));
     check('личный чат: имя в шапке открывает профиль; порядок у поля — файл, поле, голос, отправить; подсказки второй раз нет', /^Олег Седов/.test(second.head) && second.profile && second.order.join() === 'файл,поле,голос,отправить' && !second.toast, second);
+    await p.locator('#modal [data-safe-open-v143]').click();
+    const safety = await p.evaluate(() => {
+      const button = document.querySelector('#modal [data-safe-fold-v143]'), panel = document.querySelector('#modal .safe-body-v143');
+      const a=button.getBoundingClientRect(), r=panel.getBoundingClientRect();
+      return { top:a.bottom<=r.top+1, full:panel.scrollHeight<=panel.clientHeight+1, compact:r.height<=170, list:panel.querySelectorAll('li').length, name:button.textContent };
+    });
+    check('личный чат: кнопка сворачивания над компактной памяткой', safety.top&&safety.full&&safety.compact&&safety.list===4&&safety.name==='Понятно, свернуть', safety);
+    await p.locator('#modal [data-safe-fold-v143]').click();
+    check('личный чат: памятка свернулась', await p.locator('#modal .safe-body-v143').isHidden());
     await steady(p, openEither, [[390, 844], [360, 640], [390, 430]]);
     await p.evaluate(id => openDirectChatV237(id), dm); await until(p, () => !!document.querySelector('#modal .chat-composer textarea[name=body]')); await st.ctx.setOffline(true);
     await p.fill('#modal .chat-composer textarea[name=body]', 'Буду к шести'); await p.click('#modal .chat-composer [type=submit]');

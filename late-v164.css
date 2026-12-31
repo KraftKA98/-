@@ -1063,12 +1063,12 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 #modal.chat-modal{max-height:var(--chat-height,94dvh);overflow-y:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #modal .chat-composer{margin-top:4px}
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){margin-block:4px}
-#modal.chat-modal .safe-v143{margin:4px 0;padding:6px 10px;max-height:25dvh;overflow:auto;flex-shrink:0}
 /* п. 490: у обоих чатов одна строка — совет о мошенниках слева, «Связаться», «Обновить» и «⋯» справа; одинаковый порядок у поля ввода. */
 #modal.chat-modal :is(.dm-chat-person,.chat-thread-heading-v36){flex-wrap:wrap;justify-content:flex-end;gap:6px 10px}
-#modal.chat-modal .safe-v143[data-folded="1"]{flex:1 1 96px;margin:0;padding:0;overflow:visible}
+#modal.chat-modal .safe-v143{flex:1 1 96px;min-width:0}
+#modal.chat-modal .safe-v143>.mini-link{min-height:44px;text-align:left;white-space:normal;line-height:1.2}
 .chat-head-v157 small{white-space:nowrap}.chat-head-v157 small>span{display:inline;margin:0}
-#modal.chat-modal .safe-v143[data-folded="0"]{flex:1 0 100%;order:9}
+#modal.chat-modal .safe-body-v143{flex:1 0 100%;order:9}
 .chat-head-v157 .dm-profile-link{max-width:100%;padding:0;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none}
 .chat-head-v157 [data-presence-v41]:not(:empty)::before{content:" · "}
 .chat-head-v157 [data-role]:empty+[data-presence-v41]::before{content:none}
@@ -1081,10 +1081,9 @@ body .page :is(.card,.detailed-offer),#modal .card,.panel153{
 .modalhead:has(>.connection-v57:not([hidden])){flex-wrap:wrap}
 .modalhead>.connection-v57{position:static;flex:1 0 100%;border-radius:var(--g-radius-md,14px)}
 /* Новый аудит, п. 438: клавиатура открыта (chat-head-v157.js) — над перепиской только имя и товар с ценой. */
-#modal.chat-modal.is-typing :is(.chat-thread-heading-v36,.safe-v143,.presence-v41,.chat-chips-v157){display:none}
+#modal.chat-modal.is-typing :is(.chat-thread-heading-v36,.safe-v143,.safe-body-v143,.presence-v41,.chat-chips-v157){display:none}
 @media(max-height:570px){
  #modal.chat-modal .modalhead{margin-bottom:0}
- #modal.chat-modal .safe-v143{font-size:var(--fs-13)}
  #modal.chat-modal{padding-top:6px}
 }
 #modal[data-layout=confirm]{max-width:440px}
