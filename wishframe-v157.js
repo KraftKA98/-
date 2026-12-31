@@ -11,11 +11,13 @@
   const stage = scene.querySelector('.wf-stage-v157');
   const viewport = scene.querySelector('.wf-viewport-v157');
   const pauseBtn = scene.querySelector('.wf-pause-v157');
+  const centerBtn = scene.querySelector('.wf-center-v157');
   const prevBtn = scene.querySelector('.wf-prev-v157');
   const nextBtn = scene.querySelector('.wf-next-v157');
   /* Стили управления нужны только после запуска сцены; до этого кнопки скрыты. */
   gimmiCore.style('wish-frame-controls-v157', `.wf-nav-v157{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}
 .wf-nav-v157 button{pointer-events:auto;width:27%;padding:0;border:0;background:transparent;opacity:0;cursor:pointer}
+.wf-nav-v157 .wf-center-v157{width:46%}
 .wf-nav-v157 button:focus-visible{opacity:1;outline-offset:-3px}
 .wf-pause-v157.btn{min-height:44px;padding:4px 8px;margin:0}
 `, 'screens');
@@ -324,9 +326,11 @@
     raf = 0;
   }
   function syncPlay() {
-    pauseBtn.hidden = still;
+    centerBtn.hidden = pauseBtn.hidden = still;
     txt(pauseBtn, wanted ? 'Пауза' : 'Пуск');
-    pauseBtn.setAttribute('aria-label', wanted ? 'Приостановить демонстрацию' : T === 1 ? 'Повторить демонстрацию' : 'Продолжить демонстрацию');
+    txt(centerBtn, wanted ? 'Ⅱ' : '▸');
+    const label = wanted ? 'Приостановить демонстрацию' : T === 1 ? 'Повторить демонстрацию' : 'Продолжить демонстрацию';
+    [pauseBtn, centerBtn].forEach(b => b.setAttribute('aria-label', b === centerBtn ? label + ' в центре' : label));
     host.dataset.playV157 = still ? 'still' : !active() ? 'stopped' : wanted ? 'playing' : 'manual';
   }
   const automaticStep = t => t < CUTS[1] ? 0 : t < CUTS[2] ? 1 : 2;

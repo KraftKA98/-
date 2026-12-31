@@ -150,7 +150,24 @@ async function scenario(browser, origin, desktop, who) {
   await prev.click(); await playingAt(2, .30);
   await next.focus(); await page.keyboard.press('End'); await playingAt(3, .64);
   await next.click(); await playingAt(1, 0);
-  console.log('ok  ' + T + ': этапы вручную без остановки, назад/сначала, клавиатура, пауза и открытие');
+  const center = page.locator(root + ' .wf-center-v157');
+  const zones = await center.evaluate(e => {
+    const r = e.getBoundingClientRect(), l = e.previousElementSibling.getBoundingClientRect(), n = e.nextElementSibling.getBoundingClientRect();
+    return { hidden: getComputedStyle(e).opacity === '0', hit: document.elementFromPoint(r.left+r.width/2,r.top+r.height/2) === e,
+      separated: Math.abs(r.left-l.right)<1 && Math.abs(r.right-n.left)<1 && r.width>=44 && r.height>=44 };
+  });
+  assert.deepEqual(zones, { hidden:true, hit:true, separated:true }, T + ': центральная зона не перекрывает перелистывание');
+  await center.click();
+  const stopped = await progress();
+  assert(!(await state(page)).playing && /Продолжить/.test(await center.getAttribute('aria-label')));
+  assert.equal(await page.locator(root + ' .wf-pause-v157').innerText(), 'Пуск');
+  await stand.settle(page, 400);
+  assert.deepEqual(await progress(), stopped, T + ': тап по центру не ставит на паузу');
+  await center.press('Space');
+  await page.waitForFunction(t => wishFrameV157.state().T > t + .015, stopped.t);
+  assert((await state(page)).playing && /Приостановить/.test(await center.getAttribute('aria-label')));
+  assert.equal(await page.locator(root + ' .wf-pause-v157').innerText(), 'Пауза');
+  console.log('ok  ' + T + ': этапы вручную без остановки, назад/сначала, клавиатура, центральная пауза и открытие');
 
   /* Клавиатура: Enter и пробел, состояние для экранных читалок. */
   if (desktop) {
@@ -219,6 +236,7 @@ async function reduced(browser, origin, desktop) {
   const root = desktop ? '#wishFrameHeroV164' : '#wishFramePanelV157';
   await page.locator(root + ' .wf-next-v157').click();
   assert.equal((await state(page)).step, 2, T + ': ручные этапы остаются доступными');
+  assert(!await page.locator(root + ' .wf-center-v157').isVisible(), T + ': нет кнопки воспроизведения при отключённой анимации');
   assert(s.sw <= s.vw);
   if (SHOTS) { await page.locator('#wishFramePanelV157').screenshot({ path: `${SHOTS}/${desktop ? 'desktop' : 'phone'}-still.png` }); }
   assert.deepEqual(st.pageErrors, []);
@@ -342,6 +360,15 @@ async function swipeSheet(browser, origin) {
       assert(jumped.playing && jumped.raf && jumped.T >= .30 && jumped.T < .39, 'свайп переводит к началу и не останавливает автопоказ');
       await page.waitForFunction(t => wishFrameV157.state().T > t + .015, jumped.T);
       assert.equal(await panel.locator('.wf-pause-v157').innerText(), 'Пауза');
+      const center = panel.locator('.wf-center-v157');
+      await center.tap();
+      const paused = await state(page);
+      assert(!paused.playing && !paused.raf && paused.step === 2, 'касание центра ставит на паузу');
+      await stand.settle(page, 400);
+      assert.equal((await state(page)).T, paused.T, 'на паузе прогресс не движется');
+      await center.tap();
+      await page.waitForFunction(t => wishFrameV157.state().T > t + .015, paused.T);
+      assert((await state(page)).playing, 'повторное касание продолжает показ');
       await panel.locator('.wf-pause-v157').click();
     } else assert(!jumped.raf && jumped.still, 'свайп не включает уменьшенное движение');
     await drag(await point('.wf-grip-v157'), 0, 35, true);
