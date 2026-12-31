@@ -88,7 +88,12 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     /* ---------- публикация желания (164.3.82–83): только что записанное не перечитывается, мелкие подписи уходят вместе ---------- */
     st = await S.openBrowser(browser, { origin, startAs: buyer, desktop: true });
     const net = []; st.ctx.on('request', r => { const m = r.url().match(/\/rest\/v1\/(.+)$/); if (m && r.method() !== 'OPTIONS') net.push(r.method() + ' ' + decodeURIComponent(m[1])); });
-    p = await st.open(); await S.settle(p, 12000, 1200);
+    p = await st.open();
+    // Измеряем запросы именно публикации. Независимый 12-секундный опрос чатов может попасть в окно
+    // на медленном стенде; его поведение проверяется отдельно в chat_again_v164_browser.cjs.
+    // Любой запрос чатов, вызванный самой публикацией, остаётся в журнале и учитывается.
+    await p.evaluate(() => { clearInterval(dmPollTimerV237); dmPollTimerV237 = null; });
+    await S.settle(p, 12000, 1200);
     const M = '.overlay.show .modal form', title = 'Диван угловой ' + n, from = net.length;
     await p.fill('#wishInputV64', title); await p.click('#wishBarV64 button[type=submit]'); await p.waitForSelector(M + ' [name=title]');
     const next = async () => { const b = p.locator(M + ' .wizard-actions-v59 button[data-main-action-v51]:visible').first(); if (await b.count()) await b.click(); };
@@ -112,6 +117,7 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
     check('после публикации: «Желание опубликовано», без «Продавцы уже видят»; подписанных нет — сказано прямо и что сделать', /^Желание опубликовано Оно в каталоге\./.test(done) && !/Продавцы уже видят|Готово!/.test(done)
       && /Продавцов с подпиской на эту категорию в твоём городе пока нет, поэтому предложения могут прийти не сразу\..*кнопка «Поделиться»/.test(done), done);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/published-390.png' });
+    await p.evaluate(() => dmStartPollingV237());
     await st.ctx.close();
   } catch (e) { console.error(e); failed++; } finally { await browser.close(); server.close(); }
   console.log(failed ? `batch_v164: не пройдено ${failed}` : 'batch_v164: все проверки пройдены');
