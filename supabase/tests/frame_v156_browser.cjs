@@ -1,4 +1,4 @@
-// ГИММИ 156 (AUD-048): главная видна без JavaScript, на ней ровно один H1; во встроенной рамке страница скрыта.
+// ГИММИ 156 (AUD-048): главная видна без JavaScript, у видимого экрана ровно один H1; во встроенной рамке страница скрыта.
 // Запуск: STAND_DB=gimi_ci STAND_PORT=8790 node supabase/tests/frame_v156_browser.cjs [папка для скриншотов]
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -18,18 +18,19 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       const page = await ctx.newPage();
       await page.goto(origin);
       assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).visibility), 'visible', 'страница скрыта без JS');
-      assert(await page.locator('h1').isVisible(), 'H1 не виден без JS');
+      assert(await page.locator('#home h1').isVisible(), 'H1 главной не виден без JS');
       assert(await page.locator('#wishInputV64').isVisible(), 'поле желания не видно без JS');
-      assert.equal(await page.locator('h1').count(), 1);
+      assert.equal(await page.locator('h1:visible').count(), 1, 'без JS виден лишний H1');
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/nojs-${w}.png` });
       await ctx.close();
       console.log('ok  без JS видно,', w);
     }
-    // 2. С JavaScript: один H1 на всей странице, включая скрытые разделы, которые модули добавляют при старте.
+    // 2. С JavaScript: H1 главного экрана виден, H1 скрытых экранов не участвуют.
     {
       const st = await stand.openBrowser(browser, { origin });
       const page = await st.open();
-      assert.equal(await page.locator('h1').count(), 1, 'на главной больше одного H1');
+      assert(await page.locator('#home.active h1').isVisible(), 'H1 активной главной не виден');
+      assert.equal(await page.locator('h1:visible').count(), 1, 'на главной больше одного видимого H1');
       assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-gimi-framed-v156')), false);
       for (const id of ['sellersTitleV100', 'demandTitleV151']) {
         const role = await page.evaluate(i => { const n = document.getElementById(i); return n && n.getAttribute('role') + ':' + n.getAttribute('aria-level'); }, id);

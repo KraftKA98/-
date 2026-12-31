@@ -107,7 +107,13 @@ const S = require('./stand.cjs'), pw = require('playwright');
     for (const [who, width] of [[null, 1024], [null, 1280], [seller, 1280], [null, 1440], [null, 1920], [seller, 1920]]) {
       const name = `${width} px, ${who ? 'вошедший' : 'гость'}`, s = await open(who, width, '?go=catalog'), p = s.page;
       await until(p, () => document.querySelectorAll('#catalogRequests>.wcard-v152').length > 5 && document.querySelector('#catalog').offsetHeight && document.getElementById('catalog-wide-v164')); await S.settle(p);
-      const place = () => p.evaluate(() => { const P = document.querySelector('.page.active'), x = e => Math.round(e.getBoundingClientRect().left * 10) / 10; return [x(P.querySelector('h1.title-v76')), x(P.querySelector('.catalog-kinds-v60')), document.documentElement.scrollWidth - innerWidth]; });
+      const place = () => p.evaluate(() => {
+        const P = document.querySelector('.page.active'), x = e => Math.round(e.getBoundingClientRect().left * 10) / 10;
+        // Каталог получил собственный H1, заголовок «Идём вместе» остаётся прежним H2.
+        const title = P?.id === 'meet' ? P.querySelector('#meetTitleV101') : P?.querySelector('h1.title-v76'), tabs = P?.querySelector('.catalog-kinds-v60');
+        if (!title?.getClientRects().length || !tabs?.getClientRects().length) throw Error('Нет видимого заголовка или вкладок активного раздела: ' + P?.id);
+        return [x(title), x(tabs), document.documentElement.scrollWidth - innerWidth];
+      });
       const list = await p.evaluate(() => {
         const cards = [...document.querySelectorAll('#catalogRequests>.wcard-v152')], bad = [];
         for (const c of cards.slice(0, 14)) {
@@ -160,7 +166,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     });
     for (const width of [390, 1280]) await early('?go=catalog', width, async (p, st) => {
       const cards = await p.waitForSelector('#earlyCatalog .wish-card', { timeout: 15000 }).then(() => true, () => false);
-      const r = await p.evaluate(() => ({ main: typeof window.showRequest, home: window.seenHomeV733, title: document.querySelector('#earlyCatalog h2')?.innerText, first: document.querySelector('#earlyCatalog .wish-card h3')?.textContent, on: [...document.querySelectorAll('nav.bottom .nav.active')].map(x => x.dataset.page).join(), wide: document.documentElement.scrollWidth - innerWidth }));
+      const r = await p.evaluate(() => ({ main: typeof window.showRequest, home: window.seenHomeV733, title: document.querySelector('#earlyCatalog h1')?.innerText, first: document.querySelector('#earlyCatalog .wish-card h3')?.textContent, on: [...document.querySelectorAll('nav.bottom .nav.active')].map(x => x.dataset.page).join(), wide: document.documentElement.scrollWidth - innerWidth }));
       check(`733: ${width} px — до основного кода уже экран каталога с карточками, в меню отмечен «Каталог»`, cards && r.main === 'undefined' && !r.home && /Каталог/.test(r.title) && r.on === 'catalog' && r.wide <= 0, r);
       if (width === 390) await p.locator('#earlyCatalog [data-early-open-v157]').first().click();
       return { first: r.first, asks: st.log.length };

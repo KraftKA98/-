@@ -68,7 +68,8 @@ const S = require('./stand.cjs');
       await page.waitForSelector('#offlineFeedV156', { timeout: 30000 });
       assert.match(await page.locator('#offlineFeedV156').textContent(), /Нет сети/);
       await page.locator('#homeRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).waitFor({ timeout: 15000 });
-      assert.equal(await page.locator('h1').count(), 1, 'заголовков h1: ' + await page.locator('h1').count());
+      assert(await page.locator('#home.active h1').isVisible(), 'без сети не виден H1 главной');
+      assert.equal(await page.locator('h1:visible').count(), 1, 'видимых заголовков h1: ' + await page.locator('h1:visible').count());
     });
 
     await check('сеть вернулась: пометка убирается, лента обновляется', async () => {

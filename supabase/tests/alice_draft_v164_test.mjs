@@ -57,7 +57,17 @@ check('чужой номер не отдаёт чужое желание', a.ok 
 
 console.log('3. «Слишком часто»: причина названа, номер не сгорает');
 admin(`delete from public.requests where buyer_id = ${q(user)} and id <> ${q(id1)}`);   // суточный предел (10) здесь не проверяем
-calm(); pub({ p_draft: 'draft-fast-0001' }); pub({ p_draft: 'draft-fast-0002' }); pub({ p_draft: 'draft-fast-0003' });
+calm();
+const fast = [1, 2, 3].map(i => pub({ p_draft: 'draft-fast-000' + i }));
+check('три публикации разрешены, три записи счётчика', fast.every(x => x.ok) &&
+  admin(`select coalesce(sum(used),0) from gimi_launch_private.rate_windows where actor = ${q(user)} and kind = 'publication' and seconds = 60`) === '3', fast);
+// Фиксированные минутные окна сменяются по часам сервера. В стенде заполнить текущее и следующее
+// окно теми же тремя действиями, чтобы две независимые проверки отказа не зависели от секунды запуска CI.
+// До заполнения выше проверено, что первые три настоящих RPC успешно израсходовали ровно три попытки.
+admin(`insert into gimi_launch_private.rate_windows(actor,kind,window_at,seconds,used)
+  select ${q(user)}, 'publication', date_trunc('minute',clock_timestamp()) + n * interval '1 minute', 60, 3
+  from generate_series(0,1) n
+  on conflict(actor,kind,seconds,window_at) do update set used=excluded.used`);
 const before = wishes(); a = pub({ p_draft: 'draft-fast-0004' });
 check('четвёртая публикация за минуту: отказ too_fast, желания нет, номер свободен', a.ok === false && a.reason === 'too_fast' && wishes() === before && admin(`select count(*) from gimi_v146_private.drafts where draft = 'draft-fast-0004'`) === '0', a);
 r = await say('да', { step: 'confirm', d: { t: 'Самокат', k: 'Самокаты и гироскутеры', b: 5000, c: 'Казань', n: '', i: 'draft-fast-0005' } });
