@@ -43,7 +43,7 @@
   const tryBtn = document.createElement('button');
   tryBtn.type = 'button';
   tryBtn.className = 'btn wf-try-v157';
-  tryBtn.textContent = 'Попробовать — написать желание';
+  tryBtn.textContent = 'Написать желание';
   panel.append(tryBtn);
   const shade = document.createElement('div');
   shade.className = 'wf-shade-v157';
@@ -52,7 +52,7 @@
   document.body.append(shade);
 
   /* Три читаемых кадра для ручного управления и прежняя плавная сцена для автопоказа. */
-  const FRAMES = [0.13, 0.45, 1];
+  const FRAMES = [0.13, 0.45, 1], CUTS = [0, 0.30, 0.64, 1];
   const DURATION = 11000, HOLD = 2500;
   const CAPS = [
     'Покупатель публикует желание',
@@ -300,10 +300,10 @@
     T = cl(t);
     if (!x || !active()) return;
     render(T);
-    if (host.dataset.stepV157 === String(step + 1)) return;
     bars.forEach((b, n) => {
-      b.style.transform = `scaleX(${n <= step ? 1 : 0})`;
+      b.style.transform = `scaleX(${seg(T, CUTS[n], CUTS[n + 1])})`;
     });
+    if (host.dataset.stepV157 === String(step + 1)) return;
     steps.forEach((li, n) => {
       flag(li, 'on', n === step);
       flag(li, 'done', n < step);
@@ -329,7 +329,7 @@
     pauseBtn.setAttribute('aria-label', wanted ? 'Приостановить демонстрацию' : T === 1 ? 'Повторить демонстрацию' : 'Продолжить демонстрацию');
     host.dataset.playV157 = still ? 'still' : !active() ? 'stopped' : wanted ? 'playing' : 'manual';
   }
-  const automaticStep = t => t < 0.30 ? 0 : t < 0.64 ? 1 : 2;
+  const automaticStep = t => t < CUTS[1] ? 0 : t < CUTS[2] ? 1 : 2;
   function tick(now) {
     raf = 0;
     if (!canPlay()) return;
@@ -510,11 +510,7 @@
   });
   tryBtn.addEventListener('click', () => {
     if (isOpen) close();
-    const input = document.getElementById('wishInputV64');
-    if (input) {
-      input.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
-      setTimeout(() => input.focus({ preventScroll: true }), still ? 0 : 350);
-    }
+    openRequest();
   });
   const next = () => setStep((step + 1) % FRAMES.length);
   const prev = () => setStep(step - 1);

@@ -33,6 +33,8 @@ async function closedAtStart(page, T, desktop) {
   assert.equal(s.expanded, 'false'); assert.equal(s.hidden, true); if (!desktop) { assert.equal(s.raf, false); assert.equal(s.playing, false); }
   assert.equal(await page.locator('#storyV64').count(), 0, T + ': старый блок «Путь желания» остался');
   assert(await page.locator('#wishFrameBtnV157').isVisible(), T + ': кнопки «Как работает ГИММИ?» не видно');
+  assert.equal(await page.locator('.wf-seller-link').count(), 0, T + ': лишняя ссылка продавца');
+  assert(await page.locator('#home .seller-entry-v35 .action-seller').isVisible(), T + ': кнопка «Я продавец» пропала');
   assert.equal((await page.locator('#wishFrameBtnV157').innerText()).trim(), 'Как работает ГИММИ?');
   /* Кнопка — между описанием и полем «Хочу», во всю ширину поля; под закрытой кнопкой сразу поле, пустого места нет. */
   const gap = await page.evaluate(() => { const b = document.getElementById('wishFrameBtnV157').getBoundingClientRect(), f = document.getElementById('wishBarV64').getBoundingClientRect(), lead = document.querySelector('#heroV64 .lead-v64').getBoundingClientRect(), hero = document.getElementById('heroV64').getBoundingClientRect(), left = document.getElementById('wishFrameV157').closest('#heroV64 > *').getBoundingClientRect(); return { above: b.top - lead.bottom, below: f.top - b.bottom, widthDiff: Math.abs(b.width - f.width), heroTail: hero.bottom - Math.max(left.bottom, ...['.stage-v64', '.wf-hero-v164'].map(sel => document.querySelector('#heroV64 ' + sel).getBoundingClientRect().bottom)) }; });
@@ -80,12 +82,27 @@ async function scenario(browser, origin, desktop, who) {
     const layout = await page.evaluate(sel => { const el = document.querySelector(sel + ' .wf-nav-v157'); const r = el.getBoundingClientRect(); return r.width <= innerWidth && r.left >= 0 && r.right <= innerWidth; }, root);
     assert(layout, T + ': кнопки за шириной экрана');
   }
+  const progress = () => page.evaluate(() => ({
+    t: wishFrameV157.state().T,
+    bars: [...document.querySelectorAll('.wf-seg-v157 b')].map(b => Number(b.style.transform.match(/scaleX\(([^)]+)\)/)?.[1]))
+  }));
+  function synced({t,bars}) {
+    const cuts = [0,.30,.64,1];
+    assert.equal(bars.length, 3);
+    bars.forEach((v,i) => assert(Math.abs(v - Math.max(0, Math.min(1, (t-cuts[i])/(cuts[i+1]-cuts[i])))) < .00001, T + ': полоска не синхронна'));
+  }
   await verify(1);
+  const first = await progress(); synced(first);
+  assert(first.bars[0] > 0 && first.bars[0] < 1, T + ': первая полоска заполняется постепенно');
   const started = (await state(page)).T;
   await page.waitForFunction(t => wishFrameV157.state().T > t + 0.02, started);
+  const moved = await progress(); synced(moved);
+  assert(moved.bars[0] > first.bars[0], T + ': полоска движется');
   await page.locator(root + ' .wf-pause-v157').click();
   assert.equal((await state(page)).playing, false);
+  const paused = await progress(); synced(paused);
   await stand.settle(page, 1500);
+  assert.deepEqual(await progress(), paused, T + ': полоска продолжает двигаться на паузе');
   await verify(1); /* пауза сохраняет выбранный этап */
   const edges = await page.locator(root + ' .wf-viewport-v157').evaluate(p => {
     const r = p.getBoundingClientRect(), l = p.querySelector('.wf-prev-v157'), n = p.querySelector('.wf-next-v157');
@@ -93,9 +110,9 @@ async function scenario(browser, origin, desktop, who) {
     return { left: a.left === r.left && a.right < r.left + r.width / 2, right: b.right === r.right && b.left > r.left + r.width / 2, hidden: getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(n).opacity === '0', hit: document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('button')===n };
   });
   assert.deepEqual(edges, { left: true, right: true, hidden: true, hit: true }, T + ': прозрачные боковые зоны');
-  await next.click(); await verify(2);
+  await next.click(); await verify(2); synced(await progress());
   if (SHOTS) await page.locator(root).screenshot({ path: `${SHOTS}/${desktop ? 'desktop' : 'phone'}-offers.png` });
-  await next.click(); await verify(3);
+  await next.click(); await verify(3); synced(await progress());
   assert.match(await next.getAttribute('aria-label'), /Сначала/);
   const final = await page.locator(root + ' .wf-fin-v157').evaluate(e => +getComputedStyle(e).opacity);
   assert.equal(final, 1, T + ': видна выбранная сделка');
@@ -149,16 +166,19 @@ async function scenario(browser, origin, desktop, who) {
   assert.equal((await state(page)).expanded, 'false');
   console.log('ok  ' + T + ': кнопка работает с клавиатуры и передаёт aria-expanded');
 
-  /* CL2-FIX-05: «Попробовать — написать желание» закрывает лист и ставит фокус в поле «Хочу». */
+  /* «Написать желание» закрывает лист и открывает обычную форму нового желания. */
   if (!desktop) {
     await page.locator('#wishFrameBtnV157').click();
-    await page.locator('.wf-sheet-v157 .wf-try-v157').click();
-    await page.waitForFunction(() => document.activeElement?.id === 'wishInputV64', null, { timeout: 3000 }).catch(() => {});
-    const tr = await page.evaluate(() => ({ open: document.getElementById('wishFrameV157').dataset.openV157, focus: document.activeElement?.id, shade: document.querySelector('.wf-shade-v157').hidden }));
-    assert(tr.open === 'false' && tr.focus === 'wishInputV64' && tr.shade, T + ': «Попробовать» ' + JSON.stringify(tr));
+    const write = page.locator('.wf-sheet-v157 .wf-try-v157');
+    assert.equal(await write.innerText(), 'Написать желание');
+    await write.click();
+    await page.waitForSelector('#modal form [name="title"]');
+    const tr = await page.evaluate(() => ({ open: document.getElementById('wishFrameV157').dataset.openV157, title: document.getElementById('dialogTitleV138')?.textContent, shade: document.querySelector('.wf-shade-v157').hidden, running: wishFrameV157.state().raf }));
+    assert.deepEqual(tr, { open:'false',title:'Новое желание',shade:true,running:false }, T + ': «Написать желание»');
+    await page.evaluate(() => closeModal());
     const how = await page.evaluate(() => { const h = document.querySelector('.how-block-v42'); return h ? getComputedStyle(h).display : 'нет'; });
     assert(how === 'none' || how === 'нет', T + ': старый блок «Как это работает» виден: ' + how);
-    console.log('ok  ' + T + ': «Попробовать» закрывает лист и ставит фокус в поле «Хочу»; старого блока не видно');
+    console.log('ok  ' + T + ': «Написать желание» открывает форму; старого блока не видно');
   }
   /* Уход с главной закрывает блок. */
   await page.locator('#wishFrameBtnV157').click();
@@ -205,8 +225,9 @@ async function firstScreen(browser, origin) {
   await page.locator('#wishFrameHeroV164 .wf-next-v157').focus(); await page.keyboard.press('Home');
   const collage = () => performance.getEntriesByType('resource').some(e => e.name.includes('stage-v95'));
   assert.equal(await page.evaluate(collage), false, T + ': на компьютере загружен код скрытого коллажа');
-  const seller = page.locator('.wf-seller-link');
-  assert(await seller.isVisible()); assert.equal(await seller.getAttribute('href'), './prodavcam/');
+  assert.equal(await page.locator('.wf-seller-link').count(), 0, T + ': дублирующая ссылка продавца осталась');
+  const seller = page.locator('#home .seller-entry-v35 .action-seller');
+  assert(await seller.isVisible()); assert.match(await seller.innerText(), /Я продавец/);
   await seller.click();
   await page.waitForFunction(() => document.getElementById('sellers')?.classList.contains('active'), null, { timeout: 5000 });
   await page.evaluate(() => navigate('home'));

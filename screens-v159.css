@@ -550,7 +550,6 @@
   .wf-hero-v164{display:none}
   @media(min-width:761px){.bottom .nav{white-space:nowrap}} /* «Мои дела» в шапке — в одну строку и на 1024 px */
   /* До 1024 px вместо сцены — три шага одной строкой под полем и ссылка на тот же пример. */
-  .wf-seller-link{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;max-width:100%}
   .wf-short-v164{max-width:600px;margin-top:10px;font-size:var(--fs-14,14px);color:var(--g-muted)}
   .wf-short-v164 ol{display:flex;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
   .wf-short-v164 li+li::before{content:"→";margin:0 6px;color:var(--g-sage)}
