@@ -22,9 +22,10 @@ const SHOTS = process.argv[2] || '';
     const w = wish(b, title), o = offer(s, w, price);
     calm(); S.runAs(b, `select public.stand_select_offer(${q(o)}::uuid, ${price}, ${q(TEXT)})`);
     const d = admin(`select id from public.deals where request_id = ${q(w)}`);
-    // от начала месяца: «месяц назад + 2 дня» в последние дни месяца попадало в следующий
-    const from = `date_trunc('month', now()) - interval '${monthsAgo} months' + interval '12 hours'`;
-    admin(`set session_replication_role=replica; update public.deals set status = ${q(status)}, selected_at = ${from}, completed_at = ${status === 'completed' ? `${from} + interval '2 days'` : 'null'} where id = ${q(d)}; update hochu_workspace_private.flow set stage = ${q(status)} where deal_id = ${q(d)}; update public.requests set status = 'closed' where id = ${q(w)}`);
+    // Три полностью исторических месяца по Екатеринбургу, включая время отмены из flow/events.
+    const from = `(date_trunc('month', now() at time zone 'Asia/Yekaterinburg') - interval '${monthsAgo + 1} months' + interval '12 hours') at time zone 'Asia/Yekaterinburg'`;
+    const closed = `(${from}) + interval '2 days'`;
+    admin(`set session_replication_role=replica; update public.deals set status = ${q(status)}, selected_at = ${from}, completed_at = ${status === 'completed' ? closed : 'null'} where id = ${q(d)}; update hochu_workspace_private.flow set stage = ${q(status)}, updated_at = ${closed} where deal_id = ${q(d)}; update hochu_workspace_private.events set created_at = ${closed} where deal_id = ${q(d)} and stage = 'cancelled'; update public.requests set status = 'closed' where id = ${q(w)}`);
     return d;
   };
 

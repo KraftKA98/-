@@ -523,7 +523,7 @@
           `<tr><td>${E(c.month)}</td><td class="wrap">${E(c.source)}${c.campaign ? ' · ' + E(c.campaign) : ''}</td><td>${c.rub == null ? '—' : cost164(c.rub)}</td><td>${num(c.signups)}</td><td>${num(c.wishers)}</td><td>${c.registered == null ? '—' : `${num(c.known)} из ${num(c.registered)}`}</td><td class="wrap"><span>${price(c)}</span></td></tr>`
       )
       .join('');
-    const month = new Date().toISOString().slice(0, 7);
+    const month = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Yekaterinburg', year: 'numeric', month: '2-digit' });
     return `${period(weeks, [
       [1, 'эта неделя'],
       [4, '4 недели'],

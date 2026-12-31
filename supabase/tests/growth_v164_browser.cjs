@@ -103,6 +103,8 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
     S.admin(`update auth.users set created_at = now() - interval '200 days'`);
     const ten = Array.from({ length: 10 }, (_, i) => S.addUser('ten' + i + n));
     S.admin(`update auth.users set created_at = now() where id in (${ten.map(x => q(x.id)).join()}); delete from gimmi_v156_private.user_sources; insert into gimmi_v156_private.user_sources (user_id, source, campaign) values ${ten.slice(0, 3).map(x => `(${q(x.id)}, 'yandex', 'leto')`).join()}`);
+    const month = S.admin("select to_char(now() at time zone 'Asia/Yekaterinburg', 'YYYY-MM')");
+    check('месяц расходов совпадает с месяцем регистраций по Екатеринбургу', await c.inputValue('#growth164 [name=month]') === month, month);
     const spend = async rub => { await c.fill('#growth164 [name=source]', 'yandex'); await c.fill('#growth164 [name=campaign]', 'leto'); await c.fill('#growth164 [name=rub]', String(rub)); await c.click('#growth164 [data-c156-form=growth] button'); };
     await spend(3000);
     check('«3 из 10», «от 300 до 1 000 ₽» и «данных мало для вывода»', await until(c, () => /yandex · leto.*3 из 10.*от 300 до 1\s000 ₽.*данных мало для вывода/.test(document.getElementById('growth164')?.innerText.replace(/\s+/g, ' ') || '')), await T());

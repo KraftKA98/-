@@ -26,8 +26,9 @@ const session = async (browser, who, { width = 390, height = 844, scheme = 'ligh
   return { st, page };
 };
 const open = async (page, id) => { await page.evaluate(id => { closeModal(); gimiMeetV101.open(id); }, id); return until(page, id => !!document.querySelector(`.overlay.show [data-meet-detail-v101="${id}"] .meet-ticket-v164`), id); };
-const iso = days => { const d = new Date(Date.now() + days * 864e5); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-const words = day => new Date(day + 'T12:00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', ...(day.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}) });
+const tz = 'Asia/Yekaterinburg';
+const iso = days => new Date(Date.now() + days * 864e5).toLocaleDateString('sv-SE', { timeZone: tz });
+const words = day => new Date(day + 'T12:00:00+05:00').toLocaleDateString('ru-RU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'long', ...(day.slice(0, 4) !== iso(0).slice(0, 4) ? { year: 'numeric' } : {}) });
 const clean = (name, st) => check(name + ': ошибок на странице нет', !st.errors.length && !st.pageErrors.length, [...st.errors, ...st.pageErrors]);
 const draftKey = u => `hochu_draft_v52_${u.id}_meet`;
 
