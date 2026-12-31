@@ -53,7 +53,23 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('новичок: лимит одной строкой, без нулей', /публикаций в месяц — бесплатно/.test(fresh.quota) && !/Использовано|Совместные покупки/.test(fresh.quota), fresh.quota);
     check('новичок: «Пока нет отзывов» вместо «— · 0»', /Пока нет отзывов/.test(fresh.rating) && !/—|0/.test(fresh.rating), fresh.rating);
     const wish = S.runAs(u, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(u.id)}, 'Кофемашина для дома', 'Нужна новая, с гарантией', 'Электроника', 'Екатеринбург', 70000) returning id`).trim();
-    const begun = await blocks(u);
+    const begun = await blocks(u, async page => {
+      await page.waitForSelector('#profile [data-section153=awards]');
+      for (const width of [320,390,768,1440]) {
+        await page.setViewportSize({width,height:844});
+        const rows = await page.evaluate(() => {
+          const info = el => {const s=el.querySelector('summary'),r=el.getBoundingClientRect(),h=s.getBoundingClientRect(),css=getComputedStyle(el);return {h:r.height,touch:h.height,cut:s.scrollWidth>s.clientWidth+1,bg:css.backgroundColor,radius:css.borderRadius};};
+          const panels = [...document.querySelectorAll('#profileContent > .panel153[data-section153]')].map(info);
+          const btn = document.querySelector('#profileContent .actions153 > .btn.ghost'), rect=btn?.getBoundingClientRect();
+          return {panels,ref:rect?.height?{h:rect.height,bg:getComputedStyle(btn).backgroundColor,radius:getComputedStyle(btn).borderRadius}:null,wide:document.documentElement.scrollWidth>innerWidth};
+        });
+        check(`${width}: три раздела — компактные ровные строки, без обрезки`, rows.panels.length===3&&rows.panels.every(x=>x.h>=44&&x.h<=54&&x.touch>=44&&!x.cut&&(!rows.ref||Math.abs(x.h-rows.ref.h)<=6&&x.bg===rows.ref.bg&&x.radius===rows.ref.radius))&&!rows.wide, JSON.stringify(rows));
+      }
+      await page.locator('#profile [data-section153=awards] > summary').click();
+      await page.waitForSelector('#profile [data-section153=awards][open] .achievement153');
+      await page.locator('#profile [data-section153=awards] > summary').click();
+      check('достижения раскрываются и снова сворачиваются', !await page.locator('#profile [data-section153=awards]').evaluate(el=>el.open));
+    });
     check('после первого желания достижения появились, напоминания ещё нет', begun.awards === 1 && begun.reminder === 0, JSON.stringify(begun));
     check('после первого желания виден расход лимита', /Использовано 1 из/.test(begun.quota), begun.quota);
     const seller = S.addUser('layout13s');
