@@ -88,6 +88,12 @@ const S = require('./stand.cjs'), pw = require('playwright'), crypto = require('
       check('подтверждение удаления: пояснение в окне входа', /Сам вход ничего не удаляет/.test(await text(p, '#modal')));
       await p.click(M + '[data-delete-cancel-v133]');
       check('удаление отменяется из окна входа', await p.evaluate(() => !sessionStorage.getItem('gimi_delete_intent_v133') && !document.getElementById('overlay').classList.contains('show')));
+      // Не подключённый VK ID виден только на регистрации и не запускает OAuth.
+      await p.evaluate(() => openAuth());
+      check('VK ID: на вкладке входа заглушка скрыта', !await p.locator('#modal [data-vk-soon]').isVisible());
+      await p.click('#modal [data-auth-tab-v77=signup]');
+      check('VK ID: на регистрации кнопка видна, неактивна', await p.locator('#modal [data-vk-soon]').isVisible() && await p.locator('#modal [data-vk-soon]').isDisabled());
+      await p.evaluate(() => closeModal());
       // Другой способ входа подключается подписчиком и только когда настроен (VK ID сейчас выключен).
       const vk = await p.evaluate(async () => { const loaded = () => !!window.gimmiSocial, row = () => document.querySelectorAll('#modal .auth-new-v65, #modal .social-auth-v73 [data-social-v73="vk"]').length, id = HOCHU_CONFIG.vkAppId; openAuth(); await new Promise(r => setTimeout(r, 300)); const off = row(), idle = loaded(); HOCHU_CONFIG.vkAppId = '1'; openAuth(); for (let i = 0; i < 50 && row() < 2; i++) await new Promise(r => setTimeout(r, 100)); const on = row(); HOCHU_CONFIG.vkAppId = id; closeModal(); return [off, on, idle]; });
       check('кнопка VK ID — только при настройке; без неё код входа не скачивается', vk.join() === '1,2,false', vk);

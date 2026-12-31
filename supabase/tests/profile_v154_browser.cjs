@@ -22,7 +22,7 @@ const state = page => page.evaluate(() => {
     note: foot?.querySelector('.profile-help-note-v154')?.innerText || '', info,
     inShortcuts: sc ? [...sc.querySelectorAll('button')].filter(b => /openSupportV30/.test(b.getAttribute('data-on-click') || '') || b.matches('[data-ideas-entry-v126]')).length : -1,
     shortcuts: sc ? [...sc.querySelectorAll('button')].map(b => b.innerText.trim()) : [],
-    supports: panel?.querySelectorAll('button[data-on-click^="openSupportV30"]').length || 0, ideas: panel?.querySelectorAll('[data-ideas-entry-v126]').length || 0,
+    exit: panel?.querySelectorAll('[data-profile-exit]').length || 0, supports: panel?.querySelectorAll('button[data-on-click^="openSupportV30"]').length || 0, ideas: panel?.querySelectorAll('[data-ideas-entry-v126]').length || 0,
     width: innerWidth, scroll: document.documentElement.scrollWidth,
     /* по-настоящему ниже на экране (а не только в разметке): верх блока ниже всех остальных частей профиля */
     visualLast: !!foot && [...panel.children].filter(x => x !== foot && x.getBoundingClientRect().height > 0).every(x => x.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top + 1)
@@ -42,6 +42,7 @@ async function scenario(browser, kind, tag, viewport) {
   check(`${T}: в блоке две кнопки по порядку — «Поддержка», «Идеи для ГИММИ»`, s.info.map(x => x.key + ':' + x.text).join('|') === 'support:Поддержка|ideas:Идеи для ГИММИ', s.info);
   check(`${T}: кнопки в одну строку, одинаковой ширины, не меньше 44 px, текст целиком без переноса`, s.info.length === 2 && s.info[0].top === s.info[1].top && Math.abs(s.info[0].w - s.info[1].w) <= 1 && s.info.every(x => x.h >= 44 && !x.cut && x.lines === 1) && s.info[1].right <= s.width, s.info);
   check(`${T}: подпись над кнопками`, /мы на связи/.test(s.note), s.note);
+  check(`${T}: «Выйти» последняя кнопка профиля`, await page.evaluate(() => {const foot = document.querySelector('#profileContent > .profile-help-v154'), b = foot?.querySelector('[data-profile-exit]'); return !!b && b === foot.lastElementChild && b.getBoundingClientRect().height >= 44 && b.innerText.trim() === 'Выйти'; }));
   check(`${T}: в верхней сетке их больше нет, остальные разделы на месте`, s.inShortcuts === 0 && s.supports === 1 && s.ideas === 1 && ['Кабинет продавца', 'Настройки'].every(t => s.shortcuts.some(x => x.includes(t))), s);
   check(`${T}: без горизонтальной прокрутки`, s.scroll <= s.width + 1, s);
   /* 154.2: «Мои покупки» без повтора; разделы — компактные строки по ширине текста */
@@ -86,13 +87,13 @@ async function scenario(browser, kind, tag, viewport) {
   await page.evaluate(() => { const d = document.createElement('div'); d.className = 'late-block-test'; document.getElementById('profileContent').append(d); }); await S.settle(page, 600);
   s = await state(page);
   const settled = await page.evaluate(() => new Promise(done => { let n = 0; const o = new MutationObserver(r => { n += r.length; }); o.observe(document.getElementById('profileContent'), { childList: true }); setTimeout(() => { o.disconnect(); done(n); }, 700); }));
-  check(`${T}: после перерисовки и позднего блока — снова внизу, без дублей, порядок устойчив`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.visualLast && s.feet === 1 && s.supports === 1 && s.ideas === 1 && settled === 0, { kids: s.kids, settled });
+  check(`${T}: после перерисовки и позднего блока — снова внизу, без дублей, порядок устойчив`, s.last === 'profile-help-v154' && s.beforeLast === 'population-v57' && s.visualLast && s.feet === 1 && s.supports === 1 && s.ideas === 1 && s.exit === 1 && settled === 0, { kids: s.kids, settled });
 
   /* Подсказка установки приложения (pwa.js, на iPhone — через 30 с) не должна закрывать нижние кнопки */
   await page.evaluate(() => { const a = document.createElement('aside'); a.className = 'pwa-install'; a.setAttribute('aria-label', 'Установка приложения'); a.innerHTML = '<strong>ГИММИ на главном экране</strong><button type="button" class="pwa-accept">Как установить</button><button type="button" class="pwa-close" aria-label="Закрыть подсказку">×</button>'; document.body.append(a); });
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await S.settle(page, 500);
   const free = await page.evaluate(() => [...document.querySelectorAll('#profileContent > .profile-help-v154 button')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { key: b.dataset.helpV154, free: h === b || b.contains(h), hit: h?.className || h?.tagName }; }));
-  check(`${T}: с подсказкой «Установить приложение» кнопки внизу можно прокрутить выше неё и нажать`, free.length === 2 && free.every(x => x.free), free);
+  check(`${T}: с подсказкой «Установить приложение» кнопки внизу можно прокрутить выше неё и нажать`, free.length === 3 && free.every(x => x.free), free);
   await page.locator('#profileContent [data-help-v154="ideas"]').click({ timeout: 5000 }).then(() => page.evaluate(() => closeModal())).catch(() => check(`${T}: нажатие «Идеи для ГИММИ» при подсказке`, false));
   await S.settle(page, 1500, 100);
   await page.evaluate(() => document.querySelector('body > .pwa-install')?.remove());
@@ -108,6 +109,8 @@ async function scenario(browser, kind, tag, viewport) {
   await page.locator('.overlay.show .back-arrow-v50').first().click(); await S.settle(page, 900);
   const focusBack = await page.evaluate(() => ({ open: document.getElementById('overlay').classList.contains('show'), key: document.activeElement?.dataset?.helpV154 || document.activeElement?.tagName }));
   check(`${T}: «назад» закрывает раздел идей, фокус снова на кнопке «Идеи для ГИММИ» внизу профиля`, !focusBack.open && focusBack.key === 'ideas', focusBack);
+  await page.locator('#profileContent [data-profile-exit]').click(); await S.settle(page, 900);
+  check(`${T}: выход открывает выбор устройства`, /Только здесь/.test(await page.locator('#modal').innerText()) && /На всех устройствах/.test(await page.locator('#modal').innerText()));
   check(`${T}: нет ошибок на странице`, !st.pageErrors.length, st.pageErrors);
   await st.ctx.close();
 }

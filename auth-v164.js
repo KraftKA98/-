@@ -24,7 +24,7 @@ ${consent('consent', `Даю согласие на обработку моих �
 <p class="field-error-v158" id="authConsentErrorV165" role="alert" hidden></p>
 <p class="auth-policy-v157">Также ознакомься: ${page('posting-rules', 'Правила размещения')}, ${page('prohibited', 'Запрещённый контент')}, ${page('recommendations', 'Правила рекомендаций')}.</p>
 <p class="auth-policy-v157">Как мы обрабатываем данные — ${page('privacy', 'Политика обработки персональных данных')}</p>
-<button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button></div>
+<button class="btn ghost block" type="submit" name="action" value="signup">Создать аккаунт</button>${window.HOCHU_CONFIG?.vkAppId ? '' : '<button class="btn ghost block" type="button" data-vk-soon disabled aria-label="Регистрация через VK ID пока недоступна">VK ID · скоро</button>'}</div>
 </form>
 <button class="mini-link auth-forgot-v65" type="button" data-action="auth-forgot">Не помню пароль</button>`;
 
