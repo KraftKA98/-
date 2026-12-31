@@ -9,7 +9,7 @@ function resetDataV138() {
   resetPagesV138();offlineFeedV156(false);
   catalogWindowsV62.clear();
   if(typeof priorities149!=='undefined'){priorities149.clear();queue149=null;window149=null;activityReadsV149.clear()}
-  resetAlertsV138();
+  noticeStampV138=null;resetAlertsV138();
   window.resetSmartV138?.();
 }
 function profileReadV138(key,load) {
@@ -57,10 +57,10 @@ async function passwordWarningV138(password) {
 /* п. 475: вид события, номер объекта и название вещи — те же поля, что отдаёт снимок аккаунта */
 const noticeFieldsV138='id,title,body,offer_id,request_id,read_at,created_at,auction_event,request_event,question_id,qa_event,subject,kind,ref';
 const uuidV138=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-let noticeCursorV138=null,unreadExtraV138=0,noticeMoreV138=false,noticeLoadV138=null,noticeSeqV138=0;
+let noticeCursorV138=null,unreadExtraV138=0,noticeMoreV138=false,noticeLoadV138=null,noticeSeqV138=0,noticeStampV138=null,noticeFaultV138='';
 function resetAlertsV138(){
   noticeSeqV138++;
-  noticeCursorV138=null; unreadExtraV138=0; noticeMoreV138=false; noticeLoadV138=null;
+  noticeCursorV138=null; unreadExtraV138=0; noticeMoreV138=false; noticeLoadV138=null; noticeFaultV138='';
 }
 async function loadAlertsV138(older=false,snap=null) {
   if(!user){notifications=[];resetAlertsV138();updateBadge();return}
@@ -79,11 +79,21 @@ async function loadAlertsV138(older=false,snap=null) {
     let q=snap?{data:snap.notices}:db.from('notifications').select(noticeFieldsV138).eq('recipient_id',actor)
       .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(51);
     if(older && noticeCursorV138)q=q.or(cursorBeforeV29(noticeCursorV138));
-    const [rows,unread]=await Promise.all([q,snap?{count:snap.unread}:
-      db.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',actor).is('read_at',null)
-    ]);
-    if(!accountCurrentV29(stamp)||seq!==noticeSeqV138)return;
-    if(rows.error||unread.error)throw rows.error||unread.error;
+    const settled=x=>Promise.resolve(x).catch(error=>({error}));
+    const countResult=settled(snap?{count:snap.unread}:
+      db.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',actor).is('read_at',null));
+    const valid=()=>accountCurrentV29(stamp)&&seq===noticeSeqV138;
+    const rows=await settled(q);
+    if(!valid())return;
+    const problem=rows.error;
+    if(problem){
+      gimmiCore.report('notices','data-v138',problem);
+      if(!older&&noticeStampV138===stamp&&gData.classify(problem,rows.status).retry){
+        noticeFaultV138='Показаны сохранённые события.';
+        return;
+      }
+      throw problem;
+    }
     const page=rows.data||[];
     noticeMoreV138=page.length>50;
     const rowsToShow=page.slice(0,50);
@@ -91,8 +101,16 @@ async function loadAlertsV138(older=false,snap=null) {
     const byId=new Map((older?notifications:[]).map(n=>[n.id,n]));
     for(const n of rowsToShow)byId.set(n.id,n);
     notifications=[...byId.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||b.id.localeCompare(a.id));
-    const count=notifications.filter(n=>!n.read_at).length;
-    unreadExtraV138=Math.max(0,(unread.count??count)-count);
+    noticeStampV138=stamp;
+    // Список не ждёт HEAD: если окно открывается, показываем полученные события сразу.
+    unreadExtraV138=0;noticeFaultV138='Счётчик недоступен.';
+    if($('noticePanelV36')?.querySelector('.loader'))renderNotificationsV36();
+    updateBadge();
+    const unread=await countResult;
+    if(!valid())return;
+    if(unread.error)gimmiCore.report('notices','data-v138',unread.error);
+    const count=notifications.filter(n=>!n.read_at).length, total=unread.count;
+    if(total!=null){noticeFaultV138='';unreadExtraV138=Math.max(0,total-count)}
     updateBadge();
     gimmiCore.hooks.run('notices:loaded',{});
   };
@@ -116,11 +134,13 @@ async function readAllAlertsV138(){
   if(!startAction('alerts:all'))return;
   const stamp=accountStampV29(),panel=$('noticePanelV36');
   try{
-    const {error}=await db.from('notifications').update({read_at:new Date().toISOString()})
+    const at=new Date().toISOString(),{error}=await db.from('notifications').update({read_at:at})
       .eq('recipient_id',user.id).is('read_at',null);
     if(error)throw error;
     if(!accountCurrentV29(stamp))return;
-    resetAlertsV138();attentionCacheV138=null;
+    /* Запись успешна: сохраняем ту же копию уже прочитанной, если следующее чтение не ответит. */
+    for(const n of notifications)n.read_at ||= at;
+    resetAlertsV138();attentionCacheV138=null;updateBadge();
     await loadNotifications();
     if(accountCurrentV29(stamp)&&panel?.isConnected){
       renderNotificationsV36();

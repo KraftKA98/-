@@ -121,6 +121,8 @@ function noticeGroupsV36(rows) {
     .map(g => ({ ...g, rows: g.rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)) }))
     .sort((a, b) => Date.parse(b.rows[0].created_at) - Date.parse(a.rows[0].created_at));
 }
+// Прежняя кнопка повтора для обеих ошибок загрузки.
+const noticeRetryV36 = '<button class="btn ghost block" data-on-click="openNotifications()">Повторить</button>';
 async function openNotificationsV36() {
   if (!requireAuth()) return;
   const stamp = accountStampV29();
@@ -136,7 +138,7 @@ async function openNotificationsV36() {
     renderNotificationsV36();
   } catch (e) {
     if (accountCurrentV29(stamp) && host.isConnected)
-      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p><button class="btn ghost block" data-on-click="openNotifications()">Повторить</button>`;
+      host.innerHTML = `<p role="alert">${esc(workspaceError(e))}</p>${noticeRetryV36}`;
   }
 }
 function rememberPageV36(page) {

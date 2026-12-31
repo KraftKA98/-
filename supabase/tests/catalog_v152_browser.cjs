@@ -63,7 +63,7 @@ const tilesOf = page => page.evaluate(() => {
 });
 const look = async (page, name) => { await page.locator(`#catalogViewV163 [data-look="${name}"]`).click(); await S.settle(page, 900); };
 const card = id => `#catalogRequests > .wcard-v152[data-wish-id="${id}"]`;
-const headRow = page => page.evaluate(() => { /* 157.11 · CL2-UX-05: выбор порядка перенесён в окно «Фильтры»; в шапке ленты — заголовок и подпись под ним */ const hd = document.getElementById('catalogFeedHeadV152'), t = hd?.querySelector('h3'), sel = document.querySelector('#catalogSortChoicesV2321'), sub = hd?.querySelector('.fttl-v152 > p'); if (!t || !sel) return { ok: false }; const a = t.getBoundingClientRect(), c = sub?.getBoundingClientRect(); return { ok: !hd.querySelector('select') && (!c || c.top >= a.bottom - 1), title: Math.round(a.top), sub: c && Math.round(c.top), subText: sub?.innerText }; });
+const headRow = page => page.evaluate(() => { /* 157.11 · CL2-UX-05: выбор порядка перенесён в окно «Фильтры»; в шапке ленты — заголовок и подпись под ним */ const hd = document.getElementById('catalogFeedHeadV152'), t = hd?.querySelector('h2'), sel = document.querySelector('#catalogSortChoicesV2321'), sub = hd?.querySelector('.fttl-v152 > p'); if (!t || !sel) return { ok: false }; const a = t.getBoundingClientRect(), c = sub?.getBoundingClientRect(); return { ok: !hd.querySelector('select') && (!c || c.top >= a.bottom - 1), title: Math.round(a.top), sub: c && Math.round(c.top), subText: sub?.innerText }; });
 const fullText = page => page.evaluate(async () => {
   const result = [];
   for (const c of document.querySelectorAll('#catalogRequests > .wcard-v152')) {

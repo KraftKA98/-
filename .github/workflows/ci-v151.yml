@@ -274,8 +274,14 @@ jobs:
     name: Тег выпуска
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [site, analysis, unit, db, supabase-official, browser, smoke]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [site, analysis, unit, db, supabase-official, browser, smoke, drift, edge-drift]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && github.event_name == 'push' &&
+      needs.site.result == 'success' && needs.analysis.result == 'success' &&
+      needs.unit.result == 'success' && needs.db.result == 'success' &&
+      needs.supabase-official.result == 'success' && needs.browser.result == 'success' &&
+      needs.smoke.result == 'success' && needs.drift.result == 'success' &&
+      (needs.edge-drift.result == 'success' || (needs.edge-drift.result == 'skipped' && vars.REQUIRE_DRIFT != '1'))
     permissions:
       contents: write
     steps:
@@ -289,19 +295,49 @@ jobs:
           git tag "$T" "$GITHUB_SHA" && git push origin "refs/tags/$T"
 
   drift:
-    name: Совпадение GitHub и Supabase (функции, миграции)
+    name: Совпадение GitHub и Supabase (миграции)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       id-token: write # пропуск GitHub для функции gimmi-jobs (аудит, п. 084)
+    outputs:
+      edge_available: ${{ steps.credentials.outputs.available }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - name: Сверка (миграции — всегда; серверные функции — если задан SUPABASE_ACCESS_TOKEN)
+      - name: Сверка миграций по OIDC
+        run: node scripts/supabase-drift-v151.mjs --migrations
+      - name: Наличие учётных данных для отдельной сверки функций
+        id: credentials
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          REQUIRE_DRIFT: ${{ vars.REQUIRE_DRIFT }}
-        run: node scripts/supabase-drift-v151.mjs
+          EDGE_TOKEN: ${{ secrets.SUPABASE_EDGE_READ_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          # В другие задачи передаётся только факт наличия секрета, никогда его значение.
+          if [ -n "$EDGE_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Сверка серверных функций недоступна::Отдельная задача будет пропущена (нет SUPABASE_EDGE_READ_TOKEN). Нужна независимая сверка Management API перед выпуском."
+            echo "Сверка Edge Functions: НЕ ВЫПОЛНЕНА; нужен SUPABASE_EDGE_READ_TOKEN (Edge Functions Read) и REQUIRE_DRIFT=1 для обязательной проверки." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  edge-drift:
+    name: Совпадение GitHub и Supabase (серверные функции)
+    needs: drift
+    # Пока нет секрета — задача имеет статус skipped, не success. При REQUIRE_DRIFT=1 отсутствие токена — ошибка.
+    if: needs.drift.outputs.edge_available == 'true' || vars.REQUIRE_DRIFT == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Сверка всех развёрнутых функций
+        env:
+          SUPABASE_EDGE_READ_TOKEN: ${{ secrets.SUPABASE_EDGE_READ_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/supabase-drift-v151.mjs --edge

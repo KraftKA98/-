@@ -383,7 +383,7 @@
     const zero = others.filter(r => Number(info(r.id)?.offers) === 0 && !auctionOverV164(r)).length; // п. 761: где торги кончились, ответить уже нельзя
     const sub = !rows.length ? '' : zero ? 'Пока никто не ответил: ' + zero : '';
     const html =
-      `<h3>Лента желаний</h3>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}`;
+      `<h2>Лента желаний</h2>${sub ? `<p class="small muted">${h(sub)}</p>` : ''}`;
     if (head.dataset.sig !== html) {
       head.firstElementChild.innerHTML = html;
       head.dataset.sig = html;
@@ -456,7 +456,7 @@
         })
       : '';
     return (
-      `<article class="card scard-v152">${pic ? `<div class="ssky-v152">${pic}</div>` : ''}<div class="sbody-v152"><span class="small muted">${h(STATUS[x.status] || '')}${x.place ? ' · ' + h(x.place) : ''}</span><h4>${h(x.title)}</h4>` +
+      `<article class="card scard-v152">${pic ? `<div class="ssky-v152">${pic}</div>` : ''}<div class="sbody-v152"><span class="small muted">${h(STATUS[x.status] || '')}${x.place ? ' · ' + h(x.place) : ''}</span><h3>${h(x.title)}</h3>` +
       `<p class="small muted">${words(people, 'участник', 'участника', 'участников')}${st.units_interested ? ' · ' + Number(st.units_interested) + ' шт. в спросе' : ''}${st.budget_min ? ` · бюджеты ${h(rub(st.budget_min))}–${h(rub(st.budget_max))}` : ''}</p>` +
       (x.my_offer
         ? `<p class="small"><b>Твоё предложение:</b> ${x.my_offer.current_price != null ? 'сейчас ' + h(rub(x.my_offer.current_price)) : 'ступень ещё не набрана'}</p>`
@@ -467,7 +467,7 @@
   function paintStars() {
     if (view() !== 'stars') return;
     const S2 = S.stars,
-      intro = `<div class="phead-v152"><h3>Вместе дешевле</h3><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p>${signedIn() && window.starsV151 ? '<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div>' : ''}</div>`;
+      intro = `<div class="phead-v152"><h2>Вместе дешевле</h2><p class="small muted">Покупатели с похожими желаниями объединяются в группу — продавец даёт цену ниже за объём, и всем выходит дешевле. Чем больше участников, тем ниже ступень цены.</p>${signedIn() && window.starsV151 ? '<div class="sacts-v152"><button type="button" class="btn ghost" data-stars-mine-v152>Мои группы</button></div>' : ''}</div>`;
     if (!signedIn()) {
       pane.innerHTML =
         intro +
@@ -656,7 +656,7 @@
     /* innerWidth — на случай, когда браузер сообщает о смене ширины позже (WebKit): колонка только на широком экране сейчас */
     if (wideV159.matches && innerWidth >= 1024) {
       if (!sideV159) {
-        sideV159 = document.createElement('aside');
+        sideV159 = document.createElement('div');
         sideV159.id = 'catalogSideV159';
         sideV159.className = 'cside-v159';
       }

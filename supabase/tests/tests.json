@@ -273,6 +273,7 @@
     "withdraw_final54_browser.cjs",
     "auth_v164_browser.cjs",
     "access_v164_browser.cjs",
+    "audit12_front_browser.cjs",
     "alice_entry_v156_browser.cjs",
     "align_v154_browser.cjs",
     "autoupdate_v156_browser.cjs",

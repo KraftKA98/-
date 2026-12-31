@@ -1,6 +1,6 @@
 // ГИМИ v148: переход по карточке «Похожее в магазинах».  GET /functions/v1/gimi-go-v148?i=<номер товара>&w=<номер желания>
-// Записывает переход (товар, желание, время — без личных данных: ни IP, ни пользователя) и ведёт на адрес товара из фида
-// с номером желания в subid. Чужой адрес в ссылке не принимается. Ошибка — переход на главную сайта.
+// Только GET без явной предварительной загрузки записывает переход (товар, желание, время).
+// Наружу передаётся случайный номер перехода, а не номер желания; адрес берётся только из фида.
 import { goTarget } from "./go-core.mjs";
 
 const SITE = "https://xn--c1akap.xn--p1ai/";
@@ -8,7 +8,11 @@ const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SE
 const redirect = (to: string) => new Response(null, { status: 302, headers: { Location: to, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow" } });
 
 Deno.serve(async (request) => {
-  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+  if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET", "Cache-Control": "no-store" } });
+  // Превью и предварительная загрузка, которые явно обозначены клиентом, не считаются переходом.
+  if (["Sec-Purpose", "Purpose", "X-Purpose", "X-Moz"].some(name => /\b(prefetch|prerender|preview)\b/i.test(request.headers.get(name) || ""))) {
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  }
   const q = new URL(request.url).searchParams, item = q.get("i") || "", wish = q.get("w") || "";
   if (!/^[0-9]{1,18}$/.test(item) || !/^[0-9a-f-]{36}$/i.test(wish)) return redirect(SITE);
   try {

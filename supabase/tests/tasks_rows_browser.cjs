@@ -161,7 +161,7 @@ const SHOTS = process.argv[2] || '';
     const was = await p.evaluate(() => Math.round(scrollY));
     await p.locator('#profileContent [data-work="deals"]').click(); await settle(p); await shot(p, '406-deals');
     const total = await nav(p);
-    let f = await p.evaluate(() => ({ h: document.querySelector('#activity h2').textContent.trim(), fold: document.querySelector('#attentionV53 .task-fold-v164')?.innerText.replace(/\s+/g, ' ').trim() || '', rows: document.querySelectorAll('#attentionV53 article').length, url: location.search, title: document.title, tab: activityMode, height: Math.round(document.getElementById('attentionV53').getBoundingClientRect().height) }));
+    let f = await p.evaluate(() => ({ h: document.querySelector('#activity h1').textContent.trim(), fold: document.querySelector('#attentionV53 .task-fold-v164')?.innerText.replace(/\s+/g, ' ').trim() || '', rows: document.querySelectorAll('#attentionV53 article').length, url: location.search, title: document.title, tab: activityMode, height: Math.round(document.getElementById('attentionV53').getBoundingClientRect().height) }));
     check('п. 406: из профиля — заголовок «Мои сделки», дела свёрнуты в одну строку «Нужно сделать» с числом', f.h === 'Мои сделки' && f.tab === 'deals' && f.rows === 0 && new RegExp('^Нужно сделать ' + total + '$').test(f.fold) && f.height <= 72, f);
     await p.waitForFunction(() => /tab=deals/.test(location.search), null, { timeout: 5000 }).catch(() => null);
     f.url = await p.evaluate(() => location.search); f.title = await p.evaluate(() => document.title);
@@ -173,17 +173,17 @@ const SHOTS = process.argv[2] || '';
     const back = await p.evaluate(() => ({ mode, y: Math.round(scrollY) }));
     check('«Назад» возвращает в профиль на то же место', back.mode === 'profile' && Math.abs(back.y - was) <= 40, { back, was });
     await p.locator('#profileContent [data-work="requests"]').click(); await settle(p);
-    check('«Мои желания» из профиля — свой заголовок', await p.evaluate(() => document.querySelector('#activity h2').textContent.trim() === 'Мои желания' && !!document.querySelector('#attentionV53 .task-fold-v164')));
+    check('«Мои желания» из профиля — свой заголовок', await p.evaluate(() => document.querySelector('#activity h1').textContent.trim() === 'Мои желания' && !!document.querySelector('#attentionV53 .task-fold-v164')));
     await p.locator('nav [data-work="activity"], nav [data-page="activity"]').first().click(); await settle(p);
     await p.waitForFunction(() => !/tab=/.test(location.search), null, { timeout: 5000 }).catch(() => null); // адрес переписывается чуть позже экрана
-    f = await p.evaluate(() => ({ h: document.querySelector('#activity h2').textContent.trim(), fold: document.querySelector('#attentionV53 .task-fold-v164')?.getAttribute('aria-expanded'), rows: document.querySelectorAll('#attentionV53 article').length, url: location.search }));
+    f = await p.evaluate(() => ({ h: document.querySelector('#activity h1').textContent.trim(), fold: document.querySelector('#attentionV53 .task-fold-v164')?.getAttribute('aria-expanded'), rows: document.querySelectorAll('#attentionV53 article').length, url: location.search }));
     check('нижняя кнопка «Мои дела» — как раньше: заголовок «Мои дела», дела одной строкой', f.h === 'Мои дела' && f.fold === 'false' && !f.rows && !/tab=/.test(f.url), f);
     /* прямая ссылка */
     await p.goto(origin + '?go=activity&tab=deals'); await ready(p); await settle(p);
-    f = await p.evaluate(() => ({ mode, h: document.querySelector('#activity h2').textContent.trim(), fold: !!document.querySelector('#attentionV53 .task-fold-v164'), tab: activityMode }));
+    f = await p.evaluate(() => ({ mode, h: document.querySelector('#activity h1').textContent.trim(), fold: !!document.querySelector('#attentionV53 .task-fold-v164'), tab: activityMode }));
     check('прямая ссылка на раздел: «Мои сделки», дела свёрнуты', f.mode === 'activity' && f.h === 'Мои сделки' && f.fold && f.tab === 'deals', f);
     await p.locator('[data-action="tasks-open"], #tasksNavV164').first().evaluate(() => gimmiTasks.open()); await settle(p);
-    check('«Нужно сделать» из уведомлений открывает дела развёрнутыми', await p.evaluate(() => document.querySelector('#activity h2').textContent.trim() === 'Мои дела' && document.querySelectorAll('#attentionV53 article').length > 0));
+    check('«Нужно сделать» из уведомлений открывает дела развёрнутыми', await p.evaluate(() => document.querySelector('#activity h1').textContent.trim() === 'Мои дела' && document.querySelectorAll('#attentionV53 article').length > 0));
     check('страница покупателя без ошибок', !st.pageErrors.length, st.pageErrors);
     await st.ctx.close();
 

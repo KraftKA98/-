@@ -107,7 +107,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
     for (const [who, width] of [[null, 1024], [null, 1280], [seller, 1280], [null, 1440], [null, 1920], [seller, 1920]]) {
       const name = `${width} px, ${who ? 'вошедший' : 'гость'}`, s = await open(who, width, '?go=catalog'), p = s.page;
       await until(p, () => document.querySelectorAll('#catalogRequests>.wcard-v152').length > 5 && document.querySelector('#catalog').offsetHeight && document.getElementById('catalog-wide-v164')); await S.settle(p);
-      const place = () => p.evaluate(() => { const P = document.querySelector('.page.active'), x = e => Math.round(e.getBoundingClientRect().left * 10) / 10; return [x(P.querySelector('h2.title-v76')), x(P.querySelector('.catalog-kinds-v60')), document.documentElement.scrollWidth - innerWidth]; });
+      const place = () => p.evaluate(() => { const P = document.querySelector('.page.active'), x = e => Math.round(e.getBoundingClientRect().left * 10) / 10; return [x(P.querySelector('h1.title-v76')), x(P.querySelector('.catalog-kinds-v60')), document.documentElement.scrollWidth - innerWidth]; });
       const list = await p.evaluate(() => {
         const cards = [...document.querySelectorAll('#catalogRequests>.wcard-v152')], bad = [];
         for (const c of cards.slice(0, 14)) {

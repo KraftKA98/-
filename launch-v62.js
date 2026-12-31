@@ -84,40 +84,6 @@ function downloadDiagnosticV62() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-async function openLaunchStatusV62() {
-  if (!requireAuth()) return;
-  const stamp = accountStampV29();
-  enterViewV50('launch-status-v62', () => openLaunchStatusV62());
-  modal({ title: 'Состояние сайта', body: '<section id="launchStatusV62">Получаем технические события…</section>' });
-  const host = $('launchStatusV62');
-  try {
-    const s = await launchRpcV62('summary');
-    if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.innerHTML =
-      '<p class="small muted">Обезличенные технические события за 24 часа. Сбор выборочный: до 5 событий на открытие сайта, до 30 в минуту и 1000 в сутки на сервере. Отсутствие событий не означает отсутствие ошибок.</p>' +
-      ((s.errors || [])
-        .map(
-          x =>
-            `<article class="card"><b>${esc(x.code)} · ${gimmiCore.plural(x.hits, 'событие', 'события', 'событий')}</b><p class="small muted">${esc(x.phase)} · ${esc(x.agent)} · ${esc(x.version)}</p></article>`
-        )
-        .join('') || '<p>За последние сутки событий не зарегистрировано.</p>');
-  } catch {
-    if (host.isConnected && accountCurrentV29(stamp)) {
-      host.textContent =
-        launchServerReadyV62 === false
-          ? 'Серверная диагностика ещё не подключена. Локальный технический отчёт доступен в проверке подключения. '
-          : 'Не удалось получить диагностику. ';
-      const b = document.createElement('button');
-      b.className = 'btn ghost';
-      b.textContent = 'Повторить';
-      b.onclick = async () => {
-        await launchServerAvailableV62(true);
-        openLaunchStatusV62();
-      };
-      host.append(b);
-    }
-  }
-}
 /* Новый аудит, п. 421: «Проверка подключения» и «Состояние сайта» — строки общего списка настроек (settings-v164.js). */
 /* Новый аудит, п. 494: одно событие — одна строка: фото вещи, что случилось, о чём, справа время. Нажатие на строку
    открывает то же, что раньше открывала кнопка; кнопки видны там, где ответ — одно слово («Принять», «Продлить»…).
@@ -179,7 +145,7 @@ function renderNotificationsV36() {
   const host = $('noticePanelV36');
   if (!host) return;
   window.gimmiNoticePast?.read();
-  host.innerHTML = `<div id="noticeTasksV164" class="notice-tasks-v164">${window.gimmiTasks?.bellLine() || ''}</div><p class="small muted">13 декабря обновили <a href="./privacy.html#s5" target="_blank" rel="noopener">политику обработки данных</a>. Уточнили, где хранятся голосовые сообщения и как проверяются пароли.</p><p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" data-on-click="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
+  host.innerHTML = `<div id="noticeTasksV164" class="notice-tasks-v164">${window.gimmiTasks?.bellLine() || ''}</div>${noticeFaultV138?`<div role="status">${noticeFaultV138} ${noticeRetryV36}</div>`:''}<p class="small muted">Загружено событий · ${notifications.length}</p><button class="btn ghost block" data-on-click="markAllRead()">Отметить всё прочитанным</button><div id="notificationsList">${
     noticeGroupsV36(notifications)
       .map(noticeGroupV164)
       .join('') || '<p class="empty">Событий пока нет.</p>'

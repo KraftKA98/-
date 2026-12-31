@@ -42,6 +42,26 @@ begin
     raise exception 'Сопоставимая цена/состояние: %',j;
   end if;
   if public.gimmi_purchase_plan('create',payload) is distinct from j then raise exception 'Повтор сохранения создал второй план'; end if;
+  -- N11: изменение только двух реквизитов, сумма сделок и привязки сохраняются.
+  j:=public.gimmi_purchase_plan('update',jsonb_build_object('plan_id',p1,'title','  План <новый>  ','budget','110001.23'));
+  if j->>'title'<>'План <новый>' or (j->>'budget')::numeric<>110001.23 or (j->>'selected')::numeric<>48000.50
+    or jsonb_array_length(j->'items')<>2 then raise exception 'Редактирование реквизитов изменило состав/сумму: %',j; end if;
+  foreach msg in array array['0','-1','1000000000.01','NaN','1.111'] loop
+    denied:=false;
+    begin perform public.gimmi_purchase_plan('update',jsonb_build_object('plan_id',p1,'title','Не должно обновиться','budget',msg));
+    exception when invalid_parameter_value then denied:=sqlerrm='Укажи название (до 100 знаков) и бюджет от 0,01 до 1 000 000 000 ₽'; end;
+    if not denied then raise exception 'Редактирование приняло некорректный бюджет %',msg; end if;
+  end loop;
+  foreach msg in array array['   ',repeat('а',101)] loop
+    denied:=false;
+    begin perform public.gimmi_purchase_plan('update',jsonb_build_object('plan_id',p1,'title',msg,'budget','1'));
+    exception when invalid_parameter_value then denied:=sqlerrm='Укажи название (до 100 знаков) и бюджет от 0,01 до 1 000 000 000 ₽'; end;
+    if not denied then raise exception 'Редактирование приняло некорректное название'; end if;
+  end loop;
+  if public.gimmi_purchase_plan('get',jsonb_build_object('plan_id',p1)) is distinct from j then raise exception 'Редактирование записало данные при отказе'; end if;
+  j:=public.gimmi_purchase_plan('update',jsonb_build_object('plan_id',p1,'title','План кабинета','budget','120000'));
+  if (j->>'budget')::numeric<>120000 or j->>'title'<>'План кабинета' then raise exception 'Повторное изменение реквизитов'; end if;
+
   reset role;
   -- Отозвавший согласие или удаляемый продавец не влияет на лучшую цену.
   insert into hochu_deletion_private.markers(user_id) values(seller);
@@ -94,7 +114,7 @@ begin
   if public.gimmi_purchase_plan('add',jsonb_build_object('plan_id',p2,'request_id',r3)) is distinct from j then raise exception 'Идемпотентность привязки'; end if;
   perform public.gimmi_consent_accept_v157(array['terms','consent'],'prompt');
   perform public.gimmi_consent_revoke();
-  foreach state in array array['create','add'] loop
+  foreach state in array array['create','add','update'] loop
     denied:=false;
     begin perform public.gimmi_purchase_plan(state,payload);
     exception when insufficient_privilege then denied:=sqlerrm='Ты отозвал согласие. Чтобы продолжить, прими его снова или удали аккаунт'; end;
@@ -113,7 +133,7 @@ begin
     perform set_config('request.jwt.claims',jsonb_build_object('sub',rid,'role','authenticated')::text,true);
     set local role authenticated;
     if jsonb_array_length(public.gimmi_purchase_plan('list')->'plans')<>0 then raise exception 'Чужой список'; end if;
-    foreach state in array array['get','add','remove','delete'] loop
+    foreach state in array array['get','add','remove','delete','update'] loop
       denied:=false;
       begin perform public.gimmi_purchase_plan(state,jsonb_build_object('plan_id',p1,'request_id',r1));
       exception when insufficient_privilege then denied:=sqlerrm='План недоступен'; end;
@@ -167,5 +187,58 @@ begin
   if exists(select from gimmi_purchaseplans.plans where owner_id=b) or exists(select from gimmi_purchaseplans.items where request_id=foreignwish) then
     raise exception 'Удаление аккаунта не очистило планы'; end if;
   raise notice 'ok 1000: флаг, суммы, сравнение, приватность, отказы, повторы, каскад, ограждение';
+end $$;
+-- N03: 61 желание с общей датой (проверяем стабильный UUID tie-break).
+do $$
+declare
+  a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); pid uuid:=gen_random_uuid();
+  first_page jsonb; second_page jsonb; last_id uuid; rejected boolean; bad jsonb; before_edit jsonb;
+begin
+  insert into auth.users(id,email) values(a,a||'@cursor.test'),(b,b||'@cursor.test');
+  set local session_replication_role=replica;
+  insert into public.requests(buyer_id,title,description,city,category,budget,status,expires_at,created_at)
+  select a,'Желание '||g,'Тест','Казань','Мебель',1000,'open',now()+interval '10 days',now() from generate_series(1,61) g;
+  insert into public.requests(buyer_id,title,description,city,category,budget,status,expires_at,created_at)
+  values(b,'Чужое','Тест','Казань','Мебель',1000,'open',now()+interval '10 days',now());
+  set local session_replication_role=origin;
+  select r.id into last_id from public.requests r where r.buyer_id=a order by r.created_at asc,r.id desc limit 1;
+  update gimmi_v156_private.flags set enabled=true where key='purchase_plan';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+  set local role authenticated;
+  first_page:=public.gimmi_purchase_plan('choices','{"cursor":null}'::jsonb);
+  if jsonb_array_length(first_page->'items')<>60 or first_page->>'more'<>'true'
+    or first_page->'next_cursor'->>'id'<>first_page->'items'->59->>'id'
+    or exists(select from jsonb_array_elements(first_page->'items') i where i->>'id'=last_id::text) then
+    raise exception 'Неверная первая страница: %',first_page;
+  end if;
+  -- Прежний интерфейс с offset всё ещё совместим.
+  if public.gimmi_purchase_plan('choices','{"offset":0}'::jsonb)->'items' is distinct from first_page->'items' then
+    raise exception 'Несовместима первая страница старого клиента';
+  end if;
+  -- В другом окне одновременно забрали самый первый элемент; оставшийся не должен пропасть.
+  perform public.gimmi_purchase_plan('create',jsonb_build_object('plan_id',pid,'title','Другой план','budget','1000','items',jsonb_build_array(first_page->'items'->0->'id')));
+  second_page:=public.gimmi_purchase_plan('choices',jsonb_build_object('cursor',first_page->'next_cursor'));
+  if jsonb_array_length(second_page->'items')<>1 or second_page->'items'->0->>'id'<>last_id::text
+    or second_page->>'more'<>'false' or second_page->'next_cursor'<>'null'::jsonb then
+    raise exception 'Курсор пропустил последнее свободное желание: %',second_page;
+  end if;
+  -- Старый клиент по offset всё ещё получает свою прежнюю (смещённую) страницу.
+  if jsonb_array_length(public.gimmi_purchase_plan('choices','{"offset":60}'::jsonb)->'items')<>0 then
+    raise exception 'Изменена прежняя семантика offset';
+  end if;
+  before_edit:=public.gimmi_purchase_plan('get',jsonb_build_object('plan_id',pid));
+  foreach bad in array array[
+    '{"cursor":"bad"}'::jsonb, '{"cursor":{}}'::jsonb, '{"cursor":null,"offset":0}'::jsonb,
+    jsonb_build_object('cursor',jsonb_build_object('id',last_id,'created_at','2026-99-31T12:00:00+00:00')),
+    jsonb_build_object('cursor',jsonb_build_object('id','bad','created_at',now()))
+  ] loop
+    rejected:=false;
+    begin perform public.gimmi_purchase_plan('choices',bad);
+    exception when invalid_parameter_value then rejected:=sqlerrm='Неверная страница желаний'; end;
+    if not rejected then raise exception 'Некорректный курсор принят: %',bad; end if;
+  end loop;
+  if public.gimmi_purchase_plan('get',jsonb_build_object('plan_id',pid)) is distinct from before_edit then raise exception 'Запрос страницы записал данные'; end if;
+  reset role;
+  raise notice 'ok N03: UUID tie-break, изменение состава между страницами, старый offset и корректный отказ';
 end $$;
 rollback;

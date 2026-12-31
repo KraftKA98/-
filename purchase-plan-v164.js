@@ -49,6 +49,7 @@
     s.id = id;
     await load(s, 'get', { plan_id: id }, result => {
       s.city = result.items.find(i => i.city)?.city || profile?.city || '';
+      s.title = result.title; s.budget = result.budget;
       show(s, h`<h3>${result.title}</h3>
         <p><strong>Выбрано на ${rub(result.selected)} из ${rub(result.budget)}</strong></p>
         ${result.unknown ? h`<p class="small muted">У некоторых выбранных сделок нет сохранённой цены (${result.unknown}). Они не вошли в сумму.</p>` : ''}
@@ -59,6 +60,7 @@
         <p class="small muted">Лучшая цена — только действующие предложения с определённой суммой без доставки и доп. услуг.</p>
         <button type="button" class="btn block" data-action="purchase-plan-add-new">Добавить желание</button>
         <button type="button" class="btn ghost block" data-action="purchase-plan-add-existing">Добавить из моих желаний</button>
+        <button type="button" class="btn ghost block" data-action="purchase-plan-edit">Изменить название и бюджет</button>
         <button type="button" class="mini-link" data-action="purchase-plan-delete">Удалить план</button>
         <button type="button" class="btn ghost block" data-action="purchase-plan-list">Все планы</button>`.toString());
     }, 'purchase-plan-retry');
@@ -69,7 +71,8 @@
     const more = s.el.querySelector('[data-action="purchase-plan-more"]');
     more.disabled = true;
     try {
-      const data = await rpc('choices', { offset: s.offset, ...(s.id ? { plan_id: s.id } : {}) });
+      const data = await rpc('choices', { cursor: s.cursor, ...(s.id ? { plan_id: s.id } : {}) });
+      if (data.more && (!data.next_cursor?.id || !data.next_cursor?.created_at)) throw new Error('Обнови страницу и попробуй снова');
       if (!isHere(s)) return;
       const list = s.el.querySelector('[data-plan-choices]');
       // При загрузке новых страниц ранее отмеченные поля остаются в DOM.
@@ -78,7 +81,8 @@
         s.seen.add(i.id);
         list.insertAdjacentHTML('beforeend', h`<label class="fieldset is-block"><input type="checkbox" name="wish" value="${i.id}"> ${i.title} · ${rub(i.budget)}</label>`.toString());
       }
-      s.offset += data.items.length; s.more = data.more;
+      s.cursor = data.next_cursor; s.more = data.more;
+      s.el.querySelector('[data-plan-error]').hidden = true;
       if (!s.seen.size) list.textContent = 'Нет свободных желаний. Можно добавить новое позже.';
       more.hidden = !s.more;
     } catch (e) { err(s, e); }
@@ -91,7 +95,7 @@
       '<p class="small muted">Выбери свои желания. Уже входящие в другой план не учитываются повторно.</p><div data-plan-choices></div>' +
       btn('Загрузить ещё желания', 'purchase-plan-more') + '<button class="btn block" type="submit">Сохранить</button></form>');
     if (!s) return;
-    Object.assign(s, { id, createId: crypto.randomUUID(), more: true, offset: 0, seen: new Set() });
+    Object.assign(s, { id, createId: crypto.randomUUID(), more: true, cursor: null, seen: new Set() });
     void nextChoices(s);
   }
   async function save(form, event) {
@@ -113,6 +117,31 @@
     } catch (e) { err(s, e); }
     finally { s.busy = false; button.disabled = false; }
   }
+  function edit() {
+    const current = session;
+    if (!current?.id || !isHere(current) || current.busy) return;
+    const { id, title, budget } = current;
+    const s = shell('purchase-plan:edit:' + id, 'Изменить план', () => detail(id), h`<form data-action-submit="purchase-plan-update">
+      <label class="fieldset is-block"><span class="fieldlabel">Название плана</span><input class="field" name="title" maxlength="100" required value="${title}"></label>
+      <label class="fieldset is-block"><span class="fieldlabel">Общий бюджет, ₽</span><input class="field" name="budget" type="number" min="0.01" max="1000000000" step="0.01" required value="${budget}"></label>
+      <p class="small muted">Желания, предложения и сделки останутся без изменений.</p>
+      <button class="btn block" type="submit">Сохранить</button>
+      <button class="btn ghost block" type="button" data-action="purchase-plan-cancel-edit">Отмена</button>
+      </form>`.toString());
+    if (s) s.id = id;
+  }
+  async function update(form, event) {
+    event.preventDefault();
+    const s = session;
+    if (!s?.id || !isHere(s) || s.busy || !form.reportValidity()) return;
+    s.busy = true;
+    const button = form.querySelector('button[type=submit]'); button.disabled = true;
+    try {
+      await rpc('update', { plan_id: s.id, title: form.elements.title.value.trim(), budget: form.elements.budget.value });
+      if (isHere(s)) await detail(s.id);
+    } catch (e) { err(s, e); }
+    finally { s.busy = false; button.disabled = false; }
+  }
   async function mutate(action, requestId) {
     const s = session;
     if (!s?.id || !isHere(s) || s.busy) return;
@@ -131,6 +160,9 @@
   core.actions.on('purchase-plan-more', () => void nextChoices(session));
   core.actions.on('purchase-plan-add-existing', () => { if (session?.id) choose(session.id); });
   core.actions.on('purchase-plan-save', save);
+  core.actions.on('purchase-plan-edit', edit);
+  core.actions.on('purchase-plan-update', update);
+  core.actions.on('purchase-plan-cancel-edit', () => { if (session?.id && !session.busy) void detail(session.id); });
   core.actions.on('purchase-plan-remove', el => void mutate('remove', el.dataset.id));
   core.actions.on('purchase-plan-delete', () => void mutate('delete'));
   core.actions.on('purchase-plan-wish', el => showRequest(el.dataset.id));

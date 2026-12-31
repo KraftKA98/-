@@ -47,6 +47,7 @@ jobs:
       skipped: ${{ steps.seo.outputs.skipped }}
       total: ${{ steps.seo.outputs.total }}
       many: ${{ steps.seo.outputs.many }}
+      published: ${{ steps.deployment.outcome == 'success' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -176,8 +177,34 @@ jobs:
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: steps.guard.outputs.go == 'true'
         with: { path: ../site }
-      - id: deployment
+      # N05: сборка могла занять несколько минут; вершина main могла измениться после первого guard.
+      - name: Повторная сверка вершины main прямо перед выкладкой
+        id: final_guard
         if: steps.guard.outputs.go == 'true'
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          # BEGIN final-main-gate
+          go=true
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$ROLLBACK" = "true" ]; then
+            echo "::notice::Ранее проверенный явный аварийный откат."
+          else
+            SHA=$(git rev-parse HEAD)
+            if ! TIP=$(git ls-remote --exit-code origin refs/heads/main | cut -f1); then
+              echo "::error::Не удалось повторно проверить вершину main; выкладка отменена."
+              exit 1
+            fi
+            if [ -z "$TIP" ] || [ "$SHA" != "$TIP" ]; then
+              echo "::notice::Пропуск: собранный коммит $SHA уже не вершина main ($TIP)."
+              go=false
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          # END final-main-gate
+      - id: deployment
+        if: steps.guard.outputs.go == 'true' && steps.final_guard.outputs.go == 'true'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
   # Новый аудит, п. 565: если без страницы осталось много желаний (больше трёх и больше 5 %), владельцу создаётся задача (issue) —
@@ -187,7 +214,7 @@ jobs:
   skipped:
     name: Желания без страницы
     needs: deploy
-    if: needs.deploy.outputs.many == 'true'
+    if: needs.deploy.outputs.many == 'true' && needs.deploy.outputs.published == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

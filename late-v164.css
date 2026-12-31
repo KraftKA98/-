@@ -849,7 +849,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 /* 152.7: заголовок и выбор порядка — в одной строке, подпись (шанс, «без предложений») — под ними на всю ширину */
 .fhead-v152{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin:10px 0 2px}
 .fttl-v152{display:contents}
-.fhead-v152 h3{grid-column:1;grid-row:1;min-width:0;margin:0;font-size:22px;font-weight:750;letter-spacing:-.01em;color:var(--ink)}
+.fhead-v152 h2{grid-column:1;grid-row:1;min-width:0;margin:0;font-size:22px;font-weight:750;letter-spacing:-.01em;color:var(--ink)}
 .fhead-v152>:not(.fttl-v152){grid-column:2;grid-row:1}
 .fhead-v152 .fttl-v152>p{grid-column:1/-1;grid-row:2}
 .fhead-v152 p{margin:0}
@@ -950,7 +950,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 
 /* Панель карты и созвездий */
 .cpane-v152{display:flex;flex-direction:column;gap:12px;margin:4px 0 18px}
-.phead-v152 h3{margin:0;font-size:22px;font-weight:750;color:var(--ink)}
+.phead-v152 h2{margin:0;font-size:22px;font-weight:750;color:var(--ink)}
 .phead-v152 p{margin:4px 0 0}
 .mbody-v152{display:flex;flex-direction:column;gap:10px}
 
@@ -966,7 +966,7 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .ssky-v152{background:linear-gradient(160deg,var(--g-green),var(--g-green-deep));color:var(--g-paper)}
 .ssky-v152 svg{display:block;width:100%;height:auto}
 .sbody-v152{display:flex;flex-direction:column;gap:6px;padding:4px 14px 14px}
-.sbody-v152 h4{margin:0;font-size:16px;font-weight:750;overflow-wrap:anywhere}
+.sbody-v152 h3{margin:0;font-size:16px;font-weight:750;overflow-wrap:anywhere}
 .sbody-v152 p{margin:0}
 .sbody-v152 .btn{min-height:44px;margin-top:4px}
 .sguest-v152 .btn{min-height:44px}

@@ -5,7 +5,7 @@
 // ({url} — адрес товара, {subid} — случайный номер перехода без данных пользователя, {erid} — токен маркировки);
 // subid — номер перехода из базы (по нему постбэк сети связывает покупку с переходом), раньше — номер желания.
 const PARAM = /^[a-z_][a-z0-9_]{0,30}$/;
-const ID = /^[0-9a-f-]{36}$/i;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function buildPartnerLink(template, { url, subid = '', erid = '', param = 'subid' } = {}) {
   let target;
@@ -30,7 +30,9 @@ export function buildPartnerLink(template, { url, subid = '', erid = '', param =
 export function goTarget(result, wish, site) {
   if (!result || result.ok !== true || typeof result.url !== 'string') return site;
   const param = PARAM.test(result.param || '') ? result.param : 'subid';
-  const subid = ID.test(result.subid || '') ? result.subid : ID.test(wish || '') ? wish : '';
+  // Не передавать ID желания даже при устаревшем/неполном ответе БД.
+  const subid = result.subid;
+  if (typeof subid !== 'string' || !ID.test(subid) || subid.toLowerCase() === String(wish || '').toLowerCase()) return site;
   const erid = /^[A-Za-z0-9]{1,100}$/.test(result.erid || '') ? result.erid : '';
   return buildPartnerLink(result.template || '', { url: result.url, subid, erid, param }) || site;
 }

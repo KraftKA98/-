@@ -38,6 +38,41 @@
   /* Строки. Переключатель: on(данные) → да/нет, save(да/нет, данные), none(данные) → почему переключать нечего.
      Ссылка: value(данные) → подпись справа; attrs — как открыть прежнее окно. */
   const own = () => !!user?.email && !/@login\.xn--c1akap\.xn--p1ai$/i.test(user.email);
+  /* Состояние сайта нужно только в настройках модератора; не задерживаем им гостевую загрузку. */
+  async function openLaunchStatusV62() {
+    if (!requireAuth()) return;
+    const stamp = accountStampV29();
+    enterViewV50('launch-status-v62', () => openLaunchStatusV62());
+    modal({ title: 'Состояние сайта', body: '<section id="launchStatusV62">Получаем технические события…</section>' });
+    const host = $('launchStatusV62');
+    try {
+      const s = await launchRpcV62('summary');
+      if (!accountCurrentV29(stamp) || !host.isConnected) return;
+      host.innerHTML =
+        '<p class="small muted">Обезличенные технические события за 24 часа. Сбор выборочный: до 5 событий на открытие сайта, до 30 в минуту и 1000 в сутки на сервере. Отсутствие событий не означает отсутствие ошибок.</p>' +
+        ((s.errors || [])
+          .map(
+            x =>
+              `<article class="card"><b>${esc(x.code)} · ${gimmiCore.plural(x.hits, 'событие', 'события', 'событий')}</b><p class="small muted">${esc(x.phase)} · ${esc(x.agent)} · ${esc(x.version)}</p></article>`
+          )
+          .join('') || '<p>За последние сутки событий не зарегистрировано.</p>');
+    } catch {
+      if (host.isConnected && accountCurrentV29(stamp)) {
+        host.textContent =
+          launchServerReadyV62 === false
+            ? 'Серверная диагностика ещё не подключена. Локальный технический отчёт доступен в проверке подключения. '
+            : 'Не удалось получить диагностику. ';
+        const b = document.createElement('button');
+        b.className = 'btn ghost';
+        b.textContent = 'Повторить';
+        b.onclick = async () => {
+          await launchServerAvailableV62(true);
+          openLaunchStatusV62();
+        };
+        host.append(b);
+      }
+    }
+  }
   /* Прежние окна настроек открываются теми же функциями своих модулей. */
   const OPEN = {
     profile: () => openEditProfile(), contact: () => openCommunicationV40(), social: () => openSocialSettings(), blocked: () => openBlockedUsers(),

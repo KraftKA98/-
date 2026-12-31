@@ -202,6 +202,33 @@ const p1 = q(null, `select id from gimi_v148_private.items where offer_key = 'p1
 const click = J('svc', `select public.gimi_shops_click_v148(${p1}, '${W2}')`);
 ok('переход: шаблон программы и случайный номер перехода (не номер желания и не пользователь)', click.ok && click.template.includes('{url}') && /^[0-9a-f-]{36}$/.test(click.subid) && click.subid !== W2);
 ok('переход учтён по программе, без данных пользователя', q(null, `select count(*) || ':' || bool_and(program_id = '${prog}') from gimi_v148_private.clicks`) === '1:true' && !q(null, `select string_agg(column_name, ',') from information_schema.columns where table_schema = 'gimi_v148_private' and table_name = 'clicks'`).match(/user|buyer|ip|email/));
+// N06: старые ссылки после отключения рекламы/потери доступности не дают переходов.
+const blockedClick = () => J('svc', `select public.gimi_shops_click_v148(${p1}, '${W2}')`).ok === false &&
+  q(null, 'select count(*) from gimi_v148_private.clicks') === '1';
+psql('update gimi_v148_private.settings set enabled=false');
+ok('общий выключатель рекламы запрещает переход даже по сохранённой ссылке', blockedClick());
+psql('update gimi_v148_private.settings set enabled=true');
+psql(`update gimi_v148_private.feeds set last_ok_at=now()-interval '10 days', last_import_at=now()-interval '10 days'`);
+ok('устаревший фид не учитывает переход', blockedClick());
+psql('update gimi_v148_private.feeds set last_ok_at=now()');
+psql(`update gimmi_v151_biz.programs set enabled=false where id='${prog}'`);
+ok('выключенная программа не учитывает переход', blockedClick());
+psql(`update gimmi_v151_biz.programs set enabled=true where id='${prog}'; update gimi_v148_private.items set stock=0 where id=${p1}`);
+ok('отсутствующий на складе товар не учитывает переход', blockedClick());
+psql(`update gimi_v148_private.items set stock=3 where id=${p1}; update gimi_v148_private.state set dismissed=true where request_id='${W2}'`);
+ok('скрытый пользователем блок не учитывает переход', blockedClick());
+psql(`update gimi_v148_private.state set dismissed=false where request_id='${W2}'`);
+ok('гость и пользователь не могут напрямую вызвать учёт перехода', /permission denied/.test(err('anon', `select public.gimi_shops_click_v148(${p1}, '${W2}')`)) && /permission denied/.test(err(B, `select public.gimi_shops_click_v148(${p1}, '${W2}')`)));
+// Самостоятельная обратимость N06 до исторического отката всей v151.
+psql('update gimi_v148_private.settings set enabled=false');
+file(join(root, 'supabase/rollback/20270130161700_gimmi_shops_click_guard_rollback.sql'));
+ok('откат N06 возвращает прежнее тело, но не включает рекламу и не удаляет переходы',
+  q(null, "select position('v_on' in pg_get_functiondef('public.gimi_shops_click_v148(bigint,uuid)'::regprocedure))=0") === 't' &&
+  q(null, 'select enabled::text from gimi_v148_private.settings') === 'false' &&
+  q(null, 'select count(*) from gimi_v148_private.clicks') === '1');
+file(join(root, 'supabase/migrations/20270130161700_gimmi_shops_click_guard.sql'));
+ok('повтор N06 сохраняет состояние выключателя и вновь запрещает переход', blockedClick());
+psql('update gimi_v148_private.settings set enabled=true');
 // Постбэки
 const pb = (key, data) => J('svc', `select public.gimmi_partners_postback_v151('${prog}', '${key}', ${L(data)})`);
 ok('постбэк с неверным секретом — отказ', pb('wrong', { external_id: 'a1', status: 'pending' }).code === 'forbidden');

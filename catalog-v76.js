@@ -49,7 +49,7 @@
   };
 
   /* ---------- Разметка: заголовок и подборки ---------- */
-  const title = page.querySelector(':scope > .row h2');
+  const title = page.querySelector(':scope > .row h1');
   if (title) {
     title.classList.add('title-v76');
     title.innerHTML = 'Каталог <em>желаний</em>';

@@ -1,8 +1,8 @@
 {
   "comment": "ГИММИ 151 (CL-055): отпечатки функций, развёрнутых из репозитория. Проверяет scripts/supabase-drift-v151.mjs (CI, ветка main).",
   "project": "vpgzqrwjttyasympoxjm",
-  "recorded_at": "2026-12-25",
-  "release": "164.3.97",
+  "recorded_at": "2026-12-31",
+  "release": "164.3.131",
   "functions": {
     "gimi-alice-v146": {
       "version": 5,
@@ -16,10 +16,10 @@
       "ezbr_sha256": "1fe9b1d00fca3bfc8328d4ec6ce09333ef691434e26fcdea45e2871e95bb8dde"
     },
     "gimi-data-export-v144": {
-      "version": 3,
+      "version": 4,
       "verify_jwt": false,
-      "ezbr_sha256": "a038be497d278bd890c0c3a3f7965e2dea51ec84932744ffe367eb0885e2df6b",
-      "note": "164.3.101 (новый аудит, п. 529): файлы сделок в выгрузке, причина у файла без ссылки; выложена 26.12.2026"
+      "ezbr_sha256": "03a4c94f8a4aef5873b1bec5467ad49d034d5294552318ed9226ce8d4737680f",
+      "note": "164.3.129: сверка 31.12.2026 — развёрнутые исходники (index.ts, export-core.mjs и общий cors.ts) побайтно совпадают с 164.3.131."
     },
     "gimi-go-v148": {
       "version": 2,
@@ -69,10 +69,10 @@
       "note": "164.3.119 (аудит 118, п. 858): код второго шага до любых действий; выложена 29.12.2026"
     },
     "gimmi-jobs": {
-      "version": 1,
+      "version": 2,
       "verify_jwt": false,
-      "ezbr_sha256": "15cf78e3112bb3537ce41533e12445324aba1915ccd25a3d695c8c117eb6b937",
-      "note": "164.3.68 (пп. 139 и 084): вход задач GitHub по пропуску OIDC; выложена 23.12.2026"
+      "ezbr_sha256": "a9530035f06f6faeaddf03d9cc31b4ebf29185a46d193c0014596ec98e2b7690",
+      "note": "164.3.129: сверка 31.12.2026 — развёрнутые index.ts и jobs-core.mjs побайтно совпадают с 164.3.131."
     },
     "gimmi-partners-v151": {
       "version": 2,

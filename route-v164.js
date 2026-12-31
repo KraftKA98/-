@@ -90,7 +90,7 @@
   }
   function retitle() {
     const [kind, id] = cut(windowKey()), win = WINDOWS[kind];
-    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h2').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
+    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h1').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
     unlisted(!!(!uid() && aim?.own && overlayOpen()) || ['request', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));

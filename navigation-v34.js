@@ -88,7 +88,7 @@ function renderActivityV34() {
     drafts.render();
   } else renderActivityListV34();
   $('activity').querySelector('.activity-tabs-v34').hidden = false;
-  $('activity').querySelector('h2').textContent =
+  $('activity').querySelector('h1').textContent =
     (activityFocusV164 && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode]) || 'Мои дела';
   drafts.toggle();
   if (mode === 'activity') workspace.sync(mode); // п. 763: отметка раздела в боковом меню

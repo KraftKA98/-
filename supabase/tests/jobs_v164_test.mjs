@@ -122,5 +122,32 @@ ok('ручная публикация: только точный зелёный 
   manualDecision('abc', '{}', 'true') === 'go=false' &&
   manualDecision('def', run(), 'true', 'workflow_dispatch', 'old verified', 'fixture@example.test', 'release/old') === 'go=true' &&
   manualDecision('abc', '{}', 'true', 'workflow_dispatch', 'Откат сайта к release/old (abc)', '41898282+github-actions[bot]@users.noreply.github.com') === 'go=true');
+// Выполняем фактический повторный guard после сборки и загрузки артефакта, а не модель его логики.
+const deployFlow = flows['deploy-pages-v151.yml'];
+const finalGate = deployFlow.match(/# BEGIN final-main-gate[^\n]*\n([\s\S]*?)# END final-main-gate/)?.[1];
+assert.ok(finalGate, 'final main gate missing');
+assert.ok(deployFlow.indexOf('actions/upload-pages-artifact@') < deployFlow.indexOf('id: final_guard'));
+assert.ok(deployFlow.indexOf('id: final_guard') < deployFlow.indexOf('actions/deploy-pages@'));
+assert.match(deployFlow, /id: deployment\n\s+if: steps\.guard\.outputs\.go == 'true' && steps\.final_guard\.outputs\.go == 'true'/);
+const finalDecision = (tip, event, rollback = 'false', fail = false) => {
+  const sh = `set -euo pipefail
+git() { case "$1" in rev-parse) printf '%s\\n' abc;; ls-remote) if [ "$MOCK_FAIL" = true ]; then return 128; fi; printf '%s\\trefs/heads/main\\n' "$MOCK_TIP";; *) return 2;; esac; }
+GITHUB_OUTPUT=$(mktemp)
+trap 'rm -f "$GITHUB_OUTPUT"' EXIT
+${finalGate}
+cat "$GITHUB_OUTPUT"`;
+  return spawnSync('bash', ['-c', sh], { env: { ...process.env, MOCK_TIP: tip, MOCK_FAIL: String(fail), EVENT: event,
+    ROLLBACK: rollback }, encoding: 'utf8' });
+};
+for (const ev of ['workflow_run', 'schedule', 'workflow_dispatch']) {
+  const good = finalDecision('abc', ev), moved = finalDecision('other', ev), empty = finalDecision('', ev), unavailable = finalDecision('abc', ev, 'false', true);
+  assert.equal(good.status, 0, good.stderr); assert.match(good.stdout, /go=true/);
+  assert.equal(moved.status, 0); assert.match(moved.stdout, /go=false/);
+  assert.equal(empty.status, 0); assert.match(empty.stdout, /go=false/);
+  assert.equal(unavailable.status, 1); assert.doesNotMatch(unavailable.stdout, /go=true/);
+}
+const approvedRollback = finalDecision('old', 'workflow_dispatch', 'true', true);
+assert.equal(approvedRollback.status, 0); assert.match(approvedRollback.stdout, /go=true/);
+ok('повторная сверка main: новый коммит, пропавшая ветка или ошибка сети исключают выкладку; одобренный откат допустим', true);
 ok('откат сам запускает публикацию', /deploy-pages-v151\.yml\/dispatches/.test(flows['rollback-v151.yml']) && /actions: write/.test(flows['rollback-v151.yml']) && /inputs\[rollback\]=true/.test(flows['rollback-v151.yml']));
 console.log(`jobs_v164: пройдено ${passed}`);

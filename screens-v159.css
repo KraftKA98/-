@@ -284,10 +284,11 @@
   @media (max-width:480px){#meet .meet-filters-v101{flex-wrap:wrap}#meet .meet-city-v101{flex-basis:100%;max-width:none}}
   /* Аудит 164.3.117, п. 775: стрелка «назад» — в строке заголовка, а не отдельной полосой; от шапки или плашки до
      заголовка не больше 24 px. Стрелка остаётся перед содержимым, поэтому порядок с клавиатуры прежний. */
-  .page>h2:first-child,.page>.row:first-child>h2{margin-top:0}
+  .page>:is(h2,.page-title):first-child,.page>.row:first-child>:is(h2,.page-title){margin-top:0}
+  .fhead-v152 h2,.phead-v152 h2{line-height:inherit}.phead-v152 h2{letter-spacing:inherit}
   .page-back-row-v50:has(button:not([hidden])){position:relative;z-index:1;height:0;padding-block:0}
   .page-back-row-v50>button{position:absolute;top:8px;left:16px}
-  .page-back-row-v50:has(button:not([hidden]))~#main>.page.active :is(.page>h2:first-child,.page>.row:first-child>h2){padding-left:52px}
+  .page-back-row-v50:has(button:not([hidden]))~#main>.page.active :is(.page>:is(h2,.page-title):first-child,.page>.row:first-child>:is(h2,.page-title)){padding-left:52px}
   #catalog>.row.between{min-height:44px} /* кнопка «Группа» появляется — вкладки под ней не двигаются */
   @media(max-width:1279px){.page-back-row-v50:has(~#main>:is(#profile,#matches).active){max-width:760px}}
   @media(min-width:900px){

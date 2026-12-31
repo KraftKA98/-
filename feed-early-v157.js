@@ -33,7 +33,7 @@
     root.setAttribute('data-early-catalog', '');
     /* вид — как у строки каталога: рисунок, название, место, «до N ₽», кнопка; слева на компьютере — место под фильтры.
        Поля и ширина экрана — общие с #catalog (look-v164.css, screens-v159.css). */
-    core.style('early-catalog', `html[data-early-catalog] :is(#home,#catalog),${C}>.wish-top,${C} small{display:none}${E}{display:block;position:relative}${E} h2{margin:20px 0 16px;line-height:1}` +
+    core.style('early-catalog', `html[data-early-catalog] :is(#home,#catalog),${C}>.wish-top,${C} small{display:none}${E}{display:block;position:relative}${E} h1{margin:20px 0 16px;line-height:1}` +
       `${C}{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:2px 10px;margin:0 0 12px;padding:10px 12px}${C}::before{content:"";grid-area:1/2/3/3;height:64px;border-radius:var(--g-radius-md);background:var(--g-mist)}${C} h3{margin:0;font-size:16px}${C} .wish-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin:0;padding:0;border:0}${C} .btn{width:auto}` +
       `@media(min-width:1024px){${E}::before{content:"";position:absolute;inset:28px auto auto 24px;width:var(--side-v164);height:800px;border-radius:var(--g-radius-lg);background:var(--g-paper)}${C}{grid-template-columns:64px minmax(0,1fr) auto;height:92px;margin-bottom:8px}${C}::before{grid-area:1/1/3/2}${C} .wish-footer{grid-area:1/3/3/4;gap:40px}}`, 'screens');
     (function put() {
@@ -42,7 +42,7 @@
       if (typeof W.renderCatalog === 'function' && page.classList.contains('active')) return done();
       early = document.createElement('div');
       early.id = 'earlyCatalog'; early.className = 'page';
-      early.innerHTML = '<h2 class="title-v76">Каталог <em>желаний</em></h2>' + skel(54, 24) + skel(54, 12) + skel(48, 10) + skel(73, 43) + `<div aria-busy="true">${skel(150, 12).repeat(4)}</div>`;
+      early.innerHTML = '<h1 class="title-v76">Каталог <em>желаний</em></h1>' + skel(54, 24) + skel(54, 12) + skel(48, 10) + skel(73, 43) + `<div aria-busy="true">${skel(150, 12).repeat(4)}</div>`;
       page.before(early); fill(); // ответ мог прийти раньше разметки
       if (innerWidth >= 1024) core.lazy('catalog-wide-v164.js').catch(() => { /* ignore: повторит catalog-feed-v152.js */ });
     })();
