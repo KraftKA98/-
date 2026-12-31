@@ -15,7 +15,7 @@ function profilePartsV36(btn) {
 function compactProfileV30(btn) {
   const t = profilePartsV36(btn);
   const rest = [...t.content.querySelectorAll('.profile-group')].filter(g =>
-    ['🛍️ Покупки', '👥 Сообщества и интересы', '🛡️ Управление'].includes(
+    ['🛍️ Покупки', '👥 Сообщества и интересы', 'Мои заказы', '🛡️ Управление'].includes(
       g.querySelector('summary').dataset.profileGroup
     )
   );

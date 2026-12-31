@@ -14,6 +14,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const wish = S.runAs(buyer, `insert into public.requests (buyer_id,title,description,category,city,budget) values (${q(buyer.id)},'Кофемашина для дома','Рожковая, до 30 см','Кофемашины','Екатеринбург',45000) returning id`).trim();
   S.admin(`insert into hochu_guidance_private.tariff_orders (id, user_id, items, snapshot, note, status, amount_minor, terms, expires_at) values (${q(order)}, ${q(buyer.id)}, '{"buyer_month":1}',
     '{"lines":[{"code":"buyer_month","title":"Подписка покупателя · 25 публикаций на 30 дней","qty":1,"unit_minor":19900}]}', '', 'approved', 19900, 'Доступ на 30 дней', now() + interval '7 days')`);
+  S.admin(`update gimmi_v156_private.flags set enabled=true,needs_edition=false where key='platform_paid_sale'`);
   const item = { id: crypto.randomUUID(), name: 'Кофемашина рожковая', price: 39990, shop: 'Тестовый магазин', picture: '', advertiser: 'ООО «Тестовый рекламодатель», ИНН 0000000000', erid: 'TEST-erid-123' };
   const json = body => ({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
   const open = async (options, theme) => {
@@ -25,6 +26,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     await p.addInitScript(t => localStorage.setItem('gimi-theme-v78', t), theme);
     await p.goto(origin, { waitUntil: 'load' });
     await p.waitForFunction(() => typeof user !== 'undefined' && !!user && !!db, null, { timeout: 20000 });
+    await p.waitForFunction(() => paidSaleV164(), null, {timeout:15000});
     await S.settle(p, 4000, 500);
     return { st, p, errors };
   };
@@ -72,7 +74,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       await st.ctx.close();
     }
   } catch (e) { failed++; console.log('FAIL сценарий прерван: ' + (e.stack || e)); }
-  finally { await browser.close(); server.close(); }
+  finally { S.admin(`update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'`); await browser.close(); server.close(); }
   console.log(failed ? `before_paid_v164: не пройдено ${failed}` : 'before_paid_v164: все проверки пройдены');
   process.exit(failed ? 1 : 0);
 })();

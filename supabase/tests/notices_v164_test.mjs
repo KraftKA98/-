@@ -205,12 +205,16 @@ console.log('5. Решения, которых ждут (п. 473)');
   check('решение не уведомляет никого, кроме продавца', admin(`select count(*) from public.notifications where kind = 'verified' and recipient_id not in (${q(V1)}, ${q(V2)})`) === '0');
 
   // тариф
+  // Тарифный сценарий отдельно включён только на тестовом стенде.
+  admin("update gimmi_v156_private.flags set enabled=true,needs_edition=false where key='platform_paid_sale'");
   const P = mkUser('plan-seller'); elder(P);
   const want = social(P, 'plan_request', { plan: 'pro', note: 'Хочу мониторинг' }); drain();
   check('заявка на тариф: владелец площадки узнаёт о ней', want.ok && told(BOSS, 'Новая заявка на тариф')[0]?.kind === 'owner' && /тариф PRO/.test(told(BOSS, 'Новая заявка на тариф')[0].body), [want, told(BOSS, 'Новая заявка на тариф')]);
   const grant = social(BOSS, 'license_grant', { user_id: P, plan: 'pro', days: 30, reason: 'Заявка продавца одобрена' }); drain();
   const day = admin(`select gimmi_market.day_text(now() + interval '30 days')`), plan = told(P, 'Тариф включён');
   check('тариф включён: «действует до …» — продавцу', grant.ok && plan.length === 1 && plan[0].kind === 'plan' && plan[0].body === `Тариф «PRO» действует до ${day}. Инструменты — в кабинете продавца.`, [grant, plan]);
+
+  admin("update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'");
 
   // команда
   const OWN = mkUser('shop-owner'), EMP = mkUser('employee'); elder(OWN, EMP);

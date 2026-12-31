@@ -102,8 +102,8 @@
       : !paid && left > 0
         ? 'Сейчас подписка не нужна: пока она действует, бесплатные публикации не расходуются и не добавляются к ней.'
         : 'Подойдёт, если публикации нужны раньше, чем обновится бесплатный лимит.';
-    return H`<section class="g-card" id="tariffsBuyerV164" aria-labelledby="tariffsBuyerTitleV164"><h3 class="g-card__title" id="tariffsBuyerTitleV164">Подписка покупателя</h3><p>${paid ? 'По подписке осталось' : 'Осталось'} <b>${left} из ${s.quota.limit}</b> ${paid ? 'публикаций. Действует до' : 'бесплатных публикаций. Лимит обновится'} ${day(s.quota.period_end, 'Asia/Yekaterinburg')}.</p>${
-      s.buyer?.enabled
+    return H`<section class="g-card" id="tariffsBuyerV164" aria-labelledby="tariffsBuyerTitleV164"><h3 class="g-card__title" id="tariffsBuyerTitleV164">${paidSaleV164() ? 'Подписка покупателя' : 'Лимит публикаций'}</h3><p>${paid ? 'По подписке осталось' : 'Осталось'} <b>${left} из ${s.quota.limit}</b> ${paid ? 'публикаций. Действует до' : 'бесплатных публикаций. Лимит обновится'} ${day(s.quota.period_end, 'Asia/Yekaterinburg')}.</p>${
+      paidSaleV164() && s.buyer?.enabled
         ? H`<p class="tariffs-price-v164"><b>${money(s.buyer.price_minor / 100)}</b> · 25 публикаций на 30 дней</p><p class="small muted">${advice} Срок идёт с подключения, автопродления нет, неиспользованные публикации не переносятся.</p>${active ? '' : button('tariffs-buyer', 'Оставить заявку на подписку', left > 0 ? 'secondary' : 'primary')}`
         : ''
     }</section>`;
@@ -119,7 +119,8 @@
     s.owner
       ? H`<section class="g-card"><h3 class="g-card__title">Для владельца площадки</h3><div class="tariffs-tools-v164">${tool('openPlanRequests', 'Заявки на PRO и бизнес')}${tool('openTariffOwnerV35', 'Цены и заказы')}${tool('openTariffBuilderV35', 'Набор для индивидуального договора')}${button('tariffs-test', 'Тестовый PRO на 7 дней — себе', 'ghost')}</div></section>`
       : '';
-  const page = s =>
+  const paused = s => H`<div class="tariffs-v164"><div class="g-banner">Сейчас доступные услуги площадки бесплатны. Новые платные услуги не подключаются.</div>${buyer(s)}${s.level ? H`<section class="g-card"><h3>Текущий доступ</h3>${foot(PLANS[s.level], s.level, {...s,pro_sale:false})}</section>` : ''}${s.request ? H`<section class="g-card"><h3>Ранее поданная заявка</h3><p>Заявка отправлена ${day(s.request.created_at)}.</p>${button('tariffs-cancel','Отозвать заявку','ghost')}</section>` : ''}${orders(s)}${s.history ? button('tariffs-open','История доступа','ghost','openLicenseHistory') : ''}${owner(s)}</div>`;
+  const page = s => !paidSaleV164() ? String(paused(s)) :
     String(
       H`<div class="tariffs-v164">${s.pro_sale ? '' : H`<div class="g-banner">Сейчас площадка ничего не продаёт: оплата не подключена и деньги не списываются. Цены предварительные.</div>`}
         <div class="tariffs-grid-v164">${PLANS.map((plan, level) => card(plan, level, s))}</div>${buyer(s)}${orders(s)}${s.history ? button('tariffs-open', 'История доступа PRO', 'ghost', 'openLicenseHistory') : ''}${owner(s)}</div>`
@@ -132,7 +133,7 @@
     return data;
   }
   window.gimmiTariffs = async function (part) {
-    const view = await growthView('Тарифы', load, page);
+    const view = await growthView(paidSaleV164() ? 'Тарифы' : 'Мои публикации и услуги', load, page);
     if (part === 'buyer') view?.host.querySelector('#tariffsBuyerV164')?.scrollIntoView({ block: 'start' });
     return view;
   };
@@ -143,6 +144,7 @@
   act('tariffs-open', el => SCREENS.includes(el.dataset.value) && window[el.dataset.value]());
   act('tariffs-order', el => openTariffOrderV35(el.dataset.value));
   act('tariffs-ask', async (el, actor) => {
+    if (!paidSaleV164()) throw Error('Подключение услуг площадки приостановлено');
     await socialRpc('plan_request', { plan: el.dataset.value, note: el.closest('details').querySelector('textarea').value.trim() });
     if (user?.id !== actor) return;
     toast('Заявка отправлена, деньги не списывались');
@@ -156,12 +158,14 @@
     await window.gimmiTariffs();
   });
   act('tariffs-pro', async (el, actor) => {
+    if (!paidSaleV164()) throw Error('Подключение услуг площадки приостановлено');
     const { data, error } = await db.rpc('gimmi_tariffs', { p_action: 'pro_order' });
     if (error) throw error;
     await gimmiCore.lazy('tariff-builder-v35.js');
     if (user?.id === actor) await openTariffOrderV35(data.id);
   });
   act('tariffs-buyer', async (el, actor) => {
+    if (!paidSaleV164()) throw Error('Подключение услуг площадки приостановлено');
     const data = await buyerRpcV58('order');
     if (user?.id === actor) await openTariffOrderV35(data.id);
   });

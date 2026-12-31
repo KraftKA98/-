@@ -32,32 +32,29 @@ function fullProfileMenuV36(btn) {
       ['Шаблоны ответов', 'openReplyTemplates()'],
       ['🔻 Мои торги', 'openMyAuctions()'],
       ['Публичная репутация продавца', `showSeller('${user.id}')`],
-      ['🔔 PRO · Умные оповещения', 'openProSmartAlertsV192()']
+      ...(paidSaleV164() ? [['🔔 PRO · Умные оповещения', 'openProSmartAlertsV192()']] : [])
     ]) +
     group('🏪 Магазин', [
       ['Магазины, каталог и ГИММИ API', 'openShopsHub()'],
-      ['Импорт, витрина и команда', 'openBusinessHub()'],
+      [paidSaleV164() ? 'Импорт, витрина и команда' : 'Мой магазин и импорт', 'openBusinessHub()'],
       ['Сеть магазинов', 'openNetworkHub()'],
       ['🏢 Проверка: компания, ИП, самозанятый', 'openBusinessVerification()']
     ]) +
     group('📊 Аналитика', [
       ['Карта, индекс спроса и прогноз', 'openDemandMap()'],
-      ['📈 PRO · Аналитика спроса', 'openProDemandAnalyticsV191()'],
-      ['Отчёт для производителя', 'openManufacturerReport()']
+      ...(paidSaleV164() ? [['📈 PRO · Аналитика спроса', 'openProDemandAnalyticsV191()'], ['Отчёт для производителя', 'openManufacturerReport()']] : [])
     ]) +
     group('📣 Продвижение', [
       ['Закрытые скидки и автоторг', 'openPrivateQuotes()'],
       ['Рекомендации за результат', 'openReferralHub()'],
       ['Табличка с кодом для магазина', 'openPointSigns()'],
-      ['Рекламные кампании магазинов', 'openPromotionV34()']
+      ...(paidSaleV164() ? [['Рекламные кампании магазинов', 'openPromotionV34()']] : [])
     ]) +
     group('👥 Сообщества и интересы', [
       ['Социальный профиль и интересы', 'openSocialSettings()'],
       ['Сообщества', 'openCommunities()']
     ]) +
-    group('⭐ Тарифы', [
-      ['Тарифы и мои заказы', 'openBusinessPlans()']
-    ]) +
+    group(paidSaleV164() ? '⭐ Тарифы' : 'Мои заказы', [[paidSaleV164() ? 'Тарифы и мои заказы' : 'История услуг площадки', 'openBusinessPlans()']]) +
     group('⚙️ Настройки и безопасность', [
       ['✏️ Редактировать профиль', 'openEditProfile()'],
       ['Подтверждение телефона', 'openPhoneVerification()'],

@@ -1,6 +1,8 @@
 -- ГИММИ 164.3.70 (аудит, п. 238): страница «Тарифы» — права, уровень и срок, заявка и её отзыв, лимит, свои заказы.
 -- Новый аудит: разд. 9 — сверки платежа с отказами (п. 532), разд. 10 — оплата и возврат ограниченного аккаунта (п. 586).
 begin;
+-- Проверяем исторический платный сценарий только на изолированном стенде.
+update gimmi_v156_private.flags set enabled=true,needs_edition=false where key='platform_paid_sale';
 do $$
 declare
   a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); j jsonb; ok boolean;

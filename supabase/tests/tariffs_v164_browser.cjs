@@ -12,11 +12,13 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
   const seller = S.addUser('tf-seller'), pro = S.addUser('tf-pro'), owner = S.addUser('tf-owner');
   S.admin(`insert into public.hochu_owners (user_id) values ('${owner.id}') on conflict do nothing;
     insert into hochu_social_private.licenses (user_id, plan, valid_until, reason) values ('${pro.id}', 'pro', now() + interval '30 days', 'проверка страницы тарифов')`);
-  const start = async (who, options = {}, path = '') => {
+  const start = async (who, options = {}, path = '', sale = true, failedFlags = false) => {
     const st = await S.openBrowser(browser, { origin, startAs: who, ...options }), p = await st.ctx.newPage(), errors = [];
     p.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
+    if (failedFlags) { await S.noBatch(p); await p.route('**/rest/v1/rpc/gimmi_flags_v156', r => r.fulfill({ status:503, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:'{"message":"flag read failed"}' })); }
     await p.goto(origin + path, { waitUntil: 'load' });
     await p.waitForFunction(w => typeof openBusinessPlans === 'function' && !!db && (!w || !!user), !!who, { timeout: 30000 });
+    if (who && sale) await p.waitForFunction(() => paidSaleV164(), null, {timeout: 15000});
     return { st, p, errors };
   };
   const lazyLoaded = p => p.evaluate(() => typeof gimmiTariffs === 'function' || typeof paymentCallV35 === 'function');
@@ -26,6 +28,30 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
   const shut = async p => { await p.evaluate(() => closeModal()); await p.waitForFunction(() => !document.querySelector('.overlay.show,.overlay.is-leaving')); };
   const act = (p, name, value) => p.locator(`#modal [data-action="${name}"]${value ? `[data-value="${value}"]` : ''}`);
   try {
+    S.admin(`update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'`);
+    const oldOrder = crypto.randomUUID();
+    S.admin(`insert into hochu_guidance_private.tariff_orders (id,user_id,items,snapshot,note,status,amount_minor,terms,expires_at) values ('${oldOrder}','${pro.id}','{"seller_pro":1}','{"lines":[{"code":"seller_pro","title":"Существующий заказ PRO","qty":1,"unit_minor":99000}]}','','approved',99000,'Доступ на 30 дней',now()+interval '7 days')`);
+    for (const [label, who, width, failedFlags] of [['телефон, флаг выключен',seller,320,false],['ПК, ошибка получения флага',seller,1280,true],['ПК, ранее выданный PRO и заказ',pro,1280,false],['ПК, владелец',owner,1280,false]]) {
+      const {st,p,errors} = await start(who,{desktop:width>700,context:{viewport:{width,height:844},isMobile:width<700,hasTouch:width<700}},'',false,failedFlags);
+      await p.evaluate(() => openSellerCabinetV36());
+      await p.waitForSelector('#modal .desk-all-v164');
+      await p.evaluate(() => {document.querySelector('.desk-all-v164').open=true; document.querySelectorAll('.desk-all-v164 details').forEach(x=>x.open=true);});
+      const cabinet = await text(p);
+      check(label + ': в кабинете нет предложений платных услуг', !/Умные оповещения|Рекламные кампании магазинов|PRO · Аналитика|Тарифы и мои заказы/.test(cabinet), cabinet);
+      check(label + ': подписки на желания и бесплатные предложения остались', /Подписки|Подходящие желания/.test(cabinet) && /Предложения/.test(cabinet), cabinet);
+      await shut(p); await p.evaluate(() => openProPlansV19()); await ready(p);
+      const page = await text(p);
+      check(label + ': прямой старый вход ведёт к лимиту и истории без новых услуг', /Лимит публикаций/.test(page) && !/990 ₽ за 30 дней|199 ₽|Оставить заявку|Подключить за|Продлить на/.test(page) && await p.locator('#modal :is([data-action=tariffs-ask],[data-action=tariffs-pro],[data-action=tariffs-buyer])').count()===0, page);
+      check(label + ': без горизонтальной прокрутки', await p.evaluate(() => {const m=document.getElementById('modal');return m.scrollWidth<=m.clientWidth+1;}));
+      if (who===pro) {
+        check(label + ': выданный доступ и история заказа сохранились', /Текущий доступ/.test(page) && /Существующий заказ PRO/.test(page), page);
+        await p.locator('#modal [data-action=tariffs-order]').first().click(); await p.waitForSelector('#tariffOrderV35 h3');
+        check(label + ': условия и возврат старого заказа доступны, оплату не предлагают', await p.locator('#tariffOrderV35 [data-tariff-pay-v164]').count()===0 && await p.locator('#tariffOrderV35 a[href="./paid.html#refund"]').count()===1);
+      }
+      if(who===owner) check(label + ': настройки владельца сохранены', await p.locator('#modal [data-action=tariffs-open][data-value=openTariffOwnerV35]').count()===1);
+      check(label + ': ошибок страницы нет', !errors.length, errors); await st.ctx.close();
+    }
+    S.admin(`update gimmi_v156_private.flags set enabled=true,needs_edition=false where key='platform_paid_sale'`);
     { // 1. Гость: просим войти, код страницы не загружается.
       const { st, p, errors } = await start(null);
       await p.evaluate(() => openBusinessPlans());
@@ -136,7 +162,7 @@ const OLD = /гипотез|ориентир|Собрать свой тариф/
       check('возврат: без ошибок', errors.length === 0, errors); await st.ctx.close();
     }
   } catch (e) { failed++; console.log('FAIL сценарий прерван: ' + (e.stack || e)); }
-  finally { S.admin(`update gimmi_v156_private.flags set enabled = false where key = 'seller_pro_sale'`); await browser.close(); server.close(); }
+  finally { S.admin(`update gimmi_v156_private.flags set enabled = false where key = 'seller_pro_sale';update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'`); await browser.close(); server.close(); }
   console.log(`tariffs_v164: пройдено ${passed}, не пройдено ${failed}`);
   process.exit(failed ? 1 : 0);
 })();

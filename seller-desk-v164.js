@@ -49,9 +49,9 @@
   const invites = list => html`${list.map(i => html`<article class="card"><b>${i.change ? 'Новая роль в команде' : 'Тебя зовут в команду'} «${i.name}»</b><p class="small muted">Роль: ${i.role === 'manager' ? 'менеджер — ведёт назначенные сделки и заявки' : 'наблюдатель — только смотрит'}.${i.change ? ' Пока ты не ответил, действует прежняя.' : ''}</p>
       <div class="workspace-actions"><button type="button" class="btn" data-action="desk-invite" data-shop="${i.shop_id}" data-accept="1">Принять</button><button type="button" class="btn gray" data-action="desk-invite" data-shop="${i.shop_id}">Отказаться</button>${i.change ? '' : html`<button type="button" class="btn gray" data-action="desk-invite" data-shop="${i.shop_id}" data-never="1">Не приглашать меня</button>`}</div></article>`)}`;
   function shopCard(s, open) {
-    const groups = TOOLS.map(([title, items]) => [title, items.filter(t => can(s, t))]).filter(([, items]) => items.length);
+    const groups = TOOLS.map(([title, items]) => [title, items.filter(t => can(s, t) && (paidSaleV164() || (t[1] !== 'openCampaigns' && (t[3] || 0) <= s.level)))]).filter(([, items]) => items.length);
     return html`<details class="card desk-store-v164" ${open ? 'open' : ''}><summary><b>${s.name}</b><span class="small muted">${facts(s)}</span></summary>
-      <p class="small muted">${s.city || 'Все города'} · тариф владельца: ${PLANS[s.level] || PLANS[0]}${s.role === OWNER ? ' · ' + (s.network_enabled ? 'в сети магазинов' : 'не в сети магазинов') : ''}</p>
+      <p class="small muted">${s.city || 'Все города'}${paidSaleV164() ? ' · тариф владельца: ' + (PLANS[s.level] || PLANS[0]) : ''}${s.role === OWNER ? ' · ' + (s.network_enabled ? 'в сети магазинов' : 'не в сети магазинов') : ''}</p>
       ${growthExternal(s.url, '') ? html`<div class="g-set-list">${link(s.url, 'Сайт магазина')}</div>` : ''}
       ${groups.map(([title, items]) => html`<section class="desk-group-v164"><h4>${title}</h4>
         ${title === 'Подключение сайта' ? html`<p class="small muted">${s.token_prefix ? 'Ключ: ' + s.token_prefix + '…' : 'Ключ нужен, чтобы сайт сам передавал товары и остатки.'} Никому его не показывай.</p>` : ''}
@@ -63,9 +63,9 @@
       growthShops = d.shops.filter(s => s.role === OWNER); // окно «Настройки магазина» берёт данные отсюда
       const list = d.shops, one = list.length === 1;
       return html`${invites(d.invites)}${list.map((s, i) => shopCard(s, one || (focus ? s.id === focus : !i)))}
-        ${list.length ? '' : html`<p>Подключи магазин — и сможешь загрузить товары, открыть витрину по ссылке, собрать команду и готовить предложения из каталога.</p>`}
+        ${list.length ? '' : html`<p>Подключи магазин — и сможешь загрузить товары и готовить предложения из каталога.</p>`}
         ${list.length ? '' : html`<button type="button" class="btn block" data-action="desk-tool" data-fn="editGrowthShop">Подключить свой магазин</button>`}
-        <div class="g-set-list">${list.length ? line('data-action="desk-tool" data-fn="editGrowthShop"', 'Подключить ещё один магазин') : ''}${line('data-action="desk-tool" data-fn="openBusinessPlans"', 'Тарифы', 'твой: ' + (PLANS[d.level] || PLANS[0]))}${line('data-action="desk-tool" data-fn="openManufacturerReport"', 'Отчёт для производителя', d.level ? '' : 'PRO')}</div>
+        <div class="g-set-list">${list.length ? line('data-action="desk-tool" data-fn="editGrowthShop"', 'Подключить ещё один магазин') : ''}${paidSaleV164() ? line('data-action="desk-tool" data-fn="openBusinessPlans"', 'Тарифы', 'твой: ' + (PLANS[d.level] || PLANS[0])) : ''}${paidSaleV164() || d.level ? line('data-action="desk-tool" data-fn="openManufacturerReport"', 'Отчёт для производителя', d.level ? '' : 'PRO') : ''}</div>
         <p class="small muted">Оплата не подключена, деньги не списываются.</p>`.toString();
     });
   }
@@ -78,10 +78,10 @@
   ];
   const GROUPS = ['🎯 Продажи', '🏪 Магазин', '📊 Аналитика', '📣 Продвижение', '⭐ Тарифы'];
   let desk = null; // последний ответ сервера: плитки рисуются сразу, числа — когда придут
-  const tiles = d => html`${TILES.map(([icon, name, fn, value]) => { const n = d && value ? value(d) : ''; return html`<button type="button" class="desk-tile-v164" data-action="desk-tile" data-fn="${fn}"><span>${html.raw(uiIcon(icon, 'only'))}${n ? html`<i>${n}</i>` : ''}</span>${name}</button>`; })}`;
+  const tiles = d => html`${TILES.filter(t => t[2] !== 'team' || paidSaleV164() || d?.shops.some(s => s.level >= 2)).map(([icon, name, fn, value]) => { const n = d && value ? value(d) : ''; return html`<button type="button" class="desk-tile-v164" data-action="desk-tile" data-fn="${fn}"><span>${html.raw(uiIcon(icon, 'only'))}${n ? html`<i>${n}</i>` : ''}</span>${name}</button>`; })}`;
   const shopRow = d => !d ? html`<p class="small muted" role="status">Загружаем магазин…</p>` : html`${invites(d.invites)}${d.shops.length
     ? d.shops.map(s => html`<button type="button" class="desk-shop-v164" data-action="desk-shop" data-id="${s.id}">${html.raw(uiIcon('store', 'only'))}<span><b>${s.name}</b><small>${facts(s)}</small></span><span aria-hidden="true">›</span></button>`)
-    : html`<button type="button" class="desk-shop-v164" data-action="desk-shop">${html.raw(uiIcon('store', 'only'))}<span><b>Подключить магазин</b><small>Товары, витрина по ссылке, загрузка файлом, команда</small></span><span aria-hidden="true">›</span></button>`}`;
+    : html`<button type="button" class="desk-shop-v164" data-action="desk-shop">${html.raw(uiIcon('store', 'only'))}<span><b>Подключить магазин</b><small>Товары и загрузка файлом</small></span><span aria-hidden="true">›</span></button>`}`;
   function open() {
     if (!requireAuth()) return;
     enterViewV50('seller-desk', open);

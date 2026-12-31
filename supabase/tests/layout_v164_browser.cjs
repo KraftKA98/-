@@ -8,6 +8,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('FAIL  ' + name + ' — ' + JSON.stringify(extra)); } };
 (async () => {
   const server = await S.serve(PORT), browser = await chromium.launch();
+  S.admin(`update gimmi_v156_private.flags set enabled=true,needs_edition=false where key='platform_paid_sale'`);
   const buyer = S.addUser('lay107b'), seller = S.addUser('lay107s');
   const wish = S.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(buyer.id)}, 'Велосипед городской', 'Нужен в хорошем состоянии', 'Электроника', 'Екатеринбург', 30000) returning id`).trim();
   S.runAs(seller, `insert into public.offers (request_id, seller_id, price, description) values (${q(wish)}, ${q(seller.id)}, 25000, 'Новый, гарантия год, самовывоз')`);
@@ -27,6 +28,7 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
       return { b: [x.left, x.right], n: [y.left, y.right], cut: n.scrollWidth > n.clientWidth + 1 };
     });
     check('п. 617: «37» у «Моих дел» в шапке целиком внутри кнопки', badge.b[1] <= badge.n[1] && badge.b[0] >= badge.n[0] && !badge.cut, badge);
+    await p.waitForFunction(() => paidSaleV164(), null, {timeout:15000});
     await p.evaluate(() => openProPlansV19()); await p.waitForSelector('.tariffs-list-v164', { timeout: 15000 }); await S.settle(p, 6000, 500);
     const gaps = await p.evaluate(() => [...document.querySelectorAll('.tariffs-list-v164')].map(ul => Math.max(0, ...[...ul.children].slice(1).map((li, i) => Math.round(li.getBoundingClientRect().top - ul.children[i].getBoundingClientRect().bottom)))));
     check('п. 618: строки каждого тарифа идут подряд', gaps.length >= 2 && gaps.every(g => g <= 12), gaps);
@@ -73,6 +75,6 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     check('п. 620: экран без сети — со знаком и тёмный в тёмной теме', off.bg === 'rgb(15, 21, 18)' && off.logo && off.h1 === 'Пока нет интернета', off);
     await dark.evaluate(() => localStorage.setItem('gimi-theme-v78', 'light'));
     await st.ctx.close();
-  } finally { await browser.close(); server.close?.(); }
+  } finally { S.admin(`update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'`); await browser.close(); server.close?.(); }
   console.log(`layout_v164: пройдено ${pass}, не пройдено ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

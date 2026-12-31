@@ -300,7 +300,7 @@ function openPromotionV34() {
     'Рекламные кампании магазинов',
     () => socialRpc('business_shops'),
     shops =>
-      `<p class="small muted">Выбери магазин для просмотра кампаний. Правила проверки рекламы и тарифов сохраняются.</p>${
+      `<p class="small muted">Выбери магазин для просмотра кампаний. Архив кампаний сохраняется.</p>${
         shops
           .filter(s => Number(s.role) === 3)
           .map(

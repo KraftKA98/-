@@ -546,7 +546,7 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
 <ol class="mfa-steps-v144"><li>Установи на телефон приложение для кодов: «Яндекс Ключ», Google Authenticator или другое с поддержкой TOTP.</li>
 <li>Нажми «Включить защиту» и ${matchMedia('(pointer: coarse)').matches ? 'открой ключ в этом приложении' : 'отсканируй QR-код этим приложением'}.</li><li>Введи первый код из приложения — защита включится.</li></ol>
 <button type="button" class="btn block" data-main-action-v51 data-action="sec-mfa-enroll" data-mfa-enroll-v144>Включить защиту</button>
-<p class="small muted">Защита необязательна. Мы особенно советуем её проверенным продавцам и тем, у кого подключён платный тариф.</p>`;
+<p class="small muted">Защита необязательна. Мы особенно советуем её проверенным продавцам.</p>`;
   const onMarkup = (list, reset) => `<h3>Двухфакторная защита</h3><p class="mfa-state-v144 on">Включена</p>
 ${reset?.pending ? `<div class="notice" data-sec-reset><p><b>Попросили снять защиту.</b> Поддержка отключит вход с кодом ${esc(when(reset.due_at))}. Это не ты?</p>
 <button type="button" class="btn" data-action="sec-reset-cancel">Отменить</button></div>` : ''}

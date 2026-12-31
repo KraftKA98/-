@@ -44,6 +44,7 @@
         const { data, error } = await db.rpc('gimmi_flags_v156');
         if (error) throw error;
         S.flags = new Set(Array.isArray(data) ? data : []);
+        document.querySelector('[data-paid-tools-v164]')?.toggleAttribute('hidden', !paidSaleV164());
       } catch {
         flagsFailed = Date.now();
         flagsWork = null;

@@ -282,7 +282,7 @@ async function reasons(browser) {
   check('«Мои желания» открывает вкладку желаний', await lp.evaluate(id => !!document.querySelector(`#activityContent [data-action="wish-row"][data-id="${id}"]`), w2));
   await lp.evaluate(() => openBuyerSubscriptionV58()); await S.settle(lp, 2500, 500);
   const sub = await lp.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.querySelector('[data-action="tariffs-buyer"]'); return { title: m.querySelector('.modalhead h2')?.innerText || '', order: !!b && !b.disabled, dead: [...m.querySelectorAll('button:disabled')].filter(x => !x.nextElementSibling?.classList.contains('disabled-note-v54')).length }; });
-  check('тарифы: одна страница, заявка на подписку доступна, недоступных кнопок без причины нет', /Тарифы/.test(sub.title) && sub.order && sub.dead === 0, sub);
+  check('услуги на паузе: доступен лимит публикаций, платную подписку не предлагают, нет недоступных кнопок без причины', /Мои публикации и услуги/.test(sub.title) && !sub.order && sub.dead === 0, sub);
   check('второй покупатель: ошибок страницы нет', pageErrs(l.st).length === 0, pageErrs(l.st)); await l.st.ctx.close();
 }
 

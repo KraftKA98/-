@@ -111,6 +111,7 @@
     "batch_v164_test.sql",
     "jobs_v164_test.sql",
     "tariffs_v164_test.sql",
+    "free_launch_v164_test.sql",
     "moderation_v164_test.sql",
     "wish_mail_v164_test.sql",
     "wish_attributes_v164_test.sql",

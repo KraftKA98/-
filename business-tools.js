@@ -90,7 +90,7 @@ function openCampaignReview(...args) {
 }
 async function loadSponsoredOffer(requestId, host) {
   const actor = user?.id;
-  if (!actor || !host) return;
+  if (!paidSaleV164() || !actor || !host) return;
   try {
     const ad = await socialRpc('ad_get', { request_id: requestId });
     if (!ad?.id || user?.id !== actor || !host.isConnected) return;

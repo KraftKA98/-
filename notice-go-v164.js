@@ -20,7 +20,7 @@
     /* п. 479: бесплатную встречу перенесли — ответ одним нажатием */
     moved: ['Открыть встречу', meet, 1, ['Иду', 'Не смогу'], (n, yes) => [yes ? 'stay' : 'decline', { id: n.ref }], 'gimi_meet_v101'],
     crowd: ['Открыть группу', n => (n.ref ? openCrowdV43(n.ref) : navigate('crowd'))],
-    pro: ['Открыть тарифы', () => openProPlansV19()],
+    pro: ['История услуг', () => openProPlansV19()],
     repeat: ['Повторить покупку', () => openRecurringPurchases()],
     oldwish: ['Открыть мои желания', () => navigate('activity')],
     oldchat: ['Открыть переписку', () => navigate('inbox')],
@@ -40,7 +40,7 @@
     owner: ['Открыть панель владельца', () => navigate('owner')],
     ops: ['Открыть панель владельца', () => navigate('owner')],
     verified: ['Открыть проверку', () => openBusinessVerification()],
-    plan: ['Открыть тарифы', () => openBusinessPlans()],
+    plan: ['История услуг', () => openBusinessPlans()],
     invite: ['Открыть приглашения', () => openBusinessHub(), 0, ['Принять', 'Отказаться'], (n, yes) => ['team_accept', { shop_id: n.ref, accept: yes }]],
     team: ['Открыть команду', n => (n.ref ? openShopTeam(n.ref) : openBusinessHub())],
     contact: ['Открыть запросы магазинов', () => openContactInbox(), 0, ['Показать', 'Не показывать'], (n, yes) => ['contact_review', { shop_id: n.ref, request_id: n.request_id, approve: yes }]],

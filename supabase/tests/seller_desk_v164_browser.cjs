@@ -219,13 +219,14 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
     const goods = (shop, list) => { for (const [sku, title, price, stock = 3, category = 'Велосипеды'] of list) admin(`insert into hochu_growth_private.products(shop_id,sku,title,category,brand,price,stock,url,active) values (${q(shop)},${q(sku)},${q(title)},${q(category)},'',${price},${stock},'https://shop.example/${sku}',true)`); };
     const modalText = page => page.evaluate(() => document.getElementById('modal').textContent.replace(/\s+/g, ' '));
     if (part('504')) {
+      S.admin(`update gimmi_v156_private.flags set enabled=true,needs_edition=false where key='platform_paid_sale'`);
       const boss = S.addUser('boss' + Date.now() % 1e6), helper = S.addUser('help' + Date.now() % 1e6); plan(boss);
       const shop = shopOf(boss, 'Велосити', 'Пермь'); goods(shop, [['a1', 'Велосипед горный', 32000], ['a2', 'Шлем', 2800]]);
       admin(`insert into hochu_social_private.team(shop_id,user_id,role,status) values (${q(shop)},${q(helper.id)},'manager','active')`);
       const OLD_SHOP = ['editGrowthShop', 'openShopCatalog', 'openCatalogQuotes', 'issueShopKey', 'openCatalogImport', 'openStorefrontSettings', 'openShopTeam', 'openShopTasks', 'openAiSeller', 'openBusinessRules', 'openQualifiedLeads', 'openRecurringCustomers', 'openCampaigns'];
       for (const w of [390, 320, 1280]) {
         const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: boss, desktop: w > 700, context: w > 700 ? { viewport: { width: w, height: 800 } } : { ...phone, viewport: { width: w, height: w === 320 ? 640 : 844 } } }), page = await st.open('');
-        await ready(page); await page.evaluate(() => openSellerCabinetV36());
+        await ready(page); await page.waitForFunction(() => paidSaleV164(), null, {timeout:15000}); await page.evaluate(() => openSellerCabinetV36());
         check(`504, ${w}: карточка магазина с товарами`, await until(page, () => /Велосити.*Владелец · 2 товара · витрина закрыта/.test(document.querySelector('[data-desk-shop]')?.textContent || '')), await modalText(page));
         const view = await page.evaluate(() => { const m = document.getElementById('modal'), t = [...m.querySelectorAll('.desk-tile-v164')]; return { names: t.map(x => x.lastChild.textContent), team: t[3].querySelector('i')?.textContent, all: Math.round(m.querySelector('.desk-all-v164 summary').getBoundingClientRect().bottom), h: innerHeight, open: m.querySelector('.desk-all-v164').open, soon: m.querySelector('.desk-soon-v164').textContent, wide: m.scrollWidth <= m.clientWidth + 1 && t.every(x => x.scrollWidth <= x.clientWidth + 1), tabs: (() => { const n = m.querySelector('.seller-tabs-v157'); return n.scrollWidth <= n.clientWidth + 1; })() }; });
         check(`504, ${w}: девять плиток, на «Команде» живое число, «Интеграции» — строкой «Скоро»`, view.names.join('|') === 'Подписки|Шаблоны|Статистика|Команда|Торги|Скидки|Карта спроса|Табличка на кассу|Проверка' && view.team === '1' && /Скоро/.test(view.soon) && !view.open && view.wide && view.tabs, view);
@@ -272,11 +273,12 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
         check(`504, ${w}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors); await st.close?.();
       }
       const st = await S.openBrowser(browser, { origin: ORIGIN, startAs: helper, context: phone }), page = await st.open('');
-      await ready(page); await page.evaluate(() => openBusinessHub()); await until(page, () => !!document.querySelector('.desk-store-v164'));
+      await ready(page); await page.waitForFunction(() => paidSaleV164(), null, {timeout:15000}); await page.evaluate(() => openBusinessHub()); await until(page, () => !!document.querySelector('.desk-store-v164'));
       const mine = await page.evaluate(() => ({ fns: [...document.querySelectorAll('.desk-store-v164 [data-fn]')].map(b => b.dataset.fn), text: document.getElementById('modal').textContent }));
       check('592: сотруднику — только разрешённые кнопки и «Менеджер · в команде»', /Менеджер · в команде/.test(mine.text) && mine.fns.sort().join() === ['openAiSeller', 'openCatalogImport', 'openQualifiedLeads', 'openRecurringCustomers', 'openShopTasks', 'openShopTeam'].join(), mine);
       await st.close?.();
     }
+    S.admin(`update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'`);
     /* ── 592, 506: команда — строками, приглашение ссылкой, выход, роли и русские слова ── */
     if (part('592')) {
       const n = Date.now() % 1e6, boss = S.addUser('chief' + n), clerk = S.addUser('clerk' + n); plan(boss);
@@ -422,7 +424,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
       check('612: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.close?.();
     }
   } catch (error) { failed++; console.error(error); }
-  finally { await browser.close(); server.close(); }
+  finally { S.admin(`update gimmi_v156_private.flags set enabled=false,needs_edition=true where key='platform_paid_sale'`); await browser.close(); server.close(); }
   console.log(`Кабинет продавца: ${passed} пройдено, ${failed} не пройдено`);
   process.exit(failed ? 1 : 0);
 })();
