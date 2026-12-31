@@ -134,7 +134,23 @@ async function scenario(browser, origin, desktop, who) {
   await page.locator('#wishFrameBtnV157').click();
   await stand.settle(page, 300);
   await verify(1);
-  console.log('ok  ' + T + ': этапы вручную, назад/сначала, клавиатура, остановка и открытие');
+  // Пока идёт показ, ручной переход переносит время к началу сцены и не нажимает паузу.
+  async function playingAt(n, cut) {
+    await verify(n);
+    const q = await state(page);
+    assert(q.playing && q.raf && q.T >= cut && q.T < cut + .09, T + ': переход не к началу сцены или на паузе');
+    const before = await progress(); synced(before);
+    await page.waitForFunction(t => wishFrameV157.state().T > t + .015, before.t);
+    const after = await progress(); synced(after);
+    assert(after.bars[n-1] > before.bars[n-1], T + ': после перехода прогресс не движется');
+    assert.equal(await page.locator(root + ' .wf-pause-v157').innerText(), 'Пауза');
+  }
+  await next.click(); await playingAt(2, .30);
+  await next.click(); await playingAt(3, .64);
+  await prev.click(); await playingAt(2, .30);
+  await next.focus(); await page.keyboard.press('End'); await playingAt(3, .64);
+  await next.click(); await playingAt(1, 0);
+  console.log('ok  ' + T + ': этапы вручную без остановки, назад/сначала, клавиатура, пауза и открытие');
 
   /* Клавиатура: Enter и пробел, состояние для экранных читалок. */
   if (desktop) {
@@ -292,11 +308,11 @@ async function swipeSheet(browser, origin) {
     const st = await stand.openBrowser(browser, { origin, context: { reducedMotion } });
     const page = await st.open(), cdp = await st.ctx.newCDPSession(page);
     const panel = page.locator('#wishFramePanelV157'), opener = page.locator('#wishFrameBtnV157');
-    async function open() {
+    async function open(pause = true) {
       await opener.click();
       await page.waitForFunction(() => window.gimmiMotion && wishFrameV157.state().open);
       await stand.settle(page, 400);
-      if (reducedMotion !== 'reduce') await panel.locator('.wf-pause-v157').click();
+      if (pause && reducedMotion !== 'reduce') await panel.locator('.wf-pause-v157').click();
     }
     const point = async selector => {
       const b = await panel.locator(selector).boundingBox();
@@ -316,11 +332,18 @@ async function swipeSheet(browser, origin) {
       }
       await send('touchEnd');
     }
-    await open();
+    await open(false);
     const before = await state(page);
     await drag(await point('.wf-viewport-v157'), -146, 5);
     await page.waitForFunction(i => wishFrameV157.state().step === i, before.step + 1);
-    assert((await state(page)).open, 'горизонтальный свайп не закрывает лист');
+    const jumped = await state(page);
+    assert(jumped.open, 'горизонтальный свайп не закрывает лист');
+    if (reducedMotion !== 'reduce') {
+      assert(jumped.playing && jumped.raf && jumped.T >= .30 && jumped.T < .39, 'свайп переводит к началу и не останавливает автопоказ');
+      await page.waitForFunction(t => wishFrameV157.state().T > t + .015, jumped.T);
+      assert.equal(await panel.locator('.wf-pause-v157').innerText(), 'Пауза');
+      await panel.locator('.wf-pause-v157').click();
+    } else assert(!jumped.raf && jumped.still, 'свайп не включает уменьшенное движение');
     await drag(await point('.wf-grip-v157'), 0, 35, true);
     await page.waitForFunction(() => !document.getElementById('wishFramePanelV157').style.transform);
     assert((await state(page)).open, 'короткий медленный свайп возвращает лист');

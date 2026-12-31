@@ -358,11 +358,11 @@
     raf = requestAnimationFrame(tick);
   }
   function setStep(i) {
-    wanted = false;
     stopFrame();
     holding = 0;
     const n = cl(i, 0, FRAMES.length - 1);
-    show(FRAMES[n], n);
+    show(wanted && !still ? CUTS[n] : FRAMES[n], n);
+    resumeFrame();
     syncPlay();
   }
   function togglePlay() {
