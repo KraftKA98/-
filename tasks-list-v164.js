@@ -79,7 +79,7 @@
     if (/^Новое сообщение/.test(n.title)) return { q: n.title, sub: r?.title || n.subject || n.body, a: n.offer_id && n.title === 'Новое сообщение' ? 'Ответить' : '' };
     if (n.qa_event === 'question_asked') return { q: 'Продавец задал вопрос', sub: r?.title || n.body, a: 'Ответить' };
     if (/^Новое предложение/.test(n.title) && r) return { q: 'Новое предложение', sub: r.title, a: 'Сравнить' };
-    return { q: gimmiCore.noticeText(n.title, n.created_at), sub: gimmiCore.noticeText(n.body, n.created_at) || r?.title || '' };
+    return { q: noticeTextV164(n.title, n.created_at), sub: noticeTextV164(n.body, n.created_at) || r?.title || '' };
   }
   function pic(x) {
     const r = wishOf(x), photo = x.photo || r?.image_paths?.[0], category = x.category || r?.category;

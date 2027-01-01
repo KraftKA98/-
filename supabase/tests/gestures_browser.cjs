@@ -262,10 +262,10 @@ async function finger(page) {
       await pause(p, 700);
       const hit = (x, y) => p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#dealCapsule'), [x, y]);
       c = await spot();
-      const dot = [await hit(c.r - 32, c.b - 20), await hit(c.x + 160, c.b - 20), await hit(c.x + 32, c.b - 20)]; // UX-007: кружок справа — слева у карточек названия
-      check('п. 630: листают вниз — кружок 64 px, справа; слева и посередине нажимается страница', down && dot[0] && !dot[1] && !dot[2], dot);
+      const dot = [await hit(c.x + 32, c.y + c.h - 32), await hit(c.x - 120, c.y + c.h - 32), c.x > 195]; // UX-007: кружок справа — слева у карточек названия
+      check('п. 630: листают вниз — кружок 64 px, справа, рядом с ним нажимается страница', down && dot[0] && !dot[1] && dot[2], dot);
       await shot(p, 'g21-630-dot-390');
-      await p.mouse.click(c.r - 32, c.b - 20);
+      await p.mouse.click(c.x + 32, c.y + c.h - 32);
       check('п. 630: нажали на кружок — снова строка', await until(p, () => !document.getElementById('dealCapsule').classList.contains('is-small') && document.querySelector('.g-cap-tx').getAttribute('aria-expanded') === 'false'));
       await p.evaluate(() => scrollTo(0, 200)); await pause(p, 200);
       await p.evaluate(() => scrollTo(0, 500));
