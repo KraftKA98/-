@@ -8,6 +8,8 @@
    loadDetailedRequestOffers, gimiStatesV121.refresh, renderAll с задержкой) и сбрасывают кэш gData по тегам.
    Повторы отбрасываются (id строки + время фиксации). В скрытой вкладке сетевые догрузки откладываются до возвращения.
    После обрыва — переподключение с паузой 2…60 с и один догоняющий проход (refreshAll + бейджи + открытые чаты).
+   DB-001: при включённом live_topic вместо подписок на таблицы — одна закрытая тема «user:<id>» (gimmi_live.tell): в событии только
+   номера, саму строку берём запросом. Тема дважды не подключилась — до перезагрузки работаем по-прежнему.
    Публично: window.gimmiLiveV151 = { state: 'live'|'connecting'|'offline', on(type, fn) } и событие
    document 'gimmi:live' { detail: { table, type, row } }. Отдельного индикатора нет: обрыв сети показывает плашка gimi-v57. */
 (function () {
@@ -78,6 +80,7 @@
   let wishSeq = 0,
     loads = 0,
     rebinding = false,
+    byTopic = false,
     channel = null,
     channelUid = null,
     wishChannel = null,
@@ -455,6 +458,24 @@
   /* Аудит, п. 148 (164.3.39): без подписок «на всё». Сообщения — по своим предложениям, предложения — по своим
      желаниям и своим id продавца, личные сообщения — по своим чатам. Списки id берутся одним запросом при подключении
      и пополняются событиями (новое желание, предложение, чат) — тогда канал пересобирается с задержкой. */
+  let topicFails = 0;
+  const topicOn = () => topicFails < 2 && !!W.gimmiV156?.flags?.has?.('live_topic');
+  const FULL = { offers: SHAPES.offers.join(','), deals: SHAPES.deals.join(','), requests: '*' };
+  const incoming = new Map();
+  function told({ payload: p } = {}) {
+    if (!p?.row?.id) return;
+    if (!FULL[p.table]) return handle(p.table, { type: p.type, new: p.row, commit_timestamp: p.at });
+    const key = p.table + p.row.id,
+      type = incoming.get(key) === 'INSERT' ? 'INSERT' : p.type,
+      uid = channelUid;
+    incoming.set(key, type);
+    later(key, 200, async () => {
+      incoming.delete(key);
+      const { data, error } = await client().from(p.table).select(FULL[p.table]).eq('id', p.row.id).maybeSingle();
+      if (error) gimmiCore.report('live_row', 'live-v151', error);
+      if (data && uid === channelUid) handle(p.table, { type, new: data, commit_timestamp: p.at });
+    });
+  }
   const CHUNK = 100,
     LIMIT = 500; // фильтр in. принимает до 100 значений; на канал — до 5 частей
   const scope = { req: new Set(), offer: new Set(), chat: new Set(), uid: null, at: 0 };
@@ -512,10 +533,11 @@
     scope[kind].clear();
     for (const x of [id, ...old]) scope[kind].add(x);
     later('rebind', 1500, () => {
-      if (channel && me() === channelUid) rebind();
+      if (!byTopic && channel && me() === channelUid) rebind();
     });
   }
   function bindings(ch, uid) {
+    if (byTopic) return ch.on('broadcast', { event: 'row' }, told);
     const on = (table, events, filter) => {
       for (const event of events.split(' '))
         ch.on('postgres_changes', { event, schema: 'public', table, filter }, payload => handle(table, payload));
@@ -565,7 +587,12 @@
     channelUid = uid;
     setState('connecting');
     const token = ++loads;
-    loadScope(uid)
+    /* переключатели не ответили за 4 с — подключаемся прежним способом */
+    Promise.race([W.gimmiV156?.loadFlags?.(), new Promise(done => W.gimmiV156?.loadFlags ? setTimeout(done, 4000) : done())])
+      .then(() => {
+        byTopic = topicOn();
+        return byTopic ? d.realtime.setAuth() : loadScope(uid);
+      })
       .catch(e => gimmiCore.report('live_scope', 'live-v151', e))
       .then(() => {
         if (token === loads && channelUid === uid && !channel) open();
@@ -580,7 +607,7 @@
     setState('connecting');
     let ch;
     try {
-      ch = bindings(d.channel('gimmi-live-v151-' + uid + '-' + mine), uid);
+      ch = bindings(byTopic ? d.channel('user:' + uid, { config: { private: true } }) : d.channel('gimmi-live-v151-' + uid + '-' + mine), uid);
     } catch {
       channel = null;
       setState('offline');
@@ -592,7 +619,7 @@
       if (channel !== ch || mine !== seq) return;
       if (status === 'SUBSCRIBED') {
         counters.subscribed++;
-        attempts = 0;
+        attempts = topicFails = 0;
         clearTimeout(retryTimer);
         retryTimer = null;
         const was = lostAt;
@@ -610,6 +637,7 @@
         return;
       }
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        if (byTopic && status !== 'CLOSED' && navigator.onLine !== false) topicFails++;
         if (!lostAt) lostAt = Date.now();
         setState(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'connecting');
         schedule();
@@ -654,6 +682,7 @@
       dirty.clear();
       for (const t of timers.values()) clearTimeout(t);
       timers.clear();
+      incoming.clear();
     }
     setState('offline');
   }
