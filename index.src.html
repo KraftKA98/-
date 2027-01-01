@@ -154,7 +154,9 @@ function resetHomeFiltersV231(){
  homeCategorySelectedV232='';homeBrandFilter='';homeModelFilter='';homeSortSelectedV232='new';auctionFeedFilters.home.only=false;auctionFeedFilters.home.soon=false;renderHomeFilterChoicesV232();renderHomeFeed();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('homeFiltersV231')?.hidden)closeHomeFiltersV232()});
+/* PERF-006: лента и каталог рисуются, только когда их видно: переход в раздел рисует их всегда. */
 function renderHomeFeed(){
+ if(mode!=='home')return;
  renderAuctionFeedControls('home');
  const host=$('homeRequests');if(!host)return;
  const q=($('homeFeedSearch')?.value||'').trim().toLocaleLowerCase('ru');
@@ -234,7 +236,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('catalogFilterOv
 
 /* ГИММИ 159 (AUDIT-023): точки catalog:before (ctx.skip — не рисовать желания) и catalog:after (всегда; ctx.error при сбое)
    вместо 4 обёрток renderCatalog. */
-function renderCatalog(){const ctx={skip:false};gimmiCore.hooks.run('catalog:before',ctx);let out;try{if(!ctx.skip)out=(()=>{
+function renderCatalog(){if(mode!=='catalog')return;const ctx={skip:false};gimmiCore.hooks.run('catalog:before',ctx);let out;try{if(!ctx.skip)out=(()=>{
  if(!configured)return;renderAuctionFeedControls('catalog');
  const page=remoteResultsV138('catalog');
  let a=pageRowsV138(page,visibleCatalogRequests()),s=($('search')?.dataset.fixV164||$('search')?.value||'').trim().toLocaleLowerCase('ru');
@@ -259,6 +261,8 @@ function offerCard(o){return detailedOfferCard(o)}
 
 /* DEV-003: точка ядра «профиль нарисован» — profile:drawn (в любом исходе: без подключения, у гостя, у вошедшего). */
 function renderProfile(){
+ /* PERF-006, PERF-007: скрытый кабинет не рисуем и не запрашиваем его данные — их покажет переход в раздел; чужое стираем сразу. */
+ if(mode!=='profile'){const el=$('profileContent');if((el.profileActor153||'')!==(user?.id||'')){el.innerHTML='';el.profileActor153=user?.id||''}return}
  draw();gimmiCore.hooks.run('profile:drawn',{});
  function draw(){
  const el=$('profileContent');

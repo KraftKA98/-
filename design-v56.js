@@ -100,10 +100,10 @@ decorateActionIcons = function (root = document) {
   }
 };
 function enhanceDesignV56(root = document) {
-  designPlaceV164(root);
-  designPageV164();
+  enhanceDesignV56.place(root);
+  enhanceDesignV56.page();
 }
-function designPlaceV164(root, iconsDone = false) {
+enhanceDesignV56.place = (root, iconsDone = false) => {
   if (typeof user === 'undefined') return;
   // 164.3.46 (п. 064): при проходе по изменениям значки уже поставил ui-icons.
   if (!iconsDone) decorateActionIcons(root);
@@ -165,9 +165,9 @@ function designPlaceV164(root, iconsDone = false) {
       });
     }
   }
-}
+};
 /* Шапка, нижнее меню и числа на вкладках «Моих дел». */
-function designPageV164() {
+enhanceDesignV56.page = () => {
   if (typeof user === 'undefined') return;
   for (const [handler, name] of [
     ['openNotifications()', 'bell'],
@@ -217,7 +217,7 @@ function designPageV164() {
     }
     if (badge.textContent !== String(count)) badge.textContent = String(count);
   }
-}
+};
 let photoStateV56 = null;
 function showPhotoGroupV56(source) {
   const group = source.closest('.request-photo-gallery,.crowd-photos-v43,.photo-grid,.g-room-media,.request-cover') || source,
@@ -345,8 +345,8 @@ gimmiCore.dom.on(records => {
     const roots = designRootsV164;
     designRootsV164 = null;
     if (!roots.size) return;
-    uiIconRootsV164.each(roots, root => designPlaceV164(root, true));
-    designPageV164();
+    uiIconRootsV164.each(roots, root => enhanceDesignV56.place(root, true));
+    enhanceDesignV56.page();
   });
 });
 if (document.readyState === 'loading')
