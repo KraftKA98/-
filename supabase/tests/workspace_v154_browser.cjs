@@ -51,7 +51,7 @@ const S=require('./stand.cjs'), pw=require('playwright'),assert=require('node:as
   await p.waitForFunction(()=>document.querySelector('.recovery154')?.textContent.includes('Сохранено'));
   await p.reload();await p.waitForFunction(()=>isOwner&&requests.length);
   await p.evaluate(()=>openOffer(requests[0].id));
-  await p.click('.recovery154 button');
+  await p.click('[data-offer-draft] button');
   assert.equal(await price.inputValue(),'31500');
   assert.equal(await p.evaluate(()=>offers.length),0);
   console.log(platform,'recovery');

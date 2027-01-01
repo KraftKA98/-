@@ -20,6 +20,7 @@
   /* окно → имя в адресе, личное ли оно, как открыть, как назвать вкладку */
   const WINDOWS = {
     request: { name: 'wish', open: id => openWish(id), title: id => wishTitle(id, 'желание', 'Желание') },
+    'offer-form': { name: 'wish', title: id => wishTitle(id, 'предложение', 'Предложение') }, // обновил страницу с формой — откроется желание
     'deal-flow': { name: 'deal', own: true, open: id => openDealFlow(id),
       title: id => wishTitle(deals.find(d => d.id === id)?.request_id, 'сделка', 'Сделка') },
     'offer-chat': { name: 'chat', own: true, open: id => openChat(id),
@@ -93,7 +94,7 @@
     const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h1').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
-    unlisted(!!(!uid() && aim?.own && overlayOpen()) || ['request', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));
+    unlisted(!!(!uid() && aim?.own && overlayOpen()) || ['request', 'offer-form', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));
   }
   /* Запрет показа в поиске: первым его ставит feed-early-v157.js по адресу, дальше — по открытому экрану */
   function unlisted(on) {
@@ -197,7 +198,7 @@
       if (!overlayOpen() && mode !== page) navigate(page);
       return;
     }
-    const [kind, id] = cut(want), open = seen.get(want) || (WINDOWS[kind] && UUID.test(id) && (!WINDOWS[kind].own || uid()) ? () => WINDOWS[kind].open(id) : null);
+    const [kind, id] = cut(want), open = seen.get(want) || (WINDOWS[kind]?.open && UUID.test(id) && (!WINDOWS[kind].own || uid()) ? () => WINDOWS[kind].open(id) : null);
     if (open) return open();
     /* окно, которое заново не открыть (форма, подтверждение): назад — как стрелка в окне, вперёд — остаёмся */
     if (!back) return;

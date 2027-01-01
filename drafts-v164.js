@@ -940,7 +940,8 @@
   const composers = new WeakMap(),
     pending = new Set(),
     errors = new Set();
-  const COMPOSER_TTL = 30 * 86400000;
+  const COMPOSER_TTL = 30 * 86400000,
+    GUEST_OFFER_TTL = 86400000;
   const cell = (method, ...args) =>
     use('gimmi-composers', 'drafts', undefined, method.startsWith('get') ? 'readonly' : 'readwrite', area =>
       area[method](...args)
@@ -1001,11 +1002,13 @@
   }
   function bind(root) {
     const form = root.querySelector('form[data-recover]');
-    if (!form || !user?.id || composers.has(form)) return;
-    const actor = user.id,
+    if (!form || composers.has(form)) return;
+    const actor = user?.id || 'guest', // предложение можно заполнить и до входа
       id = actor + '/' + form.dataset.recover,
+      early = 'guest/' + form.dataset.recover,
       chat = form.dataset.recover.startsWith('chat');
-    const current = () => user?.id === actor && form.isConnected;
+    if (chat && !user) return;
+    const current = () => (user?.id || 'guest') === actor && form.isConnected;
     const fields = () =>
       Array.from(form.elements).filter(
         e =>
@@ -1036,11 +1039,13 @@
           }
           if (n !== rev) return;
           errors.delete(status);
+          delete status.dataset.bad;
           if (current()) status.textContent = empty ? '' : 'Сохранено на устройстве';
         })
         .catch(() => {
           if (!current()) return;
           status.textContent = 'Не удалось сохранить черновик';
+          status.dataset.bad = '1';
           errors.add(status);
         }));
       pending.add(job);
@@ -1048,18 +1053,24 @@
     };
     composers.set(form, persist);
     form.addEventListener('input', e => {
+      if (e.isTrusted) form.querySelector(':scope > [data-offer-draft]')?.remove(); // начал заново — прежний черновик уже заменён
       if (current() && fields().includes(e.target)) persist();
     });
-    Promise.all([key, cell('get', id)])
-      .then(async ([secret, row]) => {
+    /* Заполнено до входа на этом устройстве и только что — возвращаем сразу; такой черновик нужен один раз. */
+    const before = user && !chat ? cell('get', early).then(row => (row && Date.now() - row.at < GUEST_OFFER_TTL ? row : null)) : null;
+    Promise.all([key, cell('get', id), before])
+      .then(async ([secret, own, guest]) => {
+        const row = guest || own,
+          from = guest ? early : id;
         if (!row || rev || !current()) return;
         if (Date.now() - row.at > COMPOSER_TTL) return cell('delete', id);
-        const values = await unseal(id, secret, row);
+        const values = await unseal(from, guest ? deviceKey('guest') : secret, row);
         if (!current() || rev) return;
+        const bar = document.createElement('p'); // у предложения — сверху, как в форме желания
         const resume = document.createElement('button');
         resume.type = 'button';
         resume.className = 'mini-link';
-        resume.textContent = 'Вернуть черновик';
+        resume.textContent = chat ? 'Вернуть черновик' : 'Вернуть';
         resume.addEventListener('click', () => {
           if (!current() || rev) return;
           for (const e of fields())
@@ -1073,9 +1084,20 @@
             alternative.checked = !!values.__alternative;
             alternative.dispatchEvent(new Event('change', { bubbles: true }));
           }
-          status.textContent = 'Черновик восстановлен';
+          bar.remove();
+          status.textContent = guest ? 'Вернули то, что было заполнено до входа' : 'Черновик восстановлен';
         });
-        status.replaceChildren(resume);
+        if (chat) return status.replaceChildren(resume);
+        if (guest) {
+          resume.click();
+          persist();
+          return cell('delete', early);
+        }
+        bar.className = 'notice small';
+        bar.dataset.offerDraft = '';
+        bar.setAttribute('role', 'status');
+        bar.append('Есть черновик от ', when(row.at), '. ', resume);
+        form.prepend(bar);
       })
       .catch(() => {
         if (current() && !rev) status.textContent = 'Черновики недоступны';

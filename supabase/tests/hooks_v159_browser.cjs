@@ -20,7 +20,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('подписчики request:shown (было 10 обёрток + 3 подписчика)', c['request:shown'] >= 13, c);
       check('подписчики refresh:done (было 10 обёрток до загрузки «Идём вместе»)', c['refresh:done'] >= 10, c);
       // 164.3.87: второй подписчик «до» (выгода и шансы, insight-v151) — в коде для вошедших: гость предложение не отправляет.
-      check('подписчики формы предложения: до (1 у гостя) и после (6)', c['offer:open'] >= 1 && c['offer:opened'] >= 6, c);
+      check('подписчики формы предложения: после открытия — не меньше 6; до открытия гостя больше никто не останавливает (BIZ-004)', c['offer:open'] === 0 && c['offer:opened'] >= 6, c);
       check('подписчики переходов: до (2) и после (3)', c['navigate:before'] >= 2 && c['navigate:after'] >= 3, c);
       check('подписчики каталога: до (2) и после (2)', c['catalog:before'] >= 2 && c['catalog:after'] >= 2, c);
       // Порядок: подписчик с меньшим order вызывается раньше, ошибка одного не мешает другим.
@@ -38,9 +38,10 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.waitForFunction(() => document.querySelector('#modal .wish-offers-v132'), null, { timeout: 10000 });
       await p.waitForFunction(() => document.querySelector('#modal [data-same-box-v108]'), null, { timeout: 5000 }).catch(() => {});
       check('карточка желания: дорисовка подписчиками (Хочу то же)', await p.evaluate(() => !!document.querySelector('#modal [data-same-box-v108]')));
-      // Гость нажимает «Предложить вариант»: окно входа с пояснением и запоминание желания (offer-return-v115).
+      // Гость заполнил предложение и нажал «Предложить»: окно входа с пояснением и запоминание желания (offer-return-v115).
       await p.evaluate(() => closeModal());
       await p.evaluate(id => openOffer(id), rid);
+      await p.fill('#modal form [name=price]', '900'); await p.fill('#modal form [name=description]', 'Есть в наличии'); await p.click('#modal form [type=submit]'); // BIZ-004: вход — перед отправкой
       await p.waitForFunction(() => /по желанию/.test(document.querySelector('#modal .auth-lead-v65')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
       const lead = await p.evaluate(() => document.querySelector('#modal .auth-lead-v65')?.textContent || '');
       check('гость: «Войди, чтобы предложить вариант по желанию …»', /Войди, чтобы предложить вариант по желанию/.test(lead), lead);
