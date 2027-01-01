@@ -325,6 +325,7 @@
     "infra_v151_browser.cjs",
     "market_v156_browser.cjs",
     "backup_alerts_v164_browser.cjs",
+    "owner_panel_browser.cjs",
     "narrow_v157_browser.cjs",
     "ops_v151_browser.cjs",
     "perf_v157_browser.cjs",

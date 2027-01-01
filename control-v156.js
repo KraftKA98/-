@@ -328,7 +328,7 @@
           ops(await rpc('gimmi_ops_admin', 'state').catch(() => null));
       else if (sec === 'flags') {
         const d = await rpc('gimmi_flags_admin_v156', 'list');
-        html = await (await maintenance()).adminCard(d.can_manage, when) + flags(d);
+        html = flags(d, await (await maintenance()).adminCard(d.can_manage, when));
       }
       else if (sec === 'concierge') {
         const filter = { city: opts.city || '', category: opts.category || '' };
@@ -909,10 +909,16 @@
     if (kind === 'maintenance') return (await maintenance()).adminAct(a,say,()=>load(root,'flags',{}));
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
-      if (!confirm(next ? 'Включить функцию для всех?' : 'Выключить функцию для всех?')) return;
+      /* ADM-004: вопрос называет функцию и последствия; у защиты причина обязательна и остаётся в журнале. */
+      const say4 = FLAG_SAY[id] || [], guard = GUARD.includes(id);
+      const note = await gimmiCore.ask({
+        title: `${next ? 'Включить' : 'Выключить'} «${say4[0] || id}»?`, text: say4[next ? 1 : 2] || 'Изменится сразу у всех пользователей.', input: guard, ok: next ? 'Включить' : 'Выключить',
+        danger: guard && !next, ...(guard && { min: 5, short: 'Напиши причину — хотя бы пять знаков: она останется в журнале' })
+      });
+      if (!note) return;
       a.disabled = true;
       try {
-        await rpc('gimmi_flags_admin_v156', 'set', { key: id, enabled: next });
+        await rpc('gimmi_flags_admin_v156', 'set', { key: id, enabled: next, ...(guard && { note }) });
         say('Сохранено');
         if (window.gimmiV156) {
           window.gimmiV156.flags = null;
@@ -1109,9 +1115,11 @@
     const age = b => (b ? (Date.now() - new Date(b.made_at).getTime()) / 86400000 : null);
     const dbAge = age(d.last_db), filesAge = age(d.last_storage),
       mb = b => (b && b.bytes != null ? (b.bytes / 1048576).toFixed(1) + ' МБ' : '');
-    const stale = dbAge == null || !Number.isFinite(dbAge) || dbAge > 2;
-    const filesStale = filesAge == null || !Number.isFinite(filesAge) || filesAge > 2;
-    const rc = d.last_restore_check;
+    /* ADM-006: один срок с оповещением (gimmi_alerts.backup_scan) — 36 часов для копий и для пробного восстановления. */
+    const late = v => v == null || !Number.isFinite(v) || v > 1.5;
+    const stale = late(dbAge), filesStale = late(filesAge);
+    const ago = v => (v < 1 ? `${Math.max(0, Math.floor(v * 24))} ч` : `${Math.floor(v)} дн.`) + ' назад';
+    const rc = d.last_restore_check, checkBad = late(age(rc)) || !rc.ok;
     const size = b => (b < 104858 ? Math.ceil(b / 1024) + ' КБ' : (b / 1048576).toFixed(1).replace('.', ',') + ' МБ');
     const rules = (d.rules || [])
       .map(
@@ -1120,9 +1128,9 @@
       )
       .join('');
     return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>
-      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${Math.max(0, Math.floor(dbAge))} дн. назад)` : 'Копий базы ещё нет'}${stale ? ' — копия старше 2 дней или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '.'} Копирование — каждый день.</p>
-      <p${filesStale ? ' class="notice small" role="alert"' : ' class="c156-note"'}>Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет'}${filesStale ? ' — копия старше 2 дней или её нет: проверь SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET.' : '.'}</p>
-      <p class="c156-note">Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}${rc.note ? ' (' + E(rc.note) + ')' : ''}` : 'ещё не проводилось'}.</p></section>
+      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${ago(dbAge)})` : 'Копий базы ещё нет'}${stale ? ' — копия старше 36 часов или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '.'} Копирование — каждый день.</p>
+      <p${filesStale ? ' class="notice small" role="alert"' : ' class="c156-note"'}>Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет'}${filesStale ? ' — копия старше 36 часов или её нет: проверь SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET.' : '.'}</p>
+      <p${checkBad ? ' class="notice small" role="alert"' : ' class="c156-note"'} data-restore-check>Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}${rc.note ? ' (' + E(rc.note) + ')' : ''}, ${ago(age(rc))}` : 'ещё не проводилось'}${checkBad && rc?.ok !== false ? ' — проверки не было дольше 36 часов: посмотри запуск «Backup weekly v156»' : ''}.</p></section>
       <section class="c156-card"><h3>Сроки хранения</h3><p class="c156-note">Каждый день считается, сколько записей старше срока. Удаление включает владелец после согласования сроков с юристом; пока правило выключено, ничего не удаляется.</p>
       ${rules ? `<div class="c156-wrap"><table><thead><tr><th>Данные</th><th>Срок</th><th>Старше срока</th><th>Состояние</th><th></th></tr></thead><tbody>${rules}</tbody></table></div>` : ''}</section>`;
   }
@@ -1134,18 +1142,55 @@
     const mine = m.current_aal === 'aal2' ? 'Ты вошёл с кодом из приложения.' : 'Ты вошёл без второго фактора.';
     return `<section class="c156-card"><h3>Защита входа команды</h3>
       <p>Двухфакторная защита у владельцев и модераторов: <b>${prot} из ${staff}</b>. ${E(mine)}</p>
-      <p class="c156-note">${m.required ? 'CONTROL открывается только со вторым фактором, сессия — до 12 часов.' : 'Переключатель «CONTROL только со вторым фактором» ниже включает обязательный второй фактор для CONTROL. Включить его можно только после входа с кодом — так доступ не потеряется.'}</p>
+      <p class="c156-note">${m.required ? 'CONTROL открывается только со вторым фактором, сессия — до 12 часов.' : 'Переключатель «Вход команды с кодом» ниже включает обязательный второй фактор для CONTROL. Включить его можно только после входа с кодом — так доступ не потеряется.'}</p>
       <div class="c156-row"><button type="button" class="btn ghost" data-c156-act="mfa">Настроить защиту</button><button type="button" class="btn gray" data-c156-act="signout-all">Выйти на всех устройствах</button></div></section>`;
   }
-  function flags(d) {
+  /* ADM-004: ключ → [название, что станет при включении, что станет при выключении]. Нового ключа нет в списке — показываем описание из базы. */
+  const FLAG_SAY = {
+    auth_gate: ['Проверка сеанса и кода входа', 'Каждый запрос проверяется: сеанс не закрыт и второй код введён.', 'После «Выйти» и без второго кода старый сеанс снова сможет читать и менять данные. Выключай только при сбое входа.'],
+    admin_mfa_required: ['Вход команды с кодом', 'Центр управления откроется только после входа с кодом из приложения.', 'Владелец и модераторы войдут в центр управления без кода: хватит почты и пароля.'],
+    buyer_badges: ['Признаки надёжного покупателя', 'В карточке желания видны положительные признаки автора.', 'Признаки пропадут из карточек желаний.'],
+    choice_reason: ['Почему выбрали продавца', 'Покупатель отмечает причину выбора, остальные продавцы видят общий итог без имён.', 'Вопрос о причине и итог для продавцов пропадут.'],
+    decision_day: ['День решения', 'Покупатель назначает день, когда выберет продавца; продавцы видят срок.', 'Назначить день решения будет нельзя.'],
+    match_feed: ['Раздел «Подходит тебе»', 'Продавец видит желания по своей специализации.', 'Раздел пропадёт из кабинета продавца.'],
+    match_meaning: ['Подбор желаний по смыслу', 'Тексты желаний без контактов уходят модели Яндекса.', 'Останется подбор по словам.'],
+    messenger_notify: ['Уведомления в Telegram', 'Человек может привязать Telegram и получать туда уведомления без имён и цен.', 'Сообщения в Telegram перестанут уходить.'],
+    moderate_items: ['Скрытие отдельных предложений, отзывов и фото', 'Модератор может скрыть один материал, не трогая остальное.', 'Скрывать можно будет только желание целиком.'],
+    no_offer_nudge: ['Подсказка автору без предложений', 'Через сутки без ответов автор получает уведомление и кнопку «Позвать продавцов».', 'Автор не узнает, что можно позвать продавцов.'],
+    nps_after_deal: ['Вопрос «Порекомендуете ГИММИ другу?»', 'После завершённой сделки задаётся один вопрос с оценкой.', 'Оценки перестанут собираться.'],
+    other_recipient: ['Получает другой человек', 'В желании можно указать, что товар заберёт другой человек.', 'Указать другого получателя будет нельзя.'],
+    outside_reviews: ['Отзывы с другой площадки', 'В профиле продавца видна ссылка на отзывы, которые проверил модератор.', 'Ссылки на чужие отзывы пропадут из профилей.'],
+    phone_steps: ['Телефон для важных шагов', 'Четвёртое предложение, встреча и совместная покупка — только с подтверждённым телефоном. Сначала подключи SMS: иначе подтвердить его нечем.', 'Эти шаги будут доступны без телефона.'],
+    photo_dhash: ['Поиск чужих фото в предложениях', 'Похожие фото разных продавцов попадают в «Совпадения фото».', 'Новые совпадения перестанут находиться.'],
+    photo_draft: ['Заполнить желание по фото', 'Снимок без места съёмки уходит модели Яндекса и заполняет форму.', 'Кнопка «Заполнить по фото» пропадёт.'],
+    platform_paid_sale: ['Платные услуги ГИММИ', 'Открываются тарифы, заказы и продвижение за деньги.', 'Новые платные заказы остановятся.'],
+    purchase_plan: ['Планы покупок', 'Человек собирает несколько желаний в личный план.', 'Раздел планов пропадёт; сами планы сохранятся.'],
+    seller_pro_sale: ['Продажа PRO продавцам', 'Продавец сам покупает PRO на 30 дней.', 'Купить PRO будет нельзя; оплаченный срок сохранится.'],
+    seller_response_time: ['Как быстро отвечает продавец', 'В карточке продавца видно «Обычно отвечает за … ч».', 'Строка о скорости ответа пропадёт.'],
+    shop_handoff: ['Замена владельца магазина', 'Владелец магазина передаёт дела менеджеру на время отсутствия.', 'Назначить замену будет нельзя.'],
+    standing_wishes: ['Желание «Беру постоянно»', 'После выбора продавца такое же желание публикуется снова. Сначала покажи правила юристу.', 'Новые желания не будут повторяться сами.'],
+    utm_sources: ['Откуда пришли люди', 'Сохраняется метка ссылки или сайт, с которого пришли.', 'Источники новых посещений перестанут записываться.']
+  };
+  const GUARD = ['auth_gate', 'admin_mfa_required'];
+  const flagName = f => FLAG_SAY[f.key]?.[0] || String(f.description || f.key).replace(/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+: /, '');
+  const FLAG_GROUPS = [
+    ['Защита и остановка сайта', f => GUARD.includes(f.key)],
+    ['Ждут документов', f => f.needs_edition && !f.enabled],
+    ['Обычные функции', () => true]
+  ];
+  function flags(d, stop = '') {
     const manage = !!d.can_manage;
-    const rows = (d.flags || [])
-      .map(
-        f => `<article class="c156-user"><div class="c156-row"><b>${E(String(f.description || '').replace(/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+: /, ''))}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
+    const row =
+        f => `<article class="c156-user"><div class="c156-row"><b>${E(flagName(f))}</b><span class="c156-chip ${f.enabled ? '' : 'off'}">${f.enabled ? ((f.tasks || []).some(x => !x.enabled) ? 'Включено частично' : 'Включено') : 'Выключено'}</span></div>
+      ${FLAG_SAY[f.key] ? `<p class="small">${E(FLAG_SAY[f.key][1])}</p>` : ''}
       <p class="small muted">${E(f.key)} · изменено ${when(f.updated_at)}${f.updated_by_name ? ' · ' + E(f.updated_by_name) : ''}</p>${flagTasks(f)}
-      ${f.needs_edition && !f.enabled ? '<p class="c156-note">Включить можно после новой редакции документов: в ней должно быть сказано об этой функции.</p>' : manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`
-      )
-      .join('');
+      ${f.needs_edition && !f.enabled ? '<p class="c156-note">Включить можно после новой редакции документов: в ней должно быть сказано об этой функции.</p>' : manage ? `<div class="c156-row"><button type="button" class="btn ${f.enabled ? 'gray' : ''}" data-c156-act="flag" data-id="${E(f.key)}" data-on="${f.enabled ? 1 : 0}">${f.enabled ? 'Выключить' : 'Включить'}</button></div>` : ''}</article>`;
+    const all = (d.flags || []).slice(), groups = FLAG_GROUPS.map(([title, fits], i) => {
+      const own = all.filter(fits);
+      for (const f of own) all.splice(all.indexOf(f), 1);
+      const top = i ? '' : stop + mfaCard(d.mfa);
+      return own.length || top ? `<section class="c156-card" data-flag-group="${i}"><h3>${title}</h3>${top}${own.map(row).join('')}</section>` : '';
+    }).join('');
     const legacy = (d.legacy || [])
       .map(
         l =>
@@ -1155,10 +1200,10 @@
     const log = (d.log || [])
       .map(
         l =>
-          `<tr><td>${when(l.at)}</td><td class="wrap">${E(l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`
+          `<tr><td>${when(l.at)}</td><td class="wrap">${E(FLAG_SAY[l.key]?.[0] || l.key)}</td><td>${l.enabled ? 'включил' : 'выключил'}</td><td class="wrap">${E(l.actor_name || '—')}</td><td class="wrap">${E(l.note || '')}</td></tr>`
       )
       .join('');
-    return `${mfaCard(d.mfa)}${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${rows}
+    return `${manage ? '' : '<p class="notice small">Менять переключатели может только владелец площадки.</p>'}${groups}
       <section class="c156-card"><h3>Журнал изменений</h3>${log ? `<div class="c156-wrap"><table><thead><tr><th>Когда</th><th>Ключ</th><th>Действие</th><th>Кто</th><th>Заметка</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="c156-note">Изменений пока не было</p>'}</section>
       ${legacy ? `<section class="c156-card"><h3>Другие настройки (только просмотр)</h3><ul>${legacy}</ul><p class="c156-note">У этих функций свои настройки — меняются в своих разделах, чтобы не изменилось их поведение.</p></section>` : ''}`;
   }

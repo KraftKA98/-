@@ -282,12 +282,16 @@ async function control(browser, size, people, d) {
   check(tag, 'защита входа команды: сводка и «Выйти на всех устройствах»', (await text(p, '#adminControlV156')).includes('Защита входа команды') && await p.locator('#adminControlV156 [data-c156-act="signout-all"]').count() === 1);
   const flagBtn = p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]');
   await flagBtn.click();
+  // ADM-004: вопрос называет функцию и последствия.
+  check(tag, 'вопрос перед выключением называет функцию', /Выключить «Признаки надёжного покупателя»\?/.test(await p.locator('dialog.g-ask[open]').innerText()));
+  await p.locator('dialog.g-ask[open] button[value="ok"]').click();
   await p.waitForFunction(() => document.querySelector('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]')?.dataset.on === '0', null, { timeout: 8000 }).catch(() => {});
   check(tag, '«Выключить» выключает функцию и пишет журнал', one(`select enabled from gimmi_v156_private.flags where key = 'buyer_badges'`) === 'f'
     && Number(one(`select count(*) from gimmi_v156_private.flag_log where key = 'buyer_badges' and actor = ${q(people.owner.id)}`)) >= 1);
   const pub = await p.evaluate(async () => (await db.rpc('gimmi_flags_v156')).data);
   check(tag, 'публичный список — только включённые ключи', Array.isArray(pub) && !pub.includes('buyer_badges') && pub.includes('choice_reason'), pub);
   await p.locator('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]').click();
+  await p.locator('dialog.g-ask[open] button[value="ok"]').click();
   await p.waitForFunction(() => document.querySelector('#adminControlV156 [data-c156-act="flag"][data-id="buyer_badges"]')?.dataset.on === '1', null, { timeout: 8000 }).catch(() => {});
   check(tag, '«Включить» возвращает функцию', one(`select enabled from gimmi_v156_private.flags where key = 'buyer_badges'`) === 't');
   check(tag, 'журнал изменений и прежние настройки (просмотр)', (await text(p, '#adminControlV156')).includes('Журнал изменений') && (await text(p, '#adminControlV156')).includes('Другие настройки (только просмотр)'));

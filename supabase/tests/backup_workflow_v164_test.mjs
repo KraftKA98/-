@@ -59,7 +59,10 @@ const control=fs.readFileSync('control-v156.js','utf8');
 const f=control.slice(control.indexOf('  function ops(d)'),control.indexOf('  /* CL2-SEC-01:',control.indexOf('  function ops(d)')));
 const ops=vm.runInNewContext(f+';ops',{Date,E:x=>String(x),when:x=>x,num:x=>x});
 const backup=h=>({made_at:new Date(Date.now()-h*3600000).toISOString(),bytes:1024});
-const fresh=ops({last_db:backup(47),last_storage:backup(47)});assert.match(fresh,/каждый день/);assert(!fresh.includes('role="alert"'));assert(!fresh.includes('воскресенье'));
-const stale=ops({last_db:backup(49),last_storage:backup(47)});assert.equal(stale.match(/role="alert"/g).length,1);assert.match(stale,/копия старше 2 дней/);
-const missing=ops({last_db:backup(1),last_storage:null,last_restore_check:{made_at:backup(1).made_at,ok:false}});assert.equal(missing.match(/role="alert"/g).length,1);assert.match(missing,/Файлы: копии нет/);assert.match(missing,/НЕ совпало/);
+const check={...backup(20),ok:true};
+const fresh=ops({last_db:backup(35),last_storage:backup(35),last_restore_check:check});assert.match(fresh,/каждый день/);assert(!fresh.includes('role="alert"'));assert(!fresh.includes('воскресенье'));
+const stale=ops({last_db:backup(37),last_storage:backup(35),last_restore_check:check});assert.equal(stale.match(/role="alert"/g).length,1);assert.match(stale,/копия старше 36 часов/);
+// ADM-006: успешная, но давняя проверка восстановления выделяется так же, как просроченная копия, и виден её возраст.
+const old=ops({last_db:backup(1),last_storage:backup(1),last_restore_check:{...backup(2880),ok:true}});assert.equal(old.match(/role="alert"/g).length,1);assert.match(old,/совпало с рабочей базой, 120 дн\. назад — проверки не было дольше 36 часов/);
+const missing=ops({last_db:backup(1),last_storage:null,last_restore_check:{made_at:backup(1).made_at,ok:false}});assert.equal(missing.match(/role="alert"/g).length,2);assert.match(missing,/Файлы: копии нет/);assert.match(missing,/НЕ совпало/);
 console.log('ok: секреты и частичная копия — красные, одна задача/комментарий/закрытие, неуспешная выгрузка не считается успешной, CONTROL отдельно показывает срок и файлы');
