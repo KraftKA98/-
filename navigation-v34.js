@@ -130,6 +130,12 @@ gimmiCore.actions.on('activity-show', () => {
   activityShowOpenV164 = !activityShowOpenV164;
   activityShowV164();
 });
+let activityWaitV164 = 0;
+gimmiCore.actions.on('activity-again', () => {
+  activityWaitV164 = 0;
+  renderActivity();
+  void refreshAll();
+});
 gimmiCore.actions.on('purchase-plan-open', () => {
   const stamp = accountStampV29(), same = gimmiCore.same();
   void gimmiCore.lazy('purchase-plan-v164.js', () => window.gimmiPurchasePlan).then(m => {
@@ -194,11 +200,18 @@ function renderActivityListV34() {
   }
   /* Новый аудит, п. 528: свои данные ещё ни разу не пришли — не «Нет желаний в работе», а загрузка или честный сбой. */
   if (activityMode !== 'favorites' && !refreshV164.own()) {
-    host.innerHTML = feedLoadErrorV601
-      ? '<div class="empty">Не удалось загрузить твои желания и предложения. <button class="btn ghost" type="button" data-action="refresh-all">Повторить</button></div>'
-      : '<div class="loader">Загружаем твои дела…</div>';
+    /* FIX-009: сети нет или ответа нет 9 с — так и говорим. Сеть вернулась — данные обновятся сами, и список нарисуется. */
+    activityWaitV164 ||= Date.now();
+    const left = activityWaitV164 + 9000 - Date.now();
+    const lost = text => (host.innerHTML = `<div class="empty" role="status">${text} <button class="btn ghost" type="button" data-action="activity-again">Повторить</button></div>`),
+      noNet = () => lost('Нет сети. Твои дела появятся, когда связь вернётся.');
+    if (navigator.onLine === false || (left <= 0 && !feedLoadErrorV601)) return void noNet();
+    if (feedLoadErrorV601) return void lost('Не удалось загрузить твои желания и предложения.');
+    host.innerHTML = '<div class="loader">Загружаем твои дела…</div>';
+    setTimeout(() => serial === activitySequenceV34 && !refreshV164.own() && host.querySelector(':scope > .loader') && noNet(), left);
     return;
   }
+  activityWaitV164 = 0;
   if (activityMode === 'requests') {
     const actor = user.id;
     void window.gimmiV156?.loadFlags().then(flags => {
