@@ -344,6 +344,7 @@
     "ask_v158_browser.cjs",
     "design_v158_browser.cjs",
     "hooks_v159_browser.cjs",
+    "pace_v164_browser.cjs",
     "type_v159_browser.cjs",
     "kit_v164_browser.cjs",
     "shade_v164_browser.cjs",
