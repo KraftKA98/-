@@ -608,3 +608,7 @@
   .wish-ask-v164>p{flex:1 1 100%;margin:0;font-weight:600}
   [data-standing]{align-self:flex-start;width:fit-content}
 }
+@layer screens{
+.app>header>.vision-tools{gap:4px;flex:none}
+.app>header>.vision-tools button{min-width:44px;height:44px;padding:0}
+@media(max-width:379px){.app>header .brand>:not(.brand-g-v74){display:none}.app>header .brand{width:44px;min-width:44px;padding:0}}}
