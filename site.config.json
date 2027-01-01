@@ -1,4 +1,6 @@
 {
   "comment": "ГИММИ 164.3.28 (аудит, п. 110): адрес сайта для сборки — одно место. Читают build.mjs, build-seo.mjs и build-docs.mjs. Переменная окружения SITE_URL (например, в workflow публикации) важнее этого значения. Смена адреса и домена — только по решению владельца.",
-  "site": "https://kraftka98.github.io/-/"
+  "site": "https://kraftka98.github.io/-/",
+  "comment_verification": "SEO-001: метки подтверждения сайта из Яндекс Вебмастера и Google Search Console — только сам код из content=\"…\". Пусто — меток нет. Код не секретный: он виден в странице всем.",
+  "verification": { "yandex": "", "google": "" }
 }
