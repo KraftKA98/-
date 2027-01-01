@@ -10,6 +10,8 @@ permissions:
   issues: write
 jobs:
   check:
+    # MIG-016: после переезда переменная репозитория GIMMI_MOVED=1 останавливает расписание; ручной запуск остаётся.
+    if: github.event_name != 'schedule' || vars.GIMMI_MOVED != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:

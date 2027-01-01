@@ -4,6 +4,7 @@
     "final54_ui_test.mjs",
     "backup_workflow_v164_test.mjs",
     "docs_pdf_v164_test.mjs",
+    "move_server_v164_test.mjs",
     "move_address_v164_test.mjs",
     "runtime_addresses_v164_test.mjs",
     "build_v164_test.mjs",

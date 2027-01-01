@@ -37,7 +37,8 @@ concurrency:
 jobs:
   deploy:
     # Автоматически — только если все обязательные проверки прошли.
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
+    # MIG-016: GIMMI_MOVED=1 — сайт переехал: сам старый адрес не пересобирается, только вручную (страница «ГИММИ переехал», откат).
+    if: github.event_name == 'workflow_dispatch' || vars.GIMMI_MOVED != '1' && (github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
