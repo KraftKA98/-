@@ -228,16 +228,21 @@ const check = (name, ok, detail = '') => { ok ? passed++ : failed++; console.log
     await calm(g);
     a = await at(g);
     check('гость по адресу сделки: только приглашение войти, номер в адресе', /Войди, чтобы открыть сделку/.test(await g.locator('#modal').textContent()) && new URLSearchParams(a.url).get('deal') === deal && !await g.locator('#dealFlowPanel').count(), a);
-    for (const [address, who, done, label] of [
+    for (const [address, who, done, label, lead] of [
       ['?deal=' + deal, buyer, () => !!document.querySelector('#dealFlowPanel .deal-next-v36'), 'своя сделка'],
       ['?deal=' + deal, other, () => /недоступна/.test(document.querySelector('#dealFlowPanel')?.textContent || ''), 'чужая сделка недоступна'],
       ['?go=activity', buyer, () => mode === 'activity', 'мои дела'],
+      ['?go=chats', buyer, () => mode === 'inbox', 'чаты', /Войди, чтобы открыть «Чаты»/], // UX-018: ярлык установленного приложения
       ['?go=profile', buyer, () => mode === 'profile', 'профиль'],
       ['#demand', buyer, () => mode === 'demand', 'мои покупки']
     ]) {
       const session = await S.openBrowser(browser, { origin: ORIGIN });
       const p = await session.open(address);
       await p.waitForSelector('#modal .auth-form-v65');
+      if (lead) {
+        await calm(p); // окно входа не закрывается переходом, который раньше делал ярлык
+        check('гость: сразу форма входа с объяснением — ' + label, lead.test(await p.locator('#modal').innerText()) && await p.locator('#modal .auth-form-v65').isVisible(), await at(p));
+      }
       await p.fill('#modal [name=email]', who.email);
       await p.fill('#modal [name=password]', 'valid-password');
       await p.click('#modal button[value=login]');
