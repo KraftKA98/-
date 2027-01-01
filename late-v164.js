@@ -37,7 +37,10 @@
     }
   };
   W.gimmiLate = late;
-  document.addEventListener('DOMContentLoaded', late.gate, { once: true });
+  document.addEventListener('DOMContentLoaded', () => {
+    late.gate();
+    if (!ready && !W.gimmiCore.slowNet()) W.gimmiCore.preload(FILE); // скачать сейчас, выполнить в простое: первое окно откроется без ожидания
+  }, { once: true });
   const soon = () => {
     if (W.gimmiCore.slowNet()) return;
     const go = () => void load().catch(() => { /* ignore: загрузится по нажатию */ });

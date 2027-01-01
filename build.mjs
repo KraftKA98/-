@@ -53,8 +53,8 @@ const stats = [];
 /* Аудит 164.3.136 (DEV-005, PERF-005): «код окон» — модули, которые нужны только в открытом окне. Тег модуля остаётся в
    index.src.html (он задаёт порядок), но сборка вынимает его из стартовых файлов и кладёт в lazy/windows-v164-<хэш>.js;
    загрузкой и заглушками занимается late-v164.js. Модуль сюда можно, если до открытия окна он ничего не рисует и не ждёт
-   событий запуска. Функции, которые зовёт остальной сайт, сборка находит сама: async и open… — вызов с загрузкой. */
-const windows = ['saved-searches.js', 'offer-details.js', 'auction-notifications.js', 'request-questions.js', 'deal-flow.js', 'trust-tools.js', 'growth-core.js',
+   событий запуска. Первыми — справочник марок (brands-v164.js): он нужен формам и поиску. Функции, которые зовёт остальной сайт, сборка находит сама: async и open… — вызов с загрузкой. */
+const windows = ['brands-data.js', 'product-catalog.js', 'car-brands.js', 'product-brands.js', 'model-keys-v138.js', 'brand-book-v164.js', 'saved-searches.js', 'offer-details.js', 'auction-notifications.js', 'request-questions.js', 'deal-flow.js', 'trust-tools.js', 'growth-core.js',
   'archives-protection.js', 'negotiation-referrals.js', 'merchant-network.js', 'demand-map.js', 'catalog-import.js', 'user-page.js', 'profile-support-v30.js',
   'chat-files-v30.js', 'deal-schedule-v32.js', 'outcomes-v33.js', 'chat-catalog-v37.js', 'decision-v53.js', 'form-photos-v164.js', 'comparison-comfort-v54.js',
   'chat-comfort-v54.js', 'voice-v55.js', 'delivery-v117.js', 'shops-v148.js', 'tradein-v157.js'];
@@ -75,7 +75,7 @@ const late = (() => {
   const lost = lateQuiet.filter(name => !kinds.has(name));
   if (lost.length) throw Error('Код окон: нет функций ' + lost.join(', ') + ' — поправь список lateQuiet');
   /* Наружная функция получает имя имя$L: в window остаётся заглушка, которую уже могли дополнить другие модули. */
-  const body = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/^(async )?function ([\w$]+)/gm, (all, wait = '', name) => (kinds.has(name) ? `${wait}function ${name}$L` : all));
+  const body = file => runtimeText(file).replace(/^(async )?function ([\w$]+)/gm, (all, wait = '', name) => (kinds.has(name) ? `${wait}function ${name}$L` : all));
   return { names, body, head: `gimmiLate.take({${[...kinds.keys()].map(name => `${name}:${name}$L`).join(',')}});\n` };
 })();
 const cut = source;
@@ -88,12 +88,17 @@ if (windowsOrder.length !== windows.length) throw Error('Код окон: нет
    (ui-kit-v159.css) объявляют свой слой сами и побеждают legacy без !important и без гонки специфичности. */
 const ownLayer = text => /^\s*(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*@layer\s/.test(text);
 const legacy = css => `@layer legacy{${css}}`;
+/* Аудит 164.3.136 (DEV-005): стили редкого раздела остаются в своём файле стилей между пометками «по требованию: раздел.js» и
+   «конец: по требованию», но едут вместе с файлом раздела — со своей тёмной парой, в том же слое legacy. Помечать можно только
+   правила, чьих классов нет в разметке остального сайта (проверка — lazy_names_v164_test.mjs). */
+const lateCss = new Map();
+const takeLate = text => text.replace(/\/\* по требованию: ([\w.-]+\.js) \*\/([\s\S]*?)\/\* конец: по требованию \*\//g, (all, file, css) => { lateCss.set(file, (lateCss.get(file) || '') + css); return ''; });
 function cssBody(files) {
   const parts = []; let run = [];
   const flush = () => { if (run.length) parts.push(legacy(run.join('\n'))); run = []; };
   for (const file of files) {
     const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-    const piece = `/* ${file} */\n` + shrink('css', text, file);
+    const piece = `/* ${file} */\n` + shrink('css', takeLate(text), file);
     if (ownLayer(text)) { flush(); parts.push(piece); } else run.push(piece);
   }
   flush();
@@ -167,6 +172,11 @@ html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, code) => code.trim() &&
   const sheets = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>|<link rel="stylesheet"[^>]*href="\.\/(bundle-\d+-[0-9a-f]{10}\.css)"/g)]
     .map(m => m[1] ?? readFileSync(m[2], 'utf8'));
   const body = buildDarkCss(sheets);
+  for (const [file, css] of lateCss) {
+    const light = shrink('css', css, file), both = buildDarkCss([...sheets, light]);
+    if (!both.startsWith(body + '\n')) throw Error('Тёмная пара стилей по требованию: ' + file);
+    lateCss.set(file, light + both.slice(body.length + 1));
+  }
   const name = `bundle-${++count}-${createHash('sha256').update(body).digest('hex').slice(0, 10)}.css`;
   writeFileSync(name, body + '\n');
   stats.push(`${name}: тёмная тема, ${Math.round(body.length / 1024)} КБ`);
@@ -207,17 +217,20 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
   const lazyFiles = roots.filter(f => !direct.has(f) && new RegExp(`['"]${f.replace(/\./g, '\\.')}['"]`).test(texts));
   mkdirSync('lazy', { recursive: true });
   const map = lazyFiles.map(file => {
-    const code = shrink('js', runtimeText(file), file) + '\n';
+    const css = lateCss.get(file);
+    lateCss.delete(file);
+    const code = (css ? `gimmiCore.style('css-${file}', ${JSON.stringify(css)});\n` : '') + shrink('js', runtimeText(file), file) + '\n';
     const name = `lazy/${file.replace(/\.js$/, '')}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
     if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
     return [file, name];
   });
+  if (lateCss.size) throw Error('Стили по требованию: нет такого раздела — ' + [...lateCss.keys()].join(', '));
   /* 164.3.78 (аудит, п. 088): код кабинета — сделки, переписка, помощь, команда — нужен только вошедшему. Модули собираются
      в один файл account-v164.js: гость его не скачивает, а у вошедшего он загружается вместе с остальными
      (boot-v156.js — заранее, stability-v29.js — выполняет до первой отрисовки данных аккаунта). Порядок списка — порядок выполнения.
      Сюда нельзя класть модуль, имена или кнопки которого нужны гостю, и модуль, чью обёртку ждёт код общей загрузки. */
   const account = ['close-v117.js', 'team-v120.js', 'summary-v122.js', 'help-v123.js', 'voice-v124.js',
-    'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js',
+    'updated-v124.js', 'upload-v127.js', 'chat-v137.js',
     'photo-auth-v147.js', 'safety-v151.js', 'insight-v151.js', 'live-v151.js', 'ops-v151.js', 'seller-offer-v164.js', 'chosen-v157.js',
     'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js', 'room-entry-v164.js', 'name-ask-v164.js', 'assist-entry-v164.js', 'paused-v164.js', 'fair-entry-v164.js', 'standing-entry-v164.js', 'repute-entry-v164.js', 'wish-match-entry-v164.js', 'wish-own-v164.js'];
   const group = (title, files, text = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), head = '') => {

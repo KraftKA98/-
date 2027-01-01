@@ -58,9 +58,6 @@ function searchCities(query, limit = 30) {
     )
     .slice(0, limit);
 }
-const canonicalBrandIndex = new Map(brandsForCategory('').map(brand => [directoryNormalize(brand), brand]));
-for (const [brand, aliases] of Object.entries(brandAliases))
-  for (const alias of [brand, ...aliases]) canonicalBrandIndex.set(directoryNormalize(alias), brand);
 function canonicalBrand(value) {
   return canonicalBrandIndex.get(directoryNormalize(value)) || value;
 }
@@ -225,13 +222,13 @@ function attachDirectory(input) {
   let pendingDraw = 0;
   function draw(showAll = false, open = showAll) {
     const current = ++pendingDraw;
-    if (city && !citiesReadyV157()) {
+    if (city ? !citiesReadyV157() : brand && !brandsReadyV164()) {
       list.hidden = false;
       results = [];
       active = -1;
       input.setAttribute('aria-expanded', 'true');
       list.innerHTML = '<div class="directory-hint" role="status">Загружаем справочник…</div>';
-      loadCitiesV157()
+      (city ? loadCitiesV157() : loadBrandsV164())
         .then(ok => {
           if (!ok) throw Error();
           if (current === pendingDraw && input.isConnected && document.activeElement === input) draw(showAll, open);
@@ -239,7 +236,7 @@ function attachDirectory(input) {
         .catch(() => {
           if (current === pendingDraw && input.isConnected && !list.hidden)
             list.innerHTML =
-              '<div class="directory-hint" role="status">Справочник недоступен. Введи город вручную или открой список ещё раз.</div>';
+              '<div class="directory-hint" role="status">Справочник недоступен. Введи ' + (city ? 'город' : 'марку') + ' вручную или открой список ещё раз.</div>';
         });
       return;
     }

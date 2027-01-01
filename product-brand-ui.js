@@ -1,5 +1,3 @@
-const productBrandByName=new Map(productBrandDirectory.map(record=>[record.name,record]));
-categoryBrands['Другое']=[...new Set(Object.entries(categoryBrands).filter(([group])=>!['Авто','Услуги','Другое'].includes(group)).flatMap(([,brands])=>brands))];
 let productLogoBundle=null,productLogoLoading=null;
 function loadProductLogos(){
   if(!productLogoLoading)productLogoLoading=fetch('./product-logos.json').then(response=>{
@@ -29,6 +27,7 @@ function brandBadge(brand,category){
   if(group==='Авто'){
     const carBadge=carBrandBadge(name,category);if(carBadge)return carBadge;
   }
+  const wait=brandsReadyV164()?'':` data-brand-wait="${categoryEscape(name)}" data-category="${categoryEscape(category||'')}"`; // значок появится вместе со справочником
   const candidate=productBrandByName.get(name);
   const record=candidate&&(!group||group==='Другое'||candidate.groups.includes(group))?candidate:null;
   const monogram=brandInitials(name);
@@ -36,7 +35,7 @@ function brandBadge(brand,category){
     loadProductLogos().then(()=>applyProductLogos());
     return `<span class="car-brand-badge product-brand-badge is-monogram" role="img" aria-label="${categoryEscape(name)}" data-product-logo="${categoryEscape(record.id)}">${categoryEscape(monogram)}</span>`;
   }
-  return `<span class="car-brand-badge product-brand-badge is-monogram" role="img" aria-label="${categoryEscape(name)} — инициалы бренда">${categoryEscape(monogram)}</span>`;
+  return `<span class="car-brand-badge product-brand-badge is-monogram" role="img" aria-label="${categoryEscape(name)} — инициалы бренда"${wait}>${categoryEscape(monogram)}</span>`;
 }
 function requestBrandBadge(request){
   const brand=gimmiCore.wishAttrs(request).brand;
@@ -46,7 +45,7 @@ function refreshGenericBrandFields(picker){
   const host=picker.closest('form')?.querySelector('[data-generic-brand]');if(!host)return;
   const category=picker.querySelector('[name="category"]').value;
   const previous=host.querySelector('input')?.value||'';
-  const keep=brandsForCategory(category).includes(canonicalBrand(previous));
+  const keep=!brandsReadyV164()||brandsForCategory(category).includes(canonicalBrand(previous));
   host.innerHTML=category&&categoryHasBrand(category)?brandFieldMarkup(category,keep?previous:'')+genericModelMarkup(category):'';
 }
 function descriptionWithBrand(formData,category,limit=2000){

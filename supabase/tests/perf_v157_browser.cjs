@@ -45,7 +45,12 @@ async function once(browser) {
     const t0 = performance.now(); b.click();
     requestAnimationFrame(() => setTimeout(() => res(Math.round(performance.now() - t0)), 0));
   }));
-  m.modal = await page.evaluate(() => document.getElementById('overlay').classList.contains('show'));
+  // DEV-005: код окон приходит сразу после ленты. Нажатие до него ждёт файл — карточка обязана открыться сама, без второго нажатия.
+  m.open = await page.evaluate(() => new Promise(res => {
+    const t0 = performance.now(), look = () => { const on = document.getElementById('overlay').classList.contains('show'); on || performance.now() - t0 > 5000 ? res(on ? Math.round(performance.now() - t0) : null) : requestAnimationFrame(look); };
+    look();
+  }));
+  m.modal = m.open !== null;
   /* ГИММИ 158 (AUDIT-064): отклик на «Каталог» в нижнем меню — от нажатия до следующего кадра. */
   await page.evaluate(() => { try { closeModal(); } catch { /* окна нет */ } });
   await page.waitForFunction(() => !document.getElementById('overlay').classList.contains('show'), null, { timeout: 10000 });

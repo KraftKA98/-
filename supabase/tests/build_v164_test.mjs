@@ -18,7 +18,8 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 // Production bundle must preserve all runtime keys exactly, while source provenance remains intact.
 for (const [file, name, keys] of [['car-brands.js','carBrandDirectory',['name','slug']],['product-brands.js','productBrandDirectory',['name','id','groups']]]) {
   const source = readFileSync(file, 'utf8'), full = runInNewContext(source + '\n' + name, Object.create(null));
-  const bundle = readdirSync('.').filter(f => /^bundle-.*\.js$/.test(f)).map(f => readFileSync(f,'utf8')).find(s => s.includes('/* '+file+' */'));
+  // Справочник марок — в коде окон (PERF-005); где бы он ни лежал, собранные данные те же.
+  const bundle = [...readdirSync('.').filter(f => /^bundle-.*\.js$/.test(f)), ...JSON.parse(readFileSync('lazy/manifest.json', 'utf8')).versions[0].files].map(f => readFileSync(f,'utf8')).find(s => s.includes('/* '+file+' */'));
   assert.ok(bundle, file);
   const section = bundle.split('/* '+file+' */')[1].split(/\/\* [\w.-]+\.js \*\//)[0];
   const actual = runInNewContext(section + '\n' + name, Object.create(null));

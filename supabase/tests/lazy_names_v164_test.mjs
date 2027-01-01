@@ -39,6 +39,26 @@ const keep = new Set(log.versions.flatMap(v => v.files));
 for (const f of keep) assert(existsSync(new URL(f, root)), 'нет файла прежней версии ' + f);
 for (const f of readdirSync(new URL('lazy/', root))) if (f !== 'manifest.json') assert(keep.has('lazy/' + f), 'лишний файл lazy/' + f);
 
+// Стили по требованию (DEV-005): едут с файлом раздела, в стартовых стилях их нет, а их классов нет в остальном сайте.
+{
+  const sheets = readdirSync(root).filter(f => /^(?!bundle-).*\.css$/.test(f)), marked = new Map();
+  for (const f of sheets) for (const [, file, css] of read(f).matchAll(/\/\* по требованию: ([\w.-]+\.js) \*\/([\s\S]*?)\/\* конец: по требованию \*\//g)) marked.set(file, (marked.get(file) || '') + css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  assert(marked.size >= 2, 'стилей по требованию: ' + marked.size);
+  const bundles = readdirSync(root).filter(f => /^bundle-.*\.css$/.test(f)).map(read).join('\n');
+  const code = readdirSync(root).filter(f => /\.js$/.test(f) && !/^(?:bundle-|sw)/.test(f)).map(f => [f, new Set(read(f).match(/[\w-]+/g))]), page = new Set(read('index.src.html').match(/[\w-]+/g));
+  for (const [file, css] of marked) {
+    const built = read(pairs.find(([f]) => f === file)[1]);
+    assert(built.startsWith("gimmiCore.style('css-" + file) && built.includes('[data-theme-v78=\\"dark\\"]'), 'нет стилей или тёмной пары в разделе ' + file);
+    for (const [, head, body] of css.matchAll(/([^{}]+)\{([^{}]*)/g)) {
+      if (/^\s*@/.test(head)) continue;
+      const own = part => [...part.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map(m => m[1]).filter(c => !page.has(c) && !code.some(([f, words]) => f !== file && words.has(c)));
+      for (const part of head.split(',')) assert(own(part).length, 'правило нужно не только разделу ' + file + ': ' + part.trim());
+      const small = (head.trim() + '{' + body.split(':')[0]).replace(/\s*([>,+~{])\s*/g, '$1') + ':' + body.split(':')[1]?.split(';')[0].trim();
+      assert(!bundles.includes(small), 'стиль остался в стартовых: ' + small);
+    }
+  }
+}
+
 const core = read('core-helpers-v156.js');
 assert(core.includes("meta[name=gimmi-lazy]") && core.includes("'?v=' + build()"), 'ядро: адрес из списка и прежний адрес без списка');
 assert(/<meta name="gimmi-lazy" content="([\w.-]+\.js=[0-9a-f]{10} ?)+">/.test(html), 'список в странице: «имя.js=хэш»');

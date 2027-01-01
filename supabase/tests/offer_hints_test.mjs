@@ -15,7 +15,7 @@ const ctx = { console, setTimeout: () => 0, clearTimeout, Date: FakeDate, naviga
   document: { ...node(), readyState: 'complete', head: node(), body: node(), createElement: node, getElementById: () => null }, addEventListener() {} };
 ctx.window = ctx; ctx.globalThis = ctx; ctx.$ = () => null;
 vm.createContext(ctx);
-for (const f of ['core-helpers-v156.js', 'categories.js', 'brands-data.js', 'product-catalog.js', 'car-brands.js', 'car-brand-ui.js', 'product-brands.js', 'product-brand-ui.js', 'model-keys-v138.js', 'model-picker.js', 'search-directory.js', 'offer-details.js', 'outcomes-v33.js'])
+for (const f of ['core-helpers-v156.js', 'categories.js', 'brands-v164.js', 'car-brand-ui.js', 'product-brand-ui.js', 'model-picker.js', 'search-directory.js', 'brands-data.js', 'product-catalog.js', 'car-brands.js', 'product-brands.js', 'model-keys-v138.js', 'brand-book-v164.js', 'offer-details.js', 'outcomes-v33.js'])
   vm.runInContext(read(f), ctx, { filename: f });
 vm.runInContext('esc = window.esc || gimmiCore.esc; money = window.money || gimmiCore.money', ctx);
 const run = code => vm.runInContext(code, ctx);
