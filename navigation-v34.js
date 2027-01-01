@@ -88,13 +88,40 @@ function renderActivityV34() {
     drafts.render();
   } else renderActivityListV34();
   $('activity').querySelector('.activity-tabs-v34').hidden = false;
-  $('activity').querySelector('h1').textContent =
-    (activityFocusV164 && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode]) || 'Мои дела';
   drafts.toggle();
   if (mode === 'activity') workspace.sync(mode); // п. 763: отметка раздела в боковом меню
+  activityTitleV164();
   window.activityTrimV164?.();
   activityShowV164();
 }
+/* DES-003: рядом с боковым меню вкладок нет — раздел и число записей называет заголовок. Числа считает design-v56. */
+const activityWideV164 = matchMedia('(min-width:1280px)');
+const activityTitleV164 = () => {
+  const wide = activityWideV164.matches && $('workNav')?.dataset.role === 'buyer' && !$('workNav').hidden,
+    name = (wide || activityFocusV164) && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode],
+    count = wide && !gimmiDrafts.view.open && $('activity').querySelector('.tab.active .tab-count-v56')?.textContent,
+    text = (name || 'Мои дела') + (name && count > 0 ? ' · ' + count : ''),
+    title = $('activity').querySelector('h1');
+  if (title.textContent !== text) title.textContent = text;
+};
+/* UX-009: «Собрать в план» — в меню «⋯», а рядом с боковым меню — кнопкой в заголовке. */
+const activityPlanV164 = (show = !!$('activityPlanV164')) => {
+  let button = $('activityPlanV164');
+  if (!show) return button?.remove();
+  if (!button) {
+    button = document.createElement('button');
+    button.id = 'activityPlanV164';
+    button.type = 'button';
+    button.dataset.action = 'purchase-plan-open';
+    button.dataset.icon = 'list';
+    button.textContent = 'Собрать в план';
+  }
+  const wide = activityWideV164.matches;
+  button.className = 'btn ghost' + (wide ? '' : ' block');
+  if (wide) $('activityMoreV164').before(button);
+  else $('activityMoreV164').lastElementChild.append(button);
+};
+activityWideV164.addEventListener('change', () => (activityPlanV164(), activityTitleV164()));
 /* п. 629: под вкладками одна кнопка «Показать: в работе» вместо трёх рядов переключателей. Сами переключатели прежние:
    раскрываются по нажатию и закрываются, как только сделан выбор. */
 let activityShowOpenV164 = false,
@@ -163,7 +190,8 @@ function renderActivityListV34() {
   const host = $('activityContent'),
     tools = $('activityToolsV34');
   if (!host || !tools) return;
-  $('activityAuctionsV45').hidden = !user;
+  $('activityMoreV164').hidden = !user;
+  if (!user || activityMode !== 'requests') activityPlanV164(false);
   tools.innerHTML = '';
   void window.gimmiTasks?.load(true); // «Нужно сделать» (tasks-v164.js, есть только у вошедшего)
   if (!user) {
@@ -199,7 +227,7 @@ function renderActivityListV34() {
     const actor = user.id;
     void window.gimmiV156?.loadFlags().then(flags => {
       if (flags?.has('purchase_plan') && user?.id === actor && serial === activitySequenceV34)
-        tools.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost" data-action="purchase-plan-open">Собрать в план</button>');
+        activityPlanV164(true);
     });
     const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34).sort((a, b) => window.gimmiWishAsks(b) - window.gimmiWishAsks(a)); // те, что ждут ответа, — первыми
     /* Аудит 116, п. 689: строками, как «Предложения». */

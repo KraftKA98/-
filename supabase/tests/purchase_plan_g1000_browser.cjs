@@ -6,7 +6,8 @@ const shot = process.argv[2] || '';
 const root = '#overlay.show [data-purchase-plan]';
 const open = async page => {
   await page.evaluate(() => { navigate('activity'); setActivityV34('requests'); });
-  await page.waitForSelector('[data-action="purchase-plan-open"]');
+  await page.waitForSelector('[data-action="purchase-plan-open"]', { state: 'attached' });
+  if (!(await page.locator('#activityPlanV164').isVisible())) await page.click('#activityMoreV164 > summary'); // UX-009: на телефоне — в меню «⋯»
   await page.click('#activity [data-action="purchase-plan-open"]');
   await page.waitForSelector(root + ' [data-action="purchase-plan-new"]');
 };

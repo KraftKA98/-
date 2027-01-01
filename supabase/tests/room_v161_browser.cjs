@@ -144,8 +144,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.click('.g-room-seg-b[data-view="cmp"]');
       await p.locator('#gRoomHours').focus();
       for(let i=0;i<4;i++) await p.keyboard.press('ArrowRight');
-      const estimate = { first:(await p.locator('.g-room-line').first().innerText()).replace(/\s/g,' '), boundary:await p.locator('[data-estimate-boundary]').innerText(), best:await p.locator('.g-room-line.is-best').count(), hours:await p.locator('#gRoomHours').inputValue() };
-      check('934: прикидка 6 часов, граница 13, без метки настоящей цены', estimate.first.includes('5 400') && estimate.boundary.includes('13') && !estimate.best && estimate.hours==='6', estimate);
+      const estimate = { first:(await p.locator('.g-room-line').first().innerText()).replace(/\s/g,' '), boundary:await p.locator('[data-estimate-boundary]').innerText(), best:await p.locator('.g-room-line.is-best').count(), hours:await p.locator('#gRoomHours').getAttribute('aria-valuetext') };
+      check('934: прикидка 6 часов, граница 13, без метки настоящей цены', estimate.first.includes('5 400') && estimate.boundary.includes('13') && !estimate.best && estimate.hours==='6\u00a0ч', estimate);
       await p.waitForFunction(rid => !!JSON.parse(localStorage.getItem('gimmi-room-changes')||'{}')[user.id+':'+rid], w['Сборка']);
       const service = w['Сборка'], freshSeller = S.addUser('rmnew'+n);
       S.admin("set session_replication_role=replica; update public.offers set price=11500 where request_id="+q(service)+" and price=12000; insert into public.offers (request_id,seller_id,price,description) values ("+q(service)+","+q(s3.id)+",13000,'Предложение A'),("+q(service)+","+q(freshSeller.id)+",14000,'Предложение B'); insert into public.messages (offer_id,sender_id,body) select id,seller_id,'Новый ответ' from public.offers where request_id="+q(service)+" and price=11500; set session_replication_role=origin");
@@ -173,11 +173,11 @@ const S = require('./stand.cjs'), pw = require('playwright');
       await p.evaluate(async()=>{for(const t of ['offers','requests']){const result=await db.from(t).select('*');if(!result.error){if(t==='offers')offers=result.data;else requests=result.data;}}});
       await openWish(p,edgeWish,2);
       check('934: при 500 за всё и 900 за час ни одного нулевого часа', (await p.locator('[data-estimate-boundary]').innerText()) === 'При 1 ч и больше дешевле цена за всю работу.');
-      check('943: известная оценка мастера сразу в расчёте', (await p.locator('.g-room-line').allTextContents()).some(t=>t.replace(/\s/g,' ').includes('2 250 ₽ за 2,5 ч, по оценке мастера')) && (await p.locator('#gRoomHours').inputValue()) === '2.5' && await p.locator('[data-action=room-ask-hours]').count()===0);
+      check('943: известная оценка мастера сразу в расчёте', (await p.locator('.g-room-line').allTextContents()).some(t=>t.replace(/\s/g,' ').includes('2 250 ₽ за 2,5 ч, по оценке мастера')) && (await p.locator('#gRoomHours').getAttribute('aria-valuetext')) === '2,5\u00a0ч' && await p.locator('[data-action=room-ask-hours]').count()===0);
       await p.locator('[data-hours="48"]').click();
-      check('967: прикидка 48 часов, ограничение ползунка 24, область касания 44px', (await p.locator('#gRoomHours').inputValue())==='24' && await p.locator('[data-hours="48"]').getAttribute('aria-pressed')==='true' && (await p.locator('#gRoomHours').boundingBox()).height>=44);
+      check('967: прикидка 48 часов, ползунок там же, где подпись (UX-019), область касания 44px', (await p.locator('#gRoomHours').getAttribute('aria-valuetext'))==='48\u00a0ч' && Math.abs(await p.locator('#gRoomHours').evaluate(x => x.value / x.max) - 70 / 190) < 0.01 && await p.locator('[data-hours="48"]').getAttribute('aria-pressed')==='true' && (await p.locator('#gRoomHours').boundingBox()).height>=44);
       await p.locator('[data-hours="8"]').click();
-      check('943: прикидка покупателя заменяет оценки', (await p.locator('#gRoomHours').inputValue())==='8' && !(await p.locator('.g-room-line').allTextContents()).some(t=>t.includes('по оценке мастера')));
+      check('943: прикидка покупателя заменяет оценки', (await p.locator('#gRoomHours').getAttribute('aria-valuetext'))==='8\u00a0ч' && !(await p.locator('.g-room-line').allTextContents()).some(t=>t.includes('по оценке мастера')));
       await p.evaluate(()=>closeModal());
       // 949: неизвестный итог не мешает показывать изменение самой ставки.
       const rateId=S.admin("select id from public.offers where request_id="+q(edgeWish)+" and price=900");
@@ -259,7 +259,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('три колонки: желания · предложения · карточка желания', lay.order && lay.width > 1180, lay);
       // Новый аудит, п. 442: с клавиатуры. «Смотреть предложения» ставит выделение на заголовок списка; следующий Tab идёт
       // от заголовка дальше по окну (а не к стрелке «Назад» в самом верху), и выделенное всегда остаётся на экране.
-      await p.focus('#modal .wish-next-v51'); await p.keyboard.press('Enter');
+      /* UX-006: кнопки в рамке больше нет, переход остался у «К предложениям». */
+      await p.evaluate(() => { const b = document.createElement('button'); b.dataset.stateActionV121 = 'offers:' + viewCurrentV50.key.slice(8); document.querySelector('#modal .wish-side-v157').append(b); b.click(); b.remove(); });
       await p.waitForFunction(() => document.activeElement?.matches('#modal h2'), null, { timeout: 5000 }).catch(() => {});
       const spot = () => p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { row: e.matches('.g-room-row'), first: e.matches('.modalhead > button:first-child'), inside: document.getElementById('modal').contains(e), seen: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight, what: e.tagName + '.' + String(e.className).slice(0, 30) + ' ' + Math.round(r.top) }; });
       let steps = 0, lost = [], at = await spot();

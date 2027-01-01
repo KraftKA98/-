@@ -50,7 +50,8 @@ gimmiCore.hooks.on(
 gimmiCore.actions.on('crowd-state', el => {
   if (el.dataset.state === 'mine' && !requireAuth()) return;
   crowdStateV164 = el.dataset.state;
-  renderCatalog();
+  if (catalogJointV163 === 'buy') renderCatalog();
+  else catalogSectionsV163.setJoint('buy');
   if (crowdStateV164 === 'mine') void loadCrowdV200(true);
 });
 gimmiCore.actions.on('crowd-watch', () => watchV149());
@@ -211,17 +212,23 @@ function prepareCatalogKindsV60() {
   if (!joint) {
     joint = document.createElement('div');
     joint.id = 'catalogJointV163';
-    joint.className = 'cjoint-v163';
-    joint.setAttribute('role', 'group');
-    joint.setAttribute('aria-label', 'Вид совместной покупки');
+    joint.className = 'cstate-v164';
     joint.innerHTML = String(
-      gimmiCore.html`<button type="button" class="chip-v76" data-action="catalog-joint" data-joint="buy">Совместные покупки</button><button type="button" class="chip-v76" data-action="catalog-joint" data-joint="cheaper">Вместе дешевле</button>`
+      /* один ряд: какие группы показать и «Вместе дешевле»; колокольчик — новый набор */
+      gimmiCore.html`<div role="group" aria-label="Какие группы показать">${[
+        ['open', 'Набирают'],
+        ['closed', 'Завершённые'],
+        ['mine', 'Мои']
+      ].map(
+        ([k, t]) =>
+          gimmiCore.html`<button type="button" class="chip-v76" data-action="crowd-state" data-state="${k}">${t}</button>`
+      )}<button type="button" class="chip-v76" data-action="catalog-joint" data-joint="cheaper">Вместе дешевле</button></div><button type="button" class="chip-v76" data-action="crowd-watch" aria-label="Сообщить о новом наборе" title="Сообщить о новом наборе">${gimmiCore.html.raw(uiIcon('bell'))}</button>`
     );
     page.querySelector('.catalog-tools-v37').after(joint);
   }
   joint.hidden = !crowd;
-  for (const b of joint.querySelectorAll('[data-joint]'))
-    b.setAttribute('aria-pressed', String(crowd && b.dataset.joint === catalogJointV163));
+  for (const b of joint.querySelectorAll('[data-state],[data-joint]'))
+    b.setAttribute('aria-pressed', String((catalogJointV163 === 'buy' ? crowdStateV164 : 'cheaper') === (b.dataset.state || b.dataset.joint)));
   $('crowdHowV164').hidden = !crowd;
   let mine = $('crowdMineV164');
   if (!mine) {
@@ -309,18 +316,6 @@ function paintCatalogGroupsV60() {
     failed = listed ? crowdListErrorV164 : catalogGroupErrorV60,
     waiting = listed ? !crowdListAtV164 && !failed : catalogGroupBusyV60;
   host.innerHTML =
-    `<div class="cstate-v164"><div role="group" aria-label="Какие группы показать">${[
-      ['open', 'Набирают'],
-      ['closed', 'Завершённые'],
-      ['mine', 'Мои']
-    ]
-      .map(
-        ([k, t]) =>
-          `<button type="button" class="chip-v76" data-action="crowd-state" data-state="${k}" aria-pressed="${k === crowdStateV164}">${t}</button>`
-      )
-      .join(
-        ''
-      )}</div><button type="button" class="chip-v76" data-action="crowd-watch" aria-label="Сообщить о новом наборе" title="Сообщить о новом наборе">${uiIcon('bell')}</button></div>` +
     (failed
       ? '<p class="notice" role="status">Не удалось обновить группы. Ранее загруженные записи сохранены.</p><button type="button" class="mini-link" ' +
         (listed ? 'data-action="crowd-list-retry"' : 'data-on-click="loadCatalogGroupsV60(true)"') +
@@ -343,10 +338,8 @@ function paintCatalogGroupsV60() {
   $('catalogFilterSummary').textContent =
     failed && !rows.length
       ? 'Совместные покупки · список пока недоступен'
-      : 'Совместные покупки · ' +
-        { open: 'открытый набор', closed: 'завершённые', mine: 'мои' }[crowdStateV164] +
-        ' · ' +
-        countWordV37(rows.length, 'группа', 'группы', 'групп') +
+      : countWordV37(rows.length, 'группа', 'группы', 'групп') +
+        { open: ' · открытый набор', closed: ' · завершённые', mine: ' · мои' }[crowdStateV164] +
         ' · цена за единицу';
   renderFilterChipsV54('catalog');
   void queueCrowdPhotosV43(host);

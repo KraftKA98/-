@@ -64,23 +64,25 @@ async function wishes(browser) {
   // желание без предложений
   await openWish(p, wA); let blk = await blockOf(p, M + ' aside.next-step-v58');
   check('карточка желания без предложений: «Ждём предложений», шаг продавцов; «Поделиться желанием» — внизу карточки, не в блоке статуса', blk && blk.chip === 'Ждём предложений' && blk.who === 'Шаг продавцов' && !blk.action && (await txt(p, M + ' [data-share-bottom-v141] [data-state-action-v121^="share:"]')) === 'Поделиться желанием', blk);
-  check('кнопка «Смотреть предложения» не занимает первый экран, пока предложений нет (остаётся в карточке скрытой)', await p.evaluate(() => { const x = document.querySelector('.overlay.show .modal button.wish-next-v51'); return !!x && x.hidden; }));
+  check('UX-006: кнопки «Смотреть предложения» в своём желании нет', await p.evaluate(() => ![...document.querySelectorAll('.overlay.show .modal button')].some(x => /Смотреть предложения/.test(x.textContent))));
   check('в строке «категория · город» не осталось прежнего слова о состоянии', !/Активна|Закрыта/.test(await txt(p, M + ' aside.next-step-v58 + p.muted.small')), await txt(p, M + ' aside.next-step-v58 + p.muted.small'));
   // желание с предложениями: первый экран
   await openWish(p, wB); blk = await blockOf(p, M + ' aside.next-step-v58');
-  check('карточка желания с предложениями: «Выбери предложение», твой шаг, главное действие — «Смотреть предложения · 2»', blk && blk.chip === 'Выбери предложение' && blk.who === 'Твой шаг' && blk.action === 'Смотреть предложения · 2' && /Сравни условия/.test(blk.hint), blk);
-  const first = await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.querySelector('aside.next-step-v58 button.wish-next-v51'), price = m.querySelector('.request-price-v49'), title = m.querySelector('.modalhead h2'); const h = window.innerHeight; return { button: !!b && b.getBoundingClientRect().bottom <= h, title: !!title && title.getBoundingClientRect().top >= 0, priceTop: price ? Math.round(price.getBoundingClientRect().top) : null, h }; });
-  check('первый экран карточки: название, статус и главное действие видны без прокрутки', first.button && first.title, first);
+  check('карточка желания с предложениями: «Выбери предложение», твой шаг, без кнопки — предложения сразу ниже (UX-006)', blk && blk.chip === 'Выбери предложение' && blk.who === 'Твой шаг' && !blk.action && /Сравни условия/.test(blk.hint), blk);
+  const first = await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), b = m.querySelector('.g-room-row'), title = m.querySelector('.modalhead h2'); return { row: b && Math.round(b.getBoundingClientRect().top), title: !!title && title.getBoundingClientRect().top >= 0, h: window.innerHeight }; });
+  check('первый экран карточки: название, статус и первое предложение видны без прокрутки', first.row && first.row < first.h - 80 && first.title, first);
   { const o = await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'), y = s => { const x = m.querySelector(s); return x ? Math.round(x.getBoundingClientRect().top) : null; }; return { status: y('aside.next-step-v58'), offers: y('#requestOffers'), price: y('.request-price-v49'), text: [...m.querySelectorAll('.request-price-v49 .price')].some(x => getComputedStyle(x, '::before').content.includes('Бюджет до') || /Бюджет до/.test(x.innerText)) || /Бюджет до/.test(m.textContent) }; });
     check('желание с предложениями: сразу после статуса — предложения, бюджет сохранён ниже', o.status !== null && o.offers !== null && o.price !== null && o.status < o.offers && o.offers < o.price && o.text, o); }
-  check('срок актуальности свёрнут в раскрывающийся блок и не потерян', await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal details.fold-v121[data-fold-v121="lifetime"]'); return !!f && !f.open && !!f.querySelector('section.request-lifetime-panel button') && /Актуально/.test(f.querySelector('summary').textContent); }));
+  check('срок актуальности свёрнут в раскрывающийся блок и не потерян', await p.evaluate(() => { const f = document.querySelector('.overlay.show .modal details.fold-v121[data-fold-v121="lifetime"]'); return !!f && !f.open && !!f.querySelector('section.request-lifetime-panel button') && /до \d/.test(f.querySelector('summary').textContent); }));
   await press(p, M + ' details.fold-v121[data-fold-v121="lifetime"] > summary', 300);
   check('раскрытый блок срока: кнопка «Подтвердить / продлить» доступна', await p.locator(M + ' details.fold-v121[data-fold-v121="lifetime"] section.request-lifetime-panel button').first().isVisible());
   check('карточка желания с длинным названием без горизонтальной прокрутки', await noScroll(p));
   await shot(p, '1-wish-first');
-  await press(p, M + ' aside.next-step-v58 button.wish-next-v51', 900);
+  /* Список ушёл с экрана — внизу появляется «К предложениям» и возвращает к его заголовку. */
+  await p.evaluate(() => { const m = document.querySelector('.overlay.show .modal'); m.scrollTop = m.scrollHeight; });
+  await press(p, M + ' .wown-v164 [data-state-action-v121^="offers:"]', 900);
   const led = await p.evaluate(() => { const o = document.getElementById('requestOffers'), m = document.querySelector('.overlay.show .modal'); const r = o.getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(m.scrollTop), h: window.innerHeight }; });
-  check('главное действие ведёт к предложениям и фокус переходит на раздел предложений', led.top < led.h && led.top > -60 && led.scroll > 100 && await p.evaluate(() => document.activeElement?.hasAttribute('data-offers-head-v121') && document.activeElement.nextElementSibling !== null), led);
+  check('«К предложениям» ведёт к предложениям и фокус переходит на раздел предложений', led.top < led.h && led.top > -60 && led.scroll > 100 && await p.evaluate(() => document.activeElement?.hasAttribute('data-offers-head-v121') && !!document.activeElement.closest('.g-room-bar')), led);
   await S.settle(p, 1200, 500);
   { const kept = await p.evaluate(() => { const o = document.getElementById('requestOffers'), m = document.querySelector('.overlay.show .modal'); const r = o.getBoundingClientRect(); return { top: Math.round(r.top), scroll: Math.round(m.scrollTop), h: window.innerHeight, focus: (document.activeElement?.id || document.activeElement?.tagName || '') + '.' + (document.activeElement?.className || '') }; });
     check('прокрутка к предложениям не возвращается назад', kept.top < kept.h && kept.top > -60, { led, kept });

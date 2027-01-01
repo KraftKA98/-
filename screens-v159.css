@@ -179,11 +179,34 @@
 
 /* 164.3.12 (аудит, п. 059): плитки совместных покупок — в общей сетке, обложка не выше 200 px. */
 @layer screens{
+  /* DES-001: у группы без фото плитка — с небольшим значком, чтобы название и цена были сразу под ним */
+  [data-view-v69="grid"]>.crowd-card-v44>.empty-cover-v56[data-cover-v77]{width:64px;height:64px;aspect-ratio:1;& .art-v81{width:36px}}
+  /* строка «Кто покупает» живёт в окне «Фильтры»; пока ленты желаний не было, она стояла лишним рядом над группами */
+  #catalog>#corpFilterV145{display:none}
+  #catalogRequests:has(>.crowd-card-v44){gap:10px}
+  /* в разделе групп метка «Совместная покупка» у каждой карточки лишняя; «Ты участвуешь» остаётся */
+  #catalogRequests>.crowd-card-v44>.is-plain{display:none}
+  #catalog .view-row-v69{flex-wrap:nowrap}
+  /* телефон: название → цена → набор, «Слежу» и «Поделиться» — под картинкой; открывает вся карточка */
+  @media(max-width:520px){
+    #catalogRequests:not([data-view-v69="grid"])>.crowd-card-v44{
+      grid-template-columns:max-content minmax(0,1fr) 92px;grid-auto-flow:dense;column-gap:8px;
+      &>:is(.crowd-cover-v44,.empty-cover-v56){grid-row:auto/span 3;justify-self:end}
+      &>.crowd-fill-v164{order:1;grid-column:1/3;margin:0;gap:6px;& progress{min-width:24px}}
+      &>.wish-budget{order:1}
+      &>h3{order:0}
+      &>.row:first-child{order:-1;grid-column:1/-1}
+      &>.crowd-foot-v164{order:1;grid-column:3;grid-row:auto/span 2;margin:0;justify-content:end;align-self:end}
+      & .crowd-foot-v164>.btn{display:none}
+      & .quick-card-actions-v45{gap:4px}
+    }
+  }
+  @media(max-width:400px){.cstate-v164 .chip-v76{padding-inline:11px}}
   @media (min-width:600px){
     /* 164.3.106: плитка желаний на планшете и компьютере — по ширине, фото не разрастаются */
     #catalogRequests[data-view-v69="grid"]{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
     #catalogRequests[data-view-v69="grid"]:has(>.crowd-card-v44){grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-    #catalogRequests[data-view-v69="grid"]>.crowd-card-v44>:is(.crowd-cover-v44,.empty-cover-v56){aspect-ratio:4/3;max-height:200px}
+    #catalogRequests[data-view-v69="grid"]>.crowd-card-v44>.crowd-cover-v44{aspect-ratio:4/3;max-height:200px}
   }
 }
 
@@ -257,6 +280,16 @@
 @layer screens{
   @media (min-width:1280px){
     body:has(#workNav:not([hidden])) #profile .account-nav164{display:none}
+    /* DES-003: логотип — над левым краем меню, правый край шапки — над правым краем страницы (те же числа, что у #workNav и .page). */
+    body:has(#workNav:not([hidden])) .app>header{padding-inline:max(20px,calc(50% - 794px)) max(56px,calc(50% - 736px))}
+    /* Разделы «Моих дел» переключает меню: вкладки и «⋯» рядом с ним — повторы. У меню продавца разделов покупателя нет — там вкладки остаются. */
+    body:has(#workNav[data-role=buyer]:not([hidden])) #activity :is(.activity-tabs-v34,#activityMoreV164){display:none}
+    #workNav>.btn{display:flex;align-items:center;gap:8px;padding-inline:12px}
+    #workNav>.btn>.action-icon{margin:0}
+    #workNav>.btn>.tab-count-v56{margin-left:auto}
+    #workNav .switch154 .action-icon{display:none}
+    #workNav .switch154{flex-wrap:wrap}
+    #workNav .switch154>.btn{flex:1 0 auto}
     #workNav>.btn[aria-current=page]{background:var(--g-moss);color:var(--g-green)}
     /* п. 636: панель модератора — разделы столбцом слева, как меню кабинета; очередь и раздел справа */
     #adminContent:has(>.admin-tabs-v164){display:grid;grid-template-columns:246px minmax(0,1fr);gap:0 24px;align-items:start}
@@ -271,15 +304,13 @@
    Раньше эти правила спорили со старыми стилями через !important. Слой screens сильнее слоя legacy при любой
    специфичности, поэтому здесь они обычные. Скрытые элементы ([hidden]) закрывает одно правило в index.src.html. */
 @layer screens{
-  /* «Активность»: вкладки. До 760 px — сетка в шесть долей (4–5 вкладок в два ряда), шире — строка с прокруткой */
+  .empty-acts-v164{justify-content:center;flex-wrap:wrap}
+  .empty-acts-v164>.btn{white-space:normal}
+  #crowdTaskV164{margin:0 0 16px;text-align:left}
+  /* «Активность»: вкладки — одна строка с прокруткой (UX-009) */
   #activity .activity-tabs-v34{display:flex;flex-wrap:nowrap;gap:4px;padding-right:28px;overflow-x:auto}
   #activity .activity-tabs-v34>.tab{flex:0 0 auto;width:auto}
-  @media (max-width:760px){
-    #activity .activity-tabs-v34{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:5px;overflow:visible;-webkit-mask-image:none;mask-image:none}
-    #activity .activity-tabs-v34>.tab{display:flex;grid-column:span 2;gap:4px;justify-content:center;width:100%;min-width:0;height:auto;min-height:48px;padding:7px 3px;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:normal;-webkit-hyphens:manual;hyphens:manual}
-    #activity .activity-tabs-v34:has(>.tab:nth-child(5 of :not([hidden])))>.tab:nth-child(-n+2 of :not([hidden])),#activity .activity-tabs-v34:has(>.tab:nth-child(4 of :not([hidden]))):not(:has(>.tab:nth-child(5 of :not([hidden]))))>.tab,#activity .activity-tabs-v34:not(:has(>.tab:nth-child(3 of :not([hidden]))))>.tab{grid-column:span 3}
-  }
-  @media (max-width:379px){#activity .activity-tabs-v34{gap:3px;padding:4px}#activity .activity-tabs-v34>.tab{gap:2px;padding-inline:1px;letter-spacing:-.01em}}
+  @media (max-width:760px){#activity .activity-tabs-v34>.tab{min-height:44px;padding:6px 10px}#activity :is(.attention-v53,.activity-tabs-v34){margin-block:8px;padding-block:4px}#activity>.attention-v53:has(>.task-fold-v164[aria-expanded=false]){padding-block:0}}
   /* Повторный аудит: на 320 px строка «Актуальные / Мои / История» и город не шире экрана; до 480 px город — своей строкой, «Все города» не обрезано (п. 770); пустой список чатов не вплотную к поиску */
   @media (max-width:480px){#meet .meet-filters-v101{flex-wrap:wrap}#meet .meet-city-v101{flex-basis:100%;max-width:none}}
   /* Аудит 164.3.117, п. 775: стрелка «назад» — в строке заголовка, а не отдельной полосой; от шапки или плашки до
@@ -554,7 +585,7 @@
   @media(min-width:761px){.bottom .nav{white-space:nowrap}} /* «Мои дела» в шапке — в одну строку и на 1024 px */
   /* До 1024 px вместо сцены — три шага одной строкой под полем и ссылка на тот же пример. */
   .wf-short-v164{max-width:600px;margin-top:10px;font-size:var(--fs-14,14px);color:var(--g-muted)}
-  .wf-short-v164 ol{display:flex;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
+  .wf-short-v164 ol{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
   .wf-short-v164 li+li::before{content:"→";margin:0 6px;color:var(--g-sage)}
   .wish-activity-v32:empty{display:none}
   @media(min-width:1024px){
@@ -607,4 +638,29 @@
   .wish-ask-v164{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
   .wish-ask-v164>p{flex:1 1 100%;margin:0;font-weight:600}
   [data-standing]{align-self:flex-start;width:fit-content}
+}
+
+/* ===== Низкий экран: телефон повернули или на ноутбуке крупный масштаб (FIX-003) =====
+   Меню ниже и без видимых подписей (диктор их читает), шапка и поиск уезжают вместе со страницей. Клавиатура на обычном
+   телефоне сюда не попадает: экран остаётся вертикальным. */
+@layer screens{
+  @media(max-height:500px) and (orientation:landscape) and (max-width:1023px){
+    :root{--dock-h:46px}
+    .app>header{position:static;min-height:52px;padding-block:4px}
+    /* каталог: заголовок читает диктор, счёт желаний — в одну строку с видом ленты; первая карточка видна сразу */
+    #catalog{padding-top:8px}
+    #catalog .catalog-tools-v37{position:static;margin-block:8px 4px}
+    #catalog .catalog-tools-v37 .field{min-height:44px;height:44px;padding-block:8px}
+    #catalog>.catalog-kinds-v60{margin-block:0}
+    #catalog[data-tab-v152=feed]{
+      &>.row.between,& .fhead-v152 h2{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+      & .fhead-v152{min-height:50px;margin:2px 0}
+      & .fhead-v152 p{display:none}
+      & .view-row-v69{width:calc(100% - 110px);min-height:40px;margin:-48px 0 10px}
+    }
+    .bottom{bottom:calc(6px + env(safe-area-inset-bottom));padding:2px 6px}
+    .bottom::after{bottom:calc(-6px - env(safe-area-inset-bottom));height:calc(var(--dock-h) + 14px + env(safe-area-inset-bottom))}
+    .bottom .nav,.bottom .want-dock-v66{justify-content:center;padding:0;font-size:0}
+    .bottom .want-dock-v66 span{width:38px;height:38px;margin:0;box-shadow:none}
+  }
 }

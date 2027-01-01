@@ -36,26 +36,26 @@ const parts = {
   async 653(browser, n) {
     const A = S.addUser('mr_a' + n), [B, C, D] = ['b', 'c', 'd'].map(x => S.addUser('mr_' + x + n));
     const one = wish(A, 'Велосипед складной'), three = wish(A, 'Лыжи беговые'), solo = offer(B, one), list = [B, C, D].map((x, i) => offer(x, three, 5000 + i * 1000));
-    const { page: p, pageErrors, ctx } = await enter(browser, A), STEP = '#modal aside.next-step-v58';
+    const { page: p, pageErrors, ctx } = await enter(browser, A), STEP = '#modal aside.next-step-v58', HEAD = '#modal .g-room-bar h2';
     const refuse = async id => { await p.evaluate(id => openOfferFeedbackV55(id), id); await p.click('.overlay.show form [type=submit]'); };
     await p.evaluate(id => showRequest(id), one);
-    check('до отказа — «Выбери предложение» и «+1 новое»', await see(p, /Выбери предложение .*Смотреть предложения · 1/, STEP) && await see(p, /1 предложение .*\+1 новое/, '.g-room-hint'), await text(p, STEP));
+    check('до отказа — «Выбери предложение» и «+1 новое»', await see(p, /Выбери предложение/, STEP) && await see(p, /^Предложения · 1$/, HEAD) && await see(p, /\+1 новое/, '.g-room-hint'), await text(p, STEP));
     await refuse(solo);
     check('отклонил единственное — «Ждём новых предложений · Шаг продавцов»', await see(p, /^Ждём новых предложений Шаг продавцов/, STEP) && !/Выбери|Смотреть/.test(await text(p, STEP)), await text(p, STEP));
     check('внизу — «Поделиться желанием»', await see(p, /Поделиться желанием/, '[data-share-bottom-v141]'));
     check('у предложения — «Ты отклонил» и «Вернуть», без «Недоступно» и «+1 новое»', await see(p, /Ты отклонил Вернуть$/, '.g-room-rows') && await see(p, /^Ты отклонил все предложения$/, '.g-room-hint'), [await text(p, '.g-room-rows'), await text(p, '.g-room-hint')]);
     await shot(p, '653-one');
     await p.evaluate(id => showRequest(id), three);
-    await see(p, /Смотреть предложения · 3/, STEP);
+    await see(p, /^Предложения · 3$/, HEAD);
     await refuse(list[0]);
-    check('отклонил одно из трёх — на кнопке «2»', await see(p, /Выбери предложение .*Смотреть предложения · 2/, STEP), await text(p, STEP));
-    check('и в счётчике списка', await see(p, /^2 предложения · отклонено 1/, '.g-room-hint'), await text(p, '.g-room-hint'));
+    check('отклонил одно из трёх — в заголовке «2»', await see(p, /Выбери предложение/, STEP) && await see(p, /^Предложения · 2$/, HEAD), await text(p, STEP));
+    check('и в счётчике списка', await see(p, /^отклонено 1/, '.g-room-hint'), await text(p, '.g-room-hint'));
     await p.click('.g-room-row.is-off');
     check('в листе — «Вернуть», а «Выбрать» нет', await until(p, () => !!document.querySelector('.g-room-off .g-room-back') && !document.querySelector('.g-room-pick')));
     /* Лист выезжает снизу. Нажатие до остановки Playwright повторяет с прокруткой к кнопке и сам уводит ленту на соседнее предложение; человек так не может. */
     await p.waitForFunction(() => document.querySelector('.g-room-sheet').getAnimations().every(a => a.playState === 'finished'));
     await p.click('.g-room-off .g-room-back');
-    check('вернул — снова три, «Выбрать» на месте', await see(p, /Смотреть предложения · 3/, STEP) && await see(p, /^3 предложения/, '.g-room-hint') && await until(p, () => !!document.querySelector('.g-room-pick')), await text(p, STEP));
+    check('вернул — снова три, «Выбрать» на месте', await see(p, /^Предложения · 3$/, HEAD) && !/отклонено/.test(await text(p, '.g-room-hint')) && await until(p, () => !!document.querySelector('.g-room-pick')), await text(p, STEP));
     check('на сервере отказа по нему больше нет', admin(`select count(*) from hochu_trade_private.feedback where offer_id = ${q(list[0])} and active`) === '0');
     /* Новый вход: отметки об отказе приходят сами, желание не зовёт выбирать до открытия окна. */
     await p.reload(); await p.waitForFunction(() => typeof user !== 'undefined' && !!user && refreshV164.own());
@@ -259,7 +259,7 @@ const parts = {
       const { page: p, pageErrors, ctx } = await enter(browser, A, context); await mine(p);
       check(`п. 822, ${name}: открыта вкладка «Сделки 1» со сделкой`, await see(p, /Электронная книга/, LIST) && await until(p, () => /^Сделки\s*1$/.test(document.querySelector('.activity-tabs-v34 .active')?.innerText)), [await tab(p), await text(p, LIST)]);
       await shot(p, '822-' + name);
-      await p.click('#tabRequests'); await p.evaluate(() => { navigate('home'); navigate('activity'); });
+      await p.click(name === '390' ? '#tabRequests' : '#workNav [data-work="requests"]'); await p.evaluate(() => { navigate('home'); navigate('activity'); });
       check(`п. 822, ${name}: выбрал «Желания» сам — не переключаем`, await see(p, /Нет желаний в работе/, LIST) && /^Желания/.test(await tab(p)), await tab(p));
       errors.push(...pageErrors); await ctx.close();
     }
@@ -336,12 +336,12 @@ const parts = {
     await p.evaluate(() => navigate('inbox')); check('в «Чатах» — тоже', await until(p, () => mode === 'inbox') && await p.locator('.v156-nps').count() === 0);
     await mine(p);
     check('в «Моих делах» — строка «Порекомендуешь ГИММИ другу?» с «Оценить»', await see(p, /^Порекомендуешь ГИММИ другу\? Оценить ×$/, '.v156-nps'), await text(p, '.v156-nps'));
-    const place = () => p.evaluate(() => { const box = document.querySelector('.v156-nps'), b = box.getBoundingClientRect(), t = document.querySelector('.activity-tabs-v34').getBoundingClientRect(), a = document.getElementById('attentionV53'); return { fixed: getComputedStyle(box).position, above: b.bottom <= t.top + 1, under: !a || a.getBoundingClientRect().bottom <= b.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    const place = () => p.evaluate(() => { const box = document.querySelector('.v156-nps'), b = box.getBoundingClientRect(), tabs = document.querySelector('.activity-tabs-v34'), t = (tabs.checkVisibility() ? tabs : document.getElementById('activityContent')).getBoundingClientRect(), a = document.getElementById('attentionV53'); return { fixed: getComputedStyle(box).position, above: b.bottom <= t.top + 1, under: !a || a.getBoundingClientRect().bottom <= b.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
     let at = await place();
     check('390: в потоке страницы, под «Нужно сделать» и над вкладками — ничего не накрывает', at.fixed === 'static' && at.above && at.under && at.wide, at);
     await shot(p, '686-line');
     await p.setViewportSize({ width: 1440, height: 900 }); at = await place();
-    check('1440: то же', at.fixed === 'static' && at.above && at.under && at.wide, at);
+    check('1440: то же (вкладок рядом с боковым меню нет — строка над списком)', at.fixed === 'static' && at.above && at.under && at.wide, at);
     await p.setViewportSize({ width: 390, height: 844 });
     check('шкалы нет, пока не нажал «Оценить»', await p.locator('[data-nps-score]').count() === 0);
     await p.evaluate(id => openArchivedDeal(id), D);
@@ -434,7 +434,7 @@ const parts = {
       await shot(p, '655-' + role);
       await p.evaluate(() => closeModal());
       if (role === 'buyer') {
-        await mine(p); await p.click('#activity [data-action="open-demand-v158"]');
+        await mine(p); await p.click('#activityMoreV164 > summary'); await p.click('#activity [data-action="open-demand-v158"]');
         check('кнопка «Мои покупки» открывает раздел «Мои покупки», адрес #demand', await until(p, () => { const t = document.getElementById('demandTitleV151'); return t.checkVisibility() && t.textContent === 'Мои покупки' && location.hash === '#demand'; }), await p.evaluate(() => [location.href, mode]));
       }
       const found = [];

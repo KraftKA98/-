@@ -184,7 +184,7 @@ const one = sql => S.admin(sql);
       await S.settle(page, 1500);
       const r = await top();
       check('«Да, ищу» — одно нажатие: желание снова открыто и в каталоге', row(WE) === 'open:true' && one(`select (expires_at > now() + interval '29 days')::text from public.requests where id = ${S.q(WE)}`) === 'true' && /Желание снова в каталоге — до \d+ [а-я]+$/.test(await toastText()), [row(WE), await toastText()]);
-      check('страница сразу показывает обычное состояние с предложением продавца', r.state === 'wish_choose' && /Смотреть предложения/.test(r.buttons.join()), r);
+      check('страница сразу показывает обычное состояние с предложением продавца', r.state === 'wish_choose' && r.chip === 'Выбери предложение' && await page.evaluate(() => /^Предложения · \d+$/.test(document.querySelector('.overlay.show .g-room-bar h2')?.textContent.trim())), r); // UX-006: список сразу под рамкой, кнопки к нему нет;
       check('в каталоге гостя желание снова есть', one(`set role anon; select count(*) from public.requests where id = ${S.q(WE)}`).split('\n').pop() === '1');
 
       await open(WE2);

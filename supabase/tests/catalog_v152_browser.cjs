@@ -196,7 +196,7 @@ async function clean(tag, st, page) {
       check('созвездия: гостю — объяснение и «Войти»', /дешевле/.test(await text(page, '#catalogPaneV152')) && await page.locator('[data-stars-login-v152]').count() === 1);
       await shot(page, '3-guest-stars-390');
       /* «Совместные покупки» — прежний список групп внутри «Совместной покупки» */
-      await page.locator('#catalogJointV163 [data-joint="buy"]').click();
+      await page.locator('#catalogJointV163 [data-state="open"]').click();
       await S.settle(page, 500);
       check('«Совместная покупка» → «Совместные покупки»: прежний список, поиск групп, кнопка «Группа»', await page.evaluate(() => catalogKindV60 === 'crowd' && !document.getElementById('catalogJointV163').hidden && getComputedStyle(document.getElementById('catalogRequests')).display !== 'none' && document.getElementById('search').placeholder === 'Что ищешь?' && /групп/i.test(document.getElementById('catalogCreateV60').textContent || '')));
       await page.locator('#catalogKindsV60 [data-section="wishes"]').click();

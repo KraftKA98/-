@@ -170,7 +170,8 @@ header .line-icon-v56{margin:0;width:22px;height:22px}.home-path-v32 .home-line-
 @media(hover:hover){.catalog-kinds-v60 button:hover{color:var(--g-green)}}
 .catalog-kinds-v60 button[aria-pressed=true]{color:var(--g-green)}
 .catalog-kinds-v60 button:focus-visible{outline:3px solid var(--c-green-66);outline-offset:2px}
-@media(max-width:400px){.catalog-kinds-v60 button{padding:6px 4px;font-size:14px}}
+@media(max-width:600px){.catalog-kinds-v60 button{font-size:min(var(--fs-16),4.7vw)}}
+@media(max-width:400px){.catalog-kinds-v60 button{padding:6px 4px;font-size:min(var(--fs-14),4.7vw)}}
 @media(prefers-reduced-motion:reduce){.catalog-kinds-v60::before,.catalog-kinds-v60 button{transition:none}}
 html[data-motion-v64="off"] .catalog-kinds-v60::before{transition:none}
 

@@ -111,7 +111,7 @@ form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:
 .meet-how-v164 .meet-lead-v101{margin-top:6px;font-size:14px}
 
 .meet-filters-v101{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
-.meet-scope-v101{display:inline-flex;flex:none}
+.meet-scope-v101{display:inline-flex;flex:none;flex-wrap:wrap;max-width:100%}
 .meet-scope-v101 .tab{min-height:40px}
 .meet-scope-v101 .tab[aria-pressed=true]{background:var(--paper);color:var(--graphite);box-shadow:var(--shadow-1)}
 .meet-city-v101{flex:1;max-width:240px;min-width:0}
@@ -348,7 +348,8 @@ html{scroll-padding-top:var(--header-h-v77,58px)}
 .delivery-method-v117{display:flex;flex-direction:column;gap:4px;width:100%;padding:12px;border:1px solid var(--c-olive-86);border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:inherit;text-align:left;line-height:1.35;cursor:pointer;min-width:0}
 .delivery-method-v117 span{color:var(--g-muted);overflow-wrap:anywhere}
 .delivery-method-v117.is-on{border-color:var(--g-green-2);background:var(--g-mist);box-shadow:inset 0 0 0 1px var(--g-green-2)}
-.delivery-method-v117:disabled{opacity:.6;cursor:default}
+.delivery-method-v117:disabled{cursor:default;background:none}
+.delivery-method-v117:disabled>b{color:var(--g-muted);font-weight:400}
 .delivery-counts-v117{color:var(--g-muted)}
 .delivery-term-v117{margin:8px 0;min-width:0}
 .delivery-dl-v117{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:6px 12px;margin:8px 0}
@@ -1267,7 +1268,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 
 /* ===== a11y-v157 ===== */
 /* CL2-UX-10: доступность — ссылка «к содержимому», видимый фокус, области нажатия */
-.skip-v157{position:fixed;left:12px;top:-60px;z-index:3000;padding:12px 16px;border-radius:var(--g-radius-md,14px);background:var(--g-green);color:var(--g-surface);font-weight:750;text-decoration:none;transition:top var(--motion-fast)}
+.skip-v157{position:fixed;left:12px;top:-9em;max-width:calc(100% - 24px);z-index:3000;padding:12px 16px;border-radius:var(--g-radius-md,14px);background:var(--g-green);color:var(--g-surface);font-weight:750;text-decoration:none;transition:top var(--motion-fast)}
 .skip-v157:focus,.skip-v157:focus-visible{top:12px;outline:2px solid var(--g-surface);outline-offset:2px}
 #main:focus{outline:none}
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--g-green);outline-offset:2px}
@@ -1303,7 +1304,6 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .wishbar-v64:focus-within{box-shadow:none;transform:none}
   .wishbar-v64 input{flex:1 1 100%;height:58px;padding:0 60px 0 18px;border:1px solid var(--g-sage-soft);border-radius:var(--g-radius-lg,20px);background:var(--g-paper);font-size:18px;box-shadow:0 10px 24px -18px rgba(31,51,39,.45)}
   .wishbar-v64 input:focus{border-color:var(--g-green);box-shadow:0 0 0 3px rgba(47,74,58,.16)}
-  .wishbar-v64 input::placeholder{color:var(--g-muted)}
   .wishbar-v64 .wv-barmic-v151{position:absolute;top:7px;right:7px;width:44px;height:44px;border:0;background:var(--g-soft)}
   .wishbar-v64 .want-v64{flex:1 1 100%;height:54px;padding:0 20px;border-radius:var(--g-radius-lg,20px);background:var(--g-green)}
 }
@@ -1341,6 +1341,8 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .comparison-overview-v53 caption{font-size:16px;line-height:1.25;white-space:nowrap}
 /* CL2-DES-09: страница желания на широком экране — две колонки. */
 .wish-side-v157,.wish-main-v157{display:contents}
+/* FIX-010: длинное название не раздвигает окно; целиком оно — в подсказке и в «Паспорте желания». */
+@media (min-width:1024px){.modal:is(.wish-reader-v158,.wish-owner-v158)>.modalhead h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}}
 @media (min-width:1180px){
   .modal.wish-2col-v157{width:min(1180px,96vw);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"head head" "main side";column-gap:28px;align-items:start}
   .modal.wish-2col-v157>.modalhead{grid-area:head}
@@ -1358,7 +1360,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .modal.wish-owner-v158>.modalhead{order:0}
   .modal.wish-owner-v158 .wish-side-v157>.next-step-v58{order:1}
   .modal.wish-owner-v158>.published-v158{order:0}
-  .modal.wish-owner-v158 .wish-side-v157>p.muted.small:not(.views-v143),.modal.wish-owner-v158:not(:has(.wown-v164)) .wish-side-v157>.request-price-v49{order:2}
+  .modal.wish-owner-v158:not(:has(.wown-v164)) .wish-side-v157>:is(p.muted.small:not(.views-v143),.request-price-v49){order:2}
   .modal.wish-owner-v158 .wish-main-v157>.wish-offers-v132{order:3}
   .modal.wish-owner-v158 .wish-main-v157>.request-questions{order:4}
 }
@@ -1502,10 +1504,12 @@ label.growth-check{min-height:44px;align-items:center}
 .ask-v158 .mini-link{font-weight:600}
 .trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:var(--c-green-48);text-align:left;white-space:normal}
 .trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:var(--g-radius-md,14px);padding:6px 12px 6px 8px}
-/* ГИММИ 158 (AUDIT-087): «Мои покупки» и «Мои торги» в шапке «Моих дел» — одной строкой под заголовком. */
-#activity>.row.between:has(>.activity-links-v158){flex-wrap:wrap;row-gap:4px}
-.activity-links-v158{gap:8px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-start;margin:0 0 8px}
+/* ГИММИ 158 (AUDIT-087), UX-009: «Мои покупки», «Мои торги» и «Собрать в план» — в меню «⋯» строки заголовка. */
+.activity-links-v158{gap:8px;flex:none;margin:0}
 .activity-links-v158>.btn{flex:none;width:auto;white-space:nowrap}
+#activity>.row>.page-title{margin:0}
+#activityMoreV164>summary{font-weight:750}
+#activityMoreV164 .card-menu-body-v34{inset:calc(100% + 6px) 0 auto auto;width:240px}
 /* ГИММИ 158 (AUDIT-037): строка списка переписок. */
 .inbox-list-v158{display:grid}
 .inbox-row-v158{display:flex;gap:12px;align-items:center;width:100%;min-height:72px;padding:10px 8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}

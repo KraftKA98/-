@@ -40,6 +40,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('переписки: строка открывает переписку', await p.waitForFunction(() => !!document.querySelector('#modal form.chat-composer')).then(() => true, () => false));
       // AUDIT-087: «Мои покупки» в «Моих делах» открывает «Мои покупки».
       await p.evaluate(() => closeModal()); await p.evaluate(() => navigate('activity'));
+      await p.click('#activityMoreV164 > summary'); // UX-009
       await p.locator('#activity [data-action="open-demand-v158"]').click();
       check('«Мои дела» → «Мои покупки» открывает «Мои покупки»', await p.waitForFunction(() => /Мои покупки/.test(document.getElementById('demandTitleV151')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false));
       // AUDIT-093: значки по смыслу и явный data-icon.

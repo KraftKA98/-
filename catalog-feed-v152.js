@@ -93,7 +93,7 @@
   };
 
   /* Прежний выбор «плитка/список» (view-v69) действует в разделе «Вместе» и на главной. */
-  const savedView = () => window.gimmiLook?.get('grid') || 'grid';
+  const savedView = () => window.gimmiLook?.get('list') || 'list';
 
   function paintFrame() {
     const v = view();

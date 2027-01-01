@@ -295,26 +295,27 @@
   }
 
   function orderMarkup(r, all) {
-    if (all.length < 2) return '';
+    const hint = h`<p class="g-room-hint">${barCount(all)}</p>`;
+    if (all.length < 2) return hint.toString();
     const prio = prioOf(r),
       sort = offerSortByRequest.get(r.id) || 'new';
     // Варианты — из прежних двух списков: они остаются в #requestOffers и скрыты.
     const options = (kind, now) => [...(list()?.querySelectorAll(`:scope > label select${kind}`)[0]?.options || [])]
       .filter(x => x.value)
       .map(x => h`<option value="${x.value}" ${x.value === now ? h.raw('selected') : ''}>${x.textContent}</option>`);
-    return h`<label class="g-room-order"><span>Порядок</span><select class="field" data-action-change="room-order"><optgroup label="Сортировка">${options('[aria-label]', prio ? '' : sort)}</optgroup><optgroup label="Сначала лучшие">${options('[data-key]', prio)}</optgroup></select></label>`.toString();
+    return h`<label class="g-room-order"><span>Порядок</span><select class="field" data-action-change="room-order"><optgroup label="Сортировка">${options('[aria-label]', prio ? '' : sort)}</optgroup><optgroup label="Сначала лучшие">${options('[data-key]', prio)}</optgroup></select></label>${hint}`.toString();
   }
 
   /* п. 653: считаем то, из чего можно выбрать; отклонённые — отдельным числом. */
   function barCount(all) {
     const off = all.filter(declined).length;
     if (off === all.length) return 'Ты отклонил все предложения';
-    return C.plural(all.length - off, 'предложение', 'предложения', 'предложений') + (off ? ' · отклонено ' + off : '') + ' · открой продавца, чтобы поговорить и выбрать';
+    return off ? 'отклонено ' + off : '';
   }
   function barMarkup(r, all) {
     const seg = (v, label, dis) =>
       h`<button type="button" class="g-room-seg-b" data-action="room-view" data-view="${v}" aria-pressed="${room.view === v}" ${dis ? h.raw('disabled') : ''}>${label}</button>`;
-    return h`<div class="g-room-seg" role="group" aria-label="Вид предложений">${seg('feed', 'Лента')}${seg('cmp', 'Сравнить', all.length < 2)}</div><p class="g-room-hint">${barCount(all)}</p>`.toString();
+    return h`<div class="g-room-seg" role="group" aria-label="Вид предложений">${seg('feed', 'Лента')}${seg('cmp', 'Сравнить', all.length < 2)}</div>`.toString();
   }
 
   function cmpMarkup(r, all, cheapId) {
@@ -432,16 +433,23 @@
     const i = hourInfo(o);
     return openHours(o) ? (i.extras != null && i.extrasKop == null ? null : (i.rateKop * hoursFor(o) + (i.extrasKop || 0)) / 100) : totalOf(o);
   }
+  /* UX-019: один диапазон у ползунка, кнопок и подсказки — 1–168 ч. До суток шаг полчаса, дальше час: деление — номер в списке,
+     поэтому бегунок и подпись всегда об одном. */
+  const SCALE = [...Array.from({ length: 47 }, (_, i) => 1 + i / 2), ...Array.from({ length: 144 }, (_, i) => 25 + i)];
+  const inScale = hours => Math.max(1, Math.min(168, hours));
   function estimateControls(r, all) {
     const active = all.filter(o => !unavailable(o)), hourly = active.filter(openHours);
     const show = room.view === 'cmp' && !goodsOf(r) && hourly.length > 0;
     room.estimate.hidden = !show;
     if (!show) return;
-    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="g-room-estimate-presets" role="group" aria-label="Быстрая прикидка"><button type="button" class="chip" data-action="room-estimate" data-hours="2">2 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="4">4 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="8">8 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="48">2 дня</button></div><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="1" max="24" step="0.5"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
+    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="g-room-estimate-presets" role="group" aria-label="Быстрая прикидка"><button type="button" class="chip" data-action="room-estimate" data-hours="2">2 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="4">4 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="8">8 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="48">2 дня</button></div><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="0" max="190" step="1"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
     const estimates = new Set(hourly.map(masterHours));
     if (!room.estimateTouched) room.estimateHours = estimates.size === 1 && !estimates.has(null) ? [...estimates][0] : 4;
     const hours = room.estimateHours;
-    room.estimate.querySelector('input').value = Math.max(1,Math.min(24,hours));
+    const slider = room.estimate.querySelector('input');
+    slider.value = SCALE.findIndex(x => x >= inScale(hours));
+    slider.setAttribute('aria-valuetext', gimiPriceUnitV122.hoursText(hours));
+    slider.hidden = hours !== inScale(hours); // оценка мастера больше недели: показать её на ползунке нечем
     const different = !room.estimateTouched && estimates.size > 1 && [...estimates].some(v=>v!=null);
     room.estimate.querySelector('output').value = different ? 'По оценкам мастеров' : gimiPriceUnitV122.hoursText(hours);
     for (const b of room.estimate.querySelectorAll('[data-hours]')) b.setAttribute('aria-pressed',String(!different && Number(b.dataset.hours) === hours));
@@ -579,13 +587,11 @@
   }
   const still = () =>
     document.documentElement.dataset.motionV64 === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.gimmiFreshOffers = id => (room?.freshFor === id ? room.fresh.filter(x => !tradeOfferMetaV55.get(x)?.feedback).length : 0);
   function celebrate(r, all) {
     // Новые считаем один раз на открытие желания; строки потом перерисовываются (догрузились сообщения) —
     // подсветку возвращаем, а анимацию продолжаем с того же места (отрицательная задержка), а не запускаем заново.
     if (room.freshFor !== r.id) {
       Object.assign(room, { freshFor: r.id, fresh: arrivals(r, all), freshAt: performance.now(), freshPlayed: false });
-      document.dispatchEvent(new Event('gimmi:own')); // п. 779: «Новых · 1» в полосе внизу
     }
     const fresh = room.fresh.filter(id => !tradeOfferMetaV55.get(id)?.feedback);
     if (!fresh.length || !room.rows) return;
@@ -597,7 +603,7 @@
       if (spent < 520) row.style.animationDelay = -Math.max(1, Math.round(spent)) + 'ms';
       else row.classList.add('is-seen');
     }
-    const hint = room.bar?.querySelector('.g-room-hint');
+    const hint = room.order?.querySelector('.g-room-hint');
     if (hint && !hint.querySelector('.g-room-new')) {
       const badge = document.createElement('span');
       badge.className = 'g-room-new' + (room.freshPlayed ? ' is-seen' : '');
@@ -645,7 +651,10 @@
     }
     if (room.view === 'cmp' && all.length < 2) room.view = 'feed';
     room.wrap.dataset.view = room.view;
-    put(room.bar, barMarkup(r, all));
+    const left = all.filter(o => !declined(o)).length,
+      title = 'Предложения' + (left ? ' · ' + left : '');
+    if (room.head && room.head.textContent !== title) room.head.textContent = title;
+    put(room.seg, barMarkup(r, all));
     put(room.order, orderMarkup(r, all));
     const marks = offerMarksV33(all.filter(o=>!unavailable(o)));
     put(room.seen, updateSnapshot(r, all, marks.cheap));
@@ -1106,8 +1115,11 @@
       (room[room.view === 'cmp' ? 'cmp' : 'rows'].querySelector('[data-offer="' + CSS.escape(id) + '"]') || room.from)?.focus?.({ preventScroll: true });
   }
 
+  /* Заголовок возвращается на своё место перед списком, пока окно ещё то же. */
+  const unhead = () => room.head && room.bar.contains(room.head) && room.list.isConnected && room.list.before(room.head);
   function teardown() {
     if (!room) return;
+    unhead();
     room.observer?.disconnect();
     if (room.raf) cancelAnimationFrame(room.raf);
     if (room.open) close(false);
@@ -1147,6 +1159,7 @@
       : null;
     if (room) {
       room.observer?.disconnect();
+      unhead();
       room.wrap?.remove();
       room.nav?.remove();
       room.pane?.remove();
@@ -1177,7 +1190,12 @@
     room.wrap.className = 'g-room-wrap';
     room.bar = document.createElement('div');
     room.bar.className = 'g-room-bar';
+    /* UX-006: заголовок списка и выбор вида — одна строка; сам заголовок прежний, на него ставит фокус clarity-v121. */
+    room.head = host.parentElement.querySelector(':scope > h2');
+    room.seg = document.createElement('div');
+    room.bar.append(...[room.head, room.seg].filter(Boolean));
     room.order = document.createElement('div');
+    room.order.className = 'g-room-sub';
     room.seen = document.createElement('div');
     room.seen.setAttribute('role','status');
     room.rows = document.createElement('div');
@@ -1187,7 +1205,7 @@
     room.estimate = document.createElement('div');
 
     room.wrap.append(room.bar, room.order, room.seen, room.rows, room.estimate, room.cmp);
-    room.estimate.addEventListener('input', e => { if (e.target.matches('input[type=range]')) { room.estimateTouched = true; room.estimateHours = Number(e.target.value); sync(); } });
+    room.estimate.addEventListener('input', e => { if (e.target.matches('input[type=range]')) { room.estimateTouched = true; room.estimateHours = SCALE[Number(e.target.value)]; sync(); } });
     host.after(room.wrap);
     room.pane = document.createElement('div');
     room.pane.className = 'g-room-pane';
@@ -1297,7 +1315,7 @@
   });
   C.actions.on('room-ask-all', el => room && askAll(el));
   C.actions.on('room-ask-hours', el => room && askAll(el,HOURS));
-  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = Math.max(0.5,Math.min(10000,el.dataset.hours ? Number(el.dataset.hours) : room.estimateHours+Number(el.dataset.step))); sync(); } });
+  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = SCALE.find(x => x >= inScale(el.dataset.hours ? Number(el.dataset.hours) : room.estimateHours+Number(el.dataset.step))); sync(); } });
   C.actions.on('room-select', el => {
     if (typeof selectOffer === 'function') selectOffer(el.dataset.offer);
   });
@@ -1427,15 +1445,18 @@
   .g-room-nav, .g-room-pane { display: none; }
 
   /* Закреплённая полоса: «Лента · Сравнить» и выбранный продавец. */
-  .g-room-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; background: var(--g-milk); }
+  .g-room-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 4px 0; background: var(--g-milk); }
+  .g-room-bar > h2 { margin: 0; font-size: var(--fs-18); scroll-margin-top: 24px; }
+  .g-room-sub { display: flex; align-items: center; justify-content: space-between; gap: 0 12px; }
+  .g-room-sub:has(> .g-room-hint:only-child:empty) { display: none; }
   .g-room-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--g-radius-pill,999px); background: var(--g-mist); }
   .g-room-seg-b { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--g-radius-pill,999px); background: transparent; color: var(--g-muted); font: inherit; font-size: var(--fs-14); font-weight: 600; cursor: pointer; }
   .g-room-seg-b[aria-pressed="true"] { background: var(--g-tab-on, var(--g-paper)); color: var(--g-tab-on-ink, var(--g-ink)); box-shadow: var(--g-shadow-1); }
   .g-room-seg-b:disabled { cursor: default; opacity: .5; }
   /* Один выбор «Порядок» вместо двух: сортировка и «сначала лучшие» (новый аудит, п. 453). */
-  .g-room-order { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--fs-14); font-weight: 600; color: var(--g-muted); }
-  .g-room-order .field { flex: 1 1 auto; min-width: 0; margin: 0; }
-  .g-room-hint { flex: 1 1 200px; margin: 0; font-size: var(--fs-13, 13px); color: var(--g-muted); }
+  .g-room-order { display: flex; align-items: center; gap: 4px; margin: 0; font-size: var(--fs-14); color: var(--g-muted); min-width: 0; }
+  .g-room-order .field { width: auto; max-width: 100%; min-width: 0; min-height: 44px; margin: 0; padding-block: 0; padding-left: 4px; border-color: transparent; background-color: transparent; font-size: var(--fs-14); font-weight: 600; text-overflow: ellipsis; field-sizing: content; }
+  .g-room-hint { flex: none; margin: 0; font-size: var(--fs-13, 13px); color: var(--g-muted); }
 
   /* Строки предложений: фото, вещь и условия, продавец; справа — цена и доставка. */
   .g-room-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

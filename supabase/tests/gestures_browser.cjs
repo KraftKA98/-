@@ -262,8 +262,8 @@ async function finger(page) {
       await pause(p, 700);
       const hit = (x, y) => p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#dealCapsule'), [x, y]);
       c = await spot();
-      const dot = [await hit(c.x + 32, c.y + c.h - 32), await hit(c.x + 160, c.y + c.h - 32)];
-      check('п. 630: листают вниз — кружок 64 px, рядом с ним нажимается страница', down && dot[0] && !dot[1], dot);
+      const dot = [await hit(c.x + 32, c.y + c.h - 32), await hit(c.x - 120, c.y + c.h - 32), c.x > 195]; // UX-007: кружок справа — слева у карточек названия
+      check('п. 630: листают вниз — кружок 64 px, справа, рядом с ним нажимается страница', down && dot[0] && !dot[1] && dot[2], dot);
       await shot(p, 'g21-630-dot-390');
       await p.mouse.click(c.x + 32, c.y + c.h - 32);
       check('п. 630: нажали на кружок — снова строка', await until(p, () => !document.getElementById('dealCapsule').classList.contains('is-small') && document.querySelector('.g-cap-tx').getAttribute('aria-expanded') === 'false'));
@@ -294,6 +294,13 @@ async function finger(page) {
       await S.settle(ps, 1500, 300);
       await until(ps, () => !!document.querySelector('[data-nps-v156]'), null, 4000);
       await ps.evaluate(() => document.querySelector('[data-nps-v156]')?.remove()); // опрос о сайте пришёл из-за двух завершённых сделок
+      /* FIX-003: низкий экран — строка показалась и через три секунды стала кружком, нажатие возвращает её */
+      const rests = await until(ps, () => document.getElementById('dealCapsule').classList.contains('is-small'));
+      await pause(ps, 600);
+      const round = await ps.evaluate(() => { const c = document.getElementById('dealCapsule').getBoundingClientRect(), at = (x, y) => !!document.elementFromPoint(x, y)?.closest('#dealCapsule'); return [at(276, c.bottom - 32), at(44, c.bottom - 32)]; });
+      check('320×640: капсула сама сворачивается в кружок справа, слева страница свободна', rests && round[0] && !round[1], round);
+      await ps.evaluate(() => document.querySelector('.g-cap-tx').click());
+      await until(ps, () => !document.getElementById('dealCapsule').classList.contains('is-small')); await pause(ps, 600);
       room = await ps.evaluate(() => { const c = document.querySelector('.g-cap-mini').getBoundingClientRect(), t = document.querySelector('.g-cap-tx').getBoundingClientRect(); return { left: c.left, right: c.right, text: t.width, below: c.bottom, menu: document.querySelector('nav.bottom').getBoundingClientRect().top, wide: document.documentElement.scrollWidth <= innerWidth }; });
       check('320 px: капсула в экране, меню свободно, тексту есть место', room.left >= 0 && room.right <= 320 && room.wide && room.text > 110 && room.below <= room.menu + 1, room);
       await shot(ps, 'g21-433-320-dark');
