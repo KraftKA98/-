@@ -54,6 +54,10 @@
   select.field[multiple],select.g-input[multiple],.g-field select[multiple]{background-image:none;padding-right:16px}
   @media(hover:hover){.field:hover,.g-input:hover{border-color:var(--g-muted)}}
   .field:focus,.field:focus-visible,.g-input:focus,.g-field :where(input,select,textarea):focus{outline:none;border-color:var(--c-green-61);box-shadow:0 0 0 4px rgba(111,143,120,.18);background-color:var(--g-surface)}
+  /* A11Y-003: кольцо выделения у полей страницы то же, что в окнах; у «Что хочешь купить?» — вокруг всей капсулы (на телефоне капсулы нет — вокруг поля) */
+  :is(.field,.g-input,.g-field :is(input,select,textarea)):focus-visible,.wishbar-v64:has(input:focus-visible){outline:3px solid var(--g-green);outline-offset:2px}
+  @media (max-width:640px){.wishbar-v64:has(input:focus-visible){outline:0}.wishbar-v64 input:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}}
+  ::placeholder{color:var(--g-muted);opacity:1} /* A11Y-004 */
   .field[aria-invalid=true],.g-input[aria-invalid=true],.g-field :where(input,select,textarea)[aria-invalid=true]{border-color:var(--g-danger);box-shadow:0 0 0 1px var(--g-danger)}
   .field[aria-invalid=true]:focus,.g-input[aria-invalid=true]:focus,.g-field :where(input,select,textarea)[aria-invalid=true]:focus{box-shadow:0 0 0 1px var(--g-danger),0 0 0 4px rgba(179,38,30,.16)}
   .field:disabled,.g-input:disabled,.g-field :where(input,select,textarea):disabled{background-color:var(--g-mist);color:var(--c-green-55);cursor:not-allowed}
