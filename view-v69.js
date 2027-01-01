@@ -1,9 +1,9 @@
 /* Гимми 69 — вид желаний: списком или плиткой по две карточки. Переключатель один и тот же на главной, в каталоге и в избранном
    (п. 640): выбрал на одном экране — так же на остальных, выбор помнит устройство. Пока не выбирали, главная — плиткой,
-   каталог и избранное — списком. window.gimmiLook: get(по умолчанию), set(вид), toggle(подпись) — разметка переключателя. */
+   каталог, совместные покупки и избранное — списком. window.gimmiLook: get(по умолчанию), set(вид), toggle(подпись) — разметка переключателя. */
 (() => {
   const KEYS = ['gimi-catalog-view-v69', 'gimmi-wishes-look-v164']; // первый — главная и «Вместе», второй — желания каталога
-  const LISTS = { homeRequests: 'grid', catalogRequests: 'grid', favoriteWishesV164: 'list' };
+  const LISTS = { homeRequests: 'grid', catalogRequests: 'list', favoriteWishesV164: 'list' };
   const get = (byDefault, key = KEYS[0]) => {
     try {
       const saved = localStorage.getItem(key);

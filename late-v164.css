@@ -980,9 +980,8 @@ html[data-theme=dark] .wf-sheet-v157 .wf-close-v157{background:rgba(255,255,255,
 .cview-v163 button[aria-pressed="true"]{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-1,0 1px 3px rgba(31,51,39,.14))}
 .cview-v163 button:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}
 .cview-v163 .ic-v152{width:20px;height:20px}
-.cjoint-v163{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
 /* п. 416: какие группы показать и колокольчик — одной строкой */
-.cstate-v164{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 10px}
+.cstate-v164{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 0 10px}
 .cstate-v164>div{display:flex;gap:7px;min-width:0;flex:1 1 auto;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
 .cstate-v164>div>.chip-v76,.cstate-v164>.chip-v76{flex:none}
 .cstate-v164>.chip-v76{padding-inline:11px}

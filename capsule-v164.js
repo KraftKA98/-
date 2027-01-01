@@ -2,7 +2,8 @@
 //  · одна строка: что сейчас, вещь и время встречи, знак ГИММИ с этапами и одна кнопка («Написать», «Выехал», «Забрал»…);
 //  · потянул вверх (или нажал) — этапы и действия; смахнул вниз — свернулась, ещё раз вниз — ушла в «Мои дела» до следующей новости;
 //  · сделок несколько — ближайшая по времени и «ещё N»; завершена — капсула уходит в «Мои дела»;
-//  · при прокрутке вниз сворачивается в кружок со знаком (п. 630: нажал — снова строка), при открытой клавиатуре прячется; название вещи можно скрыть (Настройки → «Вид», на этом устройстве).
+//  · при прокрутке вниз сворачивается в кружок со знаком (п. 630: нажал — снова строка); на низком экране строка показывается
+//    один раз на три секунды, дальше — кружок справа; при открытой клавиатуре прячется; название вещи можно скрыть (Настройки → «Вид», на этом устройстве).
 // Свои запросы не делает: этап, дата и чей шаг — из общего состояния сделок (gimiStatesV121, точка states:loaded), живые
 // обновления — из уведомлений. Действия — те же функции, что на экране сделки. Загружает tasks-v164.js, когда есть идущая сделка.
 (() => {
@@ -15,6 +16,10 @@
       '.g-cap[hidden]{display:none}.g-cap.is-away{translate:0 calc(100% + var(--dock-h) + 60px);visibility:hidden;transition:translate var(--motion-slow) var(--ease-out),visibility 0s var(--motion-slow)}' +
       /* п. 630: кружок — та же капсула, обрезанная вокруг знака; нажатие мимо кружка попадает на страницу */
       '.g-cap.is-small,.g-cap.is-turning{transition:clip-path var(--motion-slow) var(--ease-out),translate var(--motion-slow) var(--ease-out)}.g-cap-mini>*{transition:opacity var(--motion-base)}.g-cap.is-small .g-cap-mini>button{opacity:0}' +
+      /* на телефоне кружок — справа над меню: слева у карточек названия */
+      '.g-cap.is-small:not(.is-away){translate:calc(min(100vw - 24px,460px) - 64px) 12px}' +
+      /* на низком экране (повёрнутый телефон) — сбоку от меню */
+      '@media(max-height:500px) and (orientation:landscape) and (min-width:600px){.g-cap.is-small:not(.is-away){translate:calc(50vw + 154px) 70px}}' +
       '.g-cap.is-small .g-cap-tx::before{content:"";position:absolute;inset:0 auto 0 0;width:64px}' +
       '.g-cap-mini{position:absolute;inset:auto 0 0;height:64px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:0 10px 0 14px}' +
       '.g-cap button{font:inherit;color:inherit}.g-cap :focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}' +
@@ -81,7 +86,7 @@
   say.setAttribute('role', 'status');
   /* п. 803: в общий блок страницы, а не к меню: на компьютере меню переезжает внутрь шапки (premium-v64.js), и полоса уехала бы с ним. */
   document.querySelector('.app>header').after(box, say);
-  let now = null, open = 0, moving = null, more = 0, small = false;
+  let now = null, open = 0, moving = null, more = 0, small = false, shown = 0;
   const node = sel => box.querySelector(sel);
   /* Знак ГИММИ: четыре уголка — четыре первых этапа. */
   const mark = step => H.raw(`<svg class="g-cap-mark" viewBox="0 0 24 24" aria-hidden="true">${['M3 9V4.5A1.5 1.5 0 014.5 3H9', 'M15 3h4.5A1.5 1.5 0 0121 4.5V9', 'M21 15v4.5a1.5 1.5 0 01-1.5 1.5H15', 'M9 21H4.5A1.5 1.5 0 013 19.5V15']
@@ -112,12 +117,22 @@
     node('.g-cap-tx').setAttribute('aria-expanded', String(t > 0.5));
   }
   /* п. 630: строка ↔ кружок. is-turning — только на время превращения: в остальное время обрезку ведёт палец. */
-  let turning = 0;
+  let turning = 0, resting = 0;
+  /* Низкий экран (маленький телефон, поворот, крупный масштаб): строка закрыла бы кнопку под собой. В первый раз — на три
+     секунды, чтобы её заметили, дальше сразу кружок. Совсем низкий — только кружок. */
+  const low = () => innerWidth < 1024 && innerHeight < 700;
+  function rest() {
+    const first = low() && innerHeight >= 500 && !shown;
+    clearTimeout(resting);
+    shrink(low() && !first);
+    if (first) { shown = 1; resting = setTimeout(() => shrink(low()), 3000); }
+  }
   function shrink(on) {
     on = !!on && open < 0.5 && !box.querySelector(':focus-visible');
     if (on === small) return;
     small = on;
     clearTimeout(turning);
+    clearTimeout(resting);
     box.classList.add('is-turning');
     box.classList.toggle('is-small', small);
     put(open);
@@ -160,7 +175,7 @@
     box.hidden = false;
     root.dataset.dealCapsule = '';
     draw(now);
-    if (first) return void M.come(box, 'down');
+    if (first) return rest(), void M.come(box, 'down');
     if (!fresh) return;
     say.textContent = now.label + '. ' + title(now) + (now.when ? ', ' + now.when : '');
     /* пришло новое: капсула чуть подрастает, строка приезжает снизу */
@@ -236,16 +251,17 @@
     const d = scrollY - y;
     if (Math.abs(d) < 8) return;
     y = scrollY;
-    shrink(d > 0 && y > 80);
+    shrink(low() || (d > 0 && y > 80));
   }, { passive: true });
   window.visualViewport?.addEventListener('resize', hide);
+  addEventListener('orientationchange', () => setTimeout(rest, 300));
 
   /* ---------- Когда сверяться ---------- */
   const watch = { module: 'capsule-v164' };
   const newest = () => { const n = notifications.find(x => x.offer_id && deals.some(d => d.offer_id === x.offer_id && d.status === 'selected')); return n ? n.id + n.created_at : ''; };
   let told = newest();
   gimmiCore.hooks.on('states:loaded', sync, watch);
-  gimmiCore.hooks.on('navigate:after', () => { shrink(false); y = scrollY; hide(); sync(); }, watch);
+  gimmiCore.hooks.on('navigate:after', () => { rest(); y = scrollY; hide(); sync(); }, watch);
   /* Вторая сторона сделала шаг — приходит уведомление по сделке: перечитываем состояние (один раз на уведомление). */
   gimmiCore.hooks.on('notices:loaded', () => {
     const last = newest();
