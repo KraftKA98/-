@@ -1,5 +1,5 @@
 // Curated suggestions, not an exhaustive trademark registry. Users may enter any brand.
-const categoryBrands = {
+Object.assign(categoryBrands, {
   Электроника: [
     'Apple',
     'Samsung',
@@ -920,8 +920,8 @@ const categoryBrands = {
     'Ritter Sport'
   ],
   Другое: []
-};
-const subcategoryBrands = {
+});
+Object.assign(subcategoryBrands, {
   'Планшеты и электронные книги': [
     'Apple',
     'Samsung',
@@ -1400,8 +1400,8 @@ const subcategoryBrands = {
   ],
   'Корма и товары для животных': categoryBrands['Животные'],
   'Рыбы и аквариумы': ['Tetra', 'Sera', 'JBL', 'Aquael', 'Juwel', 'Eheim', 'Dennerle', 'Fluval', 'Barbus']
-};
-const brandAliases = {
+});
+Object.assign(brandAliases, {
   Apple: ['Эппл', 'Эпл', 'Айфон', 'iPhone'],
   Samsung: ['Самсунг'],
   Xiaomi: ['Сяоми', 'Ксиоми'],
@@ -1445,37 +1445,7 @@ const brandAliases = {
   'Purina Pro Plan': ['Pro Plan', 'Проплан'],
   Tefal: ['Тефаль'],
   DeLonghi: ['Делонги']
-};
-function brandsForCategory(category) {
-  if (subcategoryBrands[category]) return [...new Set(subcategoryBrands[category])];
-  const group = categoryGroup(category)?.[1];
-  if (group === 'Услуги')
-    return [
-      ...new Set([...categoryBrands['Бытовая техника'], ...categoryBrands['Компьютеры'], ...categoryBrands['Авто']])
-    ];
-  if (group) return [...new Set(categoryBrands[group] || [])];
-  return [...new Set(Object.values(categoryBrands).flat())];
-}
-function categoryHasBrand(category) {
-  const group = categoryGroup(category)?.[1];
-  return (
-    !!group &&
-    !['Недвижимость', 'Работа', 'Путешествия', 'Цветы и подарки'].includes(group) &&
-    !(
-      group === 'Животные' &&
-      [
-        'Собаки',
-        'Кошки',
-        'Птицы',
-        'Другие питомцы',
-        'Грызуны и кролики',
-        'Рептилии и амфибии',
-        'Сельскохозяйственные животные',
-        'Лошади'
-      ].includes(category)
-    )
-  );
-}
+});
 
 // Расширение v84: подборки для новых подкатегорий и недостающие марки. Только названия, без эмблем;
 // это подсказки, а не полный реестр — пользователь по-прежнему может ввести любой бренд.

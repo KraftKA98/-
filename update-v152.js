@@ -14,26 +14,31 @@
     return false;
   }
 
+  /* Отпечаток версии на сайте, если она другая; пусто — та же версия, меньшая без отметки отката или ответ непонятен. */
+  async function other(wait) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), wait);
+      try {
+      const res = await fetch('./version.json?update-v152=' + Date.now(), { signal: controller.signal, cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) return '';
+      const {assets,build,version,rollback} = await res.json();
+      if(!/^[0-9a-f]{16}$/.test(build))return '';
+      // ГИММИ 157 (CL2-FIX-01): меньший номер версии не принимаем. Аудит 119, п. 861: кроме намеренного отката — его отмечает
+      // публикация (deploy-pages-v151.yml), и открытые вкладки уходят с неудачной версии так же, как на новую.
+      if(rollback!==true&&older(version,document.querySelector('meta[name=gimmi-version]')?.content))return '';
+      if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return '';
+      const fresh=build+':'+names(assets);
+      const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;
+      return fresh===local?'':fresh;
+      } finally {clearTimeout(timer)}
+  }
   async function check(force = false) {
     if (busy || document.visibilityState !== 'visible' || navigator.onLine === false) return;
     if (!force && Date.now() - checkedAt < 2 * 60 * 1000) return;
     busy = true; checkedAt = Date.now();
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      try {
-      const res = await fetch('./version.json?update-v152=' + Date.now(), { signal: controller.signal, cache: 'no-store', credentials: 'same-origin' });
-      if (!res.ok) return;
-      const {assets,build,version,rollback} = await res.json();
-      if(!/^[0-9a-f]{16}$/.test(build))return;
-      // ГИММИ 157 (CL2-FIX-01): меньший номер версии не принимаем. Аудит 119, п. 861: кроме намеренного отката — его отмечает
-      // публикация (deploy-pages-v151.yml), и открытые вкладки уходят с неудачной версии так же, как на новую.
-      if(rollback!==true&&older(version,document.querySelector('meta[name=gimmi-version]')?.content))return;
-      if (!Array.isArray(assets) || !assets.length || !assets.every(a=>typeof a==='string' && a.match(NAME)?.[0]===a)) return;
-      const fresh=build+':'+names(assets);
-      const local=document.querySelector('meta[name=gimmi-build]')?.content+':'+loaded;
-      if(fresh!==local&&fresh!==offered)show(fresh);
-      } finally {clearTimeout(timer)}
+      const fresh = await other(8000);
+      if(fresh&&fresh!==offered)show(fresh);
     } catch { /* нет сети — проверим при следующем возвращении */ } finally { busy = false; }
   }
 
@@ -111,7 +116,13 @@
   setInterval(() => check(), 15 * 60 * 1000);
   // ГИММИ 156: служебный скрипт открыл страницу из кэша и в фоне получил новую сборку — проверяем сразу.
   try { navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'gimmi-update-v156') check(true); }); } catch { /* без служебного скрипта — по расписанию */ }
-  window.updateV152 = { check: () => check(true) };
+  /* FIX-012: раздел не загрузился. На сайте другая версия — плашка с кнопкой, даже если раньше её закрыли: без обновления раздел не открыть. */
+  async function changed() {
+    const fresh = await other(4000);
+    if (fresh) { show(fresh); document.querySelector('#updateV152 .update-reason-v152').textContent = 'Обнови страницу, чтобы открыть раздел.'; }
+    return !!fresh;
+  }
+  window.updateV152 = { check: () => check(true), changed };
   // ГИММИ 156.2: первая проверка — сразу после открытия, а не через несколько минут.
   setTimeout(() => check(true), 2500);
 })();

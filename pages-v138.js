@@ -251,6 +251,7 @@ function filterPayloadV138(source,f){
   const categories=f.category?[f.category,...(f.category===group?.[1]?group[2]:[])]:[];
   const smartState=source==='catalog'?window.smartV138?.():null;
   const {smart=[],band=null,comp=null,map=false}=smartState||{};
+  if((f.query||f.brand)&&!brandsReadyV164())loadBrandsV164().catch(e=>gimmiCore.report('brands','pages-v138',e));
   const query=directoryNormalize(f.query), canonical=searchWordsV149(query,false),brand=canonicalBrand(query);
   const named=query && directoryNormalize(brand)!==query?[brand,...(brandAliases[brand]||[])].map(directoryNormalize).filter(Boolean):[];
   // Новый аудит, п. 417: запрос из одних знаков («%», «_») слов не даёт — сервер ищет его буквально, как и список на экране.
@@ -416,3 +417,9 @@ function previewCountV138(source,f,button,note){
 gimmiCore.actions.on('similar-wish',el=>showRequest(el.dataset.id));
 gimmiCore.actions.on('missing-catalog-v164',()=>{closeModal();navigate('catalog')});
 gimmiCore.actions.on('missing-want-v164',()=>{closeModal();wantV64()});
+/* «3 желания»: слово нужно и ленте, и чатам (переехало из chat-catalog-v37.js — тот загружается вместе с окнами). */
+function countWordV37(n, one, few, many) {
+  const v = Math.abs(Number(n) || 0),
+    t = v % 100;
+  return n + ' ' + (t >= 11 && t <= 14 ? many : v % 10 === 1 ? one : v % 10 >= 2 && v % 10 <= 4 ? few : many);
+}

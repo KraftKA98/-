@@ -1,20 +1,3 @@
-// Only brand names are needed at boot.
-categoryBrands['Авто'] = [...new Set([...categoryBrands['Авто'], ...carMakesV138])];
-subcategoryBrands['Легковые автомобили'] = [
-  ...new Set([
-    ...subcategoryBrands['Легковые автомобили'],
-    ...carMakesV138.filter(brand => !commercialOrMotorcycleMakes.has(brand))
-  ])
-];
-subcategoryBrands['Аренда транспорта'] = subcategoryBrands['Легковые автомобили'];
-subcategoryBrands['Телефоны и аксессуары'] = [
-  ...new Set([...subcategoryBrands['Телефоны и аксессуары'], ...phoneMakesV138])
-];
-categoryBrands['Электроника'] = [...new Set([...categoryBrands['Электроника'], ...phoneMakesV138])];
-for (const brand of phoneMakesV138) {
-  const record = productBrandByName.get(brand);
-  if (record && !record.groups.includes('Электроника')) record.groups.push('Электроника');
-}
 function isCarModelCategory(category) {
   return ['Авто', 'Легковые автомобили', 'Аренда транспорта'].includes(category);
 }

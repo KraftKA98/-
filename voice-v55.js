@@ -273,6 +273,10 @@ async function loadVoiceMessagesV55(s) {
   s.voiceAtV55 = Date.now();
   const seq = (s.voiceSeqV55 = (s.voiceSeqV55 || 0) + 1);
   try {
+    // Текст голосового в личном чате — файл по требованию (аудит 164.3.136, DEV-005): нужен, только когда голосовое есть.
+    if (s.kind === 'direct' && s.host.querySelector('[data-voice-message-v55]'))
+      await gimmiCore.lazy('transcript-local-v135.js').catch(e => gimmiCore.report('transcript', 'voice-v55', e));
+    if (!validChatV37(s) || s.voiceSeqV55 !== seq) return;
     const rows = [];
     for (let i = 0; i < Math.max(1, s.rows.length); i += 200) {
       const data = await tradeRpcV55('voice_meta', {

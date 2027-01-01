@@ -290,7 +290,7 @@ const refreshV164 = {
      данных попробует ещё раз. */
   async account() {
     try {
-      await loadDeadlineV601(gimmiCore.lazy('account-v164.js'), loadTimingV601.page);
+      await loadDeadlineV601(gimmiLate.load().then(() => gimmiCore.lazy('account-v164.js')), loadTimingV601.page); // сначала код окон: кабинет его дополняет
     } catch (error) {
       gimmiCore.report('account_code', 'stability-v29', error);
     }

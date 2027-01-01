@@ -1,8 +1,3 @@
-function countWordV37(n, one, few, many) {
-  const v = Math.abs(Number(n) || 0),
-    t = v % 100;
-  return n + ' ' + (t >= 11 && t <= 14 ? many : v % 10 === 1 ? one : v % 10 >= 2 && v % 10 <= 4 ? few : many);
-}
 async function chatToolsRpcV37(action, data) {
   const { data: result, error } = await db.rpc('hochu_chat_tools_v37', { p_action: action, p_data: data });
   if (error) throw error;

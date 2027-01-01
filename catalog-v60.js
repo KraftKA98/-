@@ -397,13 +397,11 @@ gimmiCore.hooks.on(
   'catalog:before',
   ctx => {
     prepareCatalogKindsV60();
-    if (!crowdTabV164() && crowdRealtimeTables && !crowdOpenDialogId) crowdStopRealtimeV204();
     if (catalogKindV60 === 'wishes') return;
     ctx.skip = true;
     if (catalogJointV163 === 'cheaper') return;
     /* «Вместе дешевле» рисует catalog-feed-v152 */ paintCatalogGroupsV60();
     if (mode !== 'catalog') return;
-    crowdSubscribeV204();
     void loadCatalogGroupsV60();
     /* полный список: завершённые, «Мои» и состояние на карточках (clarity-v121.js) */
     if (Date.now() - crowdListAtV164 > 60000) void loadCrowdV200(crowdStateV164 === 'open');

@@ -280,7 +280,7 @@
   /* Аудит 164.3.109, п. 2: гость шёл в переписку — по ссылке, ярлыку или кнопке. Держим это до входа в этой же вкладке (в хранилище
      не пишем); откроется только своё: чужую переписку сервер не отдаст. Вход, открытый для другого дела, намерение отменяет. */
   const CHATS = ['offer-chat', 'direct-chat'];
-  const PRIVATE_LINKS = { 'deal-flow': 'сделку', activity: '«Мои дела»', profile: 'профиль', demand: '«Мои покупки»' };
+  const PRIVATE_LINKS = { 'deal-flow': 'сделку', activity: '«Мои дела»', inbox: '«Чаты»', profile: 'профиль', demand: '«Мои покупки»' };
   let aim = null;
   function later(kind, id) { aim = { kind, id, page: '', at: Date.now() }; }
   gimmiCore.hooks.on('auth:opened', () => { if (aim && mode !== 'inbox' && Date.now() - aim.at > 1000) aim = null; }, { module: 'route-v164' });

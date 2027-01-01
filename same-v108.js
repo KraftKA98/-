@@ -54,6 +54,7 @@
   /* Открыть обычную форму нового желания. Ничего не публикуется, пока человек сам не нажмёт «Опубликовать». */
   function openDraft(ctx) {
     if (!signedIn() || typeof openRequestEditor !== 'function') return;
+    if (!gimmiLate.ready) return void gimmiLate.wait(() => openDraft(ctx)); // ниже дополняется уже открытая форма
     if (typeof requestEditorState !== 'undefined' && requestEditorState?.busy) return toast('Дождись сохранения');
     const title = String(ctx.title || '').slice(0, 60);
     openRequestEditor(null, { title, category: ctx.category || '' });

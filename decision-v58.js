@@ -47,6 +47,7 @@ function suggestionsV58(query) {
   if (directoryNormalize(canonical) !== key) add(canonical, 'query');
   for (const [, parent, children] of categoryTree)
     for (const value of [parent, ...children]) if (directoryNormalize(value).includes(key)) add(value, 'category');
+  if (!brandsReadyV164()) loadBrandsV164().catch(e => gimmiCore.report('brands', 'decision-v58', e));
   for (const brand of searchBrands(query, '', 4)) add(brand, 'brand');
   const models = [...new Set(requests.map(r => gimmiCore.wishAttrs(r).model).filter(Boolean))];
   for (const model of models)

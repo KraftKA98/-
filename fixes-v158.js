@@ -168,6 +168,8 @@ window.addEventListener('load', () => {
     if (typeof navigate !== 'function') return;
     /* Новый аудит, п. 401: раздел из адреса открывает и route-v164.js; повторный переход закрыл бы окно, открытое по тому же адресу. */
     if (go === 'chats' || go === 'catalog') {
+      // Аудит 164.3.136, UX-018: гостю «Чаты» открывают вход, а после него — список; переход на пустой раздел закрыл бы окно входа.
+      if (go === 'chats' && !(typeof user !== 'undefined' && user)) return;
       if (mode !== (go === 'chats' ? 'inbox' : go)) navigate(go === 'chats' ? 'inbox' : go);
       return;
     }
