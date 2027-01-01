@@ -3,7 +3,7 @@
 (() => {
   const box = document.getElementById('modal');
   if (!box) return;
-  const names = new Map(),
+  const names = gimmiChat.peers,
     speed = new Map();
   /* Новый аудит, п. 490: шапка у обоих чатов одна — имя, роль и «был недавно» в заголовке окна. */
   function face(title, name, role) {
@@ -54,6 +54,7 @@
       names.set(other, name);
     }
     if (!title.isConnected || !box.contains(form)) return;
+    for (const el of name ? box.querySelectorAll('[data-who]') : []) if (el.dataset.who === other) el.textContent = name + ': ';
     const role = mine ? 'покупатель' : 'продавец';
     face(title, name || (mine ? 'Покупатель' : 'Продавец'), role);
     title.setAttribute('title', 'Переписка');
@@ -81,6 +82,8 @@
      Фраза только подставляется в поле — отправляет человек сам. */
   const CHIPS_BUYER = ['Когда сможешь отправить?', 'Есть гарантия?', 'Пришли, пожалуйста, фото', 'Договорились'];
   const CHIPS_SELLER = ['Да, есть в наличии', 'Могу отправить сегодня', 'Сейчас пришлю фото', 'Договорились'];
+  const WORK_BUYER = ['Когда сможешь начать?', 'Сколько займёт работа?', 'Есть гарантия?', 'Договорились']; // услуга: отправлять нечего
+  const WORK_SELLER = ['Да, возьмусь', 'Могу начать сегодня', 'Сейчас пришлю фото работ', 'Договорились'];
   /* Новый аудит, п. 477: общение закрыто — вместо поля ввода причина; переписку можно читать. */
   async function closed(form, id, other, mine) {
     const why = await gimmiCore.rpc('gimmi_chat_closed', { p_offer_id: id }, { module: 'chat-head-v157' });
@@ -124,7 +127,7 @@
       row.className = 'chat-chips-v157';
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', 'Быстрые фразы');
-      row.innerHTML = (mine ? CHIPS_SELLER : CHIPS_BUYER)
+      row.innerHTML = (wish && !offerGoodsCategory(wish.category) ? (mine ? WORK_SELLER : WORK_BUYER) : mine ? CHIPS_SELLER : CHIPS_BUYER)
         .map(
           t => gimmiCore.html`<button type="button" class="chip" data-action="chat-chip" data-text="${t}">${t}</button>`
         )
@@ -217,7 +220,7 @@
       const price = gimiPriceUnitV122.chatPrice(o,deals);
       const last = wait ? bar : t.last_body ? (t.last_mine ? 'Ты: ' : '') + t.last_body : threads ? 'Сообщений пока нет' : '';
       const fresh = window.gimmiTasks?.chats(id) || 0; // новый аудит, п. 454: непрочитанное — строка выделена и с числом
-      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${wait ? bar : name}</b><span class="small muted">${role}</span></span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-row-v164"><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
+      return gimmiCore.html`<button type="button" class="inbox-row-v158${fresh ? ' is-unread' : ''}" data-action="open-offer-chat-v158" data-id="${id}">${pic(wish, name)}<span class="inbox-body-v158"><span class="inbox-top-v158"><b>${wait ? bar : name}</b><span class="sr-only">${role}</span></span><span class="small muted inbox-wish-v158">${wish?.title || 'Желание'} · ${price}</span><span class="inbox-last-row-v164"><span class="inbox-last-v158${t.last_body ? '' : ' muted'}">${last}</span>${t.last_at ? gimmiCore.html`<time datetime="${t.last_at}">${gimmiCore.stamp(t.last_at)}</time>` : ''}</span></span>${fresh ? gimmiCore.html`<span class="attention-count-v97" aria-label="непрочитанных: ${fresh}">${fresh > 99 ? '99+' : fresh}</span>` : ''}</button>`;
     });
     const html = fail + gimmiCore.html`<div class="inbox-list-v158"${wait ? gimmiCore.html` aria-busy="true"` : ''}>${rows}</div>`;
     if (host.rowsV164 !== html || !host.querySelector('.inbox-list-v158')) { host.innerHTML = host.rowsV164 = html; queueRequestPhotos(); } // то же самое не перерисовываем: фото не мигают

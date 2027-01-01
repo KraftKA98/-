@@ -33,23 +33,35 @@ function patchChatRowsV137(s,html){
     if(attachment){attachment.title='Прикрепить фото или файл до 10 МБ';attachment.querySelector('input')?.setAttribute('aria-label','Выбрать фото или файл до 10 МБ');}
     let note=form.querySelector('[data-chat-network-v137]');
     if(!note){note=document.createElement('p');note.dataset.chatNetworkV137='';note.className='chat-network-v137';note.setAttribute('role','status');note.hidden=true;form.prepend(note);}
-    if(navigator.onLine===false){const message='Нет соединения. Текст и выбранное вложение сохранены до закрытия чата.';if(note.textContent!==message)note.textContent=message;note.hidden=false;note.dataset.offline='1';}
-    else if(note.dataset.offline==='1'){note.textContent='Соединение восстановлено. Можно повторить отправку.';delete note.dataset.offline;}
+    if(navigator.onLine===false){note.dataset.offline='1';say(form,'Нет сети.');}
+    else if(note.dataset.offline==='1'){delete note.dataset.offline;if(note.querySelector('button'))say(form,'Сеть вернулась.',true);else note.hidden=true;}
+  }
+  /* Одна строка о связи у поля: что случилось, что сохранено и одна кнопка «Повторить». */
+  function say(form,lead,retry){
+    const note=form.querySelector('[data-chat-network-v137]'),old=note.querySelector('button'),bad=form.querySelector('.recovery154[data-bad]'),
+      file=form.matches('.has-upload-v127')||form.elements.attachment?.files?.length;
+    const text=lead+(bad?'':' Текст сохранён на этом устройстве.')+(file?' Вложение — только пока чат открыт.':'')+' ';
+    note.hidden=false;
+    if(note.firstChild?.nodeValue!==text){if(note.firstChild?.nodeType===3)note.firstChild.nodeValue=text;else note.prepend(text);}
+    if(!retry||old)return;
+    const button=document.createElement('button');button.type='button';button.className='mini-link';button.dataset.chatRetryV137='';button.textContent='Повторить';button.onclick=()=>form.requestSubmit();
+    note.append(button);
   }
   const baseFail=failSubmitV52;
   failSubmitV52=function(form,message){
-    const result=baseFail.apply(this,arguments);
-    if(form?.matches('.chat-composer')){
-      let button=form.querySelector('[data-chat-retry-v137]');
-      if(!button){button=document.createElement('button');button.type='button';button.className='mini-link chat-retry-v137';button.dataset.chatRetryV137='';button.textContent='Повторить отправку';button.onclick=()=>form.requestSubmit();form.append(button);}
+    const result=baseFail.apply(this,arguments),box=form?.matches?.('.chat-composer')?form.querySelector('[data-submit-feedback-v52]'):null;
+    if(box?.dataset.submitFeedbackV52==='lost'){ // связь: вместо второй плашки — та же строка у поля
+      box.remove();decorate();
+      say(form,navigator.onLine===false?'Нет сети.':'Сообщение не отправлено: нет ответа от сервера.',true);
     }
     return result;
   };
   const baseSend=sendChatComfortV54;
   sendChatComfortV54=async function(event){
     const form=event.currentTarget?.matches?.('form')?event.currentTarget:event.target;
-    if(navigator.onLine===false){event.preventDefault();decorate();failSubmitV52(form,'Нет соединения. Повтори отправку после восстановления сети.');return;}
+    if(navigator.onLine===false){event.preventDefault();decorate();failSubmitV52(form,'Нет соединения.');return;}
     form?.querySelector('[data-chat-retry-v137]')?.remove();
+    const note=form?.querySelector('[data-chat-network-v137]');if(note)note.hidden=true;
     return baseSend.apply(this,arguments);
   };
   let queued=false;

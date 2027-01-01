@@ -165,6 +165,7 @@ function pendingBubbleV94(s, body) {
   const node = document.createElement('div'),
     note = document.createElement('div');
   node.className = 'bubble pending-v94';
+  node.setAttribute('aria-hidden', 'true'); // диктор прочтёт само сообщение, когда оно встанет в переписку
   node.textContent = body;
   note.className = 'small muted';
   note.textContent = 'Отправляется…';
@@ -206,6 +207,7 @@ function restorePendingV94(s, started) {
     if (row || (item.settledAt && item.settledAt < started)) {
       if (row) claimed.add(row.id);
       s.pendingV94.delete(item);
+      item.node.remove(); // новых строк могло не быть — перерисовка её не снимет
       continue;
     }
     s.host.append(item.node);
@@ -244,6 +246,16 @@ function reloadChatAfterSendV94(kind, id) {
     }
   }, 150);
 }
+/* Метка отправки: пока сервер не подтвердил, повтор того же текста — из чата или из листа предложения — идёт с прежней меткой,
+   и второго сообщения не появится. Помним одну на переписку и не дольше десяти минут: позже тот же текст — новое сообщение. */
+const sendMarksV164 = new Map();
+gimmiChat.mark = (kind, id, body, more = '') => {
+  const key = user.id + kind + id,
+    text = JSON.stringify([body, more]);
+  let mark = sendMarksV164.get(key);
+  if (mark?.text !== text || Date.now() - mark.at > 6e5) sendMarksV164.set(key, (mark = { text, at: Date.now(), token: crypto.randomUUID() }));
+  return { token: mark.token, done: () => sendMarksV164.delete(key) };
+};
 async function sendChatComfortV54(event, kind, id) {
   event.preventDefault();
   if (typeof hasVoiceDraftV55 === 'function' && hasVoiceDraftV55(event.target)) return sendVoiceV55(event, kind, id);
@@ -260,11 +272,7 @@ async function sendChatComfortV54(event, kind, id) {
   if (body && !approveMessageText(body)) return;
   if (!startAction('chat54:' + kind + ':' + id)) return;
   if (draft) draft.sendKeyV54 ||= crypto.randomUUID();
-  const signature = JSON.stringify([kind, id, body, s.replyV54?.id, draft?.sendKeyV54]);
-  if (form.sendSignatureV54 !== signature) {
-    form.sendSignatureV54 = signature;
-    form.sendTokenV54 = crypto.randomUUID();
-  }
+  const mark = gimmiChat.mark(kind, id, body, [s.replyV54?.id, draft?.sendKeyV54].filter(Boolean).join());
   const controls = [...form.querySelectorAll('input,textarea,button')].map(el => [el, el.disabled]),
     reply = s.replyV54,
     feedback = beginSubmitV52(form, 'Отправляем…');
@@ -278,7 +286,7 @@ async function sendChatComfortV54(event, kind, id) {
     growChatTextV54(input);
   }
   try {
-    const payload = { kind, context_id: id, body, reply_id: reply?.id || null, token: form.sendTokenV54 };
+    const payload = { kind, context_id: id, body, reply_id: reply?.id || null, token: mark.token };
     if (draft) {
       draft.sending = true;
       if (!draft.uploadAttempted && !draft.checkedV561) {
@@ -317,13 +325,13 @@ async function sendChatComfortV54(event, kind, id) {
     }
     await comfortRpcV54('send', payload);
     sent = true;
+    mark.done();
     window.gimmiDrafts?.clear(form);
     if (!accountCurrentV29(stamp) || !form.isConnected || !validChatV37(s)) return;
     input.value = '';
     growChatTextV54(input);
     s.replyV54 = null;
     showReplyDraftV54(s, form);
-    form.sendSignatureV54 = null;
     form.querySelector('[data-upload-progress-v54]')?.remove();
     if (draft) {
       clearChatPreviewV54(draft);
