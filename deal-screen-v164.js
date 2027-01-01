@@ -21,13 +21,13 @@
     '.g-deal-thing{display:flex;gap:12px;align-items:center;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:10px 12px;border:1px solid var(--g-line);' +
       'border-radius:var(--g-radius-md,14px);background:var(--g-surface);color:inherit;font:inherit;text-align:start}' +
       'button.g-deal-thing{cursor:pointer}button.g-deal-thing::after{content:"›";flex:none;color:var(--g-muted);font-size:var(--fs-22)}' +
-      'button.g-deal-thing:focus-visible,.g-deal-row>summary:focus-visible,.g-slide-knob:focus-visible{outline:3px solid var(--g-sage);outline-offset:2px}' +
+      'button.g-deal-thing:focus-visible,.g-deal-row>summary:focus-visible,.g-slide-knob:focus-visible{outline:3px solid var(--g-green);outline-offset:2px}.g-slide-knob:focus-visible{box-shadow:0 0 0 2px var(--g-surface)}' +
       '.g-deal-pic{position:relative;flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:var(--g-radius-sm,10px);overflow:hidden;background:var(--g-soft)}' +
       '.g-deal-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.g-deal-pic svg{width:32px;height:32px}' +
       '.g-deal-what{display:grid;gap:2px;flex:1 1 0;min-width:0}' +
       '.g-deal-what>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}' +
       '.g-deal-price{font-size:var(--fs-18);font-weight:750}.g-deal-price small{font-size:var(--fs-14);font-weight:400}' +
-      '.g-deal-peer{overflow:hidden;color:var(--g-muted);font-size:var(--fs-14);text-overflow:ellipsis;white-space:nowrap}' +
+      '.g-deal-peer{color:var(--g-muted);font-size:var(--fs-14);overflow-wrap:anywhere}' +
       '#dealFlowPanel>.deal-next-v36{margin:12px 0}.g-deal-head:has(b:empty),.deal-next-v36:has(>.deal-state-v121) .g-deal-head{display:none}' +
       '.deal-next-v36>.deal-state-v121{margin:0;padding:0;background:none}' +
       '.g-deal-steps{display:flex;gap:4px;margin:12px 0 6px;padding:0;list-style:none}' +
@@ -46,7 +46,8 @@
       '.g-deal-row>summary,.g-deal-row.deal-history-v36>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0;font-weight:600;cursor:pointer;list-style:none}' +
       '.g-deal-row>summary::-webkit-details-marker{display:none}' +
       '.g-deal-row>summary::after{content:"›";flex:none;color:var(--g-muted);font-size:var(--fs-22);font-weight:400}.g-deal-row[open]>summary::after{transform:rotate(90deg)}' +
-      '.g-deal-row>summary>small{flex:1 1 0;min-width:0;overflow:hidden;color:var(--g-muted);font-size:var(--fs-14);font-weight:400;text-align:end;text-overflow:ellipsis;white-space:nowrap}' +
+      '.g-deal-row>summary>small{flex:1 1 0;min-width:0;color:var(--g-muted);font-size:var(--fs-14);font-weight:400;text-align:end}' +
+      '.g-deal-row>summary:has(>[data-long]){flex-wrap:wrap;gap:0 8px;padding:10px 24px 10px 0;position:relative}.g-deal-row>summary>[data-long]{order:3;flex-basis:100%;text-align:start}.g-deal-row>summary:has(>[data-long])::after{position:absolute;right:0;top:8px}' + // длинное пояснение — целиком, второй строкой
       '.g-deal-row>:last-child:not(summary){margin-bottom:14px}.g-deal-row .handover-v55,.g-deal-row .deal-terms-v122,.g-deal-row .deal-help-v123,.g-deal-row .dm-dealdocs-v151{margin:0 0 10px;border-top:0}' +
       '.g-deal-row .handover-v55>h3,.g-deal-row .deal-terms-v122>h3,.g-deal-row .dm-dealdocs-v151>h3{display:none}' +
       '.g-deal-reasons{display:grid;gap:6px;margin:0 0 12px;padding:0;border:0}' +
@@ -246,7 +247,7 @@
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
   const row = (s, name, title, note, body, cls = '') =>
-    H`<details class="g-deal-row${H.raw(cls)}" data-deal-row="${name}" data-action-toggle="deal-row"${H.raw(opened.get(s.deal_id)?.has(name) ? ' open' : '')}><summary><span>${title}</span><small>${note}</small></summary>${body}</details>`;
+    H`<details class="g-deal-row${H.raw(cls)}" data-deal-row="${name}" data-action-toggle="deal-row"${H.raw(opened.get(s.deal_id)?.has(name) ? ' open' : '')}><summary><span>${title}</span><small${H.raw(String(note).length > 24 ? ' data-long' : '')}>${note}</small></summary>${body}</details>`;
 
   function markup(s) {
     seen.set(s.deal_id, s);
@@ -267,14 +268,14 @@
     return String(H`${thing(s, c)}${verdict(s)}
       <section class="deal-next-v36"><div class="g-deal-head"><b>${turn(s) || (bar ? '' : dealStageLabels[s.stage] || s.stage)}</b></div>
         ${s.cancel_reason ? H`<p class="notice qa-text">Причина отмены: ${s.cancel_reason}</p>` : ''}
-        ${bar}${review ? H`<p class="small">Твой отзыв: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
+        ${bar}${review ? H`<p class="small">${s.is_buyer ? 'Твой отзыв' : 'Отзыв покупателя о тебе'}: ${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1)))}</p>` : ''}
         ${date(s, c, live, !/data-main-action-v51/.test(act))}${rate(s) != null && s.stage === "selected" ? H`<p class="small g-deal-note">Сумма не определена: часы не согласованы</p>` : ''}${H.raw(act)}
         <div class="g-deal-quick"><button type="button" class="btn ghost" data-action="deal-chat" data-offer="${s.offer_id}">Чат</button>${
           live ? H`<button type="button" class="btn ghost" data-action="deal-date" data-deal="${s.deal_id}">${uiIconRaw('calendar')}Дата</button>` : ''}</div>
       </section><!--deal-team-->
       ${row(s, 'terms', 'Условия', agreed || (over ? '' : priceOnly(s) ? 'цена согласована' : 'согласованы'), H`<!--deal-terms--><p class="small muted">Оплата проводится напрямую между участниками: сайт деньги не принимает и не возвращает.</p>
         ${s.offer_id ? H`<button type="button" class="btn ghost block" data-action="deal-terms-history" data-offer="${s.offer_id}">История условий и цены</button>` : ''}`)}
-      ${s.contact ? '' : row(s, 'handover', 'Передача', when, H.raw(handoverCardV55(s)))}
+      ${s.contact ? '' : row(s, 'handover', s.service ? 'Выполнение' : 'Передача', when, H.raw(handoverCardV55(s)))}
       ${row(s, 'docs', 'Чеки и гарантия', '', H`<section class="dm-dealdocs-v151" data-deal-docs-v151="${s.deal_id}"><p class="small muted">Загрузка…</p></section>`)}
       ${row(s, 'history', 'История', events.length ? gimmiCore.plural(events.length, 'событие', 'события', 'событий') : '', H`<ol class="deal-timeline">${
         events.length ? events.map(e => H`<li><b>${e.title}</b><p class="small muted">${e.who} · ${gimmiCore.when(e.created_at)}</p>${e.note ? H`<p class="qa-text">${e.note}</p>` : ''}</li>`)
@@ -312,7 +313,7 @@
     if (!box) return;
     box.dataset.asked = '1';
     window.demandV151.load().then(
-      m => box.isConnected && m.dealDocs(box, box.dataset.dealDocsV151),
+      m => box.isConnected && m.dealDocs(box, box.dataset.dealDocsV151, seen.get(box.dataset.dealDocsV151)?.service),
       e => {
         gimmiCore.report('deal_docs', 'deal-screen', e);
         delete box.dataset.asked;

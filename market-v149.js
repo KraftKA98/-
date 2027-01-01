@@ -151,7 +151,7 @@ function priorityV149(r,a){
  const best=Math.min(...scores.map(s=>s.value).filter(Number.isFinite));
  const winners=choice==='sum' ? new Set([offerMarksV33(a.filter(o=>!offerUnavailableV55(o))).cheap].filter(Boolean)) : new Set(scores.filter(s=>s.value===best).map(s=>s.id));
  return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" data-key="${esc(key)}" data-action-change="offer-priority" data-request="${r.id}">
- ${[['','Без приоритета'],['sum','Ниже итог с доставкой'],['time','Быстрее передача'],['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
+ ${[['','Без приоритета'],...(offerGoodsCategory(r.category)?[['sum','Ниже итог с доставкой'],['time','Быстрее передача']]:[['sum','Ниже цена'],['time','Раньше срок']]),['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
  ${choice?`<p class="small muted">${winners.size?'Выделены лучшие варианты среди полных данных.':'Для выбора пока не хватает подтверждённых условий.'} Сверь детали перед выбором.</p>`:''}`};
 }
 /* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */
