@@ -83,10 +83,11 @@ const S = require('./stand.cjs'), pw = require('playwright'), fs = require('fs')
       const tiles = [...document.querySelectorAll('#todayV157 .today-tile-v157')], top = document.getElementById('todayV157').getBoundingClientRect().top + scrollY;
       return { n: tiles.length, nums: tiles.map(t => t.querySelector('b').innerText), within: tiles.every(t => t.getBoundingClientRect().bottom + scrollY - top < 664), queues: document.querySelectorAll('#todayV157 .today-q-v157').length, closed: !document.querySelector('.owner-details-v157').open, noOffer: tiles[2]?.innerText || '' };
     });
-    check('«Сегодня»: 6 чисел на первом экране панели', today.n === 6 && today.within && today.nums.every(x => /\d/.test(x)), today);
+    // Миграция 20270201100100 добавляет сделки без движения, копии и сбои: девять чисел вместо шести.
+    check('«Сегодня»: 6 чисел на первом экране панели (с новой базой — 9)', [6, 9].includes(today.n) && today.within && today.nums.every(x => /\d|^нет$/.test(x)), today);
     check('«Сегодня»: желание без предложений дольше суток посчитано', /^[1-9]/.test(today.noOffer), today.noOffer);
     check('«Входящие модерации»: 10 очередей со счётчиками; подробная аналитика свёрнута', today.queues === 10 && today.closed, today);
-    await p.click('#todayV157 [data-go="concierge"]');
+    await p.click('#todayV157 :is([data-go="concierge"], [data-go="waiting"])');
     await p.waitForSelector('[data-c157-wish]', { timeout: 15000 }).catch(() => null);
     const wishBox = p.locator('[data-c157-wish]', { hasText: 'Редкая книга б9-' + n });
     check('«Без предложений»: желание в очереди с возрастом и бюджетом', await wishBox.count() === 1 && /ждёт 2 д/.test(await wishBox.innerText()) && /3\s000\s₽/.test(await wishBox.innerText()));

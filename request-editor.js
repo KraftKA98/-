@@ -322,7 +322,7 @@ async function submitRequestEditor(event) {
     for (const item of state.files) {
       const path =
         item.uploadPathV54 ||
-        (item.uploadPathV54 = `${actor}/${record.id}/${crypto.randomUUID()}.${imageExt(item.file)}`);
+        (item.uploadPathV54 = `${actor}/${record.id}/${window.gimmiSmall?.id() || crypto.randomUUID()}.${imageExt(item.file)}`);
       try {
         if (!uploadedByV54.has(item)) {
           const result =

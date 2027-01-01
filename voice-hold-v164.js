@@ -218,6 +218,7 @@
         if (r.error) throw r.error;
         x.up = true;
       }
+      await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).verify(BUCKET, x.path); /* SEC-003 */
       if (!accountCurrentV29(x.stamp)) return gone(x);
       await tradeRpcV55('voice_send', { kind: x.kind, context_id: x.id, path: x.path, duration_ms: x.duration, token: x.token, reply_id: x.reply, body: '' });
       waits.delete(x);
@@ -227,6 +228,7 @@
       reloadChatAfterSendV94(x.kind, x.id);
     } catch (error) {
       x.state = 'fail';
+      if (error.gone) x.up = x.tried = false; // проверка стёрла файл: «Повторить» передаст его заново
       x.why = navigator.onLine === false || /fetch|network|load failed/i.test(error.message) ? 'Нет связи — отправим, когда она вернётся' : 'Не отправилось: ' + (error.message || 'ошибка сервера');
       x.net = navigator.onLine === false || /fetch|network|load failed/i.test(error.message);
       if (chat(x)) draw(x);

@@ -118,6 +118,7 @@
 .c164-wish-main{display:grid;gap:2px;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .c164-wish-main b,.c164-wish-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c164-wish-main span{font-size:13px;color:var(--g-muted)}
+[data-stalled] span{white-space:normal}
 .c164-wish.is-called .c164-wish-main span{color:var(--g-green);font-weight:600}
 .c164-wish>.btn{min-height:44px;padding:8px 14px}
 .c164-wish-more{grid-column:1/-1;display:grid;gap:8px;padding:6px 0 10px}
@@ -204,7 +205,7 @@
   const recall = () => {
     try {
       const v = sessionStorage.getItem('gimmi_control_v156');
-      return SECTIONS.some(x => x[0] === v) ? v : 'funnel';
+      return v || 'funnel';
     } catch {
       return 'funnel';
     }
@@ -214,7 +215,9 @@
      и сразу содержимое. Входящие модерации остались на экране «Модерация» (admin-tools-v138.js), сюда ведёт ссылка. */
   function open(host, section) {
     if (!host) return;
-    const sec = SECTIONS.some(x => x[0] === section) ? section : recall();
+    /* «concierge:day» — с отбором «дольше суток»: так открывает плитка «Сегодня» (ADM-003). */
+    const [want, pick0] = String(section || recall()).split(':');
+    const sec = SECTIONS.some(x => x[0] === want) ? want : 'funnel';
     remember(sec);
     const back =
       host.id === 'adminControlV156'
@@ -254,7 +257,7 @@
       if (f) void load(root, 'concierge', { ...calls.filter, [f.dataset.c164Filter]: f.value });
     });
     void maintenance().then(m => m.bindControl(root), error => gimmiCore.report('maintenance', 'control', error));
-    void load(root, sec, {});
+    void load(root, sec, pick0 === 'day' ? { older: '1' } : {});
   }
   /* п. 418: на телефоне таблица читается строками «название — число»: подпись столбца берётся из заголовка. */
   function fill(el, html) {
@@ -331,13 +334,13 @@
         html = flags(d, await (await maintenance()).adminCard(d.can_manage, when));
       }
       else if (sec === 'concierge') {
-        const filter = { city: opts.city || '', category: opts.category || '' };
-        html = concierge(await control('concierge', filter), (await owner('niche').catch(() => null))?.niche || '', filter);
+        const filter = { city: opts.city || '', category: opts.category || '', older: opts.older || '' };
+        html = concierge(await control('concierge', { ...filter, older: !!filter.older }), (await owner('niche').catch(() => null))?.niche || '', filter);
       }
       else if (sec === 'sellers') html = sellers(await control('sellers'));
       else if (sec === 'retention') html = retention(await control('retention'));
       else if (sec === 'market')
-        html = northStar(
+        html = stalled(await control('stalled').catch(() => null /* ignore: прежний сервер списка не знает */)) + northStar(
           await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => {
             if (error) throw error;
             return data;
@@ -409,6 +412,7 @@
       <p class="small" data-c164-visits>До желания: новых браузеров ${num(t.visits)} · регистраций ${num(t.signups)} · посещений: новых ${num(d.sessions?.fresh)}, повторных ${num(d.sessions?.back)}</p></section>
       <div class="c156-grid">${firstStats(f, per)}${stat(pct(t.offer24, t.mature24), 'С предложением за 24 ч', per)}${stat(pct(t.offer48, t.mature48), 'За 48 ч', per)}${stat(pct(t.repeat_buyers, t.buyers), 'Повторные покупатели', per)}</div>
       <p class="c156-note">«Первое предложение» — сколько обычно ждёт желание до первого ответа другого человека; скрытые желания не считаются.
+${d.counted_since ? ` Желания команды и ограниченных аккаунтов тоже: с ${day(d.counted_since)} правило одно для всех сводок, поэтому числа прошлых недель могли измениться.` : ''}
       Доля «за 24/48 ч» считается по желаниям старше суток / двух суток.
       «Новые браузеры» — первые открытия сайта на устройстве, учитываются с ${d.visits_since ? day(d.visits_since) : 'выхода версии 156'}.
       «Посещения»${d.sessions?.since ? ' (считаются с ' + day(d.sessions.since) + ')' : ''} — один раз в день с браузера: новое или повторное.
@@ -906,6 +910,18 @@
       }
       return;
     }
+    if (kind === 'remind') {
+      a.disabled = true;
+      try {
+        await control('stalled_remind', { deal_id: id });
+        a.textContent = 'Напомнили';
+        say('Напоминание отправлено');
+      } catch (err) {
+        a.disabled = false;
+        say(gimmiCore.humanError(err));
+      }
+      return;
+    }
     if (kind === 'maintenance') return (await maintenance()).adminAct(a,say,()=>load(root,'flags',{}));
     if (kind === 'flag') {
       const next = a.dataset.on !== '1';
@@ -1290,13 +1306,15 @@
     calls.niche = niche;
     const n = calls.items.length,
       total = d?.total ?? n,
-      picked = !!(filter.city || filter.category);
+      picked = !!(filter.city || filter.category),
+      late = !!d?.older;
     const many =
       picked && n > 1
         ? `<button type="button" class="btn ghost block" data-c156-act="call-all">Позвать на ${n > 10 ? 'первые 10' : 'все ' + n} одним сообщением</button>`
         : '';
-    return `<div class="c156-row c164-filter">${facet('city', 'Все города', d?.cities, filter.city)}${facet('category', 'Все категории', d?.categories, filter.category)}</div>
-      <p class="c156-note" data-c164-count>Без предложений: ${num(total)}${total > n ? ` · показаны ${num(n)} самых старых` : ''}</p>
+    return `<div class="c156-row c164-filter">${facet('city', 'Все города', d?.cities, filter.city)}
+${facet('category', 'Все категории', d?.categories, filter.category)}${d?.counted ? `<select class="field" data-c164-filter="older" aria-label="Сколько ждут"><option value="">Любой срок</option><option value="1"${late ? ' selected' : ''}>Дольше суток</option></select>` : ''}</div>
+      <p class="c156-note" data-c164-count>Без предложений${late ? ' дольше суток' : ''}: ${num(total)}${total > n ? ` · показаны ${num(n)} самых старых` : ''}</p>
       ${calls.items.map(wishRow).join('') || '<p class="c156-note">Здесь все открытые желания уже с предложениями</p>'}${many}
       <details class="c156-card"><summary>Как работать с разделом и пилотная ниша</summary><p class="c156-note">Открытые желания, на которые ещё никто не ответил, — от самых старых.
       «Позвать» открывает «Поделиться» с готовым текстом и ссылкой, на компьютере — копирует текст. После отправки отметка ставится сама, пять секунд её можно отменить.
@@ -1385,6 +1403,20 @@
       <p class="c156-note">Ответы на свои желания не считаются.${since}</p></section>
       <section class="c156-card"><h3>Перестали отвечать</h3><p class="c156-note">Отвечали раньше, но молчат больше 7 дней (до 60 дней).</p>${silent || '<p class="c156-note">Таких нет</p>'}</section>`;
   }
+  // ADM-002: сделки, где этап не менялся дольше трёх дней: желание, этап, чей шаг, сколько стоит. Без имён, цен и переписки.
+  const STAGE = { selected: 'продавец выбран', agreed: 'условия согласованы', ready: 'готово к передаче', shipped: 'отправлено', started: 'работа начата', work_done: 'работа сделана', received: 'получено' };
+  const STEP = { buyer: 'шаг покупателя', seller: 'шаг продавца', both: 'оба ещё не согласовали условия' };
+  function stalled(d) {
+    if (!d) return '';
+    const row = x => {
+      const told = x.reminded_at && Date.now() - Date.parse(x.reminded_at) < 3 * 864e5;
+      return `<article class="c164-wish" data-stalled="${E(x.deal_id)}"><button type="button" class="c164-wish-main" data-c156-act="wish" data-id="${E(x.request_id)}"><b>${E(x.title)}</b><span>стоит ${age(x.idle_at)} · ${E(STAGE[x.stage] || x.stage)} · ${STEP[x.step] || ''}</span></button>
+        <button type="button" class="btn ghost" data-c156-act="remind" data-id="${E(x.deal_id)}"${told ? ' disabled' : ''}>${told ? 'Напомнили' : 'Напомнить'}</button></article>`;
+    };
+    return `<section class="c156-card"><h3>Сделки без движения${d.total ? ': ' + num(d.total) : ''}</h3>${d.items.map(row).join('')}
+      <p class="c156-note">${d.total ? `Этап не менялся дольше трёх дней${d.total > d.items.length ? `, показаны ${num(d.items.length)} самых старых` : ''}.
+«Напомнить» отправляет обычное уведомление тому, чей сейчас шаг, — не чаще раза в три дня.` : 'Все сделки двигаются: нет таких, где этап не менялся дольше трёх дней.'}</p></section>`;
+  }
   // ГИММИ 158 (AUDIT-110): главная метрика — желания с предложением другого человека за 24 часа.
   function northStar(d) {
     const weeks = d?.weeks || [],
@@ -1418,7 +1450,8 @@
     const rows = list
       .map(
         m =>
-          `<tr><td>${E(m.month)}</td><td>${num(m.active)}</td><td>${num(m.paying)}</td><td>${cost164(m.revenue_rub)}</td><td>${num(m.ai_calls)} · ${cost164(m.ai_rub)}</td><td>${cost164(m.infra_rub)}</td><td>${cost164(m.cost_rub)}</td><td>${cost164(m.revenue_per_active)}</td><td>${cost164(m.cost_per_active)}</td></tr>`
+          `<tr><td>${E(m.month)}</td><td>${num(m.active)}</td><td>${num(m.paying)}</td><td>${cost164(m.revenue_rub)}</td><td>${num(m.ai_calls)}${m.entered === false ? '' : ' · ' + cost164(m.ai_rub)}</td>
+            <td>${m.entered === false ? 'не введено' : cost164(m.infra_rub)}</td><td>${m.entered === false ? 'не введено' : cost164(m.cost_rub)}</td><td>${cost164(m.revenue_per_active)}</td><td>${cost164(m.cost_per_active)}</td></tr>`
       )
       .join('');
     return `<section class="c156-card"><h3>Доход и затраты на активного пользователя</h3><p class="c156-note">Активный — тот, кто за месяц создал желание, предложение или написал сообщение. Выручка — оплаченные заказы тарифов за вычетом возвратов, тестовые оплаты не считаются. Затраты на ИИ — число обращений из журнала × цена одного обращения, которую ты вводишь ниже; затраты на серверы и сервисы — вводятся вручную.</p><div class="c156-scroll"><table class="c156-table" ${weeksOf(list, 'month', 'месяц')}><thead><tr><th>Месяц</th><th>Активные</th><th>Платящие</th><th>Выручка</th><th>ИИ: обращений · ₽</th><th>Серверы и сервисы</th><th>Затраты всего</th><th>Выручка на активного</th><th>Затраты на активного</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Данных пока нет</td></tr>'}</tbody></table></div></section>
@@ -1469,5 +1502,5 @@
     void search(root, false);
   }
 
-  window.gimmiControlV156 = { open, mountUsers, sections: SECTIONS.map(x => x[0]) };
+  window.gimmiControlV156 = { open, mountUsers, flagName, sections: SECTIONS.map(x => x[0]) };
 })();

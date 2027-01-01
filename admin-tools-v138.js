@@ -296,12 +296,23 @@ const ADMIN_DID_V165 = {
   hide_review: 'Скрыт отзыв', show_review: 'Отзыв возвращён', hide_photo: 'Скрыто фото', show_photo: 'Фото возвращено',
   suspend_user: 'Аккаунт ограничен', unsuspend_user: 'Ограничение снято', add_admin: 'Назначен модератор', remove_admin: 'Снят модератор',
   resolve_report: 'Жалоба закрыта: меры приняты', dismiss_report: 'Жалоба закрыта: нарушения нет', reopen_report: 'Жалоба открыта снова',
+  remind_deal: 'Напоминание сторонам сделки', flag_on: 'Включена функция', flag_off: 'Выключена функция', retention_on: 'Включён срок хранения', retention_off: 'Выключен срок хранения',
   photo_copy_review_v156: 'Проверено совпадение фото', name_allow: 'Имя разрешено', name_reset: 'Имя сброшено'
 };
 function adminAuditMarkup() {
-  return `<h2>История модерации</h2><p class="muted small">Последние 100 действий модераторов.</p>
- <button class="btn ghost" data-on-click="loadAdminAudit()">↻ Обновить историю</button><div id="adminAuditResults" style="margin-top:12px"><div class="empty">Загрузка…</div></div>`;
+  return `<h2>История модерации</h2><p class="muted small">Последние 100 действий.</p>
+ <select class="field" id="adminAuditKind" aria-label="Какие действия показать" data-action-change="audit-kind"><option value="">Все действия модераторов</option><option value="settings">Права и настройки</option></select>
+ <button class="btn ghost" style="margin-top:8px" data-on-click="loadAdminAudit()">↻ Обновить историю</button><div id="adminAuditResults" style="margin-top:12px"><div class="empty">Загрузка…</div></div>`;
 }
+gimmiCore.actions.on('audit-kind', () => loadAdminAudit());
+// ADM-005: «Права и настройки» — назначения, переключатели, сроки хранения. Прежний сервер отбора не знает — отбираем назначения сами.
+const auditRows = async kind => {
+  if (!kind) return db.rpc('hochu_admin_audit_list_v161');
+  const own = await db.rpc('hochu_admin_audit_list_v161', { p_kind: kind });
+  if (!['PGRST202', '42883'].includes(own.error?.code)) return own; // второй код — от самой базы
+  const all = await db.rpc('hochu_admin_audit_list_v161');
+  return { ...all, data: (all.data || []).filter(x => /_admin$/.test(x.action)) };
+};
 async function loadAdminAudit() {
   const stamp = accountStampV29();
   if (!user || !isAdmin || adminSection !== 'audit') return;
@@ -309,16 +320,18 @@ async function loadAdminAudit() {
   if (!el) return;
   el.innerHTML = '<div class="empty">Загрузка истории…</div>';
   try {
-    const { data, error } = await db.rpc('hochu_admin_audit_list_v161');
-    if (!accountCurrentV29(stamp) || !el.isConnected) return;
+    const kind = $('adminAuditKind')?.value || '';
+    const [{ data, error }] = await Promise.all([auditRows(kind), kind && lazyScriptV138('control-v156.js')]);
+    if (!accountCurrentV29(stamp) || !el.isConnected || kind !== ($('adminAuditKind')?.value || '')) return;
     if (error) throw error;
     adminAuditEvents = data || [];
     el.innerHTML = adminAuditEvents.length
       ? adminAuditEvents
           .map(
             item => {
-              const { rule, reason, note, ...rest } = item.details || {};
-              return gimmiCore.html`<div class="card admin-log-v165"><b>${ADMIN_DID_V165[item.action] || 'Другое действие'}</b><p class="muted small">${new Date(item.created_at).toLocaleString('ru-RU')}${item.admin_id === user.id ? ' · ты' : ''}</p>${reason || note ? gimmiCore.html`<p class="small">${reason || note}</p>` : ''}
+              const { rule, reason, note, _who: who, _whom: whom, ...rest } = item.details || {};
+              const what = whom || rest.label || (rest.key && window.gimmiControlV156?.flagName({ key: rest.key }));
+              return gimmiCore.html`<div class="card admin-log-v165"><b>${ADMIN_DID_V165[item.action] || 'Другое действие'}${what ? ': ' + what : ''}</b><p class="muted small">${new Date(item.created_at).toLocaleString('ru-RU')}${item.admin_id === user.id ? ' · ты' : who ? ' · ' + who : ''}</p>${reason || note ? gimmiCore.html`<p class="small">${reason || note}</p>` : ''}
   <details><summary>Подробнее</summary><p class="muted small admin-meta">Действие: ${item.action}<br>Кто: ${item.admin_id}<br>Объект: ${item.target_id || '—'}${rule ? gimmiCore.html`<br>Пункт правил: ${rule}` : ''}${Object.keys(rest).length ? gimmiCore.html`<br>${JSON.stringify(rest)}` : ''}</p></details></div>`;
             }
           )
@@ -381,6 +394,8 @@ async function startOwnerPanelV138() {
 const TODAY_GO_V157 = {
   funnel: () => showControlV156('funnel'),
   concierge: () => showControlV156('concierge'),
+  waiting: () => showControlV156('concierge:day'),
+  deals: () => showControlV156('market'),
   health: () => showControlV156('health'),
   classic: () => healthV149(),
   admin: () => navigate('admin'),
@@ -427,13 +442,28 @@ async function todayPanelV157(stamp) {
       old = d.queues_oldest || {};
     // Новый аудит, п. 405: сумма и состав — те же, что во «Входящих модерации» (одна функция базы gimmi_moderation.queues).
     const mod = Object.values(q).reduce((a, x) => a + Number(x || 0), 0);
+    // ADM-001, ADM-002, BIZ-001: сделки без движения, копии, задачи и связь с авторами. Прежний сервер этих полей не даёт — плиток нет.
+    const hours = v => (v ? (Date.now() - Date.parse(v)) / 36e5 : Infinity);
+    const span = h => (h === Infinity ? 'нет' : h < 48 ? Math.floor(h) + ' ч' : Math.floor(h / 24) + ' дн');
+    const b = d.backup, w = d.delivery, r = d.reach;
+    const more = [
+      ...(d.stalled ? [[n(d.stalled.n), 'сделок без движения дольше 3 дней' + (d.stalled.n ? ', самая старая — ' + span(hours(d.stalled.oldest)) : ''), 'deals', d.stalled.n > 0]] : []),
+      ...(b ? [[span(Math.max(hours(b.db), hours(b.files))), `копии базы и файлов; восстановление проверено: ${span(hours(b.check))}${b.check && !b.check_ok ? ', не прошло' : ''}`, 'health', Math.max(hours(b.db), hours(b.files), hours(b.check)) > 36 || !b.check_ok]] : []),
+      ...(w ? [[n(Number(w.task_errors) + Number(w.push_lost)), `сбоев: фоновые задачи ${n(w.task_errors)}, уведомления ${n(w.push_lost)}${hours(w.tick_at) > 1 ? '; задачи стоят больше часа' : ''}`, 'health', w.task_errors > 0 || w.push_lost > 0 || hours(w.tick_at) > 1]] : [])
+    ];
+    const notes = [
+      r && `Авторы открытых желаний, которым придёт уведомление вне сайта: ${n(r.reached)} из ${n(r.authors)}${r.authors ? ' (' + Math.round((r.reached * 100) / r.authors) + '%)' : ''}. Писем в очереди: ${n(d.mail_queue)}.`,
+      d.counted && 'Не считаются желания команды, скрытые и ограниченных аккаунтов.'
+    ].filter(Boolean);
     const tiles = [
       [`${n(d.users_today)} / ${n(d.users_7d)}`, 'новых людей: сегодня / 7 дней', 'funnel'],
       [`${n(d.wishes_today)} / ${n(d.wishes_7d)}`, 'новых желаний: сегодня / 7 дней', 'funnel'],
-      [n(d.no_offer_24h), 'желаний без предложений дольше суток', 'concierge', d.no_offer_24h > 0],
+      [n(d.no_offer_24h), 'желаний без предложений дольше суток', d.counted ? 'waiting' : 'concierge', d.no_offer_24h > 0],
+      ...more.slice(0, 1),
       [n(mod), 'дел модерации', 'admin', mod > 0],
       [n(d.errors_24h), 'ошибок за сутки', 'health', d.errors_24h > 0],
-      [`${n(d.db_percent)}%`, 'база от лимита 500 МБ', 'health', d.db_percent >= 70]
+      [`${n(d.db_percent)}%`, 'база от лимита 500 МБ', 'health', d.db_percent >= 70],
+      ...more.slice(1)
     ];
     const queues = [
       ['reports', 'Жалобы', 'admin'],
@@ -448,7 +478,8 @@ async function todayPanelV157(stamp) {
       ['suspensions', 'Ограничения старше 90 дней', 'admin']
     ];
     host.innerHTML = H`<h2>Сегодня</h2><div class="today-grid-v157">${tiles.map(([v, t, go, hot]) => H`<button type="button" class="today-tile-v157${hot ? ' is-hot' : ''}" data-action="today-go" data-go="${go}"><b>${v}</b><span>${t}</span></button>`)}</div>
-   <div class="today-queues-v157" aria-label="Входящие модерации"><span>Входящие модерации:</span>${queues.map(([k, t, go]) => H`<button type="button" class="today-q-v157${Number(q[k]) ? ' is-hot' : ''}" data-action="today-go" data-go="${go}">${t} ${n(q[k])}${Number(q[k]) && old[k] ? ' · ждёт ' + adminModV158.wait(old[k]) : ''}</button>`)}</div>`;
+   <div class="today-queues-v157" aria-label="Входящие модерации"><span>Входящие модерации:</span>${queues.map(([k, t, go]) => H`<button type="button" class="today-q-v157${Number(q[k]) ? ' is-hot' : ''}" data-action="today-go" data-go="${go}">${t} ${n(q[k])}${Number(q[k]) && old[k] ? ' · ждёт ' + adminModV158.wait(old[k]) : ''}</button>`)}</div>
+    ${notes.length ? H`<p class="small muted">${notes.join(' ')}</p>` : ''}`;
   } catch (e) {
     if (!host.isConnected) return;
     host.innerHTML = '<p class="notice small">Блок «Сегодня» недоступен: ' + esc(gimmiCore.humanError(e)) + '</p>';
@@ -493,7 +524,7 @@ async function loadOwnerAnalytics() {
         )
         .join('') +
       '</div>' +
-      '<h2>📈 Последние 14 дней</h2><div class="card"><p class="small muted">Тёмно-зелёный — заявки, светло-зелёный — регистрации. Шкала общая.</p><div style="display:flex;gap:5px;align-items:end;height:150px;overflow-x:auto">' +
+      '<h2>📈 Последние 14 дней</h2><div class="card"><p class="small muted">Тёмно-зелёный — заявки, светло-зелёный — регистрации. Шкала общая.' + (d.tz ? ' Сутки — по Екатеринбургу.' : '') + '</p><div style="display:flex;gap:5px;align-items:end;height:150px;overflow-x:auto">' +
       daily
         .map(
           x =>
@@ -527,7 +558,8 @@ async function loadOwnerAnalytics() {
             .join('')
         : '<p class="muted">Пока нет заявок</p>') +
       '</div>' +
-      '<p class="notice">Оборот рассчитан по ценам выбранных предложений в завершённых сделках. Платежи не проверяются. Конверсия = завершённые сделки / все созданные заявки; это не конверсия уникальных покупателей.</p>';
+      '<p class="notice">Оборот, ₽, рассчитан по ' +
+       (d.counted ? 'ценам, записанным в завершённых сделках' : 'ценам выбранных предложений в завершённых сделках') + '. Платежи не проверяются.' + (d.counted ? ' Заявки команды, скрытые и ограниченных аккаунтов не считаются.' : '') + ' Конверсия = завершённые сделки / все созданные заявки; это не конверсия уникальных покупателей.</p>';
     window.gimiCloseV117?.addStats(); // причины закрытия желаний за период
   } catch (e) {
     if (!accountCurrentV29(stamp) || !host.isConnected) return;

@@ -69,9 +69,17 @@
   window.gimiSafeImageV115 = safeImage;
   /* ГИММИ 156 (AUD-017, частично): фото желаний, откликов и «Вместе дешевле» сохраняются с длинной стороной до 1280 px
      (было 1600) — этого хватает для полноэкранного просмотра на телефоне и компьютере, файл меньше примерно на треть.
-     Уже загруженные фото не меняются. Превью 320 px пока не делаем: корзина открытая, и превью нужно удалять вместе с оригиналом при модерации,
-     замене фото и удалении аккаунта — это серверная часть (image-check, протоколы удаления). */
+     Уже загруженные фото не меняются. */
   const PHOTO_SIDE_V156 = 1280;
+  /* PERF-009: рядом с фото желания лежит копия до 320 px «<номер>-s.jpg» для списков. Есть ли она, видно по самому номеру: цифра
+     версии 8 (RFC 9562 — «свой вид номера») вместо 4, лишних запросов нет. Копия не загрузилась или стёрта — показываем само фото.
+     Стирает копию база вместе с фото (gimmi_files.small_gone). Выключатель — photo_small. */
+  const noSmall = new Set();
+  const smallPath = path => /^[^/]+\/[^/]+\/[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f-]{21}\.[a-z]+$/.test(path) && !noSmall.has(path) ? path.replace(/(\.[a-z]+)$/, '-s$1') : '';
+  window.gimmiSmall = {
+    id: () => (window.gimmiV156?.flags?.has('photo_small') ? crypto.randomUUID().replace(/^(.{14})4/, '$18') : ''),
+    path: smallPath
+  };
   window.gimiVerifyPhotoV133 = async (bucket, path, actor = typeof user !== 'undefined' ? user?.id : null) => {
     if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
     try {
@@ -117,7 +125,8 @@
       }
       const checked = await window.gimiVerifyPhotoV133(bucket, path, actor);
       if (checked.error) { if (checked.rejected) pending.delete(key); return checked; }
-      pending.delete(key); return { ...staged.uploaded, gimiVerifiedV133: true };
+      pending.delete(key); if (bucket === 'hochu-request-images' && smallPath(path)) void gimmiCore.lazy('files-v164.js', () => window.gimmiFiles).then(f => f.small(bucket, path, file, actor)).catch(() => { /* ignore: без копии покажем само фото */ });
+      return { ...staged.uploaded, gimiVerifiedV133: true };
     };
   }
   /* Проверка сразу при выборе фото в желании: неподходящий файл убираем и объясняем почему. */
@@ -172,6 +181,9 @@
     setRequestPhotoSourceV58 = function (image, record) {
       image.dataset.originalSrcV58 = record.url;
       const cover = image.closest('.request-cover');
+      /* В рамке, где на точки экрана хватает 340 px, — маленькая копия. Ширина 0 — ещё не разложено: берём само фото. */
+      const wide = (cover || image.parentElement)?.clientWidth || 999, small = wide * devicePixelRatio <= 340 && PUBLIC_BASE ? smallPath(image.dataset.requestPhoto || '') : '';
+      if (small) record = { url: PUBLIC_BASE + small };
       if (!cover) { if(image.getAttribute('src')!==record.url)image.src = record.url; return; }
       if (image.dataset.coverObservedV58 === record.url) return;
       image.dataset.coverObservedV58 = record.url;
@@ -187,6 +199,7 @@
     const image = event.target;
     if (!(image instanceof HTMLImageElement) || !image.dataset.requestPhoto) return;
     const path = image.dataset.requestPhoto;
+    if (smallPath(path) && image.src.includes(smallPath(path))) { noSmall.add(path); delete image.dataset.coverObservedV58; image.src = image.dataset.originalSrcV58; return; }
     if (retried.has(path)) return;
     retried.add(path);
     delete stored[path];

@@ -145,6 +145,8 @@ const view = page => page.evaluate(() => {
 const row = async page => (await view(page))?.rows[0] || null;
 const state = (page, want, ms = 15000) => page.waitForFunction(st => document.querySelector('.overlay.show form.chat-composer [data-upload-item-v127]')?.dataset.uploadStateV127 === st, want, { timeout: ms }).then(() => true).catch(() => false);
 const gone = (page, ms = 15000) => page.waitForFunction(() => !!document.querySelector('.overlay.show form.chat-composer') && !document.querySelector('.overlay.show form.chat-composer [data-upload-item-v127]'), null, { timeout: ms }).then(() => true).catch(() => false);
+/* SEC-003: между загрузкой и записью сообщения сервер проверяет файл — ждём итога записи, а не 300 мс. */
+const unsaved = page => page.waitForFunction(() => /не сохранено|не получен/.test(document.querySelector('.overlay.show form.chat-composer [data-upload-item-v127]')?.textContent || ''), null, { timeout: 15000 }).then(() => true).catch(() => false);
 const attach = async (page, file) => { await page.setInputFiles(PICK, file); await S.settle(page, 1500, 100); };
 const type = (page, text) => page.fill(F + ' textarea[name=body]', text);
 const send = async (page, wait = 300) => { await page.click(SEND); await page.waitForTimeout(wait); };
@@ -376,7 +378,7 @@ async function saving(browser, mode) {
   console.log('  — файл загружен, сервер отказал в сохранении сообщения');
   let undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'error');
   await attach(p, PDF); await type(p, 'Договор на подпись');
-  await send(p); check(`${tag}: файл в хранилище, сообщение не сохранено — «Готов к отправке»`, await state(p, 'ready'), await view(p));
+  await send(p); check(`${tag}: файл в хранилище, сообщение не сохранено — «Готов к отправке»`, await unsaved(p) && await state(p, 'ready'), await view(p));
   let v = await view(p), r = v.rows[0];
   check(`${tag}: сбой сохранения отличён от сбоя загрузки: названа причина и сказано, что файл уже в хранилище`, /Сообщение не сохранено: Достигнут лимит сообщений\. Файл уже в хранилище — при повторной отправке он не загружается заново/.test(r.reason) && r.status === 'Готов к отправке', r);
   check(`${tag}: общего красного сообщения формы нет, кнопка отправки прежняя`, v.feedback === '' && v.send.icon && !v.send.disabled, v);
@@ -390,7 +392,7 @@ async function saving(browser, mode) {
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'lost');
   await attach(p, PHOTO); await type(p, 'Фото товара');
-  await send(p); check(`${tag}: ответа нет — вложение остаётся в форме`, await state(p, 'ready'), await view(p));
+  await send(p); check(`${tag}: ответа нет — вложение остаётся в форме`, await unsaved(p) && await state(p, 'ready'), await view(p));
   r = await row(p);
   check(`${tag}: честно сказано, что сообщение могло сохраниться и что повтор не создаст дубль`, /Ответ сервера не получен: сообщение могло сохраниться\. Нажми «Отправить» ещё раз — дубля не будет/.test(r.reason), r);
   check(`${tag}: на сервере сообщение уже есть (одно)`, msgs(chat) === 2 && linked(chat) === 2);
@@ -400,7 +402,7 @@ async function saving(browser, mode) {
   console.log('  — потерянный ответ, затем «Убрать»: связанный файл не удаляется');
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'lost');
-  await attach(p, PDF); await type(p, 'Ещё договор'); await send(p); await state(p, 'ready'); await undo();
+  await attach(p, PDF); await type(p, 'Ещё договор'); await send(p); await unsaved(p); await undo();
   await p.click(ACT('remove'));
   check(`${tag}: файл сохранённого сообщения остаётся в хранилище (сервер не даёт удалить связанный файл)`, await until(() => store.removes.length === 1) && objs(a) === 3 && linked(chat) === 3 && msgs(chat) === 3, [store.removes, objs(a), linked(chat)]);
   check(`${tag}: переписка обновилась и показывает сохранённое сообщение`, await until(() => p.evaluate(() => document.querySelectorAll('.overlay.show #directMessagesV237 [data-chat-message-v37]').length >= 3), 9000));
@@ -415,7 +417,7 @@ async function saving(browser, mode) {
   console.log('  — запрос сохранения не дошёл до сервера');
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'drop');
-  await attach(p, PDF); await type(p, 'Третий договор'); await send(p); await state(p, 'ready'); await undo();
+  await attach(p, PDF); await type(p, 'Третий договор'); await send(p); await unsaved(p); await undo();
   check(`${tag}: сообщение не сохранено, файл загружен один раз`, msgs(chat) === 4 && store.posts.length === 1 && objs(a) === 5);
   await p.dblclick(SEND);
   check(`${tag}: повтор (двойным нажатием) — одно сообщение, файл не загружался заново`, await gone(p) && await until(() => msgs(chat) === 5) && linked(chat) === 5 && store.posts.length === 1 && objs(a) === 5, [msgs(chat), linked(chat), store.posts.length]);
@@ -522,7 +524,7 @@ async function reloading(browser, mode) {
   console.log('  — файл загружен, сообщение не сохранено, перезагрузка');
   calm(); resetStore();
   let undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'error');
-  await attach(p, PDF); await type(p, 'Договор'); await send(p); await state(p, 'ready'); await undo();
+  await attach(p, PDF); await type(p, 'Договор'); await send(p); await unsaved(p); await undo();
   check(`${tag}: перед перезагрузкой файл лежит в хранилище без сообщения`, objs(a) === 1 && linked(chat) === 0);
   await reload(p); await openDirect(p, chat);
   check(`${tag}: после перезагрузки неиспользованный файл удалён из хранилища`, await until(() => objs(a) === 0, 9000), [objs(a), store.removes]);
@@ -531,7 +533,7 @@ async function reloading(browser, mode) {
   console.log('  — сообщение сохранено, ответ потерялся, перезагрузка');
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'lost');
-  await attach(p, PHOTO); await type(p, 'Фото'); await send(p); await state(p, 'ready'); await undo();
+  await attach(p, PHOTO); await type(p, 'Фото'); await send(p); await unsaved(p); await undo();
   await reload(p); await openDirect(p, chat); await S.settle(p, 1500, 500);
   v = await view(p);
   check(`${tag}: файл сохранённого сообщения не удалён, ложного «не отправлен» нет`, objs(a) === 1 && linked(chat) === 1 && msgs(chat) === 1 && v.notice === '' && store.removes.length === 1, [objs(a), linked(chat), v.notice, store.removes]);
@@ -540,7 +542,7 @@ async function reloading(browser, mode) {
   console.log('  — вкладка-двойник не трогает вложение, которое ещё ждёт отправки в исходной вкладке');
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'error');
-  await attach(p, PDF); await type(p, 'Жду во второй вкладке'); await send(p); await state(p, 'ready'); await undo();
+  await attach(p, PDF); await type(p, 'Жду во второй вкладке'); await send(p); await unsaved(p); await undo();
   const mark = await p.evaluate(id => sessionStorage.getItem('gimi_upload_v127:' + id), a.id), had = objs(a), base = msgs(chat);
   const p2 = await A.open(); await wire(A, p2); await ready(p2); await aim(p2);
   await p2.evaluate(([id, value]) => sessionStorage.setItem('gimi_upload_v127:' + id, value), [a.id, mark]); /* так выглядит продублированная вкладка */
@@ -552,7 +554,7 @@ async function reloading(browser, mode) {
   console.log('  — проверить не удалось (нет связи с хранилищем)');
   calm(); resetStore();
   undo = await breakSave(p, A, 'hochu_comfort_v54', 'send', 'error');
-  await attach(p, PDF); await send(p); await state(p, 'ready'); await undo();
+  await attach(p, PDF); await send(p); await unsaved(p); await undo();
   await reload(p);
   const down = route => route.request().method() === 'DELETE' ? route.abort('internetdisconnected') : route.fallback();
   await p.route(HOST_STORAGE, down);

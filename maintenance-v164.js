@@ -15,6 +15,10 @@
         : 'Идут работы. Запись закрыта до завершения вручную' + (due && Number.isFinite(due.getTime()) ? '. Плановый срок: '+gimmiCore.clock(due) : '') + '.';
     }
   }
+  /* MIG-019: сервер сообщил новый адрес — сайт переехал насовсем. Чужую схему и мусор не открываем. */
+  function newHome(value) {
+    try { const at = new URL(value); return at.protocol === 'https:' && !at.username ? at : null; } catch { return null; /* ignore: адреса нет */ }
+  }
   function show(status) {
     last = status;
     active = !!status?.enabled;
@@ -26,6 +30,11 @@
       banner.id='gimmi-maintenance-banner'; banner.className='notice';
       banner.setAttribute('role','status');
       document.body.insertBefore(banner,document.body.firstChild);
+    }
+    const home = newHome(status.moved_to);
+    if (home) {
+      banner.innerHTML = gimmiCore.html`<b>ГИММИ переехал.</b> Аккаунт и желания — на новом адресе, здесь публиковать уже нельзя.<br><a class="btn g-btn" href="${home.href}" rel="noopener">Открыть ГИММИ</a>`;
+      return;
     }
     const time = status.until_at && new Date(status.until_at);
     const until = time && Number.isFinite(time.getTime()) && !status.overdue && time > Date.now()
@@ -85,9 +94,29 @@
       ? '<label class="small">Плановый срок (мин)<input class="field" type="number" min="1" max="1440" step="1" value="30" data-maintenance-minutes></label>' : '';
     const label=s.enabled ? 'Завершить работы и разрешить запись' : 'Остановить публикацию и фоновые задачи';
     const button=manage ? `<button type="button" class="btn" data-c156-act="maintenance" data-on="${s.enabled ? 1 : 0}">${label}</button>` : '';
-    return `<section class="c156-card"><h3>Идут работы</h3><p class="small">${description}</p>${overdue}${duration}${button}</section>`;
+    /* Поле — только когда сервер его знает: до миграции прежний вид. */
+    const address=manage && s.enabled && 'moved_to' in s
+      ? gimmiCore.html`<label class="small">Новый адрес, если сайт переехал<input class="field" type="url" maxlength="200" placeholder="https://" value="${s.moved_to || ''}" data-maintenance-address></label>
+        <p class="small muted">Посетители увидят «ГИММИ переехал» и кнопку. Пусто — обычная полоса. После завершения работ адрес стирается.</p>
+        <button type="button" class="btn ghost" data-c156-act="maintenance" data-address="1">Сохранить адрес</button>` : '';
+    return `<section class="c156-card"><h3>Идут работы</h3><p class="small">${description}</p>${overdue}${duration}${button}${address}</section>`;
+  }
+  async function saveAddress(a,say,reload) {
+    const value=a.closest('section')?.querySelector('[data-maintenance-address]')?.value.trim() || '', home=newHome(value);
+    if(value && !home) return say('Нужен адрес вида https://gimmi.ru');
+    a.disabled=true;
+    try {
+      if(home && !await gimmiCore.ask({title:'Отправить всех на '+home.host+'?',text:'Каждый посетитель этого сайта увидит «ГИММИ переехал» и кнопку на '+home.href+'. Проверь адрес по буквам.',input:false,ok:'Показать адрес',cancel:'Отмена'})) return;
+      const {data,error}=await db.rpc('gimmi_maintenance_address',{p_url:home ? home.href : ''});
+      if(error) throw error;
+      faultGeneration++; lastAt=Date.now(); show(data);
+      say(home ? 'Новый адрес показан' : 'Адрес убран');
+      reload();
+    } catch(error) { say(gimmiCore.humanError(error)); }
+    finally { a.disabled=false; }
   }
   async function adminAct(a,say,reload) {
+    if(a.dataset.address) return saveAddress(a,say,reload);
     const next=a.dataset.on!=='1';
     const minutes=Number(a.closest('section')?.querySelector('[data-maintenance-minutes]')?.value);
     if(next && (!Number.isInteger(minutes)||minutes<1||minutes>1440)) return say('Укажи от 1 до 1440 минут');

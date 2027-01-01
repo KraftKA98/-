@@ -339,6 +339,30 @@ function makePage({ elements = {} } = {}) {
   await wait(1700);
   const full = channels[channels.length - 1]; full.status('SUBSCRIBED');
   check('live: при 500 чатах новый попадает в подписку первым', full !== nxt && full.bindings.find(x => x.table === 'hochu_direct_messages_v237')?.filter.startsWith('chat_id=in.(' + LATE), full.bindings.map(x => x.filter.slice(0, 80)));
+
+  /* Аудит 164.3.136, DB-001: личная тема вместо подписок на таблицы — по выключателю live_topic, с возвратом на прежний способ. */
+  {
+    const ROW = { 'o-live': { id: 'o-live', request_id: 'req-open', seller_id: 's', price: 55 } }, asked = [], UID2 = UID;
+    let auth = 0; const plainFrom = P.ctx.__mockDb.from;
+    P.ctx.__mockDb.realtime = { setAuth() { auth++; return Promise.resolve(); } };
+    P.ctx.__mockDb.channel = function (name, opts) { const c = { name, opts, bindings: [], on(type, filter, cb) { this.bindings.push({ type, ...filter, cb }); return this; }, subscribe(cb) { this.status = cb; return this; } }; channels.push(c); return c; };
+    P.ctx.__mockDb.from = table => table !== 'offers' ? plainFrom(table) : { select(cols) { const q = { eq(k, id) { q.id = id; return q; }, maybeSingle() { asked.push(cols); return Promise.resolve({ data: ROW[q.id] || null, error: null }); }, in() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: [], error: null }); } }; return q; } };
+    P.ctx.gimmiV156 = { flags: new Set(['live_topic']), loadFlags() { return Promise.resolve(this.flags); } };
+    P.run(`user = { id: '${UID2}' }`); live.stop(); scopeCalls.length = 0; T.start(); await wait(50);
+    const topic = channels[channels.length - 1];
+    check('live: личная тема — один закрытый канал «user:<id>», без условий и списков id', topic.name === 'user:' + UID2 && topic.opts?.config?.private === true && topic.bindings.length === 1 && topic.bindings[0].type === 'broadcast' && auth === 1 && !scopeCalls.length, [topic, auth, scopeCalls]);
+    topic.status('SUBSCRIBED');
+    const say = (table, type, row) => topic.bindings[0].cb({ payload: { table, type, row, at: String(Math.random()) } });
+    const n0 = P.count('loadNotifications'); say('notifications', 'INSERT', { id: 'n-topic' }); await wait(600);
+    check('live: тема — уведомление загружено', P.count('loadNotifications') === n0 + 1);
+    say('offers', 'INSERT', { id: 'o-live' }); say('offers', 'UPDATE', { id: 'o-live' }); say('offers', 'INSERT', { id: 'o-hidden' }); await wait(400);
+    check('live: тема — строка предложения взята запросом, два события подряд — один запрос, недоступная строка не показана', asked.length === 2 && /"o-live".*55/.test(P.run('JSON.stringify(offers)')) && !/o-hidden/.test(P.run('JSON.stringify(offers)')), asked);
+    topic.status('CHANNEL_ERROR'); await wait(2300);
+    const again = channels[channels.length - 1]; again.status('CHANNEL_ERROR'); await wait(4300);
+    const old = channels[channels.length - 1];
+    check('live: тема дважды не подключилась — прежние подписки на таблицы', again !== topic && again.name === 'user:' + UID2 && old.name.startsWith('gimmi-live-v151-') && old.bindings.some(x => x.type === 'postgres_changes'), channels.slice(-3).map(c => c.name));
+    live.stop();
+  }
 }
 
 console.log(`\ninfra_v151_test.mjs: пройдено ${passed}, ошибок ${failed}`);
