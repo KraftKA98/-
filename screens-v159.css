@@ -144,7 +144,7 @@
   }
   /* Самые узкие телефоны: заголовок и кнопка в одну строку — у кнопки остаётся только знак «＋» (подпись — в aria-label) */
   @media (max-width:374px){
-    #catalogCreateV60 .cc-short-v163{display:none}
+    #catalog #catalogCreateV60 .cc-short-v163{display:none}
     #catalogCreateV60{min-width:44px;min-height:44px;justify-content:center}
   }
 }
