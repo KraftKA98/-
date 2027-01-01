@@ -96,7 +96,9 @@
     const button=manage ? `<button type="button" class="btn" data-c156-act="maintenance" data-on="${s.enabled ? 1 : 0}">${label}</button>` : '';
     /* Поле — только когда сервер его знает: до миграции прежний вид. */
     const address=manage && s.enabled && 'moved_to' in s
-      ? gimmiCore.html`<label class="small">Новый адрес, если сайт переехал<input class="field" type="url" maxlength="200" placeholder="https://" value="${s.moved_to || ''}" data-maintenance-address></label><p class="small muted">Посетители увидят «ГИММИ переехал» и кнопку. Пусто — обычная полоса. После завершения работ адрес стирается.</p><button type="button" class="btn ghost" data-c156-act="maintenance" data-address="1">Сохранить адрес</button>` : '';
+      ? gimmiCore.html`<label class="small">Новый адрес, если сайт переехал<input class="field" type="url" maxlength="200" placeholder="https://" value="${s.moved_to || ''}" data-maintenance-address></label>
+        <p class="small muted">Посетители увидят «ГИММИ переехал» и кнопку. Пусто — обычная полоса. После завершения работ адрес стирается.</p>
+        <button type="button" class="btn ghost" data-c156-act="maintenance" data-address="1">Сохранить адрес</button>` : '';
     return `<section class="c156-card"><h3>Идут работы</h3><p class="small">${description}</p>${overdue}${duration}${button}${address}</section>`;
   }
   async function saveAddress(a,say,reload) {
