@@ -412,6 +412,7 @@
     "deal_rules_browser.cjs",
     "deal_screen_browser.cjs",
     "push_phone_v164_browser.cjs",
+    "move_site_v164_browser.cjs",
     "refresh_again_v164_browser.cjs",
     "write_deadline_v164_browser.cjs",
     "clock_behind_v164_browser.cjs",

@@ -131,7 +131,7 @@
   document.addEventListener('gimmi:account', event =>
     setTimeout(() => {
       if (event.detail?.signedIn) {
-        if (window.HOCHU_CONFIG?.moved) void ui('offer', { moved: true }); // MIG-003: подписка осталась на прежнем адресе
+        again();
         return void check().then(repaint);
       }
       repaint();
@@ -178,6 +178,9 @@
       .lazy('push-ui-v164.js', () => gimmiCore.hooks.count('push:ui'))
       .then(() => gimmiCore.hooks.runAsync('push:ui', { name, ...ctx }))
       .catch(report);
+  /* MIG-003: после переезда подписка осталась на прежнем адресе — предлагаем включить уведомления здесь (окно спросит один раз). */
+  const again = () => window.HOCHU_CONFIG?.moved && me() && void ui('offer', { moved: true });
+  again();
   gimmiCore.hooks.on('push:api', box =>
     Object.assign(box, { call, current, subscribe, bind, mark, keep, me, owner, repaint, ios, standalone, supported })
   );
