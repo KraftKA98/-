@@ -4,6 +4,11 @@
  if(!theme)return;
  const icon=document.getElementById('visionToggle');
  gimmiCore.style('vision-v164',`
+html[data-vision] #home #wishInputV64{min-height:2.5em;padding-block:6px}
+html[data-vision] #home .wf-short-v164 ol{flex-direction:column;align-items:flex-start;gap:8px}
+html[data-vision] #home .wf-short-v164 ol li{width:auto;flex:none}
+html[data-vision] #home .wf-short-v164 ol li::before,html[data-vision] #home .wf-short-v164 ol li::after{content:none}
+html[data-vision] #home .wf-short-v164 ol li{list-style:decimal inside}
 #visionToggle{position:relative}
 #visionToggle[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
 #visionToggle[aria-pressed=true]::after{content:"✓";position:absolute;right:1px;top:0;font-size:14px;line-height:1}
@@ -50,9 +55,12 @@ html[data-contrast] :is(button.active,button[aria-selected=true]){text-decoratio
 <label><input id="visionContrast" type="checkbox">Высокий контраст</label><p>Можно увеличивать страницу двумя пальцами.</p><button type="button" class="btn">Готово</button>`;
  document.body.append(box);
  const [on,strong]=box.querySelectorAll('input'),size=box.querySelector('select');
+ const wish=document.getElementById('wishInputV64');
+ const example=wish?.placeholder;
  function apply(value){
   state=/^[01][012][01]$/.test(value)?value:'010';
   on.checked=state[0]==='1';size.value=state[1];strong.checked=state[2]==='1';
+  if(wish)wish.placeholder=on.checked?'Я хочу…':example;
   icon.setAttribute('aria-pressed',String(on.checked));
   root.toggleAttribute('data-vision',on.checked);
   root.toggleAttribute('data-contrast',strong.checked&&on.checked);
