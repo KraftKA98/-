@@ -73,7 +73,7 @@ console.log('3. П. 589: одно уведомление о встрече, тр
   const M = meet(A, 'Книжный клуб в парке', 5), mine = {};
   for (const p of P.slice(0, 3)) mine[p] = act(p, 'propose', terms(M)).d.proposals.find(x => x.is_mine).id;
   let n = notes(A, M);
-  check('три предложения — одна запись «Предложений: 3»', n.length === 1 && n[0].title === 'Новое предложение условий' && /Предложений: 3\./.test(n[0].body), n);
+  check('три предложения — одна запись «Предложений: 3»', n.length === 1 && n[0].title === 'Предложили условия встречи' && /Предложений: 3\./.test(n[0].body), n);
   act(P[2], 'withdraw', { id: M, proposal_id: mine[P[2]] });
   n = notes(A, M);
   check('отозвали одно — в той же записи 2', n.length === 1 && /Предложений: 2\./.test(n[0].body), n);

@@ -83,7 +83,7 @@ console.log('2. Суммы одним видом, вопрос и ответ ц�
   const started = run(A, `select public.hochu_auction_start_v244(${q(T)}::uuid, 24, 500)`);
   const o1 = offer(B, T, 50000), o2 = offer(S2, T, 49000); drain();
   const beaten = told(B, 'Твою цену перебили')[0];
-  check('«Твою цену перебили»: лучшая цена и твоя', started.ok && !!o1 && !!o2 && beaten?.body === 'Лучшая цена теперь 49 000 ₽, твоя — 50 000 ₽. Можно снизить свою ставку до окончания торгов.' && beaten.subject === 'Холодильник двухкамерный', [started, beaten]);
+  check('«Твою цену перебили»: лучшая цена и твоя', started.ok && !!o1 && !!o2 && beaten?.body === 'Лучшая цена теперь 49 000 ₽, твоя — 50 000 ₽. Можно снизить свою цену до окончания торгов.' && beaten.subject === 'Холодильник двухкамерный', [started, beaten]);
   const lower = run(B, `select public.hochu_auction_lower_v244(${q(o1)}::uuid, 48000::numeric, 50000::numeric)`); drain();
   check('«Продавец снизил цену»: сумма с пробелом', lower.ok && told(A, 'Продавец снизил цену').some(n => n.body === 'Новая цена 48 000 ₽ по желанию «Холодильник двухкамерный»'), [lower, told(A, 'Продавец снизил цену')]);
 }

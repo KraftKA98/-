@@ -45,7 +45,7 @@ console.log('2–3. Торги: шаг ставки и конец торгов (
   check('ставка ровно на шаг ниже принимается', step.ok && admin(`select min(price) from public.offers where request_id = ${q(W)}`) === '49500.00', step);
   force(`update hochu_auction_private.auctions set starts_at = clock_timestamp() - interval '1 day', ends_at = clock_timestamp() - interval '2 minutes' where request_id = ${q(W)}`);
   const late = offer(C, W, 40000);
-  check('правило 3: ставка после конца торгов отклоняется — «Торги завершены»', refused(late, /^Торги завершены\. Новые ставки не принимаются$/) && admin(`select count(*) from public.offers where request_id = ${q(W)}`) === '2', late);
+  check('правило 3: ставка после конца торгов отклоняется — «Торги завершены»', refused(late, /^Торги завершены\. Новые цены не принимаются$/) && admin(`select count(*) from public.offers where request_id = ${q(W)}`) === '2', late);
 }
 
 console.log('4. Один отзыв на сделку (уникальность seller_reviews.deal_id)');

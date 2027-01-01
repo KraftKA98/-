@@ -61,7 +61,7 @@ console.log('759. Продавец снимает предложение');
   check('другому продавцу того же желания — тоже поздно', refused(take(S2, o2, 'sold'), /^Покупатель уже выбрал продавца или закрыл желание$/) && state(o2) === 'нет');
   const T = wish(A, 'Ищу холодильник двухкамерный'); run(A, `select public.hochu_auction_start_v244(${q(T)}::uuid, 24, 500)`);
   const bid = offer(B, T, 50000);
-  check('во время торгов — отказ', refused(take(B, bid, 'sold'), /^Идут торги: ставку можно отозвать только в первые 10 минут$/) && state(bid) === 'нет');
+  check('во время торгов — отказ', refused(take(B, bid, 'sold'), /^Идут торги: цену можно отозвать только в первые 10 минут$/) && state(bid) === 'нет');
   force(`update hochu_auction_private.auctions set starts_at = clock_timestamp() - interval '1 day', ends_at = clock_timestamp() - interval '2 minutes' where request_id = ${q(T)}`);
   check('после торгов — можно', take(B, bid, 'sold').ok && state(bid) === 'false sold 1', state(bid));
 }

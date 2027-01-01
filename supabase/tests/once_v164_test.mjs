@@ -148,10 +148,10 @@ console.log('9. «Идём вместе»: создание и «Собрать�
   check('ответ потерян → повтор с тем же номером: встреча одна, повтор вернул её же', one.ok && two.ok && JSON.parse(one.out).id === JSON.parse(two.out).id && open() === 1, [one, two, open()]);
   const first = JSON.parse(one.out).id;
   const many = await together(Array.from({ length: 12 }, (_, i) => [M, meet('Встреча номер ' + (i + 1), { client_key: key() })]));
-  const made = many.filter(r => r.ok).length, said = many.filter(r => refused(r, /^Одновременно можно вести до 5 желаний$/)).length;
-  check('12 одновременных созданий: открыто 5, остальные получили «Одновременно можно вести до 5 желаний»', open() === 5 && made === 4 && said === 8, { open: open(), made, said, sample: many.find(r => !r.ok) });
+  const made = many.filter(r => r.ok).length, said = many.filter(r => refused(r, /^Одновременно можно вести до 5 встреч$/)).length;
+  check('12 одновременных созданий: открыто 5, остальные получили «Одновременно можно вести до 5 встреч»', open() === 5 && made === 4 && said === 8, { open: open(), made, said, sample: many.find(r => !r.ok) });
   const sixth = run(M, meet('Шестая встреча'));
-  check('шестая встреча по-прежнему отклоняется, седьмой записи нет', refused(sixth, /^Одновременно можно вести до 5 желаний$/) && open() === 5, sixth);
+  check('шестая встреча по-прежнему отклоняется, седьмой записи нет', refused(sixth, /^Одновременно можно вести до 5 встреч$/) && open() === 5, sixth);
 
   force(`update gimi_meet_private.meets set status = 'cancelled' where author_id = ${q(M)} and id <> ${q(first)}`);
   // участник с подтверждённым местом на прошлой встрече — его зовут «собраться снова»

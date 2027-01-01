@@ -80,7 +80,7 @@ console.log('3. Кому и когда нельзя');
   admin(`delete from hochu_workspace_private.blocks where owner_id = ${q(A)}`);
   const T = wish(A, 'Ищу стиральную машину'); run(A, `select public.hochu_auction_start_v244(${q(T)}::uuid, 24, 500)`);
   const bid = offer(C, T, 50000);
-  held('идут торги', bid, () => edit(C, bid, { price: 51000 }), 'В торгах цену меняет ставка: снизь её в торгах');
+  held('идут торги', bid, () => edit(C, bid, { price: 51000 }), 'Идут торги: снизить цену можно в панели торгов');
 }
 
 console.log('4. Проверка текста и одновременные нажатия');
