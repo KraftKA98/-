@@ -23,7 +23,7 @@ const ME = U(1), OTHER = U(2), DEAL = U(10), REQ = U(11);
 
 /* ---------- Supabase «понарошку» ---------- */
 const store = new Map(), owners = new Map(), log = [];
-let ownedBroken = false, storeDown = '', storeHang = ''; /* п. 538: хранилище отвечает ошибкой или молчит на чтении (get) или записи (put) */
+let noMark = false, ownedBroken = false, storeDown = '', storeHang = ''; /* п. 538: хранилище отвечает ошибкой или молчит на чтении (get) или записи (put) */
 const put = (bucket, name, bytes, owner = ME) => { store.set(bucket + '/' + name, { bytes: Buffer.from(bytes), type: 'application/octet-stream' }); owners.set(bucket + '/' + name, owner); };
 const body = req => new Promise(resolve => { const parts = []; req.on('data', c => parts.push(c)); req.on('end', () => resolve(Buffer.concat(parts))); });
 const mock = http.createServer(async (req, res) => {
@@ -31,11 +31,13 @@ const mock = http.createServer(async (req, res) => {
   const json = (status, data) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
   const service = /^Bearer service-key$/.test(req.headers.authorization || '') || req.headers.apikey === 'service-key';
   if (p === '/auth/v1/user') { const t = (req.headers.authorization || '').replace(/^Bearer\s+/i, ''); return t === 'token-me' ? json(200, { id: ME, aud: 'authenticated', role: 'authenticated', email: 'me@test.local' }) : json(401, { message: 'invalid JWT' }); }
-  if (!service) return json(401, { message: 'нужен служебный ключ' });
+  if (!service && p !== '/rest/v1/rpc/gimi_mfa_status_v144') return json(401, { message: 'нужен служебный ключ' });
   const rpc = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
   if (rpc) {
     const args = JSON.parse(raw.toString() || '{}'); log.push({ rpc: rpc[1], args });
     if (rpc[1] === 'gimmi_file_owned') return ownedBroken ? json(404, { code: 'PGRST202', message: 'Could not find the function' }) : json(200, owners.get(args.p_bucket + '/' + args.p_name) === args.p_user);
+    if (rpc[1] === 'gimi_mfa_status_v144') { log.pop(); return json(200, { ok: true }); } /* п. 858: второй шаг не включён */
+    if (rpc[1] === 'gimmi_file_checked') return noMark ? json(404, { code: 'PGRST202', message: 'Could not find the function' }) : json(200, true);
     if (rpc[1] === 'gimi_image_lock_v133') return json(200, true);
     if (rpc[1] === 'gimi_image_mark_v133') return json(200, null);
     return json(404, { message: 'нет такой функции' });
@@ -102,12 +104,23 @@ try {
   r = await call('hochu-social-v27', `${ME}/${U(24)}.jpg`);
   check('лента: программа с расширением .jpg — отказ и удаление', r.status === 422 && r.body?.code === 'not_an_image' && !store.has(`hochu-social-v27/${ME}/${U(24)}.jpg`), r);
 
+  console.log('— SEC-003: вложения чатов и голосовые');
+  const CHAT = `${ME}/${U(12)}/${U(50)}`, VOICE = `${ME}/direct/${U(12)}/${U(51)}`, marks = () => log.filter(x => x.rpc === 'gimmi_file_checked').length;
+  put('hochu-chat-files-v30', CHAT + '.jpg', PHOTO); log.length = 0; r = await call('hochu-chat-files-v30', CHAT + '.jpg');
+  check('снимок в чате пересобран без места съёмки и отмечен в базе', r.status === 200 && !store.get('hochu-chat-files-v30/' + CHAT + '.jpg').bytes.includes(Buffer.from(MARK, 'latin1')) && marks() === 1, [r, log]);
+  put('hochu-chat-files-v30', CHAT + '.docx', Buffer.concat([Buffer.from('MZ\x90\0', 'latin1'), Buffer.alloc(256, 3)])); log.length = 0; r = await call('hochu-chat-files-v30', CHAT + '.docx');
+  check('программа под видом документа: 422, файл удалён, отметки нет', r.status === 422 && r.body?.code === 'not_office' && !store.has('hochu-chat-files-v30/' + CHAT + '.docx') && marks() === 0, [r, log]);
+  put('hochu-voice-v55', VOICE + '.ogg', Buffer.concat([Buffer.from('OggS'), Buffer.alloc(64)])); log.length = 0; r = await call('hochu-voice-v55', VOICE + '.ogg');
+  check('голосовое принято и отмечено, файл не переписан', r.status === 200 && r.body?.kind === 'sound' && marks() === 1 && !log.some(x => x.put), [r, log]);
+  noMark = true; r = await call('hochu-voice-v55', VOICE + '.ogg'); noMark = false;
+  check('базы с отметками ещё нет — проверка всё равно проходит', r.status === 200 && r.body?.ok === true, r);
+
   console.log('— чужое и неподходящее');
   put('hochu-deal-evidence-v26', `${DEAL}/${OTHER}/${U(25)}.jpg`, PHOTO, OTHER);
   log.length = 0; r = await call('hochu-deal-evidence-v26', `${DEAL}/${OTHER}/${U(25)}.jpg`);
   check('чужой файл: отказ 403, файл не скачан, не изменён и не удалён', r.status === 403 && r.body?.code === 'forbidden' && !log.some(x => x.get || x.put || x.del) && store.get(`hochu-deal-evidence-v26/${DEAL}/${OTHER}/${U(25)}.jpg`).bytes.equals(PHOTO), [r, log]);
   log.length = 0; r = await call('gimmi-docs-v151', `${DEAL}/../${U(23)}.png`);
-  const r2 = await call('hochu-chat-files-v30', `${ME}/${U(12)}/${U(26)}.pdf`), r3 = await call('gimi-corp-files-v145', `${ME}/${REQ}/${U(22)}.docx`);
+  const r2 = await call('hochu-chat-files-v30', `${ME}/${U(12)}/${U(26)}.zip`), r3 = await call('gimi-corp-files-v145', `${ME}/${REQ}/${U(22)}.docx`);
   check('адрес не того вида и корзина не из списка — 400, к базе и хранилищу не обращались', r.status === 400 && r2.status === 400 && r3.status === 400 && log.length === 0, [r, r2, r3, log]);
   ownedBroken = true;
   put('hochu-deal-evidence-v26', `${DEAL}/${ME}/${U(27)}.jpg`, PHOTO);

@@ -312,6 +312,11 @@ async function sendChatComfortV54(event, kind, id) {
           draft.uploaded = true;
         }
       }
+      /* SEC-003: сервер сверяет содержимое. Отказал — файл уже стёрт, следующая попытка начнёт с нового имени. */
+      await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).verify('hochu-chat-files-v30', draft.path).catch(e => {
+        Object.assign(draft, { path: null, uploaded: false, uploadAttempted: false });
+        throw e;
+      });
       if (!accountCurrentV29(stamp) || !form.isConnected || draft.cancelled) return;
       Object.assign(payload, { path: draft.path, name: draft.name });
     }

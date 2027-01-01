@@ -226,6 +226,11 @@ async function sendVoiceV55(e, kind, id) {
         d.uploaded = true;
       }
     }
+    /* SEC-003: сервер сверяет, что это запись звука */
+    await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).verify('hochu-voice-v55', d.path).catch(e => {
+      Object.assign(d, { path: null, uploaded: false, attempted: false });
+      throw e;
+    });
     if (d.cancelled || voiceDraftV55 !== d || !accountCurrentV29(stamp) || !form.isConnected) return;
     await tradeRpcV55('voice_send', {
       kind,

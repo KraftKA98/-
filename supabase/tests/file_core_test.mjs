@@ -52,14 +52,28 @@ check('файл больше предела корзины отклонён, м�
 check('тексты отказа — по-русски и с настоящим пределом', fileMessage('not_pdf') === 'Это не документ PDF: содержимое файла не совпадает с расширением. Проверь файл и выбери его снова.'
   && fileMessage('too_large_file', 10 * 1048576) === 'Файл больше 10 МБ' && fileMessage('type_mismatch') === 'Содержимое файла не совпадает с его типом' && /не является фотографией/.test(fileMessage('что-то новое')));
 
+console.log('— SEC-003: вложения чатов и голосовые');
+/* Архив без сжатия: имена и оглавление — как у настоящего docx. */
+const zip = names => { const parts = [], dir = []; let at = 0; for (const n of names) { const b = Buffer.from(n), h = Buffer.alloc(30), c = Buffer.alloc(46); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(b.length, 26); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(b.length, 28); c.writeUInt32LE(at, 42); parts.push(h, b); dir.push(c, b); at += 30 + b.length; }
+  const d = Buffer.concat(dir), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(names.length, 8); e.writeUInt16LE(names.length, 10); e.writeUInt32LE(d.length, 12); e.writeUInt32LE(at, 16); return new Uint8Array(Buffer.concat([...parts, d, e])); };
+const word = zip(['[Content_Types].xml', 'word/document.xml']), sheet = zip(['[Content_Types].xml', 'xl/workbook.xml']), raw = (...b) => new Uint8Array(Buffer.concat([Buffer.from(b), Buffer.alloc(64, 65)]));
+check('документ Word и таблица Excel приняты и не меняются', (await checkFile(word, 'docx')).kind === 'office' && (await checkFile(sheet, 'xlsx')).bytes === null);
+check('таблица под видом документа, обычный архив и обрезанный файл отклонены', await refused(sheet, 'docx') === 'not_office' && await refused(zip(['a.txt']), 'docx') === 'not_office' && await refused(word.slice(0, 40), 'docx') === 'not_office' && await refused(pdf, 'xlsx') === 'not_office');
+check('макросы и вложенная программа отклонены', await refused(zip(['[Content_Types].xml', 'word/document.xml', 'word/vbaProject.bin']), 'docx') === 'macro' && await refused(zip(['[Content_Types].xml', 'xl/workbook.xml', 'xl/embeddings/run.EXE']), 'xlsx') === 'macro');
+check('текст — и в UTF-8, и из «Блокнота» в UTF-16; программа и PDF под видом текста — нет', (await checkFile(new Uint8Array(Buffer.from('Привет\r\n\tмир')), 'txt')).kind === 'text' && (await checkFile(new Uint8Array(Buffer.from('\ufeffПривет', 'utf16le')), 'txt')).kind === 'text' && await refused(raw(0x4d, 0x5a, 0x90, 0, 3), 'txt') === 'not_text' && await refused(pdf, 'txt') === 'not_text');
+check('голосовые: webm, ogg, m4a — по началу файла', (await checkFile(raw(0x1a, 0x45, 0xdf, 0xa3), 'webm')).kind === 'sound' && (await checkFile(raw(0x4f, 0x67, 0x67, 0x53), 'ogg')).type === 'audio/ogg' && (await checkFile(raw(0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70), 'm4a')).type === 'audio/mp4' && await refused(pdf, 'ogg') === 'not_sound' && await refused(raw(0x4f, 0x67, 0x67, 0x53), 'm4a') === 'not_sound');
+check('тексты отказа — на русском', ['not_office', 'macro', 'not_text', 'not_sound'].every(c => /^[А-Я].*[а-яA-Z]\.$/.test(fileMessage(c))));
+
 console.log('— адрес файла');
 const U = n => `00000000-0000-4000-8000-00000000000${n}`;
 check('спор: <сделка>/<человек>/<файл>', !!fileRule('hochu-deal-evidence-v26', `${U(1)}/${U(2)}/${U(3)}.jpg`) && !!fileRule('hochu-deal-evidence-v26', `${U(1)}/${U(2)}/${U(3)}.pdf`) && !fileRule('hochu-deal-evidence-v26', `${U(1)}/${U(3)}.jpg`));
 check('документы сделки: <сделка>/<файл>', !!fileRule('gimmi-docs-v151', `${U(1)}/${U(3)}.png`) && !fileRule('gimmi-docs-v151', `${U(1)}/${U(2)}/${U(3)}.png`));
 check('файлы компании: <человек>/<заявка>/<файл>', !!fileRule('gimi-corp-files-v145', `${U(1)}/${U(2)}/${U(3)}.pdf`) && !fileRule('gimi-corp-files-v145', `${U(1)}/${U(2)}/${U(3)}.docx`));
 check('лента: <человек>/<файл>, только картинки', !!fileRule('hochu-social-v27', `${U(1)}/${U(3)}.webp`) && !fileRule('hochu-social-v27', `${U(1)}/${U(3)}.mp4`) && !fileRule('hochu-social-v27', `${U(1)}/${U(3)}.pdf`));
-check('пределы размера — как у корзин: 5, 10, 10 и 20 МБ', Object.values(FILE_BUCKETS).map(r => r.max / 1048576).join() === '5,10,10,20');
-check('чужие корзины и хитрые адреса не принимаются', !fileRule('hochu-request-images', `${U(1)}/${U(3)}.jpg`) && !fileRule('hochu-chat-files-v30', `${U(1)}/${U(2)}/${U(3)}.pdf`) && !fileRule('constructor', `${U(1)}/${U(3)}.jpg`)
+check('пределы размера — как у корзин: 5, 10, 10, 20, 10 и 10 МБ', Object.values(FILE_BUCKETS).map(r => r.max / 1048576).join() === '5,10,10,20,10,10');
+check('SEC-003: чат — <человек>/<чат>/<файл>, голосовое — <человек>/<вид>/<переписка>/<файл>; отметка в базе — только у них', fileRule('hochu-chat-files-v30', `${U(1)}/${U(2)}/${U(3)}.docx`)?.mark === true && fileRule('hochu-voice-v55', `${U(1)}/direct/${U(2)}/${U(3)}.m4a`)?.mark === true
+  && !fileRule('hochu-chat-files-v30', `${U(1)}/${U(2)}/${U(3)}.zip`) && !fileRule('hochu-voice-v55', `${U(1)}/other/${U(2)}/${U(3)}.ogg`) && !fileRule('hochu-deal-evidence-v26', `${U(1)}/${U(2)}/${U(3)}.jpg`).mark);
+check('чужие корзины и хитрые адреса не принимаются', !fileRule('hochu-request-images', `${U(1)}/${U(3)}.jpg`) && !fileRule('hochu-chat-files-v30', `${U(1)}/${U(3)}.pdf`) && !fileRule('constructor', `${U(1)}/${U(3)}.jpg`)
   && !fileRule('gimmi-docs-v151', `${U(1)}/../${U(3)}.png`) && !fileRule('gimmi-docs-v151', `${U(1)}//${U(3)}.png`) && !fileRule('gimmi-docs-v151', `${U(1)}/${U(3)}.png\n`) && !fileRule('gimmi-docs-v151', `${U(1)}/${U(3)}.PNG`) && !fileRule('gimmi-docs-v151', null));
 
 console.log('— функция');

@@ -218,6 +218,7 @@
         if (r.error) throw r.error;
         x.up = true;
       }
+      await (await gimmiCore.lazy('files-v164.js', () => window.gimmiFiles)).verify(BUCKET, x.path); /* SEC-003 */
       if (!accountCurrentV29(x.stamp)) return gone(x);
       await tradeRpcV55('voice_send', { kind: x.kind, context_id: x.id, path: x.path, duration_ms: x.duration, token: x.token, reply_id: x.reply, body: '' });
       waits.delete(x);

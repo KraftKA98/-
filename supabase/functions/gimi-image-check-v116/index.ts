@@ -59,7 +59,7 @@ Deno.serve(async (request) => {
   const bucket = String(body.bucket || ""), path = String(body.path || "");
   // Новый аудит, пп. 561, 562: файлы спора, документов сделки, файлов компании и ленты — вторая линия после браузера.
   // Картинка пересобирается без места съёмки, у PDF сверяется начало файла; файл, который не прошёл, удаляется.
-  // Отметок в базе для этих корзин нет: проверка дополняет очистку в браузере, а не заменяет её.
+  // Отметка в базе — только у вложений чатов и голосовых (rule.mark); у остальных проверка дополняет очистку в браузере.
   const rule = fileRule(bucket, path);
   if (rule) {
     // Чей файл и свежий ли он, отвечает база: давно приложенные файлы функция не трогает.
@@ -81,6 +81,11 @@ Deno.serve(async (request) => {
       const { error: writeError } = await within(admin.storage.from(bucket).upload(path, checked.bytes, { contentType: checked.type, upsert: true, cacheControl: rule.cache })) as { error: { slow?: boolean } | null };
       if (writeError?.slow) return reply(BUSY, 503);
       if (writeError) return reply({ ok: false, code: "store", message: "Не удалось сохранить файл. Попробуй ещё раз" }, 500);
+    }
+    // SEC-003: отметка «проверено» для чата и голосовых. Базы с этой командой ещё нет — файл всё равно проверен.
+    if (rule.mark) {
+      const { error: markError } = await admin.rpc("gimmi_file_checked", { p_bucket: bucket, p_name: path, p_user: auth.user.id });
+      if (markError && markError.code !== "PGRST202") return reply({ ok: false, code: "store", message: "Проверка файла временно недоступна. Повтори попытку." }, 503);
     }
     return reply({ ok: true, kind: checked.kind, type: checked.type });
   }

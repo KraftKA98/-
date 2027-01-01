@@ -122,7 +122,7 @@
       const { error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
       if (Number(error?.context?.status) === 422) info = await error.context.clone().json();
     } catch (e) { gimmiCore.report('file_verify', 'files-v164', e); /* проверка недоступна — файл уже очищен в браузере */ }
-    if (info?.ok === false) throw Error(info.message || 'Файл не прошёл проверку. Выбери другой.');
+    if (info?.ok === false) throw Object.assign(Error(info.message || 'Файл не прошёл проверку. Выбери другой.'), { gone: true });
   }
 
   /* ── п. 585: форма профиля — текущее фото, «Заменить» и «Убрать» ── */
