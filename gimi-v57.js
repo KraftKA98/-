@@ -103,16 +103,13 @@ document.addEventListener('visibilitychange', () => {
     else void loadPopulationV57();
   }
 });
-const profileBaseV57 = renderProfile;
-renderProfile = function () {
-  const result = profileBaseV57();
+gimmiCore.hooks.on('profile:drawn', () => {
   if (user && configured && $('profileContent') && !$('profileContent').querySelector('.population-v57')) {
     $('profileContent').insertAdjacentHTML('beforeend', populationMarkupV57());
     startPopulationV57();
     paintPopulationV57();
   }
-  return result;
-};
+}, { module: 'gimi-v57' });
 let restoredContextV57 = '';
 function contextKeyV57() {
   return 'gimi_context_v57_' + (user?.id || 'guest');

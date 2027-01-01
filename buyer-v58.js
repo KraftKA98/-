@@ -40,9 +40,7 @@ for (const name of ['openRequestEditor', 'newCrowdV200']) {
     return result;
   };
 }
-const profileBaseV58 = renderProfile;
-renderProfile = function () {
-  const result = profileBaseV58();
+gimmiCore.hooks.on('profile:drawn', () => {
   if (user && mode === 'profile' && configured && $('profileContent')) {
     const box = document.createElement('section');
     box.className = 'buyer-quota-v58';
@@ -50,8 +48,7 @@ renderProfile = function () {
     $('profileContent').append(box);
     void loadQuotaIntoV58(box);
   }
-  return result;
-};
+}, { module: 'buyer-v58' });
 /* ГИММИ 164.3.70 (аудит, п. 238): подписка и заказы — на общей странице «Тарифы» (tariffs-v164.js). */
 function openBuyerSubscriptionV58() {
   return openBusinessPlans('buyer');

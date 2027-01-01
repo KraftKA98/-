@@ -152,8 +152,8 @@ function renderNotificationsV36() {
   }</div>${noticeMoreV138 ? '<button type="button" class="btn ghost block" data-on-click="olderAlertsV138(this)">Показать ещё</button>' : ''}<button class="btn ghost block" data-on-click="openSavedSearches()">Сохранённые поиски</button>`;
   window.gimmiOffers?.reuseNotices(notifications,host);
 }
-const noticeActionBaseV62 = notificationActionMarkup;
-notificationActionMarkup = function (n) {
+gimmiCore.hooks.on('notice:buttons', ctx => {
+  const n = ctx.notice;
   if (
     /^Поддержка.*№/.test(n.title || '') ||
     (n.offer_id &&
@@ -162,11 +162,10 @@ notificationActionMarkup = function (n) {
       ) ||
         (n.title || '').startsWith('Срок сделки')))
   )
-    return `<button class="btn ghost" data-on-click="openNoticeTargetV62('${n.id}')">${(n.title || '').startsWith('Поддержка') ? 'Открыть обращение' : 'Открыть сделку'}</button>`;
-  if (/^(Продавец|Покупатель) удалил аккаунт$/.test(n.title || ''))
-    return `${n.request_id ? noticeActionBaseV62(n) : ''}<button class="btn ghost" data-action="departed-archive" data-role="${n.title.startsWith('Прод') ? 'buyer' : 'seller'}">${n.title.startsWith('Прод') ? 'Мои покупки' : 'Мои продажи'}</button>`;
-  return noticeActionBaseV62(n);
-};
+    ctx.html = `<button class="btn ghost" data-on-click="openNoticeTargetV62('${n.id}')">${(n.title || '').startsWith('Поддержка') ? 'Открыть обращение' : 'Открыть сделку'}</button>`;
+  else if (/^(Продавец|Покупатель) удалил аккаунт$/.test(n.title || ''))
+    ctx.html = `${n.request_id ? ctx.base() : ''}<button class="btn ghost" data-action="departed-archive" data-role="${n.title.startsWith('Прод') ? 'buyer' : 'seller'}">${n.title.startsWith('Прод') ? 'Мои покупки' : 'Мои продажи'}</button>`;
+}, { module: 'launch-v62' });
 async function openNoticeTargetV62(id) {
   if (!requireAuth() || !startAction('notice62:' + id)) return;
   const stamp = accountStampV29(),

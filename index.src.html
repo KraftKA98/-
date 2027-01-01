@@ -257,7 +257,10 @@ function renderProfile(){
  const mineRequests=ownPage153?.buyer===user.id?ownPage153.total:requests.filter(x=>x.buyer_id===user.id).length;
  const mineOffers=offers.filter(x=>x.seller_id===user.id).length;
  const completed=deals.filter(d=>d.seller_id===user.id&&d.status==='completed').length;
+/* DEV-003: точка ядра «профиль нарисован» — profile:drawn (в любом исходе: без подключения, у гостя, у вошедшего). */
  const myReviews=reviews.filter(r=>r.seller_id===user.id);
+ draw();gimmiCore.hooks.run('profile:drawn',{});
+ function draw(){
  const avg=myReviews.length?(myReviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/myReviews.length).toFixed(1):'—';
  const openPanels153=el.profileActor153===user.id?[...el.querySelectorAll('details[data-section153][open]')].map(x=>x.dataset.section153):[];
  el.profileActor153=user.id;
@@ -268,7 +271,7 @@ function renderProfile(){
  void loadUserRatingV47(user.id,el.querySelector('[data-user-rating-v47]')); // новый аудит, п. 654: отзывы о себе с обеих сторон
  for(const section of el.querySelectorAll('details[data-section153]'))if(openPanels153.includes(section.dataset.section153))section.open=true;
  if(moreOpenV36&&el.querySelector('.profile-more-v36'))el.querySelector('.profile-more-v36').open=true;for(const group of el.querySelectorAll('.profile-group'))if(expandedGroups.has(group.querySelector('summary').dataset.profileGroup))group.open=true;
-
+ }
 }
 /* Новый аудит, п. 587: signOut('ask') — окно выбора «Только здесь» / «На всех устройствах»; 'local' и 'global' — сразу. */
 async function signOut(scope){if(scope==='ask')return gimmiCore.lazy('security-v164.js',()=>window.gimmiSecurity).then(w=>w.exit(),()=>signOut('local'));try{crowdStopRealtimeV204();await gimmiCore.hooks.runAsync('auth:leave');const {error}=await db.auth.signOut(scope?{scope}:undefined);if(error){const s=await db.auth.getSession();if(s.error||s.data.session)throw error}/* п. 711: ключа входа на устройстве уже нет — выход состоялся, хотя сервер не ответил */setAccountV29(null);profile=null;requestPhotoCache.clear();aiMatchResults.clear();isAdmin=false;isOwner=false;requests=[];offers=[];offerImages=[];deals=[];reviews=[];notifications=[];subscriptions=[];matchingRequests=[];ownerUsers=[];adminReports=[];adminSuspensions=[];adminReportRequestStates=new Map();adminAuditEvents=[];adminRequestItems=[];adminSection='reports';favorites=new Set();updateBadge();renderAll();navigate('home');if(error)void securityV164('left');else toast(scope==='global'?'Ты вышел на всех устройствах':'Выход выполнен');await refreshAll()}catch(e){toast(user?(scope==='global'?'Не получилось выйти на всех устройствах':'Не получилось выйти')+'. Ты всё ещё в аккаунте — попробуй ещё раз':'Ошибка выхода: '+e.message)}}

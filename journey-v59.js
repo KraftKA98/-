@@ -61,9 +61,7 @@ async function loadReminderPreferencesV59(host) {
     }
   }
 }
-const profileBaseV59 = renderProfile;
-renderProfile = function () {
-  const result = profileBaseV59();
+gimmiCore.hooks.on('profile:drawn', () => {
   if (user && configured && mode === 'profile' && (!requestsReadyV138 || ownDeals164())) {
     const host = document.createElement('section');
     host.className = 'reminder-preferences-v59';
@@ -72,7 +70,6 @@ renderProfile = function () {
     $('profileContent').append(host);
     void loadReminderPreferencesV59(host);
   }
-  return result;
-};
+}, { module: 'journey-v59' });
 const needsReplyBaseV59 = noticeNeedsReplyV36;
 noticeNeedsReplyV36 = n => (!n.read_at && ['Сделка ждёт следующего шага', 'Получилось?'].includes(n.title)) || needsReplyBaseV59(n);

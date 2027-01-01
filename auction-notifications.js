@@ -1,5 +1,9 @@
 const auctionNoticeEvents=new Set(['auction_ended_buyer','auction_ended_seller','auction_choice_reminder']);
+/* DEV-003: точка ядра «кнопки уведомления» — notice:buttons {notice, html, base}. Подписчик ставит html (пустая строка — без кнопок);
+   base() — кнопки ядра. Последний подключённый главнее, как раньше у обёрток. */
 function notificationActionMarkup(notice){
+ const ctx={notice,html:null,base};gimmiCore.hooks.run('notice:buttons',ctx);return ctx.html??base();
+ function base(){
  /* Новый аудит, пп. 575, 593: уведомления о защите аккаунта — «Вернуть доступ» или «Отменить» (окна в security-v164.js). */
  if(/^Безопасность: /.test(notice.title||'')){const reset=/попросили снять/.test(notice.title);return `<button class="btn ghost" data-action="sec-open" data-name="${reset?'resetCancel':'restore'}">${reset?'Отменить':'Вернуть доступ'}</button>`}
  /* Новый аудит, п. 471: уведомления совместной покупки ведут в свою группу (crowd-deal-v164.js). */
@@ -24,6 +28,7 @@ function notificationActionMarkup(notice){
  const noticeDeal=notice.offer_id&&!/сообщени/i.test(notice.title||'')&&deals.find(d=>d.offer_id===notice.offer_id);
  if(noticeDeal)return `<button class="btn ghost" data-action="notice-deal" data-deal="${noticeDeal.id}" data-notice="${notice.id}">Открыть ${/спор|ретензи/i.test(notice.title)?'спор':'сделку'}</button>`; // аудит 119, п. 809
  return notice.offer_id?`<button class="btn ghost" data-on-click="goFromNotification('${notice.offer_id}','${notice.id}')">Открыть переписку</button>`:notice.request_id?`<button class="btn ghost" data-on-click="goToMatchedRequest('${notice.request_id}','${notice.id}')">Открыть желание</button>`:/^(Новое (сообщ|предл)|Срок сделки|Покупатель снова)/.test(notice.title)?'<span class="small muted">Уже неактуально</span>':'';/* аудит 119, п. 814: предмета уже нет */
+ }
 }
 function upsertAuctionNoticeRequest(request){const item=requests.find(r=>r.id===request.id);if(item)Object.assign(item,request);else requests.push(request)}
 function upsertAuctionNoticeOffer(offer){const item=offers.find(o=>o.id===offer.id);if(item)Object.assign(item,offer);else offers.push(offer)}

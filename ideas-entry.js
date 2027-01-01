@@ -49,14 +49,11 @@
   } catch {
     /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */
   }
-  if (typeof notificationActionMarkup === 'function') {
-    const base = notificationActionMarkup;
-    notificationActionMarkup = function (notice) {
-      if (notice && !notice.offer_id && !notice.request_id && /^Идеи для (Гимм?и|ГИММИ)/.test(notice.title || ''))
-        return `<button class="btn ghost" data-on-click="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
-      return base.apply(this, arguments);
-    };
-  }
+  gimmiCore.hooks.on('notice:buttons', ctx => {
+    const notice = ctx.notice;
+    if (notice && !notice.offer_id && !notice.request_id && /^Идеи для (Гимм?и|ГИММИ)/.test(notice.title || ''))
+      ctx.html = `<button class="btn ghost" data-on-click="gimiIdeasV126.openNotice('${safe(notice.id)}')">Открыть идею</button>`;
+  }, { module: 'ideas-entry' });
 
   /* ---------- Вход в раздел: профиль (основное место) ---------- */
   const ENTRY = 'Идеи для ГИММИ';
@@ -77,30 +74,21 @@
     };
   }
   /* Гость: в профиле нет кабинета, но опубликованные идеи можно читать без входа. */
-  if (typeof renderProfile === 'function') {
-    const base = renderProfile;
-    renderProfile = function () {
-      const result = base.apply(this, arguments);
-      try {
-        const host = document.getElementById('profileContent');
-        if (
-          host &&
-          !me() &&
-          typeof configured !== 'undefined' &&
-          configured &&
-          !host.querySelector('[data-ideas-guest-v126]')
-        ) {
-          host.insertAdjacentHTML(
-            'beforeend',
-            `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для ГИММИ</h3><p class="muted">Посмотри, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 data-on-click="gimiIdeasV126.open()">${ENTRY}</button></div>`
-          );
-        }
-      } catch {
-        /* профиль без дополнительной кнопки */
-      }
-      return result;
-    };
-  }
+  gimmiCore.hooks.on('profile:drawn', () => {
+    const host = document.getElementById('profileContent');
+    if (
+      host &&
+      !me() &&
+      typeof configured !== 'undefined' &&
+      configured &&
+      !host.querySelector('[data-ideas-guest-v126]')
+    ) {
+      host.insertAdjacentHTML(
+        'beforeend',
+        `<div class="card ideas-guest-v126" data-ideas-guest-v126><h3>Идеи для ГИММИ</h3><p class="muted">Посмотри, что предлагают улучшить другие. Читать можно без входа; чтобы предложить идею или проголосовать, понадобится аккаунт.</p><button type="button" class="btn ghost block" data-ideas-entry-v126 data-on-click="gimiIdeasV126.open()">${ENTRY}</button></div>`
+      );
+    }
+  }, { module: 'ideas-entry' });
   /* В поддержке — только указатель на раздел: предложения по развитию собираются в одном месте. */
   if (typeof openSupportV30 === 'function') {
     const base = openSupportV30;

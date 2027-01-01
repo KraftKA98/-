@@ -30,13 +30,10 @@
     if(new URLSearchParams(location.search).has('meet') || localStorage.getItem('gimi_meet_return_v106')) lazyScriptV138('meet-v101.js').catch(()=>toast('Не удалось загрузить встречу'));
   }catch { /* ignore: хранилище браузера недоступно (приватный режим) — работаем без сохранения */ }
   const NOTICES=['Идём вместе: новый сбор','Как прошла встреча?']; // уведомления, из которых открывается сама встреча
-  if (typeof notificationActionMarkup === 'function') {
-    const noticeBase = notificationActionMarkup;
-    notificationActionMarkup = function (n) {
-      if (NOTICES.includes(n?.title) && UUID.test(String(n.id))) return `<button class="btn ghost" data-meet-notice-v101="${n.id}">${n.title === NOTICES[1] ? 'Ответить' : 'Открыть встречу'}</button>`;
-      return noticeBase(n);
-    };
-  }
+  gimmiCore.hooks.on('notice:buttons', ctx => {
+    const n = ctx.notice;
+    if (NOTICES.includes(n?.title) && UUID.test(String(n.id))) ctx.html = `<button class="btn ghost" data-meet-notice-v101="${n.id}">${n.title === NOTICES[1] ? 'Ответить' : 'Открыть встречу'}</button>`;
+  }, { module: 'meet-entry' });
 
   /* ---------- Входы в раздел: плитка на главной, «Все разделы», переключатель каталога ---------- */
   const paths = document.querySelector('.home-paths-v32');

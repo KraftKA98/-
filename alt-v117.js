@@ -392,34 +392,27 @@
   };
   const flag = item =>
     `<div class="alt-offer-flag-v117" data-alt-flag-v117><span class="chip">Альтернатива</span><p><b>Отличия от желания:</b> ${safe(item.diff)}</p></div>`;
-  if (typeof compactOfferCardV34 === 'function') {
-    const base = compactOfferCardV34;
-    compactOfferCardV34 = function (offer) {
-      const html = base.apply(this, arguments),
-        item = altOf(offer);
-      if (!item || typeof html !== 'string') return html;
-      try {
-        const template = document.createElement('template');
-        template.innerHTML = html;
-        const card = template.content.firstElementChild;
-        if (!card) return html;
-        const mark = document.createElement('template');
-        mark.innerHTML = flag(item).replace(
-          '</div>',
-          gap(
-            offer,
-            requests.find(r => r.id === offer.request_id)
-          ) + '</div>'
-        );
-        const brief = card.querySelector('.offer-brief-v59');
-        if (brief) brief.after(mark.content.firstElementChild);
-        else card.prepend(mark.content.firstElementChild);
-        return card.outerHTML;
-      } catch {
-        return html;
-      }
-    };
-  }
+  gimmiCore.hooks.on('offer:card', ctx => {
+    const offer = ctx.offer,
+      item = altOf(offer);
+    if (!item) return;
+    const template = document.createElement('template');
+    template.innerHTML = ctx.html;
+    const card = template.content.firstElementChild;
+    if (!card) return;
+    const mark = document.createElement('template');
+    mark.innerHTML = flag(item).replace(
+      '</div>',
+      gap(
+        offer,
+        requests.find(r => r.id === offer.request_id)
+      ) + '</div>'
+    );
+    const brief = card.querySelector('.offer-brief-v59');
+    if (brief) brief.after(mark.content.firstElementChild);
+    else card.prepend(mark.content.firstElementChild);
+    ctx.html = card.outerHTML;
+  }, { module: 'alt-v117' });
   if (typeof drawDetailedRequestOffers === 'function') {
     const base = drawDetailedRequestOffers;
     drawDetailedRequestOffers = function (id, target) {

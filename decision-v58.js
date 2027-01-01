@@ -171,13 +171,12 @@ function comparisonPriceV58(o) {
   if (!r || r.buyer_id !== user?.id || offers.filter(x => x.request_id === r.id).length < 2) return '';
   return `<button class="mini-link" type="button" data-compare-count-v58 data-compare-request-v58="${r.id}" data-action="compare-open" ${comparisonRequestId !== r.id || comparisonOfferIds.size < 2 ? 'disabled' : ''}>Сравнить (${comparisonRequestId === r.id ? comparisonOfferIds.size : 0}/3)</button>`;
 }
-const compactOfferBaseV58 = compactOfferCardV34;
-compactOfferCardV34 = function (o, r, d, mine) {
-  let html = compactOfferBaseV58(o, r, d, mine);
-  return html
+gimmiCore.hooks.on('offer:card', ctx => {
+  const o = ctx.offer;
+  ctx.html = ctx.html
     .replace('<div class="offer-summary-total-v50">', '<div class="offer-summary-total-v50">' + comparisonPickV58(o))
     .replace('<dl>', comparisonPriceV58(o) + '<dl>');
-};
+}, { module: 'decision-v58' });
 const toggleComparisonBaseV58 = toggleOfferComparison;
 toggleOfferComparison = function (input) {
   toggleComparisonBaseV58(input);

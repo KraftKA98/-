@@ -811,31 +811,23 @@
   });
 
   /* ---------- Карточка предложения ---------- */
-  if (typeof compactOfferCardV34 === 'function') {
-    const base = compactOfferCardV34;
-    compactOfferCardV34 = function (offer, request, deal, mine) {
-      const html = base.apply(this, arguments);
-      try {
-        fresh();
-        if (!offer?.id || typeof html !== 'string' || unavailable || !me() || !mine || request?.buyer_id !== me())
-          return html;
-        const template = document.createElement('template');
-        template.innerHTML = html;
-        const card = template.content.firstElementChild;
-        if (!card) return html;
-        const block = document.createElement('template');
-        block.innerHTML = hostMarkup(offer.id, 'card');
-        /* Отметка — над кратким блоком карточки: она должна быть видна сразу, а не внутри свёрнутых подробностей. */
-        const anchor =
-          card.querySelector(':scope > .offer-brief-v59') || card.querySelector(':scope > .offer-summary-v50');
-        if (anchor) anchor.before(block.content.firstElementChild);
-        else card.prepend(block.content.firstElementChild);
-        return card.outerHTML;
-      } catch {
-        return html;
-      }
-    };
-  }
+  gimmiCore.hooks.on('offer:card', ctx => {
+    const { offer, request, mine } = ctx;
+    fresh();
+    if (!offer?.id || unavailable || !me() || !mine || request?.buyer_id !== me()) return;
+    const template = document.createElement('template');
+    template.innerHTML = ctx.html;
+    const card = template.content.firstElementChild;
+    if (!card) return;
+    const block = document.createElement('template');
+    block.innerHTML = hostMarkup(offer.id, 'card');
+    /* Отметка — над кратким блоком карточки: она должна быть видна сразу, а не внутри свёрнутых подробностей. */
+    const anchor =
+      card.querySelector(':scope > .offer-brief-v59') || card.querySelector(':scope > .offer-summary-v50');
+    if (anchor) anchor.before(block.content.firstElementChild);
+    else card.prepend(block.content.firstElementChild);
+    ctx.html = card.outerHTML;
+  }, { module: 'updated-v124' });
   /* ГИММИ 159 (AUDIT-023): подписчик хука вместо обёртки showRequest. */
   gimmiCore.hooks.on(
     'request:shown',
