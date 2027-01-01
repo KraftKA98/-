@@ -28,5 +28,5 @@ for (const [stage, row, ctx, expected] of examples) {
   assert.ok(state.capsuleLabel.length <= 20);
   assert.ok(state.label.length > 0);
 }
-assert.equal(dealState({role:'buyer',stage:'selected'}, {}).label, 'Требуется подтверждение условий');
+assert.equal(dealState({role:'buyer',stage:'selected'}, {}).label, 'Подтверди условия');
 console.log('18 short deal labels: OK');

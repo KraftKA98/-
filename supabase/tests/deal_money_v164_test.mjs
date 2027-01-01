@@ -6,8 +6,10 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 globalThis.window ??= globalThis;
+globalThis.document = { addEventListener() {} }; // ядро подписывается на события страницы; модулю цены она не нужна
 const url = f => new URL('../../' + f, import.meta.url), read = f => readFileSync(url(f), 'utf8');
 vm.runInThisContext(read('core-helpers-v156.js'));
+delete globalThis.document;
 const U = createRequire(import.meta.url)(url('price-unit-v122.js').pathname);
 const plain = s => String(s).replace(/[\u00a0\u202f]/g, ' ');
 const terms = (...lines) => 'Условия предложения:\n' + lines.join('\n') + '\n\nОписание';
@@ -44,7 +46,7 @@ const ctx = { console, setTimeout: () => 0, clearTimeout, navigator: {}, request
 ctx.window = ctx.globalThis = ctx;
 ctx.$ = () => null;
 vm.createContext(ctx);
-for (const f of ['core-helpers-v156.js', 'categories.js', 'brands-data.js', 'product-catalog.js', 'car-brands.js', 'car-brand-ui.js', 'product-brands.js', 'product-brand-ui.js', 'model-keys-v138.js', 'model-picker.js', 'offer-details.js', 'outcomes-v33.js'])
+for (const f of ['core-helpers-v156.js', 'categories.js', 'brands-v164.js', 'brands-data.js', 'product-catalog.js', 'car-brands.js', 'car-brand-ui.js', 'product-brands.js', 'product-brand-ui.js', 'model-keys-v138.js', 'model-picker.js', 'offer-details.js', 'outcomes-v33.js'])
   vm.runInContext(read(f), ctx, { filename: f });
 ctx.gimiPriceUnitV122 = U;
 ctx.requests = [{ id: 'r', category: 'Обучение и репетиторы' }];

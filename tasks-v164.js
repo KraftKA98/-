@@ -160,7 +160,7 @@
       $('home').prepend(line);
     }
     line.dataset.id = x.info.campaign;
-    const words = `Подтверди общую покупку «${x.title}» до ${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+    const words = `Ответь по совместной покупке «${x.title}» до ${gimmiCore.until(x.at)}`;
     if (line.textContent !== words) line.textContent = words;
   }
   gimmiCore.actions.on('crowd-task', el => openCrowdV43(el.dataset.id));

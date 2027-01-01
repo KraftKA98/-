@@ -66,7 +66,7 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     const deal = as(SEL, `select public.hochu_crowd_open_deal_v211(${q(sb)}::uuid)`);
     admin('select gimmi_outbox.drain(500)');
     const buyer = await session(browser, B);
-    check('UX-010: пока идёт подтверждение, на главной — строка-задача со сроком', await until(buyer.page, () => mode === 'home' && /^Подтверди общую покупку «.+» до \d+ [а-я]+ в \d\d:\d\d$|^Подтверди общую покупку «.+» до \d+ [а-я]+, \d\d:\d\d$/.test([...document.querySelectorAll('#crowdTaskV164')].filter(x => x.checkVisibility()).map(x => x.textContent).join('')), null, 20000), await text(buyer.page, '#crowdTaskV164'));
+    check('UX-010: пока идёт подтверждение, на главной — строка-задача со сроком', await until(buyer.page, () => mode === 'home' && /^Ответь по совместной покупке «.+» до .+\d\d:\d\d( · ещё .+)?$/.test([...document.querySelectorAll('#crowdTaskV164')].filter(x => x.checkVisibility()).map(x => x.textContent).join('')), null, 20000), await text(buyer.page, '#crowdTaskV164'));
     await buyer.page.evaluate(() => openNotifications());
     check('уведомление «Подтверди совместную покупку до …» — по часам устройства (FIX-011), с кнопкой «Открыть группу»',
       await until(buyer.page, () => [...document.querySelectorAll('.overlay.show .notif')].some(x => /^Подтверди совместную покупку до \d+ [а-я]+, \d\d:\d\d$/.test(x.querySelector('b').textContent) && x.querySelector('[data-action="crowd-notice"]')?.textContent === 'Открыть группу')), await text(buyer.page, '.overlay.show #modal'));

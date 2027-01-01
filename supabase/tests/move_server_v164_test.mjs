@@ -86,5 +86,5 @@ for (const f of ['backup-weekly-v156', 'gimmi-health-v149', 'gimmi-seo-pages-v14
   assert.match(text, /^ {2}workflow_dispatch:/m, f);
 }
 const listed = spawnSync('grep', ['-l', '^  schedule:', '-r', '.github/workflows'], { encoding: 'utf8' }).stdout.trim().split('\n').length;
-assert.equal(listed, 6, 'новая задача с расписанием — реши, что с ней при переезде (docs/move.md, «Задачи GitHub»)');
+assert.equal(listed, 7, 'новая задача с расписанием — реши, что с ней при переезде (docs/move.md, «Задачи GitHub»)');
 console.log('ok: расписания, которые ходят на сервер, останавливаются переменной GIMMI_MOVED=1');

@@ -14,7 +14,7 @@ const start = readFileSync(path.join(ROOT, 'gimmi-v156.js'), 'utf8');
 const cut = (text, a, b) => { const i = text.indexOf(a), j = text.indexOf(b); if (i < 0 || j < i) throw Error('нет маркеров ' + a); return text.slice(i, j); };
 const pluralLine = market.split('\n').find(l => l.includes('const plural ='));
 const reply = market.slice(market.indexOf('function replyText'), market.indexOf('function replyChip'));
-const ctx = { URLSearchParams, URL, document: { querySelector: () => null } };
+const ctx = { URLSearchParams, URL, document: { querySelector: () => null, addEventListener() {} } };
 ctx.window = ctx;
 vm.createContext(ctx);
 // Аудит, п. 099: склонение — из ядра (gimmiCore.pluralWord), как на странице.

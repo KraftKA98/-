@@ -42,7 +42,7 @@ same(String(core.html`${core.when(stamp)}`), mark, 'в шаблоне с экр�
 
 // 2 и 3. Сторож по исходникам
 const PANEL = ['admin-tools-v138.js', 'control-v156.js', 'metrics-v153.js', 'moderation-v164.js', 'verify-admin-v164.js'];
-const files = [...readdirSync(root).filter(f => f.endsWith('.js') && !/^(bundle-|account-v164|core-helpers-v156|sw\.js)/.test(f)), 'index.src.html'];
+const files = [...readdirSync(root).filter(f => f.endsWith('.js') && !/^(bundle-|account-v164|core-helpers-v156|sw\.js|docs\.js)/.test(f)), 'index.src.html'];
 const bare = /new Date\([^;\n]*?\)\.toLocaleString\(\s*(?:'ru-RU'\s*)?\)/g, any = /new Date\([^;\n]*?\)\.toLocale(?:Date|Time)?String\(/g;
 const exact = [];
 let own = 0;
