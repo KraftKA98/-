@@ -36,6 +36,8 @@
 
   const build = () => { try { return document.querySelector('meta[name=gimmi-build]')?.content || '156'; } catch { return '156'; } };
   const loading = new Map();
+  const OUTDATED = 'Вышло обновление. Обнови страницу, чтобы открыть раздел.';
+  let outdatedAt = 0;
   /* ГИММИ 164.3.35 (аудит, п. 104): адрес раздела с отпечатком содержимого из <meta name="gimmi-lazy"> (пишет build.mjs:
      «имя.js=хэш» → lazy/имя-хэш.js).
      Вкладка, открытая до выпуска, получает файлы своей сборки, а не новые под старым номером. Нет записи — прежний адрес. */
@@ -65,7 +67,14 @@
         const script = document.createElement('script');
         script.src = lazyUrl(file);
         script.onload = () => resolve();
-        script.onerror = () => { script.remove(); loading.delete(file); reject(new Error('Проверь интернет и повтори загрузку.')); };
+        script.onerror = async () => {
+          script.remove();
+          /* Аудит 164.3.136, FIX-012: сеть есть, а на сайте уже другая версия — дело не в интернете. */
+          const changed = navigator.onLine !== false && await Promise.resolve(W.updateV152?.changed?.()).catch(() => false);
+          if (changed) outdatedAt = Date.now();
+          loading.delete(file);
+          reject(changed ? Object.assign(new Error(OUTDATED), { code: 'gimmi_outdated' }) : new Error('Проверь интернет и повтори загрузку.'));
+        };
         document.head.append(script);
       }));
     }
@@ -133,6 +142,8 @@
     '23505': 'Такая запись уже есть', '42501': null, P0002: null, '57014': 'Сервер отвечает слишком долго — попробуй ещё раз' };
   function humanText(text) {
     let s = String(text ?? '');
+    // FIX-012: у разделов свои тексты сбоя («Раздел не загрузился. Проверь интернет…») — сразу после находки говорим правду.
+    if (Date.now() - outdatedAt < 2000 && /загрузи|загрузк|не получилось открыть|проверь интернет/i.test(s)) return OUTDATED;
     for (const [re, to] of PHRASES) s = s.replace(re, to);
     return s;
   }

@@ -13,6 +13,24 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const NAME = /^lazy\/[\w.-]+-([0-9a-f]{10})\.js$/;
 export const NET_LOST_MAX = 1;
+/* Аудит 164.3.136, FIX-012: выпусков бывает по шесть в день, и «три прежние версии» — это полдня. Храним по времени: файл, которого
+   в новой версии нет, остаётся на сайте ещё KEEP_DAYS дней после её выхода. VERSIONS_MAX — предохранитель размера сайта. */
+export const KEEP_DAYS = 14, VERSIONS_MAX = 120;
+/* Журнал: первая запись — текущая версия со всеми файлами; прежние — только с теми, которых нет в более новых.
+   at — когда версия впервые собрана для сайта (мс). Записи прежнего вида, без at, считаются вышедшими сейчас. */
+export function keepVersions(current, older, now = Date.now()) {
+  const known = older.find(v => v.version === current.version);
+  const out = [{ version: current.version, at: known?.at || now, files: current.files }], seen = new Set(current.files);
+  for (const v of older) {
+    const newer = out[out.length - 1];
+    if (v.version === current.version) continue;
+    if (out.length >= VERSIONS_MAX || now - newer.at > KEEP_DAYS * 86400000) break; // её сменили слишком давно
+    const files = v.files.filter(f => !seen.has(f));
+    files.forEach(f => seen.add(f));
+    out.push({ version: v.version, at: Math.min(v.at || now, newer.at), files });
+  }
+  return out;
+}
 export const intact = (name, body) => NAME.exec(name)?.[1] === createHash('sha256').update(body).digest('hex').slice(0, 10);
 
 /* get(путь) → содержимое Buffer; null, если такого файла на сайте нет; исключение, если сеть подвела.
@@ -23,7 +41,7 @@ export async function history(get, { maxNetLost = NET_LOST_MAX } = {}) {
   try { text = await get('lazy/manifest.json'); } catch (e) { return none('журнал прежних версий (lazy/manifest.json) не получен: ' + (e?.message || e)); }
   let log = null;
   try { log = text == null ? null : JSON.parse(String(text)); } catch { /* ignore: журнал повреждён — собираем без прежних версий, повтор этого не исправит */ }
-  const listed = (Array.isArray(log?.versions) ? log.versions : []).slice(0, 3)
+  const listed = (Array.isArray(log?.versions) ? log.versions : []).slice(0, VERSIONS_MAX)
     .filter(v => /^\d+\.\d+\.\d+$/.test(v?.version || '') && Array.isArray(v.files) && v.files.every(f => typeof f === 'string' && NAME.test(f)));
   const names = [...new Set(listed.flatMap(v => v.files))], files = new Map(), why = new Map();
   let netLost = 0;
@@ -40,8 +58,8 @@ export async function history(get, { maxNetLost = NET_LOST_MAX } = {}) {
     try { reason = await take(name); } catch (e) { netLost++; reason = 'сеть: ' + (e?.message || e); }
     if (reason) why.set(name, reason);
   }));
-  // Версия остаётся с теми файлами, что пришли; без единого файла хранить её незачем.
-  const versions = listed.map(v => ({ version: v.version, files: v.files.filter(f => files.has(f)) })).filter(v => v.files.length);
+  // Версия остаётся с теми файлами, что пришли; запись без файлов нужна только как отметка времени (keepVersions).
+  const versions = listed.map(v => ({ version: v.version, ...(v.at > 0 ? { at: v.at } : {}), files: v.files.filter(f => files.has(f)) })).filter(v => v.files.length || v.at);
   const stop = netLost > maxNetLost ? `сеть не отдала ${netLost} файлов прежних версий (допустимо не больше ${maxNetLost})` : null;
   return { versions, files, lost: [...why.keys()], why, stop };
 }
