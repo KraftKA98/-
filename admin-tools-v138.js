@@ -582,19 +582,19 @@ async function ownerToggleSuspension(id, suspended, done = loadOwnerPanel) {
 }
 async function ownerToggleModerator(id, isModerator, { name = '', done = loadOwnerPanel } = {}) {
   if (!isOwner || id === user?.id) return;
-  if (
-    !(await gimmiCore.ask({
-      title: (isModerator ? 'Снять права модератора' : 'Назначить модератором') + (name ? ': ' + name : '') + '?',
-      input: false,
-      ok: 'Да'
-    }))
-  )
-    return;
+  // ADM-005: причина обязательна и остаётся в «Истории».
+  const reason = await gimmiCore.ask({
+    title: (isModerator ? 'Снять права модератора' : 'Назначить модератором') + (name ? ': ' + name : '') + '?',
+    text: 'Напиши коротко, почему: причина останется в «Истории».',
+    min: 5,
+    ok: isModerator ? 'Снять' : 'Назначить'
+  });
+  if (!reason) return;
   try {
     const { error } = await db.rpc('hochu_owner_user_action_v12', {
       p_action: isModerator ? 'remove_admin' : 'add_admin',
       p_user_id: id,
-      p_reason: ''
+      p_reason: reason.slice(0, 200)
     });
     if (error) throw error;
     toast('Права обновлены');
