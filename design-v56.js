@@ -142,11 +142,6 @@ function enhanceDesignV56(root = document, iconsDone = false) {
       span.innerHTML = lineIconV56('heart');
       b.append(span);
     }
-  const toastNode = $('toast');
-  if (toastNode && !toastNode.hasAttribute('role')) {
-    toastNode.setAttribute('role', 'status');
-    toastNode.setAttribute('aria-live', 'polite');
-  }
 
   // Гимми 94: класс главной кнопки меняется только там, где он действительно должен измениться — без снятия и возврата на каждом проходе.
   const primaryV94 = new Set();
