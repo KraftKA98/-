@@ -1,7 +1,7 @@
 // Офлайн-повтор: (a) полностью без сети (navigator.onLine=false), (b) «сеть есть, но API не отвечает» (Supabase недоступен).
 const { chromium } = require('playwright');
 const L = require('./lib.cjs');
-const U = 'https://kraftka98.github.io/-/';
+const U = process.env.SITE_URL || require('../../site.config.json').site;
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'], proxy: L.PROXY });
   const ctx = await browser.newContext({ ...L.MOBILE, deviceScaleFactor: 1, serviceWorkers: 'allow', locale: 'ru-RU' });

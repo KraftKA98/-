@@ -37,7 +37,7 @@ const css = readFileSync(join(ROOT, 'docs.css'), 'utf8');
 
 /* Разделы документа: у каждого заголовка есть якорь. Прежние якоря (#rights, #meet, #rec) не меняются. */
 function sections(doc) {
-  const source = readFileSync(join(SRC, `${doc.slug}.html`), 'utf8').trim();
+  const source = readFileSync(join(SRC, `${doc.slug}.html`), 'utf8').trim().replaceAll(cfg.site, SITE); // MIG-021: адрес, под который написан текст (docs.json), меняется на адрес сборки
   const list = [], used = new Set();
   const body = source.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g, (all, attrs = '', inner) => {
     const text = inner.replace(/<[^>]+>/g, '').trim(), number = (text.match(/^(\d+)\./) || [])[1];
@@ -82,7 +82,7 @@ function docPage(doc) {
   return `${head(`${doc.title} — ГИММИ`, doc.description,doc.slug+".html", /^Проект/.test(doc.revisionText || ''))}<body><div class="wrap with-toc">${top}
 ${tabs(doc.slug)}
 <main>
-<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">ГИММИ · ${esc(cfg.site + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
+<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">ГИММИ · ${esc(SITE + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
 ${toc}
 <article>
 ${body}
@@ -129,15 +129,15 @@ async function makePdfs() {
     /* Страница открывается по своему настоящему адресу, а файлы берутся с диска: ссылки в PDF получаются полными и рабочими. */
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
-      if (!route.request().url().startsWith(cfg.site)) return route.abort();
-      const file = join(OUT, decodeURIComponent(url.pathname.slice(new URL(cfg.site).pathname.length)) || 'index.html');
+      if (!route.request().url().startsWith(SITE)) return route.abort();
+      const file = join(OUT, decodeURIComponent(url.pathname.slice(new URL(SITE).pathname.length)) || 'index.html');
       return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: types[extname(file)] || 'application/octet-stream' }) : route.fulfill({ status: 404, body: '' });
     });
     /* --only rules,recommendations — напечатать PDF только этих документов: у остальных файлы и отпечатки не меняются. */
     const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1].split(',') : null;
     for (const doc of cfg.docs.filter(d => !only || only.includes(d.slug))) {
       const page = await context.newPage();
-      await page.goto(cfg.site + doc.slug + '.html');
+      await page.goto(SITE + doc.slug + '.html');
       await page.emulateMedia({ media: 'print' });
       await page.evaluate(async () => { document.documentElement.removeAttribute('data-theme'); const toc = document.querySelector('details.toc'); if (toc) toc.open = true; await document.fonts.ready; });
       const foot = `<div style="width:100%;padding:0 16mm;font:8px sans-serif;color:#555;display:flex;justify-content:space-between"><span>${cfg.draft ? 'ЧЕРНОВИК, НЕ ДЕЙСТВУЕТ · ' : ''}ГИММИ — ${esc(doc.title)}. ${esc(doc.revisionText)}</span><span>стр. <span class="pageNumber"></span> из <span class="totalPages"></span></span></div>`;

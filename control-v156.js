@@ -1173,7 +1173,7 @@
     ['other', 'Другое']
   ];
   /* CL2-ADM-02: готовые тексты для ручной работы с желанием без предложений. */
-  const SITE = 'https://kraftka98.github.io/-/';
+  const SITE = new URL('./', location.origin + location.pathname).href; // MIG-014
   const inviteText = w =>
     `Привет! На ГИММИ покупатель ищет: «${w.title}»${w.city ? ', ' + w.city : ''}${w.budget != null ? ', бюджет до ' + num(w.budget) + ' ₽' : ''}. Если есть что предложить — ответь прямо на желание: ${SITE}?wish=${w.id}`;
   const TIPS = [

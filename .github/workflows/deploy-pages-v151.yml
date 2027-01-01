@@ -64,8 +64,8 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           ROLLBACK: ${{ inputs.rollback }}
           REQUESTED_REF: ${{ inputs.ref }}
-          SITE: https://kraftka98.github.io/-/version.json
         run: |
+          SITE="${SITE_URL:-$(node -p "require('./site.config.json').site")}version.json"
           go=true
           # По расписанию — только когда сайт публикуется из Actions (Settings → Pages → Source = «GitHub Actions»).
           if [ "$EVENT" = "schedule" ]; then

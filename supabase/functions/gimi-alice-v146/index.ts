@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
     if (raw.length > 20000) return notFound();
     let body: unknown;
     try { body = JSON.parse(raw); } catch { return new Response("Bad Request", { status: 400 }); }
-    const env = { ALICE_SKILL_ID: Deno.env.get("ALICE_SKILL_ID") ?? "", ALICE_IMAGE_ID: Deno.env.get("ALICE_IMAGE_ID") ?? "", ALICE_SITE_URL: Deno.env.get("ALICE_SITE_URL") ?? "" };
+    const env = { ALICE_SKILL_ID: Deno.env.get("ALICE_SKILL_ID") ?? "", ALICE_IMAGE_ID: Deno.env.get("ALICE_IMAGE_ID") ?? "", ALICE_SITE_URL: Deno.env.get("ALICE_SITE_URL") || Deno.env.get("HOCHU_SITE_URL") || "" };
     const result = await handleAlice({ body, db: dbFor(started), env, log: (text: string) => console.warn(text) });
     return new Response(JSON.stringify(result.json), { status: result.status, headers: { "Content-Type": "application/json; charset=utf-8" } });
   } catch (error) {

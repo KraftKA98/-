@@ -3,7 +3,8 @@
 // Наружу передаётся случайный номер перехода, а не номер желания; адрес берётся только из фида.
 import { goTarget } from "./go-core.mjs";
 
-const SITE = "https://xn--c1akap.xn--p1ai/";
+// MIG-014: при переезде адрес меняет секрет функций HOCHU_SITE_URL — тот же, что у остальных функций (_shared/cors.ts).
+const SITE_SET = Deno.env.get("HOCHU_SITE_URL") ?? "", SITE = /^https:\/\/[^\s?#]+\/$/.test(SITE_SET) ? SITE_SET : "https://xn--c1akap.xn--p1ai/";
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const redirect = (to: string) => new Response(null, { status: 302, headers: { Location: to, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow" } });
 

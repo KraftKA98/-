@@ -146,6 +146,7 @@
       "where": "config.js, speechModelBase", "file": "config.js", "off_pattern": "speechModelBase:\\s*''",
       "docs": [ { "doc": "privacy", "item": "5 «Другие получатели»", "always": "Hugging Face", "on": "модель загружается с сервера Оператора; Hugging Face не участвует (п. 197 аудита)" } ]
     },
+    { "key": "moved_address", "title": "После переезда: просьба включить уведомления заново", "state": "off", "where": "config.js, moved", "file": "config.js", "off_pattern": "moved:\\s*false", "docs": [], "note": "MIG-003: новых данных и получателей нет; включается один раз при смене адреса сайта (docs/move.md)" },
     { "key": "image_transform", "title": "Уменьшенные обложки на стороне Supabase", "state": "off", "where": "config.js, imageTransform", "file": "config.js", "off_pattern": "imageTransform:\\s*false", "docs": [], "note": "новых данных и получателей нет" },
     { "key": "admin_mfa_required", "title": "Панель владельца — только со вторым фактором", "state": "off", "where": "gimmi_v156_private.flags", "db_flag": "admin_mfa_required", "docs": [], "note": "только для администраторов" },
     { "key": "auth_gate", "title": "Проверка входа перед каждым запросом: закрытый сеанс не работает, без кода второго шага данные не отдаются", "state": "on", "where": "gimmi_v156_private.flags; включает миграция 20270121050300_gimmi_access_on (вместе с настройкой pgrst.db_pre_request)", "db_flag": "auth_gate", "docs": [], "note": "защита аккаунта: данные никому не передаются; выключатель на случай сбоя — описан в docs/access-gate.md" },
