@@ -55,7 +55,19 @@
       "noticeChanges": {
         "revision": "2026-12-30",
         "text": "Отзывы о несостоявшихся сделках, порядок жалоб и что удаляется вместе с аккаунтом."
-      }
+      },
+      "inForce": [
+        {
+          "from": "2026-12-28",
+          "of": "2026-12-20",
+          "pdf": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-20.pdf"
+        },
+        {
+          "from": "2027-01-07",
+          "of": "2026-12-29",
+          "pdf": "pdf/gimi-polzovatelskoe-soglashenie-2026-12-29.pdf"
+        }
+      ]
     },
     {
       "slug": "posting-rules",
@@ -92,7 +104,19 @@
       "noticeChanges": {
         "revision": "2026-12-30",
         "text": "Уточнены правила размещения желаний и предложений, отзывов и жалоб."
-      }
+      },
+      "inForce": [
+        {
+          "from": "2026-12-28",
+          "of": "2026-12-20",
+          "pdf": "pdf/gimi-pravila-razmeshcheniya-2026-12-20.pdf"
+        },
+        {
+          "from": "2027-01-07",
+          "of": "2026-12-29",
+          "pdf": "pdf/gimi-pravila-razmeshcheniya-2026-12-29.pdf"
+        }
+      ]
     },
     {
       "slug": "prohibited",
@@ -129,7 +153,19 @@
       "noticeChanges": {
         "revision": "2026-12-30",
         "text": "Уточнены запреты на контент и порядок сообщения о нарушениях."
-      }
+      },
+      "inForce": [
+        {
+          "from": "2026-12-28",
+          "of": "2026-12-20",
+          "pdf": "pdf/gimi-zapreshchennyj-kontent-2026-12-20.pdf"
+        },
+        {
+          "from": "2027-01-07",
+          "of": "2026-12-29",
+          "pdf": "pdf/gimi-zapreshchennyj-kontent-2026-12-29.pdf"
+        }
+      ]
     },
     {
       "slug": "rules",
@@ -205,7 +241,14 @@
       "noticeChanges": {
         "revision": "2026-12-29",
         "text": "Уточнено название сортировки «По шансу» и размещение сведений о владельце площадки на странице документов."
-      }
+      },
+      "inForce": [
+        {
+          "from": "2026-12-20",
+          "of": "2026-12-20",
+          "pdf": "pdf/gimi-rekomendatelnye-tehnologii-print-2026-12-20.pdf"
+        }
+      ]
     },
     {
       "slug": "privacy",
@@ -238,7 +281,19 @@
       "noticeChanges": {
         "revision": "2026-12-30",
         "text": "Уточнены состав персональных данных, их обработка, отзыв согласия и удаление аккаунта."
-      }
+      },
+      "inForce": [
+        {
+          "from": "2026-12-27",
+          "of": "2026-12-27",
+          "pdf": "pdf/gimi-politika-personalnyh-dannyh-2026-12-27.pdf"
+        },
+        {
+          "from": "2027-01-07",
+          "of": "2026-12-29",
+          "pdf": "pdf/gimi-politika-personalnyh-dannyh-2026-12-29.pdf"
+        }
+      ]
     },
     {
       "slug": "consent",
@@ -257,7 +312,15 @@
       "noticeChanges": {
         "revision": "2026-12-29",
         "text": "Добавлены данные заказа от компании: название, имя и должность контактного лица. Описаны кнопка отзыва и снятие желаний с показа после отзыва."
-      }
+      },
+      "inForce": [
+        {
+          "from": "2026-12-20",
+          "of": "2026-12-20",
+          "pdf": "pdf/gimi-soglasie-na-obrabotku-dannyh-2026-12-20.pdf"
+        }
+      ],
+      "newAtOnce": true
     },
     {
       "slug": "publicity",

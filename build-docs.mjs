@@ -20,8 +20,8 @@ const STATIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'uns
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 /* 164.3.85 (аудит, п. 175): текст не должен спорить с переключателями функций (docs-src/feature-flags.json). */
-import { flagProblems } from './scripts/doc-flags-v164.mjs';
-if (!process.argv.includes('--src')) { const bad = flagProblems(); if (bad.length) { console.error('Документы не совпадают с переключателями функций:\n' + bad.join('\n')); process.exit(1); } }
+import { flagProblems, processingProblems } from './scripts/doc-flags-v164.mjs';
+if (!process.argv.includes('--src')) { const bad = [...flagProblems(), ...processingProblems()]; if (bad.length) { console.error('Документы не совпадают с переключателями функций:\n' + bad.join('\n')); process.exit(1); } }
 const argv = process.argv.slice(2), args = new Set(argv), option = name => argv.includes(name) ? resolve(argv[argv.indexOf(name) + 1]) : null;
 const SRC = option('--src') || join(ROOT, 'docs-src'), OUT = option('--out') || ROOT;
 const cfg = JSON.parse(readFileSync(join(SRC, 'docs.json'), 'utf8'));
@@ -67,8 +67,26 @@ const head = (title, description, file, hidden = false) => `<!doctype html><html
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="ГИММИ" height="28" style="width:auto;margin-right:12px;flex:none" ');
 // 164.3.58 (п. 005): шапка как у поисковых страниц — знак, «Открыть ГИММИ →», кнопка тёмного экрана.
 const top = `<div class="doc-top" role="banner"><a class="back" href="./" aria-label="ГИММИ — на главную">${LOGO}</a><a class="open" href="./">Открыть ГИММИ →</a><button type="button" class="theme-btn" id="docTheme" aria-label="Тёмный экран" hidden></button></div>`;
-/* Прежняя редакция остаётся доступной, пока новая не вступила в силу: ссылка на её PDF рядом с датой. */
-const previous = doc => doc.archive ? doc.archive.map(a => `<p class="meta previous">${esc(a.text)} · <a href="./${a.pdf}" type="application/pdf">PDF</a></p>`).join('') : doc.previous ? `<p class="meta previous">${esc(doc.previous.text)} — <a href="./${doc.previous.pdf}" type="application/pdf">PDF</a></p>` : '';
+/* Прежние редакции остаются доступны. Больше одной — свёрнуты в строку «Прежние редакции · 4» (DES-008), чтобы начало текста было видно
+   без прокрутки; в печати и PDF список раскрыт. */
+const edition = a => `<p class="meta previous">${esc(a.text)} · <a href="./${a.pdf}" type="application/pdf">PDF</a></p>`;
+const previous = doc => { const list = (doc.archive || [doc.previous].filter(Boolean)).map(edition); return list.length > 1 ? `<details class="older"><summary>Прежние редакции · ${list.length}</summary>${list.join('')}</details>` : list.join(''); };
+/* LAW-005: какая редакция действует сегодня. Страница собрана заранее и дня не знает, поэтому строку по датам пишет docs.js;
+   без скриптов остаётся revisionText. inForce в docs.json — редакции до новой: с какого дня, от какого числа, файл. */
+const today = doc => doc.effective && doc.inForce ? `<p class="meta doc-today" data-from="${doc.effective}" data-before="${esc(JSON.stringify(doc.inForce))}"${doc.newAtOnce ? ' data-new-at-once' : ''} hidden></p>` : '';
+const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+function dateProblems(doc) {
+  const bad = [], chain = doc.inForce || [];
+  if (doc.effective && !chain.length) bad.push(`${doc.slug}: нет inForce — страница не сможет сказать, какая редакция действует до ${doc.effective}`);
+  chain.forEach((e, i) => {
+    const next = chain[i + 1]?.from || doc.effective;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.from) || !(e.from < next)) bad.push(`${doc.slug}: даты inForce идут не по порядку`);
+    if (!existsSync(join(OUT, e.pdf))) bad.push(`${doc.slug}: нет файла ${e.pdf}`);
+    if (doc.revision > '2026-12-30' && days(e.from, next) < 7) bad.push(`${doc.slug}: редакция от ${e.of} действовала бы меньше 7 дней — назови её заменённой до вступления`);
+  });
+  if (doc.revision > '2026-12-30' && doc.effective && days(doc.revision, doc.effective) < 7) bad.push(`${doc.slug}: от публикации до вступления меньше 7 дней`);
+  return bad;
+}
 /* Новый аудит, п. 615: на телефоне кнопки документов свёрнуты в одну строку «Соглашение · Другие документы». Кнопку показывает
    docs.css только на узком экране и только когда работает docs.js; без скриптов, на компьютере и в печати её нет. */
 const MORE = '<button type="button" class="doc-more" id="docMore" aria-expanded="false">Другие документы</button>';
@@ -82,7 +100,7 @@ function docPage(doc) {
   return `${head(`${doc.title} — ГИММИ`, doc.description,doc.slug+".html", /^Проект/.test(doc.revisionText || ''))}<body><div class="wrap with-toc">${top}
 ${tabs(doc.slug)}
 <main>
-<header><h1>${esc(doc.title)}</h1><p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">ГИММИ · ${esc(SITE + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
+<header><h1>${esc(doc.title)}</h1>${today(doc)}<p class="meta">${esc(doc.revisionText)}</p>${previous(doc)}${DRAFT}${cfg.draft ? '' : `<p class="print-only">ГИММИ · ${esc(SITE + doc.slug + '.html')}</p>`}${button ? `<p class="doc-actions">${button}</p>` : ''}</header>
 ${toc}
 <article>
 ${body}
@@ -139,7 +157,7 @@ async function makePdfs() {
       const page = await context.newPage();
       await page.goto(SITE + doc.slug + '.html');
       await page.emulateMedia({ media: 'print' });
-      await page.evaluate(async () => { document.documentElement.removeAttribute('data-theme'); const toc = document.querySelector('details.toc'); if (toc) toc.open = true; await document.fonts.ready; });
+      await page.evaluate(async () => { document.documentElement.removeAttribute('data-theme'); document.querySelectorAll('details').forEach(d => { d.open = true; }); await document.fonts.ready; });
       const foot = `<div style="width:100%;padding:0 16mm;font:8px sans-serif;color:#555;display:flex;justify-content:space-between"><span>${cfg.draft ? 'ЧЕРНОВИК, НЕ ДЕЙСТВУЕТ · ' : ''}ГИММИ — ${esc(doc.title)}. ${esc(doc.revisionText)}</span><span>стр. <span class="pageNumber"></span> из <span class="totalPages"></span></span></div>`;
       await page.pdf({ path: join(OUT, pdfPath(doc)), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: foot, margin: { top: '16mm', bottom: '18mm', left: '18mm', right: '16mm' }, tagged: true, outline: true });
       await page.close();
@@ -160,6 +178,7 @@ function problems() {
   styles.length = 0;
   for (const doc of cfg.docs) {
     const { body } = sections(doc), entry = manifest[doc.slug];
+    out.push(...dateProblems(doc));
     if (!existsSync(join(OUT, pdfPath(doc)))) out.push(`${doc.slug}: нет файла ${pdfPath(doc)} — запустите node build-docs.mjs --pdf`);
     else if (!entry || entry.file !== pdfPath(doc) || entry.text !== fingerprint(doc, body)) out.push(`${doc.slug}: PDF собран из другого текста — запустите node build-docs.mjs --pdf`);
     else if (entry.style !== styleprint()) styles.push(doc.slug);

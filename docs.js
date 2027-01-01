@@ -25,6 +25,22 @@
       toc.addEventListener('click', event => { if (event.target.closest('a') && !wide.matches) toc.open = false; });
       window.addEventListener('beforeprint', () => { toc.open = true; });
     }
+    const older = document.querySelector('details.older');
+    if (older) window.addEventListener('beforeprint', () => { older.open = true; });
+    /* LAW-005: какая редакция действует сегодня (день — московский). */
+    const line = document.querySelector('.doc-today');
+    if (line) {
+      const day = d => new Date(d + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+      const now = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Moscow' }), from = line.dataset.from, soon = now < from;
+      const old = JSON.parse(line.dataset.before).filter(e => e.from <= now).pop();
+      if (!soon) line.textContent = `Сегодня действует эта редакция — с ${day(from)}`;
+      else if (old) {
+        const link = document.createElement('a'); link.href = './' + old.pdf; link.textContent = `редакция от ${day(old.of)}`;
+        if ('newAtOnce' in line.dataset) line.append('Для новых согласий сегодня действует этот текст. Для данных, переданных раньше, — ', link, ` до ${day(from)} или до твоего нового согласия`);
+        else line.append('Сегодня действует ', link, ` Ниже — новая, она начнёт действовать ${day(from)}`);
+      }
+      line.hidden = !line.textContent;
+    }
     const nav = document.querySelector('nav.docs'), more = document.getElementById('docMore');
     if (nav && more) more.addEventListener('click', () => { const all = nav.classList.toggle('all'); more.setAttribute('aria-expanded', String(all)); more.textContent = all ? 'Свернуть' : 'Другие документы'; });
     const article = document.querySelector('article'), heads = article ? [...article.querySelectorAll('h2[id]')] : [];
