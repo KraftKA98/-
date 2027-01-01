@@ -165,6 +165,21 @@ const draft = (actor, id, title, extra = {}) => ({ kind: 'wish', actor, id, fiel
     check('само ничего не опубликовано', !s2.writes.some(w => /POST requests/.test(w)), s2.writes);
     check('ошибок страницы нет', s2.pageErrors.length === 0, s2.pageErrors);
     await s2.ctx.close();
+
+    console.log('Черновик на втором устройстве (MIG-013): текст лежит в аккаунте, стирается вместе с ним');
+    const m = S.addUser('drm' + n), one = await S.openBrowser(browser, { origin: ORIGIN, startAs: m }), p1 = await one.open(''); await ready(p1); await signedIn(p1);
+    await p1.evaluate(() => openRequest()); await p1.waitForSelector('#modal form [name=title]'); await fill(p1, { title: 'Велосипед дочке', budget: '9000' });
+    await p1.waitForFunction(() => /сохранён в аккаунте/.test(document.querySelector('#socialDraftStatus')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+    await one.ctx.close();
+    const two = await S.openBrowser(browser, { origin: ORIGIN, startAs: m }), p2 = await two.open(''); await ready(p2); await signedIn(p2);
+    await openList(p2);
+    check('черновик виден на другом устройстве', (await cards(p2)).join() === 'Велосипед дочке', await cards(p2));
+    await p2.click('.draft-card-v59 [data-action=draft-open], .draft-card-v59 .btn'); await p2.waitForFunction(() => document.querySelector('#modal form')?.elements.title?.value === 'Велосипед дочке', null, { timeout: 15000 }).catch(() => {});
+    check('и продолжается там же, с бюджетом', (await form(p2))?.title === 'Велосипед дочке' && (await form(p2))?.budget === '9000', await form(p2));
+    await two.ctx.close();
+    const stored = () => S.admin(`select count(*) from hochu_social_private.drafts where user_id = ${S.q(m.id)}`).trim(), had = stored();
+    S.admin(`delete from auth.users where id = ${S.q(m.id)}`);
+    check('удалили аккаунт — черновика в базе нет', had === '1' && stored() === '0', [had, stored()]);
   } catch (e) { check('сценарий без исключений', false, e.stack || e.message); }
   await browser.close(); server.close();
   console.log(`\nИтого: ${passed} пройдено, ${failed} не пройдено`);
