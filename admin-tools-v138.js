@@ -309,7 +309,7 @@ gimmiCore.actions.on('audit-kind', () => loadAdminAudit());
 const auditRows = async kind => {
   if (!kind) return db.rpc('hochu_admin_audit_list_v161');
   const own = await db.rpc('hochu_admin_audit_list_v161', { p_kind: kind });
-  if (own.error?.code !== 'PGRST202') return own;
+  if (!['PGRST202', '42883'].includes(own.error?.code)) return own; // второй код — от самой базы
   const all = await db.rpc('hochu_admin_audit_list_v161');
   return { ...all, data: (all.data || []).filter(x => /_admin$/.test(x.action)) };
 };
