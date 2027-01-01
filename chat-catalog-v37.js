@@ -133,6 +133,14 @@ function chatMetaV164(s, m, mine) {
     ? '<button type="button" class="msg-more-v164" data-action="msg-menu" aria-label="Действия с сообщением" aria-expanded="false">' + uiIcon('more', 'only') + '</button>' : '';
   return `<div class="msg-meta-v164"><time class="small muted" datetime="${esc(m.created_at)}">${gimmiCore.clock(m.created_at)}</time>${read}${more}</div>`;
 }
+/* Чьё сообщение — словами, для экранного диктора: «Ты:» или имя собеседника. Имя дописывает шапка чата (chat-head-v157.js). */
+const gimmiChat = { peers: new Map() }; // peers: id человека → имя; who: скрытая подпись пузыря; mark: метка отправки (chat-comfort-v54.js)
+gimmiChat.who = (s, from) => {
+  const name = from === user.id ? 'Ты'
+    : gimmiChat.peers.get(from) || (s.kind === 'direct' ? directInboxV237.find(c => c.chat_id === s.id)?.other_name || 'Собеседник'
+      : offers.find(o => o.id === s.id)?.seller_id === from ? 'Продавец' : 'Покупатель');
+  return `<span class="sr-only" data-who="${esc(from)}">${esc(name)}: </span>`;
+};
 function chatRowsMarkupV37(s) {
   const actor = user.id;
   return (
@@ -145,7 +153,7 @@ function chatRowsMarkupV37(s) {
             const step = chatStepV164(m, all[i - 1]);
             return step.day + (m.call_v41
               ? missedMarkupV41(m, s)
-              : `<div class="bubble ${m.sender_id === actor ? '' : 'other'}${step.next ? ' is-next-v164' : ''}" data-chat-message-v37="${m.id}">${typeof chatQuoteSlotV54 === 'function' ? chatQuoteSlotV54(s, m) : ''}${esc(m.body)}${typeof voiceSlotV55 === 'function' ? voiceSlotV55(m) : ''}${s.kind === 'direct' ? `<div data-dm-files="${m.id}"></div>` : ''}${chatMetaV164(s, m, m.sender_id === actor)}${typeof chatMessageActionsV54 === 'function' ? chatMessageActionsV54(s, m) : ''}</div>`);
+              : `<div class="bubble ${m.sender_id === actor ? '' : 'other'}${step.next ? ' is-next-v164' : ''}" data-chat-message-v37="${m.id}">${gimmiChat.who(s, m.sender_id)}${typeof chatQuoteSlotV54 === 'function' ? chatQuoteSlotV54(s, m) : ''}${esc(m.body)}${typeof voiceSlotV55 === 'function' ? voiceSlotV55(m) : ''}${s.kind === 'direct' ? `<div data-dm-files="${m.id}"></div>` : ''}${chatMetaV164(s, m, m.sender_id === actor)}${typeof chatMessageActionsV54 === 'function' ? chatMessageActionsV54(s, m) : ''}</div>`);
           })
           .join('')
       : '<div class="empty">Напиши первое сообщение</div>')
@@ -233,8 +241,9 @@ async function loadChatHistoryV37(kind, id, { older = false, silent = false } = 
       patchChatRowsV137(s, chatRowsMarkupV37(s));
       gimmiCore.hooks.run('chat:rows', { state: s }); // переписка нарисована или дополнилась
       s.host.dataset.filesReady = '0';
-      if (typeof restorePendingV94 === 'function') restorePendingV94(s, startedV94);
     }
+    // и без новых строк: повтор мог подтвердить сообщение, которое уже на экране, — временная копия лишняя
+    if (typeof restorePendingV94 === 'function') restorePendingV94(s, startedV94);
     s.first = false;
     if (typeof loadVoiceMessagesV55 === 'function') void loadVoiceMessagesV55(s);
     if (typeof loadChatMetaV54 === 'function') {

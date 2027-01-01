@@ -151,7 +151,7 @@ async function wishes(browser) {
   await gp.evaluate(() => navigate('catalog')); await S.settle(gp, 1500, 500);
   check('гость: в каталоге желание «Ищет предложения», запросов состояний без входа нет', await gp.evaluate(id => document.querySelector(`article.wish-card[data-wish-id="${id}"] .wish-top .chip`)?.textContent === 'Ищет предложения', wA) && !g.st.log.some(l => /gimi_states_v121/.test(JSON.stringify(l))), g.st.log.filter(l => /gimi_states/.test(JSON.stringify(l))).slice(0, 2));
   await openWish(gp, wA); blk = await blockOf(gp, M + ' aside.next-step-v58');
-  check('гость: в карточке статус и подсказка войти', blk && blk.chip === 'Ищет предложения' && /Войди/.test(blk.hint), blk);
+  check('гость: в карточке статус и подсказка войти', blk && blk.chip === 'Ищет предложения' && /Войти понадобится только перед отправкой/.test(blk.hint), blk);
   check('гость: ошибок страницы нет', pageErrs(g.st).length === 0, pageErrs(g.st)); await g.st.ctx.close();
 }
 

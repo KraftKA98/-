@@ -381,11 +381,26 @@ ${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="
     modal({
       title: 'Выйти из аккаунта',
       body: `<div class="g-sec" data-sec="exit"><p>Где выйти?</p>
+<label class="growth-check"><input type="checkbox" data-sec-wipe> Это чужое устройство — стереть черновики и избранное</label>
 <button class="btn block" type="button" data-main-action-v51 data-action="sec-exit" data-scope="local">Только здесь</button>
 <p class="small muted">На других устройствах ты останешься в аккаунте.</p>
 <button class="btn ghost block" type="button" data-action="sec-exit" data-scope="global">На всех устройствах</button>
 <p class="small muted">Закроем вход везде: в телефоне, на компьютере, в других браузерах. Сработает сразу.</p></div>`
     });
+  }
+  /* Чужое устройство: стираем всё, где есть номер этого аккаунта, и то, что начато здесь до входа. */
+  async function wipe(actor) {
+    const own = text => text.includes(actor) || /(?:favorites_|_)guest/.test(text);
+    try {
+      for (const store of [localStorage, sessionStorage])
+        for (const key of Object.keys(store)) if (own(key) || (store.getItem(key) || '').includes(actor)) store.removeItem(key);
+      await gimmiDrafts.forgetAccount(actor);
+      await gimmiDrafts.forgetAccount('guest');
+      toast('Ты вышел. Черновики и избранное с этого устройства стёрты');
+    } catch (error) {
+      report('exit_wipe', 'security-v164', error);
+      toast('Ты вышел, но стереть всё не удалось. Очисти данные сайта в настройках браузера.');
+    }
   }
   /* п. 711: сервер не ответил, но ключа входа на устройстве уже нет — это выход, а не «ошибка выхода». */
   const left = () => modal({
@@ -395,9 +410,11 @@ ${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="
 <button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>`
   });
   actions.on('sec-exit', button => busy(button, async () => {
-    const scope = button.dataset.scope === 'global' ? 'global' : 'local';
+    const scope = button.dataset.scope === 'global' ? 'global' : 'local',
+      gone = button.closest('.g-sec').querySelector('[data-sec-wipe]').checked && user.id;
     closeModal();
     await signOut(scope);
+    if (gone && !user) await wipe(gone);
   }));
 
   /* ── «Сменить пароль» и «Сменить почту» (п. 574) ── */

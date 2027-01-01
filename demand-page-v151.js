@@ -231,11 +231,12 @@
       return '<p class="dm-note-v151 muted">Экономии нет: выбранное предложение не дешевле медианы других — ты выбирал по условиям.</p>';
     return '';
   }
-  function docsMarkup(docs, { canUpload, role, dealId }) {
+  function docsMarkup(docs, { canUpload, role, dealId, service }) {
+    const kind = k => (service && k === 'photo' ? 'Фото результата' : KIND[k] || 'Документ');
     const items = (docs || [])
       .map(
         x => x.removed_at ? `<li class="dm-doc-v151"><span class="dm-doc-main-v151"><b>Документ убран</b><small>${esc(day(x.removed_at))}</small></span></li>` : `<li class="dm-doc-v151"><span class="dm-doc-ico-v151 ${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'pdf' : 'img'}" aria-hidden="true">${/pdf/.test(x.mime) || /\.pdf$/.test(x.path) ? 'PDF' : 'IMG'}</span>
-      <span class="dm-doc-main-v151"><b>${esc(x.title || KIND[x.kind] || 'Документ')}</b><small>${esc(KIND[x.kind] || 'Документ')} · ${x.mine ? 'твой' : x.by === 'seller' ? 'от продавца' : 'от покупателя'} · ${esc(day(x.created_at))}${x.size ? ' · ' + Math.max(1, Math.round(x.size / 1024)) + ' КБ' : ''}</small></span>
+      <span class="dm-doc-main-v151"><b>${esc(x.title || kind(x.kind))}</b><small>${esc(kind(x.kind))} · ${x.mine ? 'твой' : x.by === 'seller' ? 'от продавца' : 'от покупателя'} · ${esc(day(x.created_at))}${x.size ? ' · ' + Math.max(1, Math.round(x.size / 1024)) + ' КБ' : ''}</small></span>
       <button type="button" class="dm-mini-v151" data-dm-open="${esc(x.path)}" aria-label="Открыть ${esc(x.title || 'документ')}">Открыть</button>${x.mine ? `<button type="button" class="dm-mini-v151 del" data-dm-del="${x.id}" data-dm-path="${esc(x.path)}" aria-label="Удалить ${esc(x.title || 'документ')}">Удалить</button>` : ''}</li>`
       )
       .join('');
@@ -246,7 +247,7 @@
     return `<div class="dm-docs-v151"><h4>Чеки и документы${docs?.length ? ` <span>${docs.length}</span>` : ''}</h4>${items ? `<ul>${items}</ul>` : '<p class="dm-none-v151 small">Документов пока нет.</p>'}
       ${
         canUpload
-          ? `<div class="dm-upload-v151"><label class="sr-only" for="dmKind-${dealId}">Тип документа</label><select class="field" id="dmKind-${dealId}" data-dm-kind>${KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+          ? `<div class="dm-upload-v151"><label class="sr-only" for="dmKind-${dealId}">Тип документа</label><select class="field" id="dmKind-${dealId}" data-dm-kind>${KINDS.map(([k]) => `<option value="${k}">${kind(k)}</option>`).join('')}</select>
         <label class="btn ghost dm-file-v151"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" data-dm-file="${dealId}">＋ Добавить файл</label></div><p class="small muted">${hint}</p>`
           : ''
       }</div>`;
@@ -766,14 +767,14 @@
   }
 
   /* ---------- Окно сделки: документы для покупателя и продавца ---------- */
-  async function dealDocs(box, dealId) {
+  async function dealDocs(box, dealId, service) {
     const stamp = stampNow();
     const load = async () => {
       try {
         const d = await rpc('gimmi_demand_deal_docs_v151', { p_deal_id: dealId });
         if (!stillMine(stamp) || !box.isConnected) return;
         box.innerHTML =
-          docsMarkup(d.documents, { canUpload: d.can_upload, role: d.role, dealId })
+          docsMarkup(d.documents, { canUpload: d.can_upload, role: d.role, dealId, service })
             .replace('<h4>', '<h3>')
             .replace('</h4>', '</h3>') +
           (d.role === 'buyer'

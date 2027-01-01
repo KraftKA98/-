@@ -28,6 +28,8 @@ async function publishWish(page, title, budget) {
 const stubShare = ctx => ctx.addInitScript(() => { window.__shared = []; Object.defineProperty(navigator, 'share', { configurable: true, value: async data => { window.__shared.push(data); } }); });
 const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
 
+/* Аудит 164.3.136, BIZ-004: гость заполняет форму без входа, вход спрашиваем перед отправкой. */
+const guestOffer = async p => { const f = '.overlay.show .modal form[data-recover^="offer-"]'; await p.fill(f + ' [name=price]', '41000'); await p.fill(f + ' [name=description]', 'Есть в наличии, привезу'); await p.locator(f + ' [type=submit]').click(); await p.waitForSelector('.overlay.show .modal .auth-lead-v65'); await S.settle(p, 1500, 500); };
 (async () => {
   admin(`truncate public.requests cascade`);
   const server = await S.serve(PORT, BASE), browser = await chromium.launch();
@@ -61,9 +63,9 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       /* Новый аудит, п. 401: у открытого желания свой адрес — ?wish=<id>; других параметров и личных данных в нём нет. */
       check(`${tag}: адрес после открытия — только номер желания, без личных данных`, /^\?(go=catalog&)?wish=[0-9a-f-]{36}$/.test(new URL(b.url()).search) && b.url().includes(wish) && !/@/.test(b.url()), b.url());
       await shot(b, pre + '-02-guest-card');
-      await press(b, S.wishAction('button[data-on-click^="openOffer("]'));
+      await press(b, S.wishAction('button[data-on-click^="openOffer("]')); await guestOffer(b);
       const authText = await modalText(b);
-      check(`${tag}: «Предложить вариант» у гостя открывает вход с объяснением`, authText.includes('Войди, чтобы предложить вариант по желанию “' + title.slice(0, 20)) && /вернём тебя в эту карточку/.test(authText), authText.slice(0, 260));
+      check(`${tag}: гость заполнил предложение — перед отправкой вход с объяснением`, authText.includes('Войди, чтобы предложить вариант по желанию “' + title.slice(0, 20)) && /вернём тебя в эту форму/.test(authText), authText.slice(0, 260));
       check(`${tag}: запомнен только идентификатор желания, в адресе нет личных данных`, await b.evaluate(() => { const v = JSON.parse(localStorage.getItem('gimi_offer_return_v115') || 'null'); return !!v && Object.keys(v).sort().join() === 'at,id,wait'; }) && !/@|token|email|phone/.test(b.url()), b.url());
       await shot(b, pre + '-03-auth');
       await login(b, seller, 'wrong-password'); await S.settle(b, 1200, 500);
@@ -136,7 +138,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       g = await G.open('?wish=' + closed); await S.settle(g, 1500, 500); t = await modalText(g);
       check(`${tag}: закрытая карточка гостю не отдаётся базой — только «Желание закрыто» и похожие желания, без её данных и кнопки ответа`, /Желание закрыто/.test(t) && !/Закрытое желание стенда/.test(await g.evaluate(() => document.body.innerText)) && await g.locator(M + ' [data-on-click*="openOffer"]:visible').count() === 0, t.slice(0, 300));
       const live2 = seed(buyer, 'Кресло для возврата');
-      g = await G.open('?wish=' + live2); await g.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await press(g, S.wishAction('button[data-on-click^="openOffer("]'));
+      g = await G.open('?wish=' + live2); await g.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await press(g, S.wishAction('button[data-on-click^="openOffer("]')); await guestOffer(g);
       admin(`update public.requests set status = 'closed' where id = ${q(live2)}`);
       const seller2 = S.addUser('seller2' + n); await login(g, seller2); await g.waitForSelector(M + ' [data-offer-note-v115]', { timeout: 20000 }).catch(() => {}); t = await modalText(g);
       check(`${tag}: желание закрылось, пока человек входил — ему объяснено, почему предложить нельзя, и предложены другие желания`, /Желание недоступно/.test(t) && /предложить вариант по нему уже нельзя/.test(t) && await g.locator(form + ' [name=price]').count() === 0, t.slice(0, 300));
@@ -147,7 +149,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
     { const n = Date.now() % 100000, buyer = S.addUser('buyerc' + n), fresh = S.addUser('newseller' + n);
       const wish = seed(buyer, 'Стол письменный для подтверждения');
       const E = await S.openBrowser(browser, { desktop: true, origin: ORIGIN, confirmEmail: true }), e = await E.open('?wish=' + wish);
-      await e.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await press(e, S.wishAction('button[data-on-click^="openOffer("]'));
+      await e.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await press(e, S.wishAction('button[data-on-click^="openOffer("]')); await guestOffer(e);
       await e.click(M + ' [data-auth-tab-v77="signup"]'); await e.fill(M + ' input[name=email]', fresh.email); await e.fill(M + ' input[name=password]', 'secret-password');
       for (const name of ['consent_terms', 'consent']) await e.check(`${M} input[name=${name}]`);
       await e.click(M + ' button[type=submit][value=signup]'); await S.settle(e, 1500, 500);
@@ -162,7 +164,7 @@ const noisy = st => [...new Set(st.errors)].filter(e => !/42501/.test(e));
       check('в адресе новой вкладки — только номер желания (п. 401), без почты и кода подтверждения', /^(\?(go=catalog&?)?(wish=[0-9a-f-]{36})?)?$/.test(new URL(tab.url()).search) && !/@|token|code=/.test(tab.url()), tab.url());
       await E.ctx.close();
       const F = await S.openBrowser(browser, { desktop: false, origin: ORIGIN, confirmEmail: true }), f = await F.open('?wish=' + wish), other = S.addUser('other' + n), fresh2 = S.addUser('pending' + n);
-      await f.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await press(f, S.wishAction('button[data-on-click^="openOffer("]'));
+      await f.waitForSelector(S.wishAction('button[data-on-click^="openOffer("]'), { timeout: 15000 }); await press(f, S.wishAction('button[data-on-click^="openOffer("]')); await guestOffer(f);
       await f.click(M + ' [data-auth-tab-v77="signup"]'); await f.fill(M + ' input[name=email]', fresh2.email); await f.fill(M + ' input[name=password]', 'secret-password');
       for (const name of ['consent_terms', 'consent']) await f.check(`${M} input[name=${name}]`);
       await f.click(M + ' button[type=submit][value=signup]'); await S.settle(f, 1200, 500);

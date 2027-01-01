@@ -104,7 +104,9 @@
 
   let state = null; // данные открытого окна: для календаря
   function open(id) {
-    return growthView('Дата передачи', () => guidanceRpcV32('get', { deal_id: id }), s => ((state = { ...s, id }), render(s, id))).then(v => {
+    const offer = offers.find(o => o.id === deals.find(d => d.id === id)?.offer_id),
+      wish = requests.find(r => r.id === offer?.request_id);
+    return growthView(wish && !offerGoodsCategory(wish.category) ? 'Дата выполнения' : 'Дата передачи', () => guidanceRpcV32('get', { deal_id: id }), s => ((state = { ...s, id }), render(s, id))).then(v => {
       const f = v?.host.querySelector('[data-date-form]');
       if (f) sync(f);
       return v;

@@ -486,6 +486,19 @@
       floor < 168 ? 'с ' + (floor + 1) + ' ч дешевле цена за всю работу' : ''
     ].filter(Boolean).join(', ').replace(/^./, c=>c.toUpperCase()) + '.';
   }
+  /* Цену предложения сравниваем с бюджетом только в одной единице: ставку — с бюджетом за час, сумму за всё — с бюджетом за всё.
+     Возвращает запас в копейках (минус — выше бюджета) или null: сравнивать не с чем. Подходит и запись, и расчёт из формы. */
+  function budgetGap(info, wish, budgetKop) {
+    if (!budgetKop || !info || info.error) return null;
+    if (wish?.code === 'hour') return info.unit === 'hour' ? budgetKop - info.rateKop : null;
+    return info.open ? null : budgetKop - info.priceKop;
+  }
+  /* Все варианты — за час: часы у каждого свои, поэтому дешевле тот, у кого ниже ставка, а не сумма. С доп. услугами ставки не сравнить. */
+  const hourly = o => { const i = parse(o?.price, o?.description); return i.declared && !i.error && i.unit === 'hour' ? i : null; };
+  const byRate = list => list.length > 1 && list.every(hourly);
+  const rateOf = o => { const i = hourly(o); return !i || i.extras != null ? null : i.rateKop / 100; };
+  const rateText = o => minorText(hourly(o).rateKop) + ' за час';
+  const hoursSum = o => { const i = hourly(o); return i && !i.open ? `≈ ${minorText(i.priceKop)} за ${hoursText(i.hours)}` : ''; };
   /* Бюджет желания за всё количество по данным формы. */
   const wishBudget = data => Number(data.get('budget')) * (data.get('budget_for') === 'one' ? Number(data.get('quantity')) : 1);
 
@@ -502,6 +515,13 @@
 
   const CORE = {
     wishBudget,
+    budgetGap,
+    wordsOf: text => setLines(text, Object.values(L).map(label => [label, null])), // без строк расчёта: цена уже показана
+    hourly,
+    byRate,
+    rateOf,
+    rateText,
+    hoursSum,
     hourlyBoundary,
     dealRate,
     dealPriceText,
@@ -569,6 +589,12 @@
   };
   CORE.infoOf = infoOf;
   /* Подпись возле суммы предложения: расчёт для новых записей, для старых — единица или «требует уточнения». */
+  /* Рядом с самой суммой (переписка): цену не повторяем — «27 500 ₽» + «за штуку · 1 шт.». */
+  const besideText = info => {
+    if (!info.declared || info.error || info.unit === 'job') return nearText(info);
+    if (info.unit === 'hour') return info.open ? 'за час · часы не согласованы' : `${minorText(info.rateKop)} за час × ${hoursText(info.hours)} · предполагаемая сумма`;
+    return info.count === 1 ? `${info.label} · ${countText(info)}` : `${minorText(info.rateKop)} ${info.label} × ${countText(info)}`;
+  };
   const nearText = info => (info.declared && !info.error ? calcText(info) : unitText(info));
 
   /* ---------- Форма предложения ---------- */
@@ -702,17 +728,23 @@
       (unit === 'piece' && n > 1) ||
       (unit === 'kit' && Number(form.elements.offer_unit_count.value) > 1) ||
       (unit === 'hour' && wish.code !== 'hour');
-    const limitKop = kop(Number(request?.budget || 0).toFixed(2)), gap = limitKop - plan.priceKop;
-    if (!plan.error && !bad && !multiplied && limitKop > 0)
+    const limitKop = kop(Number(request?.budget || 0).toFixed(2)), gap = budgetGap(plan, wish, limitKop);
+    const rated = !plan.error && !bad && unit === 'hour' && wish.code === 'hour' && limitKop > 0;
+    if (rated) {
+      const top = `${minorText(limitKop)} за час`;
+      text = `${minorText(plan.rateKop)} за час — ${gap < 0 ? `на ${minorText(-gap)} выше бюджета (${top})` : `в бюджете (до ${top})`}; ` +
+        (plan.open ? 'часы не согласованы, покупатель увидит ставку' : `за ${hoursText(plan.hours)} ≈ ${minorText(plan.priceKop)}`) +
+        (plan.duration != null ? ' · оценка мастера: ' + hoursText(plan.duration) + ' (не согласовано)' : '');
+    } else if (!plan.error && !bad && !multiplied && gap !== null)
       text += gap ? ` · на ${minorText(Math.abs(gap))} ${gap > 0 ? 'меньше' : 'больше'} бюджета` : ' · ровно в бюджет';
     const budget =
-      request && wish.declared && (multiplied || wish.code !== unit || unit === 'hour')
+      request && !rated && wish.declared && (multiplied || wish.code !== unit || unit === 'hour')
         ? `Бюджет покупателя: ${minorText(limitKop)} ${wish.label}${n > 1 && wish.code !== 'kit' ? `, это ${minorText(limitKop / n)} за штуку` : ''}.`.replace('..', '.')
         : '';
     const full = [text, budget].filter(Boolean).join(' ');
     if (status.textContent !== full) status.textContent = full;
     status.classList.toggle('bad', bad);
-    for (const row of form.querySelectorAll('.quick-v91')) row.hidden = multiplied;
+    for (const row of form.querySelectorAll('.quick-v91')) row.hidden = multiplied || (wish.code === 'hour' && unit !== 'hour');
     /* Кнопка называет сумму, которую увидит покупатель. Пока форма отправляется или догружает фото, её подпись не трогаем. */
     const send = form.querySelector(':scope > [type=submit]');
     if (send && form.getAttribute('aria-busy') !== 'true' && !form.offerMediaV54?.id) {
@@ -899,6 +931,7 @@
       return out;
     };
   }
+  const unitPreset = category => window.gimmiWishQuestions?.(category)?.unit || (isService(category) ? 'job' : 'piece');
   function syncWishForm(form) {
     window.gimmiWishQuestionsSync?.(form);
     const box = form?.querySelector?.('[data-unit-wish-v122]'),
@@ -912,7 +945,7 @@
     select.disabled = blocked;
     if (blocked) return;
     if (!select.dataset.unitTouchedV122) {
-      const preset = policy?.unit || (isService(category) ? 'job' : 'piece');
+      const preset = unitPreset(category);
       if (select.value !== preset) select.value = preset;
     }
     const n =
@@ -970,7 +1003,12 @@
     if (!/^budget_(unit|for)$/.test(select?.name) || !select.closest('[data-unit-wish-v122]')) return;
     if (select.name === 'budget_unit') select.dataset.unitTouchedV122 = '1';
     if (select.form && typeof refreshRequestBudget === 'function') refreshRequestBudget(select.form);
-  });
+  }, true); // раньше обработчика самой формы: её пересчёт без отметки «выбрано вручную» вернул бы единицу по умолчанию
+  /* Черновик: единица в нём не та, что подставилась бы сама, — значит, её выбрал человек. */
+  gimmiCore.hooks.on('draft:restore', ({ form, fields }) => {
+    if (UNITS[fields.budget_unit] && fields.budget_unit !== unitPreset(fields.category) && form.elements.budget_unit)
+      form.elements.budget_unit.dataset.unitTouchedV122 = '1';
+  }, { module: 'price-unit-v122' });
   document.addEventListener('input', event => {
     const form = event.target?.form;
     if (form?.elements?.budget_unit && ['quantity', 'budget'].includes(event.target.name))
@@ -1312,7 +1350,7 @@
       node = document.createElement('span');
       node.className = 'unit-near-v122';
       node.dataset.unitNearV122 = key;
-      where === 'afterend' ? host.after(node) : host.append(node);
+      where === 'afterend' ? host.after(' ', node) : host.append(node);
     }
     if (node.textContent !== text) node.textContent = text;
     if (node.dataset.unitV122 !== kind) node.dataset.unitV122 = kind;
@@ -1362,7 +1400,7 @@
           const text =
             (agreed && agreed.changed
               ? `По условиям сделки: ${info.open ? 'ставка ' + minorText(info.rateKop) : minorText(info.priceKop)} · `
-              : '') + nearText(info);
+              : '') + (agreed?.changed ? nearText(info) : besideText(info));
           note(
             node,
             'offer',

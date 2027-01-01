@@ -62,6 +62,8 @@ function offerTotalV33(o) {
 function offerSortValueV33(o, sort) {
   return (sort === 'days' ? offerDaysV33(o) : offerTotalV33(o)) ?? Infinity;
 }
+/* Чем сравниваем цену в этом наборе: все за час — ставкой, иначе — известным итогом. */
+const offerCostV164 = list => (gimiPriceUnitV122.byRate(list) ? gimiPriceUnitV122.rateOf : offerTotalV33);
 /* «Дешевле всех» и «Быстрее всех»: победитель один, сравнить есть с чем; срок — только если он известен у большинства. */
 function offerMarksV33(all) {
   const one = (value, least) => {
@@ -71,24 +73,25 @@ function offerMarksV33(all) {
     return known.length >= least && top.length === 1 ? top[0][0] : null;
   };
   return {
-    cheap: one(offerTotalV33, Math.max(2, all.length)),
+    cheap: one(offerCostV164(all), Math.max(2, all.length)),
     fast: one(offerDaysV33, Math.max(2, Math.floor(all.length / 2) + 1))
   };
 }
 function offerBadgesV33(o) {
   const rows = offers.filter(x => x.request_id === o.request_id),
     t = offerTerms(o),
-    known = offerTotalV33(o),
+    cost = offerCostV164(rows),
+    known = cost(o),
     days = offerDaysV33(o),
     badges = [];
   const method = x => (offerTerms(x).delivery === 'Самовывоз' ? 'pickup' : 'delivery');
   if (
     rows.length > 1 &&
     known != null &&
-    rows.every(x => offerTotalV33(x) != null && method(x) === method(o)) &&
-    known === Math.min(...rows.map(offerTotalV33))
+    rows.every(x => cost(x) != null && method(x) === method(o)) &&
+    known === Math.min(...rows.map(cost))
   )
-    badges.push('<span class="chip green">' + uiIcon('money') + 'Минимальная итоговая сумма в подборке</span>');
+    badges.push('<span class="chip green">' + uiIcon('money') + (cost === offerTotalV33 ? 'Минимальная итоговая сумма' : 'Самая низкая ставка') + ' в подборке</span>');
   if (
     rows.length > 1 &&
     days != null &&
@@ -138,7 +141,7 @@ async function loadPriorV33() {
 }
 function comparisonMobileV33(request, selected) {
   schedulePriorV33();
-  return `<section class="comparison-mobile-v33" aria-label="Сравнение на телефоне">${selected.map(o => `<article class="card"><h3>${esc(offerReputation(o)?.name || 'Продавец')}</h3>${presenceMarkupV41(o.seller_id)}<button class="mini-link" data-on-click="showSeller('${o.seller_id}')">Профиль и отзывы →</button>${offerBadgesV33(o)}<dl class="offer-term-list"><dt>Цена предложения</dt><dd>${money(o.price)}</dd><dt class="comparison-total-v41">Полная стоимость</dt><dd class="comparison-total-v41">${esc(offerTotalText(o, request.category))}</dd>${offerGoodsCategory(request.category) ? `<dt>Наличие</dt><dd>${esc(offerTerms(o).availability || 'Нужно уточнить')}</dd><dt>Состояние</dt><dd>${esc(offerTerms(o).condition || 'Нужно уточнить')}</dd><dt>Доставка</dt><dd>${esc(offerDeliveryText(o))}</dd>` : ''}<dt>Срок</dt><dd>${esc(offerDaysTextV33(o))}</dd>${offerWarrantyCategory(request.category) ? `<dt>Гарантия</dt><dd>${esc(offerWarrantyText(o))}</dd>` : ''}<dt>Репутация</dt><dd>${esc(offerRatingText(o))}</dd></dl>${offerFitMarkup(request, o)}<details><summary>Описание продавца</summary><p class="qa-text">${esc(o.description)}</p></details>${offerImages.some(i => i.offer_id === o.id) ? `<div class="photo-grid" id="galleryMobile-${o.id}">Загрузка фото…</div>` : ''}<button class="btn ghost block" data-on-click="clarifyOffer('${o.id}')">Уточнить условия</button>${!gimmiCore.dealOf(request.id, o.id) && request.status === 'open' && !request.is_hidden ? `<button class="btn block" data-auction-select="${request.id}" data-on-click="selectOffer('${o.id}')">Выбрать продавца</button>` : ''}<button class="btn ghost block" data-on-click="showRequest('${request.id}')">Все предложения</button></article>`).join('')}</section><p class="small muted">Отметки сравнивают доступные предложения. Итоги сравниваются при известной стоимости и одинаковом способе получения. Сроки указаны продавцами, без гарантии доставки; при неполных данных отметка не ставится. Равные варианты получают одинаковую отметку.</p>`;
+  return `<section class="comparison-mobile-v33" aria-label="Сравнение на телефоне">${selected.map(o => `<article class="card"><h3>${esc(offerReputation(o)?.name || 'Продавец')}</h3>${presenceMarkupV41(o.seller_id)}<button class="mini-link" data-on-click="showSeller('${o.seller_id}')">Профиль и отзывы →</button>${offerBadgesV33(o)}<dl class="offer-term-list"><dt>Цена предложения</dt><dd>${gimiPriceUnitV122.hourly(o) ? gimiPriceUnitV122.rateText(o) : money(o.price)}</dd><dt class="comparison-total-v41">Полная стоимость</dt><dd class="comparison-total-v41">${esc(offerTotalText(o, request.category))}</dd>${offerGoodsCategory(request.category) ? `<dt>Наличие</dt><dd>${esc(offerTerms(o).availability || 'Нужно уточнить')}</dd><dt>Состояние</dt><dd>${esc(offerTerms(o).condition || 'Нужно уточнить')}</dd><dt>Доставка</dt><dd>${esc(offerDeliveryText(o))}</dd>` : ''}<dt>Срок</dt><dd>${esc(offerDaysTextV33(o))}</dd>${offerWarrantyCategory(request.category) ? `<dt>Гарантия</dt><dd>${esc(offerWarrantyText(o))}</dd>` : ''}<dt>Репутация</dt><dd>${esc(offerRatingText(o))}</dd></dl>${offerFitMarkup(request, o)}<details><summary>Описание продавца</summary><p class="qa-text">${esc(o.description)}</p></details>${offerImages.some(i => i.offer_id === o.id) ? `<div class="photo-grid" id="galleryMobile-${o.id}">Загрузка фото…</div>` : ''}<button class="btn ghost block" data-on-click="clarifyOffer('${o.id}')">Уточнить условия</button>${!gimmiCore.dealOf(request.id, o.id) && request.status === 'open' && !request.is_hidden ? `<button class="btn block" data-auction-select="${request.id}" data-on-click="selectOffer('${o.id}')">Выбрать продавца</button>` : ''}<button class="btn ghost block" data-on-click="showRequest('${request.id}')">Все предложения</button></article>`).join('')}</section><p class="small muted">Отметки сравнивают доступные предложения. Итоги сравниваются при известной стоимости и одинаковом способе получения. Сроки указаны продавцами, без гарантии доставки; при неполных данных отметка не ставится. Равные варианты получают одинаковую отметку.</p>`;
 }
 async function recordSellerViewV33(r) {
   if (!user || r.buyer_id === user.id || !db) return;

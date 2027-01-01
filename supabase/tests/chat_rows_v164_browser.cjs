@@ -100,8 +100,8 @@ const check = (name, ok, extra = '') => { if (ok) { pass++; console.log('  ok  '
     await steady(p, openEither, [[390, 844], [360, 640], [390, 430]]);
     await p.evaluate(id => openDirectChatV237(id), dm); await until(p, () => !!document.querySelector('#modal .chat-composer textarea[name=body]')); await st.ctx.setOffline(true);
     await p.fill('#modal .chat-composer textarea[name=body]', 'Буду к шести'); await p.click('#modal .chat-composer [type=submit]');
-    const lost = await until(p, () => /Нет соединения/.test(document.querySelector('#modal [data-submit-feedback-v52]')?.innerText || '')) && await p.evaluate(() => document.querySelector('#modal [data-submit-feedback-v52]').innerText);
-    check('без сети: «…восстановления сети. Введённые данные…» — без двойной точки (п. 660)', /восстановления сети\. Введённые данные сохранены/.test(lost) && !/\.\./.test(lost), lost); await st.ctx.setOffline(false);
+    const lost = await until(p, () => !!document.querySelector('#modal [data-chat-retry-v137]')) && await p.evaluate(() => document.querySelector('#modal [data-chat-network-v137]').innerText + (document.querySelector('#modal .chat-composer [data-submit-feedback-v52]')?.innerText || ''));
+    check('без сети: одна фраза без повторов и двойной точки (п. 660, UX-012)', /^Нет сети\. Текст сохранён на этом устройстве\.\s*Повторить$/.test(lost) && !/\.\./.test(lost), lost); await st.ctx.setOffline(false);
     check('телефон: ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
 
     /* ---------- аудит 164.3.118, п. 850: список всегда одного вида, видно загрузку и сбой ---------- */

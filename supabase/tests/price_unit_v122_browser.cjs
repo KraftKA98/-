@@ -171,7 +171,7 @@ async function display(browser, seeded) {
   await shot(p, '2-hour');
   // переписка и список переписок
   await closeAll(p); await p.evaluate(id => openChat(id), oP); await S.settle(p, 2600, 500);
-  check('в переписке возле суммы — тот же расчёт', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === '21 000,50 ₽ за штуку × 3 шт. = 63 001,50 ₽', await txt(p, M + ' .chat-offer-summary'));
+  check('в переписке возле суммы — тот же расчёт', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === '21 000,50 ₽ за штуку × 3 шт.', await txt(p, M + ' .chat-offer-summary'));
   check('переписка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-chat');
   await closeAll(p); await p.evaluate(id => openChat(id), oOld); await S.settle(p, 2600, 500);
   check('в переписке по старому предложению — «Единица цены требует уточнения»', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === 'Единица цены требует уточнения');

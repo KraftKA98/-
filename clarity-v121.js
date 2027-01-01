@@ -36,7 +36,7 @@
       case 'completed': return make('deal_completed', 'Сделка завершена', 'none', buyer ? (ctx.reviewed ? 'Спасибо за отзыв.' : 'Можно оставить отзыв продавцу.') : 'История сделки сохранена.', open, 'done');
       case 'selected': {
         const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
-        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату передачи. Подтверди её или предложи другую.', open, undefined, 'Подтверди дату');
+        if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату. Подтверди её или предложи другую.', open, undefined, 'Подтверди дату');
         if (!mine && d.way) return make('deal_way', (buyer ? 'Продавец' : 'Покупатель') + ' ответил, как передать товар', 'you', 'Согласись или предложи другое в сделке.', open, undefined, 'Согласуй передачу'); // п. 817
         if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'you', 'Подтверди условия и выбери в сделке, как передать товар.', open, 'act', 'Согласуй доставку');
         if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open, undefined, 'Подтверди условия');
@@ -208,12 +208,12 @@
         return make('wish_wait_offers', 'Ждём новых предложений', 'sellers', off ? 'Продавец снял своё предложение. Позови других продавцов.' : 'Прежние предложения отклонены. Новые появятся в уведомлениях.', off ? { kind: 'call-sellers', id: r.id, label: 'Позвать продавцов' } : { kind: 'share', id: r.id, label: 'Поделиться желанием' });
       }
       const asked = live.filter(o => (st.offers.get(o.id) || {}).last_from === 'buyer').length;
-      return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни доставку перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + live.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + live.length });
+      return make('wish_choose', 'Выбери предложение', 'you', 'Сравни условия и уточни ' + (safe(() => offerGoodsCategory(r.category), true) ? 'доставку' : 'срок') + ' перед выбором продавца.' + (asked ? ' По ' + asked + ' из ' + live.length + ' продавец готовит ответ на твой вопрос.' : ''), { kind: 'offers', id: r.id, label: 'Смотреть предложения · ' + live.length });
     }
     const my = uid ? own.find(o => o.seller_id === uid) : null;
     if (my) return offerState(my, r);
     if (ended) return make('wish_auction_over', 'Торги завершены', ended.best_price == null ? 'none' : 'buyer', (ended.best_price == null ? 'Ставок не было.' : 'Покупатель выбирает продавца.') + ' Новые предложения не принимаются.', { kind: 'write', id: r.id, label: 'Написать покупателю' });
-    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Войди, чтобы предложить свой вариант.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
+    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Предложи свой вариант. Войти понадобится только перед отправкой.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
   }
   /* Аудит 164.3.117, п. 760: страница желания, пока идут торги. Рамка говорит о торгах и сроке, перебитому продавцу — что есть цена
      ниже. Свою цену и лидера сервер отдаёт только на странице, поэтому в карточках лент — прежняя метка «Идут торги».

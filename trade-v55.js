@@ -325,7 +325,7 @@ async function openWishStatsV55(id) {
   }
 }
 function handoverCardV55(s) {
-  return `<section class="handover-v55" data-handover-v55="${s.deal_id}"><b>Передача и согласованные условия</b><p class="small muted">Загружаем выбранное предложение и дату…</p></section>`;
+  return `<section class="handover-v55" data-handover-v55="${s.deal_id}"><b>Согласованные условия</b><p class="small muted">Загружаем выбранное предложение и дату…</p></section>`;
 }
 /* CL2-FIX-12: у завершённой или отменённой сделки — итог сделки, а не подсказка «Нужно уточнить доставку». */
 function dealOutcomeTextV157(id, d, offer) {
@@ -336,7 +336,7 @@ function dealOutcomeTextV157(id, d, offer) {
   const total = offerTotalText(offer, d.category);
   if (status === 'cancelled') return 'сделка отменена';
   if (status === 'completed')
-    return 'сделка завершена · ' + (/уточнить/i.test(total) ? money(d.price) + ' без доставки' : total);
+    return 'сделка завершена · ' + (/уточнить/i.test(total) ? money(d.price) + (offerGoodsCategory(d.category) ? ' без доставки' : '') : total);
   return total;
 }
 async function loadHandoverV55(id, host) {
@@ -346,12 +346,13 @@ async function loadHandoverV55(id, host) {
   try {
     const d = await tradeRpcV55('handover', { deal_id: id });
     if (!accountCurrentV29(stamp) || !target.isConnected) return;
-    const offer = { price: d.price, description: d.description },
+    const goods = offerGoodsCategory(d.category),
+      offer = { price: d.price, description: d.description },
       schedule = d.schedule;
-    target.innerHTML = `<h3>Передача товара или результата</h3><p><small>Цена продавца без доставки</small><br><b>${window.gimmiDealRules?.agreed(d.price, d.was) || money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(offerGoodsCategory(d.category) ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details>`;
+    target.innerHTML = `<h3>${goods ? 'Передача товара' : 'Выполнение работы'}</h3><p><small>Цена продавца${goods ? ' без доставки' : ''}</small><br><b>${window.gimmiDealRules?.agreed(d.price, d.was) || money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(goods ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details>`;
   } catch {
     if (target.isConnected && accountCurrentV29(stamp))
-      target.innerHTML = '<p class="small">Не удалось загрузить сводку передачи. Этапы сделки остаются доступны.</p>';
+      target.innerHTML = '<p class="small">Не удалось загрузить согласованные условия. Этапы сделки остаются доступны.</p>';
   }
 }
 document.addEventListener('input', e => {

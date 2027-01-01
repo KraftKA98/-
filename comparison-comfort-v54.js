@@ -251,12 +251,16 @@ function comparisonVerdictV157(r, selected) {
   const prio = cmpPrioV157(),
     chips = gimmiCore.html`<div class="cmp-prio-v157" role="group" aria-label="Что важнее">${CMP_PRIO_V157.map(([k, t]) => gimmiCore.html`<button type="button" class="chip" data-action="cmp-prio" data-key="${k}" aria-pressed="${k === prio ? 'true' : 'false'}">${t}</button>`)}</div>`;
   const cheap = available.find(o => o.id === offerMarksV33(available).cheap);
-  const budget = Number(r.budget);
-  const delta = cheap && budget > 0 ? Math.round((1 - offerTotalV33(cheap) / budget) * 100) : null;
+  const budget = Number(r.budget),
+    U = gimiPriceUnitV122,
+    rate = U.byRate(available),
+    byHour = U.wishUnit(r.description).code === 'hour'; // бюджет за час — только для ставки
+  const cost = cheap && (rate ? U.rateOf(cheap) : offerTotalV33(cheap));
+  const delta = cheap && budget > 0 && rate === byHour ? Math.round((1 - cost / budget) * 100) : null;
   const first = selected
     .filter(o => o.created_at)
     .reduce((a, b) => (!a || Date.parse(b.created_at) < Date.parse(a.created_at) ? b : a), null);
-  return gimmiCore.html`<div class="comparison-verdict-v157" role="status">${chips}${gimmiCore.html.raw(String(cmpBestV157(prio, selected, name)))}${cheap ? gimmiCore.html`<p><span>Дешевле всего</span><b>${name(cheap)}, ${money(offerTotalV33(cheap))}</b>${delta > 0 ? gimmiCore.html`<small>на ${delta}% ниже бюджета</small>` : ''}</p>` : ''}${first && first !== cheap ? gimmiCore.html`<p><span>Первым ответил</span><b>${name(first)}</b></p>` : ''}</div>`.toString();
+  return gimmiCore.html`<div class="comparison-verdict-v157" role="status">${chips}${gimmiCore.html.raw(String(cmpBestV157(prio, selected, name)))}${cheap ? gimmiCore.html`<p><span>Дешевле всего</span><b>${name(cheap)}, ${rate ? U.rateText(cheap) : money(cost)}</b>${delta > 0 ? gimmiCore.html`<small>на ${delta}% ниже бюджета</small>` : ''}</p>` : ''}${first && first !== cheap ? gimmiCore.html`<p><span>Первым ответил</span><b>${name(first)}</b></p>` : ''}</div>`.toString();
 }
 
 gimmiCore.actions.on('cmp-prio', el => {
