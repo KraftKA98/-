@@ -78,13 +78,15 @@ const retry='[data-on-click="openNotifications()"]',restore='[data-action="sec-o
 
     // Заголовки основных экранов и именованная область фильтров без вложенного aside.
     await p.evaluate(()=>closeModal());
+    // Первый уровень — h1 или раздел с aria-level=1 (getByRole смотрит только на имя тега, браузер и программа чтения — на уровень).
+    const ones=p=>p.locator('h1:not([aria-level]):visible,[aria-level="1"]:visible').count();
     for(const theme of ['light','dark'])for(const width of [320,390,1280,1920]){
       await p.setViewportSize({width,height:844});
       await p.evaluate(t=>{if((document.documentElement.dataset.themeV78==='dark')!==(t==='dark'))document.getElementById('themeToggleV78').click();},theme);
       await p.waitForFunction(t=>(document.documentElement.dataset.themeV78==='dark')===(t==='dark'),theme);
       await p.evaluate(()=>navigate('catalog'));
       await p.locator('#catalog.active .page-title').waitFor();
-      assert.equal(await p.getByRole('heading',{level:1}).count(),1,`catalog ${width} ${theme}`);
+      assert.equal(await ones(p),1,`catalog ${width} ${theme}`);
       assert.match(await p.locator('#catalog.active .page-title').textContent(),/Каталог|Совместные/);
       await p.locator('#catalogFeedHeadV152 h2').waitFor();
       if(width>=1024){
@@ -105,7 +107,7 @@ const retry='[data-on-click="openNotifications()"]',restore='[data-action="sec-o
       }
       await p.evaluate(()=>navigate('activity'));
       await p.locator('#activity.active .page-title').waitFor();
-      assert.equal(await p.getByRole('heading',{level:1}).count(),1,`activity ${width} ${theme}`);
+      assert.equal(await ones(p),1,`activity ${width} ${theme}`);
       assert.equal(await p.getByRole('heading',{level:2,name:'Список записей'}).count(),1);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`activity overflow ${width} ${theme}`);
     }

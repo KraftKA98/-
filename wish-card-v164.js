@@ -197,13 +197,13 @@
     if (old.size && top() < 0)
       for (const el of host.children) { const y = el.getBoundingClientRect().top; if (el.cardSrc && y + el.offsetHeight > 0) { near.push([el, y]); if (near.length > 7) break; } }
     /* PERF-006: желание то же, изменились только метки на нём (статус, число предложений) — узел остаётся, метки ставит fill.
-       Изменилось само желание — например, цена — карточка рисуется заново. Кнопка «Показать ещё» без изменений тоже остаётся. */
+       Изменилось само желание (цена) или вид карточки (плитка, строка) — карточка рисуется заново. Кнопка «Показать ещё» без изменений тоже остаётся. */
     const byId = new Map([...old.values()].map(el => [el.dataset.wishId, el])), extras = [...host.children].filter(el => el.extraSrc);
     const rowOf = id => shown.has(id) ? rowKey(shown.get(id)) : '';
     const keep = (src, id) => {
       const was = id && byId.get(id);
       let el = old.get(src);
-      if (!el && was && was.cardRow === rowOf(id) && !was.querySelector('.feed-auction-badge') && !src.includes('feed-auction-badge')) {
+      if (!el && was && was.cardRow === rowOf(id) && was.classList.contains(src.match(/g-wish--\w+/)?.[0]) && !was.querySelector('.feed-auction-badge') && !src.includes('feed-auction-badge')) {
         const r = shown.get(id), view = viewOf(was);
         try { fill(was, r, view); views.get(view)?.fill?.(was, r); el = was; } catch (e) { W.gimmiCore.report('card_keep', 'wish-card-v164', e); }
       }

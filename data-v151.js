@@ -98,6 +98,8 @@
     gimmi_choice_reason_v156: new Set(['seller']),
     gimmi_tariffs: new Set(['page'])
   };
+  /* Свежесть важнее: схлопываются только одновременные вызовы, ответ не хранится — дело могли закрыть с другого устройства. */
+  const READ_FRESH = new Set(['hochu_outcomes_v33:actions', 'hochu_attention_calls_v53:list', 'gimmi_stars_v151:for_requests']);
   const readAction = (name, action) => !!(action && Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && READ_ACTIONS[name].has(action));
   /* Изменение таблицы затрагивает и производные теги. */
   const TABLE_TAGS = {
@@ -494,7 +496,7 @@
     };
     rpc.__plain = function (fn, args, opts) {
       const spec = Object.prototype.hasOwnProperty.call(READ_RPC, fn) ? READ_RPC[fn]
-        : readAction(fn, args?.p_action) ? { ttl: 3000, tags: ['actions', fn + ':' + args.p_action] } : null;
+        : readAction(fn, args?.p_action) ? { ttl: READ_FRESH.has(fn + ':' + args.p_action) ? 0 : 3000, tags: ['actions', fn + ':' + args.p_action] } : null;
       if (!spec || opts?.head || opts?.count || gData.enabled === false) { counters.rpcPassed++; return baseRpc(fn, args, opts); }
       counters.rpcCached++;
       let builder = null, promise = null;
