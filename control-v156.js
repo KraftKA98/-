@@ -1118,7 +1118,7 @@
     /* ADM-006: один срок с оповещением (gimmi_alerts.backup_scan) — 36 часов для копий и для пробного восстановления. */
     const late = v => v == null || !Number.isFinite(v) || v > 1.5;
     const stale = late(dbAge), filesStale = late(filesAge);
-    const ago = v => (v < 1 ? `${Math.max(0, Math.floor(v * 24))} ч` : `${Math.floor(v)} дн.`) + ' назад';
+    const agoDays = v => (v < 1 ? `${Math.max(0, Math.floor(v * 24))} ч` : `${Math.floor(v)} дн.`) + ' назад';
     const rc = d.last_restore_check, checkBad = late(age(rc)) || !rc.ok;
     const size = b => (b < 104858 ? Math.ceil(b / 1024) + ' КБ' : (b / 1048576).toFixed(1).replace('.', ',') + ' МБ');
     const rules = (d.rules || [])
@@ -1128,9 +1128,10 @@
       )
       .join('');
     return `<section class="c156-card" data-c157-ops><h3>Резервные копии</h3>
-      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${ago(dbAge)})` : 'Копий базы ещё нет'}${stale ? ' — копия старше 36 часов или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '.'} Копирование — каждый день.</p>
+      <p${stale ? ' class="notice small" role="alert"' : ''}>${d.last_db ? `Последняя копия базы: <b>${when(d.last_db.made_at)}</b> (${E(mb(d.last_db))}, ${agoDays(dbAge)})` : 'Копий базы ещё нет'}${stale ? ' — копия старше 36 часов или её нет: проверь секреты SUPABASE_DB_URL и BACKUP_PASSPHRASE и запуск «Backup weekly v156».' : '.'} Копирование — каждый день.</p>
       <p${filesStale ? ' class="notice small" role="alert"' : ' class="c156-note"'}>Файлы: ${d.last_storage ? `${when(d.last_storage.made_at)}, ${E(mb(d.last_storage))}${d.last_storage.note ? ', ' + E(d.last_storage.note) : ''}` : 'копии нет'}${filesStale ? ' — копия старше 36 часов или её нет: проверь SUPABASE_S3_KEY_ID и SUPABASE_S3_SECRET.' : '.'}</p>
-      <p${checkBad ? ' class="notice small" role="alert"' : ' class="c156-note"'} data-restore-check>Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}${rc.note ? ' (' + E(rc.note) + ')' : ''}, ${ago(age(rc))}` : 'ещё не проводилось'}${checkBad && rc?.ok !== false ? ' — проверки не было дольше 36 часов: посмотри запуск «Backup weekly v156»' : ''}.</p></section>
+      <p${checkBad ? ' class="notice small" role="alert"' : ' class="c156-note"'}
+        data-restore-check>Пробное восстановление: ${rc ? `${when(rc.made_at)} — ${rc.ok ? 'совпало с рабочей базой' : 'НЕ совпало'}${rc.note ? ' (' + E(rc.note) + ')' : ''}, ${agoDays(age(rc))}` : 'ещё не проводилось'}${checkBad && rc?.ok !== false ? ' — проверки не было дольше 36 часов: посмотри запуск «Backup weekly v156»' : ''}.</p></section>
       <section class="c156-card"><h3>Сроки хранения</h3><p class="c156-note">Каждый день считается, сколько записей старше срока. Удаление включает владелец после согласования сроков с юристом; пока правило выключено, ничего не удаляется.</p>
       ${rules ? `<div class="c156-wrap"><table><thead><tr><th>Данные</th><th>Срок</th><th>Старше срока</th><th>Состояние</th><th></th></tr></thead><tbody>${rules}</tbody></table></div>` : ''}</section>`;
   }
