@@ -200,9 +200,23 @@ function resetEmptySearch(source) {
   }
   clearCatalogSearchV57();
 }
+/* BIZ-002: «поиск не нашёл» и «желаний ещё нет» — разные случаи. Без фильтров пусто — зовём первого покупателя и записываем продавца. */
 function emptyWishMarkup(source) {
+  if (!filterChipsV54(source).length) {
+    if (user && subscriptions.some(s => s.enabled))
+      return `<div class="empty" data-empty-v164="seller"><h3>По твоим разделам пока пусто</h3><p>Появится желание — сообщим сразу.</p><div class="row empty-acts-v164"><button type="button" class="btn" data-action="empty-near">Посмотреть в соседних городах</button></div></div>`;
+    return `<div class="empty" data-empty-v164="market"><h3>В твоём городе пока нет открытых желаний</h3><p>Создай первое — продавцы увидят его и предложат цену.</p><div class="row empty-acts-v164"><button type="button" class="btn" data-action="empty-create">Создать первое желание</button><button type="button" class="btn ghost" data-icon="bell" data-action="empty-notify">Я продаю — сообщите о первом желании</button></div></div>`;
+  }
   return `<div class="empty"><h3>Совпадений нет</h3><p>Расскажи, что ищешь, — продавцы смогут предложить варианты.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-on-click="createWishFromSearch('${source}')">Создать из поиска</button><button class="btn ghost" data-on-click="resetEmptySearch('${source}')">Сбросить фильтры</button></div></div>`;
 }
+gimmiCore.actions.on('empty-create', () => wantV64());
+gimmiCore.actions.on('empty-near', () => openSellerMatches());
+gimmiCore.actions.on('empty-notify', () =>
+  gimmiCore.lazy('seller-start-v158.js', () => window.gimmiSellerStartV158).then(m => m.open(), e => {
+    gimmiCore.report('empty-notify', 'request-tools', e);
+    openSubscriptionEditor();
+  })
+);
 let comparisonRequestId = null,
   comparisonOfferIds = new Set();
 function toggleOfferComparison(input) {

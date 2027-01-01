@@ -302,6 +302,9 @@
    Раньше эти правила спорили со старыми стилями через !important. Слой screens сильнее слоя legacy при любой
    специфичности, поэтому здесь они обычные. Скрытые элементы ([hidden]) закрывает одно правило в index.src.html. */
 @layer screens{
+  .empty-acts-v164{justify-content:center;flex-wrap:wrap}
+  .empty-acts-v164>.btn{white-space:normal}
+  #crowdTaskV164{margin:0 0 16px;text-align:left}
   /* «Активность»: вкладки — одна строка с прокруткой (UX-009) */
   #activity .activity-tabs-v34{display:flex;flex-wrap:nowrap;gap:4px;padding-right:28px;overflow-x:auto}
   #activity .activity-tabs-v34>.tab{flex:0 0 auto;width:auto}

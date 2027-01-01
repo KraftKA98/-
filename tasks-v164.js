@@ -91,6 +91,7 @@
     }
     paint();
     paintBell();
+    paintHome();
     updateDirectBadgeV238();
   }
 
@@ -144,6 +145,25 @@
     const line = $('noticeTasksV164');
     if (line) line.innerHTML = bellLine();
   }
+
+  /* UX-010: участники общей покупки отвечают к сроку — пока ответа нет, дело стоит строкой вверху главной. */
+  function paintHome() {
+    const x = rows.find(r => r.kind === 'crowd' && r.info?.campaign);
+    let line = $('crowdTaskV164');
+    if (!x) return void line?.remove();
+    if (!line) {
+      line = document.createElement('button');
+      line.id = 'crowdTaskV164';
+      line.type = 'button';
+      line.className = 'btn ghost block';
+      line.dataset.action = 'crowd-task';
+      $('home').prepend(line);
+    }
+    line.dataset.id = x.info.campaign;
+    const words = `Подтверди общую покупку «${x.title}» до ${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+    if (line.textContent !== words) line.textContent = words;
+  }
+  gimmiCore.actions.on('crowd-task', el => openCrowdV43(el.dataset.id));
 
   async function open() {
     if (!requireAuth()) return;
