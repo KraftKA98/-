@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { builtFiles, isBuilt } from '../../scripts/ci/built-files-v164.mjs';
-import { fetcher, history, intact, NET_LOST_MAX } from '../../scripts/ci/lazy-history-v164.mjs';
+import { fetcher, history, intact, KEEP_DAYS, keepVersions, NET_LOST_MAX, VERSIONS_MAX } from '../../scripts/ci/lazy-history-v164.mjs';
 
 process.chdir(new URL('../../', import.meta.url).pathname);
 let passed = 0;
@@ -61,6 +61,17 @@ let tries = 0;
 got = await history(async path => (path === d[0] && !tries++ ? Buffer.from('обрыв') : site(log, five)(path)));
 ok('обрезанный по дороге файл запрашивается ещё раз', got.stop === null && !got.lost.length && got.files.size === 5 && tries === 2, got.lost);
 
+// FIX-012 (аудит 164.3.136): прежние файлы хранятся по времени, а не тремя последними версиями.
+{
+  const day = 86400000, now = 1e12, v = (n, ago, files) => ({ version: '164.3.' + n, at: now - ago * day, files });
+  const busy = keepVersions({ version: '164.3.9', files: ['x9', 'common'] }, [v(8, .2, ['x8', 'common']), v(7, .4, ['x7', 'common']), v(6, .6, ['x6', 'common']), v(5, 5, ['x5', 'common'])], now);
+  ok('шесть выпусков в день: файлы всех версий за 14 дней на месте, общий файл записан один раз', busy.map(x => x.files.join()).join(' ') === 'x9,common x8 x7 x6 x5' && busy[0].at === now, busy);
+  const old = keepVersions({ version: '164.3.9', files: ['x9'] }, [v(8, 1, ['x8']), v(7, KEEP_DAYS + 1, ['x7']), v(6, 30, ['x6'])], now);
+  ok('файл версии, которую сменили больше 14 дней назад, убран; сменённой вчера — хранится', old.map(x => x.files.join()).join() === 'x9,x8,x7', old);
+  ok('повторная сборка той же версии не сдвигает её дату, записи без даты считаются свежими', keepVersions({ version: '164.3.9', files: ['x9'] }, [v(9, 3, ['x9']), { version: '164.3.8', files: ['x8'] }], now).map(x => (now - x.at) / day + x.files.join()).join() === '3x9,3x8');
+  ok('предохранитель размера сайта', keepVersions({ version: '165.0.0', files: ['x'] }, Array.from({ length: 300 }, (_, i) => v(i, 0, ['f' + i])), now).length === VERSIONS_MAX);
+}
+
 // То же по настоящему HTTP: местный сайт с тремя прежними версиями и заказанными сбоями.
 const plan = new Map(); let hits = new Map();
 const server = createServer((req, res) => {
@@ -107,6 +118,25 @@ run = await cli([['lazy/manifest.json', { status: 404 }]]);
 ok('скрипт: журнала на сайте нет (404) — код 0, прежних версий нет', run.code === 0 && run.kept?.length === 0 && /Прежних версий разделов нет/.test(run.out), run);
 await new Promise(done => server.close(done));
 ok('отпечаток сверяется с содержимым', intact(...a) && !intact(a[0], b[1]) && !intact('sw.js', a[1]));
+
+// FIX-008: сайт после выкладки — каждый файл новой версии открывается и совпадает с выложенным.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'gimmi-live-')), live = new Map();
+  const put = (name, text) => { mkdirSync(join(dir, name, '..'), { recursive: true }); writeFileSync(join(dir, name), text); live.set(name, Buffer.from(text)); };
+  for (const name of ['index.html', 'sw.js', 'offline.html', 'bundle-1-0123456789.js', 'lazy/x-0123456789.js']) put(name, 'файл ' + name);
+  put('version.json', JSON.stringify({ assets: ['bundle-1-0123456789.js'] })); put('lazy/manifest.json', JSON.stringify({ versions: [{ version: '164.3.1', files: ['lazy/x-0123456789.js'] }, { version: '164.3.0', files: ['lazy/old-0123456789.js'] }] }));
+  let asked = 0;
+  const srv = createServer((req, res) => { const body = live.get(req.url.split('?')[0].slice(1)); asked++; if (!body) { res.writeHead(404); return res.end(); } res.writeHead(200); res.end(body); });
+  await new Promise(done => srv.listen(0, '127.0.0.1', done));
+  const look = () => new Promise(done => { const child = spawn(process.execPath, ['scripts/ci/site-live-v164.mjs', dir, `http://127.0.0.1:${srv.address().port}/`], { env: { ...process.env, SITE_LIVE_WAIT: '0.3', SITE_LIVE_PAUSE: '50' } }); let out = ''; child.stdout.on('data', x => { out += x; }); child.stderr.on('data', x => { out += x; }); child.on('close', code => done({ code, out })); });
+  let seen = await look();
+  ok('сайт после выкладки: все файлы на месте — код 0', seen.code === 0 && asked === 6 && /проверено файлов — 6/.test(seen.out), seen);
+  live.delete('bundle-1-0123456789.js'); seen = await look();
+  ok('сайт после выкладки: одного файла нет — код 1, файл назван', seen.code === 1 && /::error::.*1 из 6.*bundle-1-0123456789\.js — нет на сайте/.test(seen.out), seen);
+  live.set('bundle-1-0123456789.js', Buffer.from('чужое')); seen = await look();
+  ok('сайт после выкладки: на месте файла другое содержимое — код 1', seen.code === 1 && /содержимое отличается/.test(seen.out), seen);
+  await new Promise(done => srv.close(done)); rmSync(dir, { recursive: true, force: true });
+}
 
 // Порядок в задачах GitHub
 const flow = name => readFileSync('.github/workflows/' + name, 'utf8'), deploy = flow('deploy-pages-v151.yml');

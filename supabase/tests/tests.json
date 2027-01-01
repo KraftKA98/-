@@ -370,6 +370,7 @@
     "stars_v151_browser.cjs",
     "startup_v155_browser.cjs",
     "sw_v156_browser.cjs",
+    "update_whole_v164_browser.cjs",
     "trust_v151_browser.cjs",
     "ui_v152_browser.cjs",
     "wishframe_v157_browser.cjs",

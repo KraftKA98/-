@@ -10,7 +10,8 @@
    • без сети открывается последняя сохранённая оболочка (лента — из сохранённой копии, с пометкой «нет сети»),
      другие страницы — offline.html;
    • новый аудит, п. 720: прежняя копия стирается, только когда новая собрана целиком. Обрыв посреди обновления — без сети
-     открывается прежняя версия, а не «Пока нет интернета». */
+     открывается прежняя версия, а не «Пока нет интернета»;
+   • аудит 164.3.136, FIX-008: на сервере не хватает файла новой версии — открывается прежняя, сохранённая целиком. */
 const VERSION = 'gimi-pwa-dev';
 const ASSETS = ['./offline.html', './icon/favicon.svg', './icon/icon-192.png', './icon/icon-512.png', './icon/icon-180.png', './icon/maskable-512.png'];
 /* Файлы оболочки с отпечатком в адресе: собранные скрипты и стили, клиент Supabase, предзагружаемый шрифт. */
@@ -32,7 +33,8 @@ const shellKey = () => at('./');
 const isShell = url => url.href.split(/[?#]/)[0] === shellKey() || url.href.split(/[?#]/)[0] === at('./index.html');
 const usable = response => !!response && response.ok && !response.redirected && response.type === 'basic';
 const htmlOf = response => /text\/html/i.test(response.headers.get('content-type') || '');
-const bundlesIn = html => [...new Set(String(html).match(BUNDLE) || [])];
+/* Код окон (аудит 164.3.136, DEV-005) — часть оболочки: без него без сети не открылось бы ни одно окно. */
+const bundlesIn = html => [...new Set([...(String(html).match(BUNDLE) || []), ...lazyIn(html).filter(name => name.startsWith('lazy/windows-v164-'))])];
 
 async function put(cache, url, response) {
   try { await cache.put(url, response); } catch { /* нет места — ответ всё равно отдаём */ }
@@ -107,34 +109,62 @@ async function cleanOld() {
 async function refreshShell(request, servedHtml) {
   const response = await fetch(request, { cache: 'no-cache' });
   if (!usable(response) || !htmlOf(response) || !isShell(new URL(response.url))) return response;
-  const copy = response.clone();
-  (async () => {
-    const cache = await caches.open(VERSION);
-    const html = await copy.clone().text();
-    await fill(cache, [...bundlesIn(html), ...(await knowsAccount() ? accountIn(html) : [])]);
-    if (!await complete(cache, html)) return;
-    await put(cache, shellKey(), copy);
-    await cleanOld();
-    const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);
-    await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || ''), ...lazyIn(html), ...lazyIn(servedHtml)], build);
-    if (servedHtml !== null && build && before && build !== before) {
-      for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'gimmi-update-v156', build });
-    }
-  })().catch(() => {});
+  keepShell(response.clone(), servedHtml).catch(() => {});
   return response;
+}
+/* Сохранить свежую оболочку вместе с её файлами. true — сохранена целиком, её можно открывать. */
+async function keepShell(copy, servedHtml) {
+  const cache = await caches.open(VERSION);
+  const html = await copy.clone().text();
+  await fill(cache, [...bundlesIn(html), ...(await knowsAccount() ? accountIn(html) : [])]);
+  if (!await complete(cache, html)) return false;
+  await put(cache, shellKey(), copy);
+  await cleanOld();
+  const build = buildOf(html), before = servedHtml === null ? '' : buildOf(servedHtml);
+  await trim(cache, [...bundlesIn(html), ...bundlesIn(servedHtml || ''), ...lazyIn(html), ...lazyIn(servedHtml)], build);
+  if (servedHtml !== null && build && before && build !== before) {
+    for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'gimmi-update-v156', build });
+  }
+  return true;
+}
+/* Последняя прежняя версия, которая сохранена целиком. */
+async function olderShell() {
+  for (const key of (await caches.keys()).filter(name => /^gimi-pwa-/.test(name) && name !== VERSION).reverse()) {
+    const cache = await caches.open(key), own = await cache.match(shellKey());
+    if (own && await complete(cache, await own.clone().text())) return own;
+  }
+  return null;
+}
+/* FIX-008: целой новой версии на устройстве нет, но есть целая прежняя. Новая открывается, только когда пришли все её файлы.
+   Файла на сервере нет или сеть не успела — открывается прежняя; остаток докачивается в фоне, следующий заход повторит попытку. */
+const SHELL_WAIT = 8000;
+async function wholeShell(event, spare) {
+  const spareHtml = await spare.clone().text();
+  const attempt = (async () => {
+    const response = await fetch(event.request, { cache: 'no-cache' });
+    if (!usable(response) || !htmlOf(response) || !isShell(new URL(response.url))) return response.type === 'opaqueredirect' || response.redirected ? response : null;
+    return await keepShell(response.clone(), spareHtml) ? response : null;
+  })().catch(() => null);
+  event.waitUntil(attempt);
+  const fresh = await Promise.race([attempt, new Promise(resolve => setTimeout(() => resolve(null), SHELL_WAIT))]);
+  if (fresh) return fresh;
+  // Файлы прежней версии — и в свой кэш: прежний кэш сотрётся, как только новая версия соберётся.
+  await fill(await caches.open(VERSION), bundlesIn(spareHtml)).catch(() => {});
+  return spare;
 }
 async function shell(event) {
   const cache = await caches.open(VERSION);
   const cached = await cache.match(shellKey());
   const html = cached ? await cached.clone().text() : '';
-  /* Оболочка в кэше от другой сборки (фоновое обновление не успело) — сначала сеть, кэш только без сети. */
-  if (cached && buildOf(html) && 'gimi-pwa-' + buildOf(html) !== VERSION) {
-    try { return await refreshShell(event.request, null); } catch { return cached; }
-  }
-  if (cached && await complete(cache, html)) {
+  const whole = !!cached && await complete(cache, html);
+  /* Оболочка в кэше от другой сборки (фоновое обновление не успело) — сначала сеть. */
+  const foreign = !!cached && !!buildOf(html) && 'gimi-pwa-' + buildOf(html) !== VERSION;
+  if (whole && !foreign) {
     event.waitUntil(refreshShell(event.request, html).catch(() => {}));
     return cached;
   }
+  const spare = whole ? cached : await olderShell();
+  if (spare) return wholeShell(event, spare);
   try { return await refreshShell(event.request, null); }
   catch { return cached || (await caches.match(shellKey())) || (await caches.match(at('./offline.html'))) || Response.error(); }
 }

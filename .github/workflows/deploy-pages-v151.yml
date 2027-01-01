@@ -206,6 +206,12 @@ jobs:
       - id: deployment
         if: steps.guard.outputs.go == 'true' && steps.final_guard.outputs.go == 'true'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      # Аудит 164.3.136, FIX-008: каждый файл новой версии запрашивается с самого сайта. Не хватает хоть одного — задача красная,
+      # владельцу приходит письмо. При откате на старый выпуск скрипта ещё нет — шаг пропускает себя сам.
+      - name: Все файлы новой версии открываются с сайта
+        if: steps.deployment.outcome == 'success'
+        timeout-minutes: 8
+        run: if [ -f scripts/ci/site-live-v164.mjs ]; then node scripts/ci/site-live-v164.mjs ../site; fi
 
   # Новый аудит, п. 565: если без страницы осталось много желаний (больше трёх и больше 5 %), владельцу создаётся задача (issue) —
   # GitHub присылает письмо и уведомление в приложении. Не чаще раза в сутки: пока задача открыта или закрыта меньше суток назад,
