@@ -11,7 +11,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 globalThis.window ??= globalThis;
+globalThis.document = { addEventListener() {} }; // ядро подписывается на «данные обновлены»; страницы здесь нет
 vm.runInThisContext(readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8'));
+delete globalThis.document;
 const U = createRequire(import.meta.url)(path.join(ROOT, 'price-unit-v122.js'));
 const DB = process.env.STAND_DB || 'gimi_v122b';
 const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: DB };
