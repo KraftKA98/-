@@ -220,6 +220,7 @@
     "backup_journal_v164_dbtest.mjs",
     "deal_sign_test.mjs",
     "deal_rules_v164_test.mjs",
+    "scale_reads_test.mjs",
     "audit117_db_test.mjs",
     "audit66_consent_db_test.mjs",
     "standing_test.mjs",
