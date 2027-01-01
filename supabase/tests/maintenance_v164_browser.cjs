@@ -33,6 +33,21 @@ const S=require('./stand.cjs'), pw=require('playwright');
   const warning=p.locator('[data-maintenance-control]');await warning.waitFor({state:'visible'});
   await p.selectOption('#adminControlV156 [data-c156-pick]','funnel');await warning.waitFor({state:'visible'});
   await p.selectOption('#adminControlV156 [data-c156-pick]','flags');
+  // MIG-019: новый адрес — полоса «переехал» с кнопкой; без подтверждения ничего не меняется.
+  const field=p.locator('[data-maintenance-address]'), save=p.locator('[data-address]'), banner=p.locator('#gimmi-maintenance-banner');
+  if(await S.admin("select count(*) from pg_proc where proname='gimmi_maintenance_address'").trim()!=='0'){
+   const moved=()=>S.admin("select coalesce(public.gimmi_maintenance_status()->>'moved_to','')").trim();
+   await field.fill('javascript:alert(1)');await save.click();assert.equal(moved(),'');assert.equal(await dialog.count(),0);
+   await field.fill('https://gimmi.example/');await save.click();await dialog.waitFor();assert.match(await dialog.innerText(),/gimmi\.example/);
+   await dialog.getByRole('button',{name:'Отмена',exact:true}).click();await dialog.waitFor({state:'detached'});assert.equal(moved(),'');
+   await save.click();await dialog.waitFor();await dialog.getByRole('button',{name:'Показать адрес',exact:true}).click();
+   await banner.getByRole('link',{name:'Открыть ГИММИ'}).waitFor();assert.equal(moved(),'https://gimmi.example/');
+   assert.equal(await banner.getByRole('link').getAttribute('href'),'https://gimmi.example/');assert.match(await banner.innerText(),/ГИММИ переехал/);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'полоса не шире экрана');
+   if(process.env.SHOTS){for(const [w,h] of [[320,640],[390,844],[1280,800]])for(const theme of ['light','dark']){await p.setViewportSize({width:w,height:h});await p.evaluate(t=>{if((document.documentElement.dataset.themeV78==='dark')!==(t==='dark'))document.getElementById('themeToggleV78').click();scrollTo(0,0);},theme);await p.waitForTimeout(700);await p.screenshot({path:`${process.env.SHOTS}/moved-${w}-${theme}.png`});}await p.setViewportSize({width:390,height:844});}
+   await field.fill('');await save.click();await p.waitForFunction(()=>/Идут работы/.test(document.getElementById('gimmi-maintenance-banner')?.textContent||''));assert.equal(moved(),'');
+   console.log('ok: MIG-019 — новый адрес: мусор не принят, отмена ничего не меняет, полоса «переехал» с кнопкой, очистка возвращает прежнюю');
+  } else { assert.equal(await field.count(),0); console.log('ok: MIG-019 — старая база: поля адреса нет'); }
   await p.locator('[data-c156-act="maintenance"][data-on="1"]').click();
   await p.waitForSelector('[data-c156-act="maintenance"][data-on="0"]');assert.equal(isOn(),false);assert.equal(await dialog.count(),0);
   console.log('ok: CONTROL — отказ до подтверждения, отмена сохраняет режим, подтверждение включает, предупреждение на другой вкладке, завершение без вопроса');

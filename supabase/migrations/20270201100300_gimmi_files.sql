@@ -17,6 +17,7 @@ create index checks_user on gimmi_files.checks (user_id);
 create index checks_at on gimmi_files.checks (checked_at);
 alter table gimmi_files.checks enable row level security;
 revoke all on gimmi_files.checks from public, anon, authenticated;
+select gimmi_maintenance.install();
 
 CREATE OR REPLACE FUNCTION public.gimmi_file_owned(p_bucket text, p_name text, p_user uuid)
  RETURNS boolean
