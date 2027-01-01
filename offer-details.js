@@ -346,9 +346,13 @@ async function loadOfferReputations(rows) {
 function sortedRequestOffers(rows, sort) {
   // Новый аудит, п. 588: предложения продавцов, которые сейчас недоступны, — в конце списка при любой сортировке.
   const off = o => Number(!!window.gimiStatesV121?.row(o.id)?.seller_off);
+  const rate = sort !== 'days' && window.gimiPriceUnitV122?.byRate(rows) ? o => gimiPriceUnitV122.hourly(o).rateKop : null; // все за час — порядок по ставке
   return [...rows].sort((a, b) => {
     if (off(a) !== off(b)) return off(a) - off(b);
-    if (typeof offerSortValueV33 === 'function' && ['total', 'days'].includes(sort)) {
+    if (rate && ['total', 'price_asc', 'price_desc'].includes(sort)) {
+      const diff = rate(a) - rate(b);
+      if (diff) return sort === 'price_desc' ? -diff : diff;
+    } else if (typeof offerSortValueV33 === 'function' && ['total', 'days'].includes(sort)) {
       const x = offerSortValueV33(a, sort),
         y = offerSortValueV33(b, sort);
       if (x !== y) return x - y;

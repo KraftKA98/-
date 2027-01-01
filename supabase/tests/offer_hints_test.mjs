@@ -13,7 +13,8 @@ class FakeDate extends Date { constructor(...a) { super(...(a.length ? a : [NOW.
 const node = () => ({ addEventListener() {}, append() {}, setAttribute() {}, dataset: {}, style: {}, classList: { add() {}, remove() {} }, querySelector: () => null, querySelectorAll: () => [] });
 const ctx = { console, setTimeout: () => 0, clearTimeout, Date: FakeDate, navigator: {}, requests: [], offers: [], deals: [], user: null, db: null,
   document: { ...node(), readyState: 'complete', head: node(), body: node(), createElement: node, getElementById: () => null }, addEventListener() {} };
-ctx.window = ctx; ctx.globalThis = ctx; ctx.$ = () => null;
+ctx.window = ctx; ctx.globalThis = ctx;
+ctx.gimiPriceUnitV122 = { byRate: () => false }; // здесь цены не почасовые; ставки — deal_money_v164_test.mjs ctx.$ = () => null;
 vm.createContext(ctx);
 for (const f of ['core-helpers-v156.js', 'categories.js', 'brands-data.js', 'product-catalog.js', 'car-brands.js', 'car-brand-ui.js', 'product-brands.js', 'product-brand-ui.js', 'model-keys-v138.js', 'model-picker.js', 'search-directory.js', 'offer-details.js', 'outcomes-v33.js'])
   vm.runInContext(read(f), ctx, { filename: f });
