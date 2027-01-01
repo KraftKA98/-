@@ -12,6 +12,9 @@ name: Backup weekly v156
 # и сверяется с рабочей базой (scripts/backup-restore-check-v157.sh); итог записывается в gimmi_ops_v151.backups и виден в CONTROL.
 # Новый аудит, п. 524: сверяются не только таблицы и функции, но и правила доступа, триггеры, права и число людей, желаний,
 # предложений, сделок и сообщений; ошибка восстановления в разделах сайта — провал. Причина провала пишется в журнал копий.
+# OPS-008: сверяются и настройки уровня базы, и список файлов архива; по воскресеньям и при ручном запуске — каждая строка.
+# OPS-005: второй склад (необязательный) — переменные BACKUP_SECOND_ENABLED=1, BACKUP_SECOND_ENDPOINT, BACKUP_SECOND_BUCKET и
+#   секреты BACKUP_SECOND_KEY_ID, BACKUP_SECOND_SECRET. Включать только после абзаца о новом складе в документах.
 # Восстановление: gpg -d gimmi-db-*.sql.gz.gpg | gunzip | psql <новая база>  (подробно — в архиве бэкапа 154/155, RESTORE.md).
 on:
   schedule:
@@ -28,6 +31,8 @@ concurrency:
 
 jobs:
   backup:
+    # MIG-016: после переезда переменная репозитория GIMMI_MOVED=1 останавливает расписание; ручной запуск остаётся.
+    if: github.event_name != 'schedule' || vars.GIMMI_MOVED != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -41,21 +46,22 @@ jobs:
     env:
       SUPABASE_URL: https://vpgzqrwjttyasympoxjm.supabase.co
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Проверка секретов
         id: secrets
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          KEY: ${{ secrets.SUPABASE_S3_KEY_ID }}
+          SECRET: ${{ secrets.SUPABASE_S3_SECRET }}
+          # Второй склад (OPS-005) включается переменной репозитория BACKUP_SECOND_ENABLED=1, по умолчанию выключен.
+          SECOND: ${{ vars.BACKUP_SECOND_ENABLED }}
+          SECOND_ENDPOINT: ${{ vars.BACKUP_SECOND_ENDPOINT }}
+          SECOND_BUCKET: ${{ vars.BACKUP_SECOND_BUCKET }}
+          SECOND_KEY: ${{ secrets.BACKUP_SECOND_KEY_ID }}
+          SECOND_SECRET: ${{ secrets.BACKUP_SECOND_SECRET }}
         run: |
-          missing=""
-          [ -n "$DB" ] || missing="$missing SUPABASE_DB_URL"
-          [ -n "$PASS" ] || missing="$missing BACKUP_PASSPHRASE"
-          if [ -n "$missing" ]; then
-            echo "::error::Не заданы:$missing. Настрой Settings → Secrets and variables → Actions — резервная копия НЕ сделана."; exit 1
-          elif [ ${#PASS} -lt 20 ]; then
-            echo "::error::BACKUP_PASSPHRASE короче 20 символов — копия не будет зашифрована надёжно."; exit 1
-          fi
+          scripts/ci/backup-secrets-v164.sh
       - name: Клиент PostgreSQL 17
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -67,13 +73,30 @@ jobs:
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          # Полная построчная сверка — по воскресеньям и при ручном запуске.
+          FULL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -euo pipefail
           umask 077
+          [ "$(date -u +%u)" != 7 ] || FULL=true
+          echo "DUMP_STARTED=$(psql "$DB" -XAt -v ON_ERROR_STOP=1 -c 'select extract(epoch from clock_timestamp())')" >> "$GITHUB_ENV"
+          SNAP=()
+          if [ "$FULL" = true ]; then
+            # OPS-008: раз в неделю держим снимок базы открытым — копия и отпечатки строк снимаются с одного и того же состояния.
+            coproc HOLD { psql "$DB" -XqAt -v ON_ERROR_STOP=1; }
+            echo 'set idle_in_transaction_session_timeout = 0; begin isolation level repeatable read read only; select pg_export_snapshot();' >&"${HOLD[1]}"
+            read -r -t 60 SNAPSHOT <&"${HOLD[0]}"
+            SNAP=(--snapshot="$SNAPSHOT")
+          fi
           # Без --no-privileges: иначе после восстановления закрытые функции снова стали бы доступны всем.
-          pg_dump "$DB" --no-owner --quote-all-identifiers \
+          pg_dump "$DB" "${SNAP[@]}" --no-owner --quote-all-identifiers \
             --exclude-schema='pg_*' --exclude-schema=information_schema --exclude-schema=extensions \
             --exclude-table-data='cron.job_run_details' --exclude-table-data='net._http_response' > "$RUNNER_TEMP/db.sql"
+          if [ "$FULL" = true ]; then
+            scripts/backup-rows-v164.sh "$DB" "$SNAPSHOT" > "$RUNNER_TEMP/rows.txt"
+            echo 'commit;' >&"${HOLD[1]}"
+            echo "ROWS_FILE=$RUNNER_TEMP/rows.txt" >> "$GITHUB_ENV"
+          fi
           scripts/role-settings-v164.sh sql "$DB" > "$RUNNER_TEMP/role-settings.sql"
           R=gimmi-role-settings-$(date -u +%Y-%m-%d).sql.gpg
           gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$R" "$RUNNER_TEMP/role-settings.sql" 3<<<"$PASS"
@@ -131,7 +154,14 @@ jobs:
           echo "ST_BYTES=$(stat -c %s "$S")" >> "$GITHUB_ENV"
           echo "ST_SHA=$(sha256sum "$S" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           echo "ST_COUNT=$(find "$RUNNER_TEMP/storage" -type f | wc -l)" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      # OPS-008: архив уже зашифрован и будет сохранён, даже если сверка красная.
+      - name: Список файлов архива против записей хранилища в копии базы
+        id: files
+        if: ${{ !cancelled() && env.STORAGE_FILE != '' }}
+        env:
+          SRC_DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: node scripts/backup-files-check-v164.mjs "$RUNNER_TEMP/db.sql" "$RUNNER_TEMP/storage"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         if: ${{ !cancelled() && env.FILE != '' }}
         with:
@@ -142,12 +172,23 @@ jobs:
             ${{ env.STORAGE_FILE }}
           retention-days: 56
           if-no-files-found: error
+      # OPS-005: те же зашифрованные файлы — на второй, независимый склад. Выключено, пока владелец не задал переменную
+      # BACKUP_SECOND_ENABLED=1; порядок включения (сначала документы) — docs/restore.md, «Второй склад».
+      - name: Второй склад копий
+        if: ${{ !cancelled() && env.FILE != '' && vars.BACKUP_SECOND_ENABLED == '1' }}
+        env:
+          SECOND_ENDPOINT: ${{ vars.BACKUP_SECOND_ENDPOINT }}
+          SECOND_BUCKET: ${{ vars.BACKUP_SECOND_BUCKET }}
+          SECOND_KEY: ${{ secrets.BACKUP_SECOND_KEY_ID }}
+          SECOND_SECRET: ${{ secrets.BACKUP_SECOND_SECRET }}
+        run: scripts/backup-second-v164.sh "$FILE" "$ROLE_FILE" ${STORAGE_FILE:+"$STORAGE_FILE"}
       - name: Запись в журнал копий (CONTROL → Резервные копии)
         if: always()
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           RESTORE_OK: ${{ steps.restore.outcome == 'success' }}
           UPLOADED: ${{ steps.upload.outcome == 'success' }}
+          FILES_OK: ${{ steps.files.outcome == 'success' }}
         run: |
           set -euo pipefail
           [ -n "$DB" ] || exit 0
@@ -161,8 +202,8 @@ jobs:
           insert into gimmi_ops_v151.backups (kind, ok, note, run_id) values ('restore_check', :'ok', left(:'n', 500), :'r');
           SQL
           if [ "$UPLOADED" = true ] && [ -n "${ST_SHA:-}" ]; then
-            psql "$DB" -X -q -v ON_ERROR_STOP=1 -v b="$ST_BYTES" -v s="$ST_SHA" -v r="$RUN" -v n="файлов: ${ST_COUNT:-0}" <<'SQL'
-          insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id, note) values ('storage', :'b', :'s', :'r', :'n');
+            psql "$DB" -X -q -v ON_ERROR_STOP=1 -v b="$ST_BYTES" -v s="$ST_SHA" -v r="$RUN" -v ok="${FILES_OK:-true}" -v n="файлов: ${ST_COUNT:-0}" <<'SQL'
+          insert into gimmi_ops_v151.backups (kind, bytes, sha256, run_id, ok, note) values ('storage', :'b', :'s', :'r', :'ok', :'n' || case when :'ok' = 'true' then '' else '; НЕ совпали с копией базы' end);
           SQL
           fi
 

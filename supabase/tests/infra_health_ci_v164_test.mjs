@@ -90,3 +90,18 @@ try{
  }
  console.log('ok: общий предел, root timeout внутри sudo, одна повторная попытка, ложный успех без запуска браузера запрещён, suite не стартует после неуспешной установки');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+
+/* OPS-003: наблюдатель на своём сервере — одно сообщение после двух неудач, одно при восстановлении, без повторов. */
+const watch=spawnSync('python3',['-B','-c',String.raw`
+import importlib.util
+s=importlib.util.spec_from_file_location('w','deploy/watch/gimmi-watch.py'); w=importlib.util.module_from_spec(s); s.loader.exec_module(w)
+def ok(): return 'normal',''
+def bad(): raise TimeoutError('secret-address')
+def late(): return 'overdue','2027-01-01'
+state,log={},[]
+for check in [ok,bad,ok,bad,bad,bad,ok,ok,late,late]:
+ state,text=w.step(state,check,'сейчас'); log.append(text)
+assert [bool(t) for t in log]==[False,False,False,False,True,False,True,False,False,True],log
+assert 'TimeoutError' in log[4] and 'secret' not in log[4] and 'снова работает' in log[6] and 'работы не завершены' in log[9]
+print('ok: наблюдатель пишет после двух неудач подряд, один раз, и сообщает о восстановлении')
+`],{encoding:'utf8'});assert.equal(watch.status,0,watch.stderr);console.log(watch.stdout.trim());

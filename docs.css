@@ -46,7 +46,9 @@ mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px}
 .print-only{display:none}
 .draft-note{margin:0 0 16px}
 .meta.previous{margin-top:-2px}
-.meta.previous a{color:var(--link)}
+.meta.previous a,.doc-today a{color:var(--link)}
+.doc-today{color:var(--ink);font-weight:600}
+.older{margin:-8px 0 8px;color:var(--muted);font-size:14px}.older summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer}.older .meta{margin:0 0 8px}
 
 /* Оглавление раздела */
 .hub-lead{font-size:18px;margin:0 0 22px;max-width:62ch}

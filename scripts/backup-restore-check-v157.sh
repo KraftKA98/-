@@ -12,6 +12,7 @@
 # «Разделы сайта» — все схемы, кроме системных и служебных схем Supabase: в проверочном PostgreSQL вместо Supabase стоят
 # заглушки (supabase/tests/ci/bootstrap.sql), поэтому ошибки в служебных схемах и расширениях ожидаемы и только печатаются.
 # Правила доступа и триггеры сайта на служебных таблицах (storage.objects, realtime.messages, auth.users) сверяются тоже.
+# OPS-008: сверяются и настройки уровня базы; если задан ROWS_FILE (раз в неделю) — каждая строка каждой таблицы сайта.
 # Итог пишется в RESTORE_NOTE (журнал копий, CONTROL → Резервные копии) и при успехе, и при провале.
 set -euo pipefail
 DUMP=$(realpath "${1:?укажите файл копии}")
@@ -26,12 +27,16 @@ PROBLEMS=()
 problem() { PROBLEMS+=("$1"); echo "::error::$1"; }
 
 # Служебные схемы Supabase и расширений: в копии они есть, но в проверочной базе вместо них заглушки.
-SERVICE="'information_schema','extensions','auth','storage','realtime','vault','cron','net','graphql','graphql_public','pgbouncer','supabase_functions','supabase_migrations','pgsodium','pgsodium_masks','pgmq'"
+SERVICE=$(scripts/backup-rows-v164.sh --service)
 # Таблицы, по которым сверяется число записей: «имя|таблица|столбец времени создания».
 ROW_TABLES=('люди|auth.users|created_at' 'профили|public.profiles|created_at' 'желания|public.requests|created_at'
   'предложения|public.offers|created_at' 'сделки|public.deals|selected_at' 'сообщения|public.messages|created_at'
   'личные сообщения|public.hochu_direct_messages_v237|created_at')
 
+# Проверочная база создаётся заново: если SRC_DB указывает на неё же, рабочая база была бы удалена, а сверка ничего не доказала.
+if [ "$(scripts/db-identity-v164.sh "$SRC_DB")" = "$(scripts/db-identity-v164.sh "dbname=postgres" "$TARGET")" ]; then
+  echo "::error::Источник и проверочная база — одна и та же база. Проверка остановлена, ничего не удалено."; exit 2
+fi
 psql -X -q -d postgres -c "drop database if exists $TARGET" -c "create database $TARGET" 2>/dev/null
 psql -X -q -d "$TARGET" -f supabase/tests/ci/bootstrap.sql >/dev/null 2>&1
 
@@ -50,8 +55,12 @@ if ! cmp -s "$WORK/src-settings-sql" "$SETTINGS"; then problem "файл нас�
 scripts/role-settings-v164.sh manifest "$SRC_DB" > "$WORK/src-settings"
 scripts/role-settings-v164.sh manifest "$TARGET" > "$WORK/dst-settings"
 if ! cmp -s "$WORK/src-settings" "$WORK/dst-settings"; then
-  problem "настройки ролей PostgREST не совпадают"
+  # Значений не печатаем: только какая настройка разошлась.
+  problem "настройки ролей PostgREST или базы не совпадают: $(diff "$WORK/src-settings" "$WORK/dst-settings" | sed -nE 's/^[<>] \["([^"]*)", "([^"]*)", "([^"]*)".*/\1 \3/p' | sort -u | paste -sd, - | cut -c1-200)"
 fi
+# Остальные настройки могут быть секретными — в копию не кладём, но называем, чтобы при восстановлении о них не забыли.
+OTHER=$(scripts/role-settings-v164.sh other "$SRC_DB")
+[ -z "$OTHER" ] || echo "::warning::Настройки, которых нет в копии (восстановить руками): $(echo "$OTHER" | paste -sd, - | cut -c1-400)"
 
 # К каждой ошибке — объект копии, на котором она случилась: ближайший заголовок pg_dump выше строки ошибки.
 { grep -E '^psql:.*:[0-9]+: (ERROR|FATAL|PANIC):' "$LOG" || true; } | sed -E 's/^psql:.*:([0-9]+): (ERROR|FATAL|PANIC): +/\1\t/' > "$WORK/errors.tsv"
@@ -152,9 +161,22 @@ for item in "${ROW_TABLES[@]}"; do
   if ! [[ "$HAVE" =~ ^[0-9]+$ ]] || [ "$HAVE" -lt "$NEED" ]; then problem "в копии не хватает записей — $label: в базе $NEED, в копии $HAVE"; fi
 done
 
+# 4. Раз в неделю — построчно: отпечатки рабочей базы сняты в том же снимке, что и копия, поэтому допусков нет.
+FULL=''
+if [ -n "${ROWS_FILE:-}" ]; then
+  [ -s "$ROWS_FILE" ] || problem "нет отпечатков строк рабочей базы"
+  scripts/backup-rows-v164.sh "dbname=$TARGET" > "$WORK/dst-rows" || problem "не удалось прочитать строки копии"
+  if cmp -s "$ROWS_FILE" "$WORK/dst-rows"; then
+    FULL="; построчно сверено таблиц: $(wc -l < "$WORK/dst-rows" | tr -d ' ')"
+  else
+    DIFF=$(diff "$ROWS_FILE" "$WORK/dst-rows" | sed -nE 's/^[<>] ([^|]*)\|.*/\1/p' | sort -u | paste -sd, - | cut -c1-300) || true
+    problem "содержимое строк не совпало: $DIFF"
+  fi
+fi
+
 psql -X -q -d postgres -c "drop database if exists $TARGET"
 V=(); while IFS='=' read -r _ value; do V+=("$value"); done < "$WORK/dst.txt"
-SUMMARY="таблиц ${V[4]} (с защитой строк ${V[5]}), правил доступа ${V[6]}, триггеров ${V[7]}, функций ${V[8]} (гостю ${V[9]}, вошедшему ${V[10]}), прав на таблицы ${V[11]}, на столбцы ${V[12]}; записей: $(IFS=,; echo "${ROWS[*]}" | sed 's/,/, /g')"
+SUMMARY="таблиц ${V[4]} (с защитой строк ${V[5]}), правил доступа ${V[6]}, триггеров ${V[7]}, функций ${V[8]} (гостю ${V[9]}, вошедшему ${V[10]}), прав на таблицы ${V[11]}, на столбцы ${V[12]}; записей: $(IFS=,; echo "${ROWS[*]}" | sed 's/,/, /g')$FULL"
 if [ ${#PROBLEMS[@]} -gt 0 ]; then
   NOTE="НЕ совпало: $(printf '%s | ' "${PROBLEMS[@]}" | sed 's/ | $//')"
   echo "RESTORE_NOTE=$(echo "$NOTE" | tr '\n' ' ' | cut -c1-480)" >> "${GITHUB_ENV:-/dev/null}"

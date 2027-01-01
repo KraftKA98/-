@@ -3,6 +3,8 @@
    1) docs-src/feature-flags.json — переключатель функции → пункты документов. Функция выключена — в документе есть фраза
       «не подключено»; включена — этой фразы нет. Каждая такая фраза и каждый ключ внешнего сервиса есть в реестре.
    2) docs/data-registry.md — кому и куда уходят данные. Каждый внешний адрес из политики содержимого и серверных функций — в таблице.
+   3) processing там же — правило LAW-004: обработка начинается не раньше дня, когда вступил текст о ней.
+   node scripts/doc-flags-v164.mjs --on 2027-01-08 — какие тексты действуют в этот день и чего в них ещё нет.
    node scripts/doc-flags-v164.mjs   — напечатать расхождения (код 1, если они есть). Запускают build-docs.mjs и registry_v164_test.mjs. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -69,6 +71,26 @@ export function flagProblems(flags = JSON.parse(read('docs-src/feature-flags.jso
   return [...new Set(bad)];
 }
 
+/* LAW-004. Строки, которые были до правила (1 января 2027 г.), перечислены здесь: пометка early у новой строки — отказ. */
+const EARLY = ['presence', 'social_profile', 'report_copies', 'work_notes'], DAY = /^\d{4}-\d{2}-\d{2}$/;
+export function processingProblems(reg = JSON.parse(read('docs-src/feature-flags.json')), doc = slug => read(`docs-src/${slug}.html`), meta = JSON.parse(read('docs-src/docs.json')).docs) {
+  const bad = [], covered = new Set(reg.on_before_rule);
+  for (const p of reg.processing) {
+    const d = meta.find(x => x.slug === p.doc);
+    if (!d || !p.phrase || !flat(plain(doc(p.doc))).includes(flat(p.phrase))) { bad.push(`${p.key}: в ${p.doc} нет фразы «${p.phrase}»`); continue; }
+    if (!DAY.test(p.textFrom || '')) { bad.push(`${p.key}: нужна дата textFrom`); continue; }
+    if (p.early) { if (!EARLY.includes(p.key)) bad.push(`${p.key}: early — только для того, что включили до 1 января 2027 г.`); }
+    else if (!DAY.test(p.since || '') || p.since < p.textFrom) bad.push(`${p.key}: функция работает с ${p.since || '…'}, а текст о ней действует только с ${p.textFrom}`);
+    if (p.flag) covered.add(p.flag);
+  }
+  for (const f of reg.flags) if (f.state === 'on' && !covered.has(f.key)) bad.push(`${f.key}: включён, но в processing нет строки с датами textFrom и since`);
+  return bad;
+}
+export function onDay(day, reg = JSON.parse(read('docs-src/feature-flags.json')), meta = JSON.parse(read('docs-src/docs.json')).docs) {
+  const editions = meta.filter(d => d.effective).map(d => ({ doc: d.slug, title: d.title, of: day >= d.effective ? d.revision : (d.inForce || []).filter(e => e.from <= day).pop()?.of || '?' }));
+  return { editions, missing: reg.processing.filter(p => p.textFrom > day).map(p => p.title) };
+}
+
 /* Адреса, на которые уходят запросы: политика содержимого (браузер) и код серверных функций. Комментарии не считаются. */
 export function outsideHosts() {
   const hosts = new Map(), add = (host, from) => { if (host && !hosts.has(host)) hosts.set(host, from); };
@@ -87,7 +109,15 @@ export function registryProblems(table = read('docs/data-registry.md')) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const bad = [...flagProblems(), ...registryProblems()];
+  const at = process.argv.indexOf('--on');
+  if (at > 0) {
+    const day = process.argv[at + 1]; if (!DAY.test(day || '')) { console.error('Нужна дата: --on 2027-01-08'); process.exit(2); }
+    const { editions, missing } = onDay(day);
+    for (const e of editions) console.log(`${e.title}: действует редакция от ${e.of}`);
+    console.log(missing.length ? `Работает, но в действующем тексте ещё не описано: ${missing.join('; ')}` : 'Вся обработка из перечня описана в действующих текстах.');
+    process.exit(missing.length ? 1 : 0);
+  }
+  const bad = [...flagProblems(), ...processingProblems(), ...registryProblems()];
   for (const line of bad) console.error(line);
   if (bad.length) process.exit(1);
   console.log('Реестр переключателей и реестр обработок совпадают с кодом и документами.');

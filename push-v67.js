@@ -130,7 +130,10 @@
   /* Выход без кнопки (сессию отозвали, удалён аккаунт, вышли в другой вкладке) — то же самое, но уже без входа. */
   document.addEventListener('gimmi:account', event =>
     setTimeout(() => {
-      if (event.detail?.signedIn) return void check().then(repaint);
+      if (event.detail?.signedIn) {
+        again();
+        return void check().then(repaint);
+      }
       repaint();
       const fresh = Date.now() - left < 15000;
       left = 0;
@@ -175,6 +178,9 @@
       .lazy('push-ui-v164.js', () => gimmiCore.hooks.count('push:ui'))
       .then(() => gimmiCore.hooks.runAsync('push:ui', { name, ...ctx }))
       .catch(report);
+  /* MIG-003: после переезда подписка осталась на прежнем адресе — предлагаем включить уведомления здесь (окно спросит один раз). */
+  const again = () => window.HOCHU_CONFIG?.moved && me() && void ui('offer', { moved: true });
+  again();
   gimmiCore.hooks.on('push:api', box =>
     Object.assign(box, { call, current, subscribe, bind, mark, keep, me, owner, repaint, ios, standalone, supported })
   );

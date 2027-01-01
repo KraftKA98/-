@@ -35,6 +35,16 @@
     button.disabled = true;
     try { await work(); } finally { if (button.isConnected) button.disabled = false; }
   };
+  /* MIG-004: во время работ вход открыт, но пароль, почта и коды не меняются: при переезде такая правка могла бы потеряться.
+     В открытой форме пишем под кнопкой, иначе — окном. */
+  const WORKS = 'Идут работы. Пароль, почту и вход с кодом можно будет поменять чуть позже — войти можно как обычно.';
+  const frozen = form => {
+    if (!window.gimmiMaintenanceV164?.isActive()) return false;
+    if (form?.isConnected && form.querySelector('[role=alert]')) say(form, WORKS);
+    else modal({ title: 'Чуть позже', body: `<div class="g-sec" data-sec="works"><p>${WORKS}</p>
+<button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>` });
+    return true;
+  };
   const waitOf = error => Number(String(error?.message || '').match(/after (\d+) seconds?/i)?.[1]) || 0;
   const reason = error => {
     const text = String(error?.message || ''), code = error?.code;
@@ -204,6 +214,7 @@ ${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="
     return db.auth.resetPasswordForEmail(email, { redirectTo: url.href });
   }
   async function sendRecovery(email, form) {
+    if (frozen(form)) return;
     const stamp = accountStampV29(), { error } = await askRecovery(email);
     if (!accountCurrentV29(stamp)) return;
     if (error) {
@@ -256,6 +267,7 @@ ${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="
   });
   function newPassword() {
     if (!user || recoverySessionV29 !== accountStampV29()) return stale(true);
+    if (frozen()) return;
     modal({
       title: 'Новый пароль',
       body: `<div class="g-sec" data-sec="new-password"><form data-action-submit="sec-new-password">${passwordFields()}
@@ -266,6 +278,7 @@ ${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="
   }
   actions.on('sec-new-password', (form, event) => {
     event.preventDefault();
+    if (frozen(form)) return;
     return busy(form.querySelector('[type=submit]'), async () => {
       const stamp = accountStampV29(), next = form.elements.password.value;
       if (!user || recoverySessionV29 !== stamp) return say(form, 'Открой действующую ссылку из письма.');
@@ -430,7 +443,7 @@ ${notes.join('')}`, '<button class="btn ghost block" type="button" data-action="
 <button class="btn block" type="button" data-main-action-v51 data-action="sec-close">Понятно</button></div>`
   });
   function password() {
-    if (!requireAuth()) return;
+    if (!requireAuth() || frozen()) return;
     if (social()) return noPassword('Сменить пароль');
     modal({
       title: 'Сменить пароль',
@@ -446,6 +459,7 @@ ${passwordFields()}
   }
   actions.on('sec-password', (form, event) => {
     event.preventDefault();
+    if (frozen(form)) return;
     return busy(form.querySelector('[type=submit]'), async () => {
       const stamp = accountStampV29(), current = form.elements.current.value, next = form.elements.password.value;
       say(form, '');
@@ -465,7 +479,7 @@ ${passwordFields()}
   });
   actions.on('sec-forgot-own', button => busy(button, () => sendRecovery(user.email, null)));
   function email() {
-    if (!requireAuth()) return;
+    if (!requireAuth() || frozen()) return;
     if (social()) return noPassword('Сменить почту');
     modal({
       title: 'Сменить почту',
@@ -483,6 +497,7 @@ ${user.new_email ? `<p class="notice" data-sec-pending>Ждём подтверж
   }
   actions.on('sec-email', (form, event) => {
     event.preventDefault();
+    if (frozen(form)) return;
     return busy(form.querySelector('[type=submit]'), async () => {
       const stamp = accountStampV29(), next = String(form.elements.email.value || '').trim().toLowerCase();
       const same = gimmiCore.same(); // новый аудит, п. 533: опоздавший ответ не закрывает то, что человек открыл за это время
@@ -595,7 +610,7 @@ ${codeField('Код из приложения')}<button type="submit" class="btn
     }
   }
   actions.on('sec-mfa-enroll', button => busy(button, async () => {
-    if (!requireAuth()) return;
+    if (!requireAuth() || frozen()) return;
     const stamp = accountStampV29(), host = panel();
     try {
       const f = await factors(), spare = f.verified.length > 0;
@@ -644,6 +659,7 @@ ${here ? `<p><b>Шаг 1.</b> Передай ключ приложению дл�
   };
   actions.on('sec-mfa-confirm', (form, event) => {
     event.preventDefault();
+    if (frozen(form)) return;
     return busy(form.querySelector('[type=submit]'), async () => {
       const code = sixDigits(form), stamp = accountStampV29();
       if (!code) return;
@@ -670,6 +686,7 @@ ${codeField('Код из приложения')}<button type="submit" class="btn
   });
   /* Удаление устройства и отключение защиты — только после свежего кода: одного пароля или открытой вкладки мало. */
   async function removeFactors(form, pick, done) {
+    if (frozen(form)) return;
     const code = sixDigits(form), stamp = accountStampV29();
     if (!code) return;
     try {

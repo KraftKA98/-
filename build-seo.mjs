@@ -82,10 +82,11 @@ function describe(text) {
 }
 
 const LOGO = readFileSync(join(ROOT, 'icon/logo.svg'), 'utf8').replace(/<svg /, '<svg role="img" aria-label="ГИММИ" ');
-function page({ path, depth, title, description, image, body, ld, noindex, crumb = true }) {
+function page({ path, depth, title, description, image, body, ld, noindex, crumb = true, parent = null }) {
   const up = '../'.repeat(depth), url = SITE + path;
   const crumbs=[{name:'ГИММИ',item:SITE}];
-  if(depth>1&&crumb)crumbs.push(path.startsWith('guide/')?{name:'Справочник',item:SITE+'guide/'}:{name:'Категории',item:SITE+'category/'});
+  if(parent)crumbs.push(parent);
+  else if(depth>1&&crumb)crumbs.push(path.startsWith('guide/')?{name:'Справочник',item:SITE+'guide/'}:{name:'Категории',item:SITE+'category/'});
   crumbs.push({name:title.split('|')[0].trim(),item:url});
   const schema={'@context':'https://schema.org','@graph':[
     {'@type':'WebPage',name:title,url,description},
@@ -129,23 +130,27 @@ function wishPage(w) {
   const app = `../../?wish=${w.id}`; // новый аудит, п. 740: same=1 — сразу форма «Хочу такое же» (route-v164.js)
   const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › <a href="../../${catPath(cat)}">${esc(cat.name)}</a>${cat.name !== w.category ? ' › ' + esc(w.category) : ''}</p>
 <article class="card wish"${w.expires_at ? ` data-until="${esc(new Date(w.expires_at).toISOString())}"` : ''}>${img ? `<img class="photo" src="${esc(img)}" alt="${esc(w.title)}" loading="lazy">` : ''}<div>${corpMark(w)}<h1>${esc(w.title)}</h1><p class="price">до ${esc(rub(w.budget))}<small>${say.price}${n ? ` за ${n} шт.` : ''}</small></p><ul class="meta"><li>${esc(w.city)}</li><li>${esc(w.category)}</li>${until ? `<li>актуально до ${esc(until)}</li>` : ''}${w.corp ? `<li>нужно к ${esc(new Date(w.corp.need_by + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}</li>` : ''}</ul>${d.facts.length ? `<dl class="facts">${d.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${d.free ? `<p class="text">${esc(d.free)}</p>` : ''}<div class="actions"><a class="btn" href="${app}">Предложить свой вариант</a><a class="btn ghost" href="${app}&amp;same=1">Хочу такое же</a></div><p class="hint">${say.sell} Ищешь то же самое — создай своё желание в один шаг.</p></div></article><script src="../../${OPEN_JS}"></script>`; // п. 509: метка share=1 из ссылки — кнопкам «Открыть в ГИММИ»
-  const ld = { '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, category:w.category, ...(Number(w.budget)>0?{priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget), priceCurrency: 'RUB' }}:{}), ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
-  return page({ path: wishPath(w), depth: 2, title, description, image: SITE+wishPath(w)+"cover.png", body, ld });
+  const ld = { '@type': 'Demand', name: w.title, url: SITE + wishPath(w), areaServed: w.city, ...(Number(w.budget)>0?{priceSpecification: { '@type': 'PriceSpecification', maxPrice: Number(w.budget), priceCurrency: 'RUB' }}:{}), ...(w.expires_at ? { validThrough: w.expires_at } : {}) };
+  return page({ path: wishPath(w), depth: 2, title, description, image: SITE+wishPath(w)+"cover.png", body, ld, parent: { name: cat.name, item: SITE + catPath(cat) } });
 }
+/* SEO-008: постоянный текст раздела — подготовлен и выключен, условия включения — в docs-src/category-texts.json. */
+const SECTION_TEXT = JSON.parse(readFileSync(join(ROOT, 'docs-src/category-texts.json'), 'utf8')).sections;
+for (const name of Object.keys(SECTION_TEXT)) if (!TREE.some(c => c.name === name)) throw Error('docs-src/category-texts.json: нет раздела ' + name);
+const sectionText = c => editorialIndex && SECTION_TEXT[c.name]?.on === true ? SECTION_TEXT[c.name].text : null;
 function categoryPage(c, wishes, duplicate = false) {
   const mine = wishes.filter(w => parentOf(w.category) === c);
   const [about, whose, authors, sellers] = section(c), title = `${c.name}: ${about} — ${whose} | ГИММИ`;
   const description = cut(`${c.name}: ${mine.length ? `сейчас ищут — ${mine.slice(0, 4).map(w => w.title).join(', ')}.` : 'опубликуй желание — продавцы сами предложат варианты и цену.'} ${c.subs.length ? c.subs.slice(0, 6).join(', ') + '.' : ''}`, 250);
-  const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › Категории</p><h1>${esc(c.name)}: ${about}</h1><p class="lead">Здесь ${authors} пишут, что им нужно и сколько они готовы заплатить. ${sellers} отвечают своими вариантами и ценой.</p>
+  const body = `<p class="crumbs"><a href="../../">ГИММИ</a> › Категории</p><h1>${esc(c.name)}: ${about}</h1><p class="lead">Здесь ${authors} пишут, что им нужно и сколько они готовы заплатить. ${sellers} отвечают своими вариантами и ценой.</p>${(sectionText(c) || []).map(t => `<p>${esc(t)}</p>`).join('')}
 ${mine.length ? `<ul class="list">${mine.map(w => wishCard(w, '../../')).join('')}</ul>` : `<div class="empty">Желания этого раздела — в каталоге ГИММИ.</div>`}
 <div class="actions"><a class="btn" href="${feed('../../', c)}">Смотреть желания: ${esc(c.name)}</a><a class="btn ghost" href="../../">Написать, что ${about.includes('купить') ? 'хочу купить' : 'мне нужно'}</a><a class="btn ghost" href="../../prodavcam/">Я продавец</a></div>
 ${c.subs.length ? `<h2>Что входит в категорию</h2><p class="lead">${esc(c.subs.join(' · '))}</p>` : ''}
 <h2>Другие категории</h2><ul class="cats">${TREE.filter(x => x !== c).map(x => `<li><a href="../../${catPath(x)}">${esc(x.name)}</a></li>`).join('')}</ul>`;
-  return page({ path: catPath(c), depth: 2, title, description, body, ld:collection(mine), noindex: !mine.length || duplicate });
+  return page({ path: catPath(c), depth: 2, title, description, body, ld:collection(mine), noindex: !sectionText(c) && (!mine.length || duplicate) });
 }
-function categoryIndex(wishes) {
+function categoryIndex(wishes, open) {
   const body = `<p class="crumbs"><a href="../">ГИММИ</a> › Категории</p><h1>Категории желаний</h1>${cityLinks.length?'<ul class="cats">'+cityLinks.join("")+"</ul>":""}<p class="lead">Выбери раздел. Все открытые желания — в каталоге ГИММИ.</p><div class="actions"><a class="btn" href="${feed('../')}">Смотреть все желания</a><a class="btn ghost" href="../">Написать, что хочу купить</a><a class="btn ghost" href="../prodavcam/">Я продавец</a></div><ul class="cats">${TREE.map(c => `<li><a href="../${catPath(c)}">${esc(c.name)}${wishes.some(w => parentOf(w.category) === c) ? ' · ' + wishes.filter(w => parentOf(w.category) === c).length : ''}</a></li>`).join('')}</ul>${wishes.length ? `<h2>Свежие желания</h2><ul class="list">${wishes.slice(0, 60).map(w => wishCard(w, '../')).join('')}</ul>` : ''}`;
-  return page({ path: 'category/', depth: 1, ld:collection(wishes), title: 'Категории желаний — что хотят купить | ГИММИ', description: 'Все категории маркетплейса желаний ГИММИ: электроника, авто, услуги, недвижимость и другие. Покупатели пишут, что хотят купить, продавцы предлагают цену.', body });
+  return page({ path: 'category/', depth: 1, ld:collection(wishes), title: 'Категории желаний — что хотят купить | ГИММИ', description: 'Все категории маркетплейса желаний ГИММИ: электроника, авто, услуги, недвижимость и другие. Покупатели пишут, что хотят купить, продавцы предлагают цену.', body, noindex: !open });
 }
 
 async function load() {
@@ -315,16 +320,21 @@ function checkPage() {
 <a href="../safe/">Далее · Как безопасно договориться о покупке →</a></article>
 <template id="checkRules">${esc(JSON.stringify(rules))}</template>${['safety-v151.js', 'check-message-v164.js'].map(file => `<script src="../../${file}"></script>`).join('')}` });
 }
+/* SEO-004: четыре статьи дописаны по делу — примеры, вопросы, ошибки. Заголовок страницы — вопросом, как его задаёт человек. */
+const MORE = JSON.parse(readFileSync(join(ROOT, 'docs-src/guide-more.json'), 'utf8'));
+for (const [id, m] of Object.entries(MORE)) if (!guides.some(g => g[0] === id) || !/\?$/.test(m.ask) || !/^\d{4}-\d{2}-\d{2}$/.test(m.updated) || m.sections.some(([h, p]) => !h || !p.length)) throw Error('Проверь дополнение статьи ' + id);
+const moreBody = m => m.sections.map(([h, points]) => `<h2>${esc(h)}</h2><ul>${points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('') +
+  `<h2>Коротко о частых вопросах</h2><dl>${m.faq.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl>`;
 const cards = guides.concat([['shop-api', 'Как подключить магазин', 'Передавай товары и остатки со своего сайта'], ['check', 'Проверить сообщение', 'Похоже ли оно на обман: вставь текст и узнай']], editorial.map(a => [a.id, a.title, a.summary])).map(([id,title,summary])=>`<li><a href="./${id}/"><b>${esc(title)}</b><span>${esc(summary)}</span></a></li>`).join('');
 files.set('guide/index.html',page({path:'guide/',depth:1,title:'Справочник покупателя и продавца | ГИММИ',description:'Как опубликовать желание, сравнить ответы, оформить закупку и проверить условия сделки.',body:`<h1>Справочник ГИММИ</h1><ul class="list">${cards}</ul>`}));
 for(const [i,[id,title,summary,...steps]] of guides.entries()){
   if(!/^[a-z]+(-[a-z]+)*$/.test(id)||steps.length<3||files.has('guide/'+id+'/index.html'))throw Error('Проверь статью '+id);
   const published=steps.length===4?steps.pop():'2026-12-15';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(published)||!Number.isFinite(Date.parse(published)))throw Error('Проверь дату публикации');
-  const path='guide/'+id+'/',next=guides[(i+1)%guides.length];
-  files.set(path+'index.html',page({path,depth:2,title:/ГИММИ/.test(title)?title:title+' | ГИММИ',description:GUIDE_ABOUT[id]||cut(summary+'. '+steps[0],160),
-   ld:{'@type':'Article',headline:title,datePublished:published,author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
-   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(title)}</h1><time datetime="${published}">${new Date(published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}${id==='safe'?'<p><a href="../check/">Проверить сообщение: похоже ли оно на обман</a></p>':''}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a>${editorialRelated(id)}</article>`}));
+  const path='guide/'+id+'/',next=guides[(i+1)%guides.length],more=MORE[id],head=more?.ask||title;
+  files.set(path+'index.html',page({path,depth:2,title:/ГИММИ/.test(head)?head:head+' | ГИММИ',description:GUIDE_ABOUT[id]||cut(summary+'. '+steps[0],160),
+   ld:{'@type':'Article',headline:head,datePublished:published,...(more?{dateModified:more.updated}:{}),author:{'@type':'Organization',name:'ГИММИ'},url:SITE+path},
+   body:`<p class="crumbs"><a href="../">Справочник</a> › ${esc(title)}</p><article class="guide"><h1>${esc(head)}</h1><time datetime="${more?.updated||published}">${more?'Дополнено ':''}${new Date(more?.updated||published).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time><h2>${esc(summary)}</h2>${steps.map(t=>'<p>'+esc(t)+'</p>').join('')}${more?moreBody(more):''}${id==='safe'?'<p><a href="../check/">Проверить сообщение: похоже ли оно на обман</a></p>':''}<a href="../${next[0]}/">Далее · ${esc(next[1])} →</a>${editorialRelated(id)}</article>`}));
 }
 files.set('guide/shop-api/index.html', shopApiPage());
 files.set('guide/check/index.html', checkPage());
@@ -427,14 +437,19 @@ files.set('prodavcam/index.html',page({path:'prodavcam/',depth:1,title:sellerTit
 files.set('prodavcam/cover.png',readFileSync('icon/og-prodavcam.png'));
 
 for (const c of TREE) files.set(catPath(c) + 'index.html', categoryPage(c, wishes, !categoryIndexable(c)));
-files.set('category/index.html', categoryIndex(wishes));
+/* SEO-003: оглавление разделов — в поиске и карте сайта, только пока туда открыт хотя бы один раздел или город. */
+const catalogOpen = TREE.some(c => categoryIndexable(c) || sectionText(c)) || cityIndex.size > 0;
+files.set('category/index.html', categoryIndex(wishes, catalogOpen));
 files.set('biznesu/index.html', businessPage());
 /* Документы берутся из docs-src/docs.json — новый документ попадает в карту сайта сам, с датой редакции. */
 const DOCS = JSON.parse(readFileSync(join(ROOT, 'docs-src/docs.json'), 'utf8')).docs.filter(d => existsSync(join(ROOT, d.slug + '.html')) && !/^Проект/.test(d.revisionText || ''));
 const DOC_DATE = new Map(DOCS.map(d => [d.slug + '.html', d.revision]));
 DOC_DATE.set('docs.html', DOCS.map(d => d.revision).sort().pop());
-const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', ...DOCS.map(d => d.slug + '.html'), 'category/'];
-files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^guide\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1])) || f.startsWith('category/city/')&&cityIndex.has(f.replace(/index\.html$/,''))).map(f=>`  <url><loc>${SITE}${f.replace(/index\.html$/,'')}</loc></url>`), ...TREE.filter(categoryIndexable).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc><lastmod>${String(w.created_at).slice(0, 10)}</lastmod></url>`)].join('\n')}\n</urlset>\n`);
+const STATIC = ['', 'prodavcam/', 'biznesu/', 'docs.html', ...DOCS.map(d => d.slug + '.html'), ...(catalogOpen ? ['category/'] : [])];
+/* SEO-006: дата статьи — когда её правили; у желания — когда его изменили (поле updated_at база пока не отдаёт, тогда даты нет). */
+const GUIDE_DATE = new Map([...Object.entries(MORE).map(([id, m]) => [`guide/${id}/`, m.updated]), ...editorial.map(a => [`guide/${a.id}/`, a.reviewed])]);
+const lastmod = date => date ? `<lastmod>${String(date).slice(0, 10)}</lastmod>` : '';
+files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC.map(p => `  <url><loc>${SITE}${p}</loc>${DOC_DATE.get(p) ? `<lastmod>${DOC_DATE.get(p)}</lastmod>` : ''}</url>`), ...[...files.keys()].filter(f=>/^guide\/.*index\.html$/.test(f) && (editorialIndex || !editorialIds.has(f.split('/')[1])) || f.startsWith('category/city/')&&cityIndex.has(f.replace(/index\.html$/,''))).map(f=>f.replace(/index\.html$/,'')).map(f=>`  <url><loc>${SITE}${f}</loc>${lastmod(GUIDE_DATE.get(f))}</url>`), ...TREE.filter(c => categoryIndexable(c) || sectionText(c)).map(c => `  <url><loc>${SITE}${catPath(c)}</loc></url>`), ...wishes.map(w => `  <url><loc>${SITE}${wishPath(w)}</loc>${lastmod(w.updated_at)}</url>`)].join('\n')}\n</urlset>\n`);
 
 /* п. 565: что пропущено — в журнал; в GitHub ещё и в выходные значения шага: по ним задача «Желания без страницы» сообщает владельцу. */
 const many = tooMany(skipped.length, loaded.length);

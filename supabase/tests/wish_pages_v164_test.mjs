@@ -242,6 +242,20 @@ ok('пропал список слов в same-v108.js — сборка оста
   ok('без метки ссылки прежние', (await show('prodavcam/', '')).all.every(h => !/utm/.test(h)) && (await show('prodavcam/', '?x=1')).all.join() === [...p.read('prodavcam/index.html').matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1].replace(/&amp;/g, '&')).join());
 }
 
+// SEO-003, SEO-004, SEO-006
+{
+  const wish = (n, city) => ({ id: `00000000-0000-4000-8000-00000000000${n}`, title: 'Стол ' + n, description: '', category: 'Столы и стулья', city, budget: 100, created_at: '2026-12-01T00:00:00Z', ...(n === 1 ? { updated_at: '2026-12-20T10:00:00Z' } : {}) });
+  const empty = build([]), open = build([wish(1, 'Москва'), wish(2, 'Казань')]), robots = r => /noindex/.test(r.read('category/index.html').split('</head>')[0]);
+  ok('SEO-003: все разделы закрыты — оглавления нет в карте сайта и в поиске', robots(empty) && !empty.read('sitemap.xml').includes('/category/'));
+  ok('SEO-003: открылся раздел — оглавление вернулось само', open.code === 0 && !robots(open) && open.read('sitemap.xml').includes('/category/</loc>') && open.read('sitemap.xml').includes('/category/mebel/</loc>'), open.log);
+  const map = open.read('sitemap.xml'), line = n => map.split('\n').find(l => l.includes(wish(n).id)) || '';
+  ok('SEO-006: дата в карте — дата правки желания; нет её — даты нет, дата публикации за неё не выдаётся', line(1).includes('<lastmod>2026-12-20<') && line(2) && !line(2).includes('lastmod'), [line(1), line(2)]);
+  const graph = JSON.parse(open.read(`wish/${wish(1).id}/index.html`).match(/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'], crumbs = graph.find(x => x['@type'] === 'BreadcrumbList').itemListElement, demand = graph.find(x => x['@type'] === 'Demand');
+  ok('SEO-006: в крошках настоящий раздел, у желания нет чужого свойства category', crumbs[1].name === 'Мебель' && crumbs[1].item.endsWith('/category/mebel/') && demand && !('category' in demand), crumbs);
+  const more = JSON.parse(readFileSync(new URL('../../docs-src/guide-more.json', import.meta.url), 'utf8'));
+  ok('SEO-004: у четырёх статей заголовок — вопрос, дата правки и не меньше 300 слов', Object.keys(more).length === 4 && Object.entries(more).every(([id, m]) => { const d = new JSDOM(empty.read(`guide/${id}/index.html`)).window.document; return d.querySelector('h1').textContent === m.ask && d.title.startsWith(m.ask) && d.querySelector('article').textContent.split(/\s+/).length >= 300 && empty.read('sitemap.xml').includes(`/guide/${id}/</loc><lastmod>${m.updated}<`); }));
+}
+
 // Аудит .121, пп. 10–12: полезные редакционные материалы доступны людям без индексации демоверсии.
 {
   const source = JSON.parse(readFileSync(new URL('../../guide-editorial.json', import.meta.url), 'utf8'));

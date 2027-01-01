@@ -10,10 +10,12 @@ permissions:
   issues: write
 jobs:
   check:
+    # MIG-016: после переезда переменная репозитория GIMMI_MOVED=1 останавливает расписание; ручной запуск остаётся.
+    if: github.event_name != 'schedule' || vars.GIMMI_MOVED != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Проверка чтения сайта, каталога и хранилища; состояние работ
         id: check
         run: python3 scripts/ci/gimmi-health-v149.py

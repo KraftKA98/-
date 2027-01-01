@@ -1,0 +1,56 @@
+# ГИММИ — пример настройки Caddy для нового сервера (SEC-005). Никуда не подключён; перед включением замени:
+#   example.ru — адрес сайта, api.example.ru — адрес сервера базы и файлов (config.js, supabaseUrl), /var/www/gimmi — папка сайта.
+# В папку кладётся только результат node scripts/ci/pages-site-v156.mjs <папка>.
+# Скрипты ограничивает политика внутри самой страницы: её отпечатки меняются с каждой сборкой, поэтому default-src и script-src
+# здесь намеренно нет — с ними страница осталась бы без скриптов. Остальное совпадает с deploy/regru/csp.txt (сверяет тест).
+# Что можно сузить потом: https: в img-src — когда картинки магазинов пойдут через свой сервер; адреса Hugging Face в connect-src —
+# когда модель речи ляжет на свой хостинг (config.js, speechModelBase).
+# Caddy сам получает сертификат и сам переводит http на https. Проверить: caddy validate --config Caddyfile
+# Заголовки — и на страницах, и на ответах с ошибкой.
+(gimmi_headers) {
+	header {
+		Content-Security-Policy "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.example.ru https:; media-src 'self' blob: https://api.example.ru; font-src 'self' data:; connect-src https://huggingface.co https://*.hf.co https://*.xethub.hf.co 'self' https://api.example.ru wss://api.example.ru; frame-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /csp-report"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "microphone=(self), camera=(), geolocation=(), payment=(), usb=()"
+		# Первую неделю — сутки; потом 31536000. includeSubDomains: сначала https на каждом поддомене.
+		Strict-Transport-Security "max-age=86400; includeSubDomains"
+		?Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		?Cache-Control "no-cache"
+		-Server
+	}
+}
+www.example.ru {
+	redir https://example.ru{uri} permanent
+}
+example.ru {
+	root * /var/www/gimmi
+	encode zstd gzip
+	import gimmi_headers
+	@forever path_regexp (^|/)(bundle-[0-9]+-[0-9a-f]+\.(js|css)|[^/]+-[0-9a-f]{10}\.js|[^/]+\.woff2)$
+	header @forever Cache-Control "public, max-age=31536000, immutable"
+	# Знак «?» выше: значение ставится, только если ниже не задано своё.
+	# Приём черновиков со старого адреса (MIG-012).
+	header /zabrat/* {
+		Cross-Origin-Opener-Policy "unsafe-none"
+		Cache-Control "no-store"
+	}
+	# Отчёты о нарушениях: принимаются без чтения; свой обработчик — вместо respond. В отчёте есть адрес страницы посетителя.
+	@report {
+		path /csp-report
+		method POST
+	}
+	respond @report 204
+	@hidden {
+		path */.*
+		not path /.well-known/*
+	}
+	respond @hidden 404
+	file_server
+	handle_errors {
+		import gimmi_headers
+		rewrite * /404.html
+		file_server
+	}
+}

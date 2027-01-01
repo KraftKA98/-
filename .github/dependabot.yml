@@ -14,5 +14,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      # SEC-006: новые старшие версии этих двух берём только вместе с их настоящей парой.
+      # pglite повторяет версию рабочей базы (PostgreSQL 17; 0.6 — это уже PostgreSQL 19).
+      - dependency-name: "@electric-sql/pglite"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # fast-png проверяет тот же разбор PNG, что и функция gimi-photo-auth-v147 (там закреплена 6.2.0).
+      - dependency-name: "fast-png"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "npm"

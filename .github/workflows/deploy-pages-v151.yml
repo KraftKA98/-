@@ -37,7 +37,8 @@ concurrency:
 jobs:
   deploy:
     # Автоматически — только если все обязательные проверки прошли.
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
+    # MIG-016: GIMMI_MOVED=1 — сайт переехал: сам старый адрес не пересобирается, только вручную (страница «ГИММИ переехал», откат).
+    if: github.event_name == 'workflow_dispatch' || vars.GIMMI_MOVED != '1' && (github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -49,7 +50,7 @@ jobs:
       many: ${{ steps.seo.outputs.many }}
       published: ${{ steps.deployment.outcome == 'success' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'schedule' && 'main' || github.event.workflow_run.head_sha }}
       # ГИММИ 157 (CL2-FIX-01): поздний CI старого коммита больше не публикует старую версию поверх новой.
@@ -64,8 +65,8 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           ROLLBACK: ${{ inputs.rollback }}
           REQUESTED_REF: ${{ inputs.ref }}
-          SITE: https://kraftka98.github.io/-/version.json
         run: |
+          SITE="${SITE_URL:-$(node -p "require('./site.config.json').site")}version.json"
           go=true
           # По расписанию — только когда сайт публикуется из Actions (Settings → Pages → Source = «GitHub Actions»).
           if [ "$EVENT" = "schedule" ]; then
@@ -135,7 +136,7 @@ jobs:
           echo "mark=$mark" >> "$GITHUB_OUTPUT"
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "Сайт: ${LIVE:-неизвестно} → $NEW, публикация: $go"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.guard.outputs.go == 'true'
         with: { node-version: 22 }
       # ГИММИ 156 (AUD-007): на сайт — только файлы из списка разрешённых (scripts/ci/pages-site-v156.mjs), без служебных папок.
@@ -205,7 +206,7 @@ jobs:
           # END final-main-gate
       - id: deployment
         if: steps.guard.outputs.go == 'true' && steps.final_guard.outputs.go == 'true'
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       # Аудит 164.3.136, FIX-008: каждый файл новой версии запрашивается с самого сайта. Не хватает хоть одного — задача красная,
       # владельцу приходит письмо. При откате на старый выпуск скрипта ещё нет — шаг пропускает себя сам.
       - name: Все файлы новой версии открываются с сайта

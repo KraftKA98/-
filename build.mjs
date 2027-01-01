@@ -49,7 +49,14 @@ if (vendorJs.length !== 1) { console.error('В vendor/ должен быть р�
 const SUPABASE_JS = 'vendor/' + vendorJs[0];
 const SUPABASE_SRI = 'sha384-' + createHash('sha384').update(readFileSync(SUPABASE_JS)).digest('base64');
 const origin = backendOrigin(readFileSync('config.js', 'utf8'));
-let source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE).replace('%BACKEND_PRECONNECT%', origin ? '<link rel="preconnect" href="' + origin + '" crossorigin>' : '').replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
+/* SEO-001: подтверждение сайта в кабинетах поиска — две необязательные метки на главной. */
+const VERIFY = JSON.parse(readFileSync('site.config.json', 'utf8')).verification || {};
+const verifyTags = [['yandex', 'yandex-verification'], ['google', 'google-site-verification']].map(([key, name]) => {
+  const code = String(VERIFY[key] || '').trim();
+  if (code && !/^[A-Za-z0-9_=-]{8,100}$/.test(code)) throw Error(`site.config.json, verification.${key}: нужен только код из content="…", без тега`);
+  return code ? `<meta name="${name}" content="${code}">` : '';
+}).join('');
+let source = readFileSync('index.src.html', 'utf8').replace('<link id="canonV164"', verifyTags + '$&').replaceAll('%SITE%', SITE).replace('%BACKEND_PRECONNECT%', origin ? '<link rel="preconnect" href="' + origin + '" crossorigin>' : '').replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);

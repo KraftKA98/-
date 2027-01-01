@@ -7,13 +7,21 @@ import sys
 import time
 import urllib.request
 
-BASE = 'https://kraftka98.github.io/-/'
-DB = 'https://vpgzqrwjttyasympoxjm.supabase.co/'
+# MIG-014: адрес сайта — из site.config.json (или SITE_URL), адрес базы и публичный ключ — из config.js самого сайта.
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 
 
-def check(base=BASE, db=DB, opener=urllib.request.urlopen):
+def site():
+    with open(os.path.join(ROOT, 'site.config.json'), encoding='utf-8') as file:
+        return (os.environ.get('SITE_URL') or json.load(file)['site']).rstrip('/') + '/'
+
+
+def check(base=None, db=None, opener=urllib.request.urlopen):
+    base = base or site()
     with opener(base + 'config.js', timeout=12) as response:
-        key = re.search(r'supabaseKey:\s*[\x22\x27](sb_publishable_[a-zA-Z0-9_-]+)', response.read().decode())[1]
+        config = response.read().decode()
+    key = re.search(r'supabaseKey:\s*[\x22\x27](sb_publishable_[a-zA-Z0-9_-]+)', config)[1]
+    db = db or re.search(r'supabaseUrl:\s*[\x22\x27](https://[a-zA-Z0-9.-]+)', config)[1] + '/'
 
     def rpc(name):
         req = urllib.request.Request(db + 'rest/v1/rpc/' + name, data=b'{}', method='POST',

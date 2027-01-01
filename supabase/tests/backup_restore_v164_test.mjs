@@ -3,7 +3,7 @@
 // «рабочая база» — стенд с несколькими записями, копия снимается теми же ключами pg_dump, что и в backup-weekly-v156.yml.
 //   STAND_DB=<стенд> node supabase/tests/backup_restore_v164_test.mjs
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { admin, mkUser, q, run } from './roles_v116_lib.mjs';
@@ -31,11 +31,11 @@ check('копия снята ключами из backup-weekly-v156.yml', flags.
 
 // fresh = 0: записи теста созданы только что, сверяем их все (в задаче копирования — 60 минут допуска на новые записи).
 const settings = execFileSync('scripts/role-settings-v164.sh',['sql', DB],{ env, encoding:'utf8' });
-const verify = (name, text, fresh = '0', roleSettings = settings) => {
+const verify = (name, text, fresh = '0', roleSettings = settings, extra = {}) => {
   const file = join(dir, name + '.sql'), note = join(dir, name + '.env');
   const settingsFile=join(dir, name + '-settings.sql');
   writeFileSync(file, text); writeFileSync(note, ''); writeFileSync(settingsFile, roleSettings);
-  const r = spawnSync('scripts/backup-restore-check-v157.sh', [file, settingsFile], { env: { ...env, RESTORE_FRESH_MINUTES: fresh, GITHUB_ENV: note }, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const r = spawnSync('scripts/backup-restore-check-v157.sh', [file, settingsFile], { env: { ...env, RESTORE_FRESH_MINUTES: fresh, GITHUB_ENV: note, ...extra }, encoding: 'utf8', maxBuffer: 1 << 26 });
   return { code: r.status, out: r.stdout + r.stderr, note: readFileSync(note, 'utf8') };
 };
 const noRows = table => { // убрать из копии строки одной таблицы
@@ -69,6 +69,43 @@ r = verify('no-triggers', dump.replace(/^CREATE TRIGGER [^\n]* ON "public"\."req
 check('копия без автоматических действий — провал', r.code === 1 && /автоматических действий: в базе \d+, в копии \d+/.test(r.out), r.out);
 r = verify('no-grants', dump.replace(/^GRANT [^\n]* ON FUNCTION "public"\.[^\n]* TO "authenticated";\n/gm, ''));
 check('копия без прав на функции — провал', r.code === 1 && /из них доступно вошедшему: в базе \d+, в копии \d+/.test(r.out), r.out);
+
+// OPS-008. Настройка уровня базы, построчная сверка, список файлов и «источник = цель».
+if (settings.includes("ALTER DATABASE")) {
+  r = verify('no-base-setting', dump, '0', settings.split('\n').filter(l => !l.includes('ALTER DATABASE')).join('\n'));
+  check('пропавшая настройка базы — провал, настройка названа', r.code === 1 && /настройки ролей PostgREST или базы не совпадают: \* search_path/.test(r.out), r.out);
+} else check('у стенда есть настройка уровня базы', false, settings);
+const rowsFile = join(dir, 'rows.txt');
+writeFileSync(rowsFile, execFileSync('scripts/backup-rows-v164.sh', [`dbname=${DB}`], { env, encoding: 'utf8' }));
+r = verify('rows-same', dump, '0', settings, { ROWS_FILE: rowsFile });
+check('построчная сверка целой копии проходит', r.code === 0 && /построчно сверено таблиц: [1-9]\d\d/.test(r.note), r.out);
+r = verify('rows-changed', dump.replace('Добрый день, беру', 'Добрый день, бери'), '0', settings, { ROWS_FILE: rowsFile });
+check('изменён текст одной строки — провал, названа таблица', r.code === 1 && /содержимое строк не совпало: public\.messages(\s|$)/m.test(r.out) && !/бери/.test(r.out), r.out);
+r = verify('rows-changed-daily', dump.replace('Добрый день, беру', 'Добрый день, бери'));
+check('без построчной сверки подмена не видна (поэтому она и нужна раз в неделю)', r.code === 0, r.out);
+r = verify('same-db', dump, '0', settings, { RESTORE_DB: DB });
+check('источник и проверочная база — одна: отказ, база цела', r.code === 2 && /одна и та же база/.test(r.out) && admin('select count(*) from public.messages') === '2', r.out);
+const same = spawnSync('scripts/move-compare-v164.sh', [DB, `host=127.0.0.1 dbname=${DB}`, mkdtempSync(join(dir, 'a-')), mkdtempSync(join(dir, 'b-'))], { env, encoding: 'utf8' });
+check('сверка переезда: одна база под двумя строками подключения — отказ', same.status === 2 && /одна и та же база/.test(same.stderr), same.stderr + same.stdout);
+// DEV-007: строка итогов считается в любом awk (в Ubuntu — mawk) и не бывает пустой.
+const other = spawnSync('scripts/move-compare-v164.sh', [DB, 'postgres', mkdtempSync(join(dir, 'a-')), mkdtempSync(join(dir, 'b-'))], { env, encoding: 'utf8' });
+check('сверка переезда: в итогах есть числа, отличие — отказ', other.status === 1 && /^Сверено \(источник\): .*function=\d{3,}, .*table=\d{3,}/m.test(other.stdout) && /^Сверено \(цель\): .*=\d/m.test(other.stdout), other.stderr + other.stdout);
+
+{ // файлы: записи в базе и каталог, как его кладёт задача копирования
+  const tree = join(dir, 'storage'), put = (path, body) => { mkdirSync(join(tree, path, '..'), { recursive: true }); writeFileSync(join(tree, path), body); };
+  const row = (path, size, at = "now() - interval '1 day'") => admin(`insert into storage.objects (bucket_id,name,created_at,updated_at,metadata) values ('photos',${q(path)},${at},${at},'{"size":${size}}')`);
+  row('a/фото 1.jpg', 3); row('a/2.jpg', 2); row('.emptyFolderPlaceholder', 0); row('a/gone.jpg', 1);
+  put('photos/a/фото 1.jpg', 'abc'); put('photos/a/2.jpg', 'ab');
+  const started = String(Date.now() / 1000), copy = execFileSync('pg_dump', ['-d', DB, ...flags], { env, encoding: 'utf8', maxBuffer: 1 << 28 }), file = join(dir, 'files.sql');
+  writeFileSync(file, copy);
+  admin(`delete from storage.objects where name = 'a/gone.jpg'`); // удалён между копией базы и копией файлов
+  const files = () => { const x = spawnSync('node', ['scripts/backup-files-check-v164.mjs', file, tree], { env: { ...env, DUMP_STARTED: started }, encoding: 'utf8' }); return { code: x.status, out: x.stdout + x.stderr }; };
+  r = files(); check('файлы совпали с записями копии; удалённый позже не мешает', r.code === 0 && /файлов в архиве 2, записей в копии базы 3/.test(r.out), r.out);
+  put('photos/a/lost.jpg', 'x'); r = files(); check('лишний файл — провал, имя не печатается', r.code === 1 && /лишних 1; разделы: photos/.test(r.out) && !/lost/.test(r.out), r.out);
+  row('a/lost.jpg', 1, 'now()'); r = files(); check('файл, загруженный после начала копии, — не провал', r.code === 0, r.out);
+  rmSync(join(tree, 'photos/a/2.jpg')); r = files(); check('недостающий файл — провал', r.code === 1 && /недостающих 1/.test(r.out), r.out);
+  put('photos/a/2.jpg', 'a'); r = files(); check('обрезанный файл — провал', r.code === 1 && /другого размера 1/.test(r.out), r.out);
+}
 
 const broken = dump.replace('\nCREATE TABLE "public"."messages" (', '\nALTER TABLE "public"."gimmi_no_such_table" ADD COLUMN "x" integer;\n\nCREATE TABLE "public"."messages" (');
 r = verify('error', broken);

@@ -1,5 +1,5 @@
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
-const base='https://kraftka98.github.io/-/';
+const base=(process.env.SITE_URL||JSON.parse(readFileSync('site.config.json','utf8')).site).replace(/\/?$/,'/'); // MIG-021: адрес — как у сборки
 const get=f=>readFileSync(f,'utf8');
 const urls=[...get('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
 const errors=[],warnings=[],titles=new Set(),descriptions=new Set();
