@@ -112,7 +112,7 @@
       requestAnimationFrame(run);
     }
   };
-  gimmiCore.dom.on(schedule); // аудит, п. 090
+  gimmiCore.dom.on(schedule, { match: 'form,.wizard-progress-v59,.filter-coverage-v54,#matchingInfo,#detailFiltersV25', inside: '#matchingInfo,.filter-coverage-v54,#detailFiltersV25' }); // аудит, п. 090
   schedule();
 })();
 

@@ -84,29 +84,20 @@
     else button.removeAttribute('aria-label');
     button.title = 'Выбрать способ связи';
   }
-  function scan() {
-    for (const button of document.querySelectorAll('button[data-on-click]')) {
+  function scan(list = document.querySelectorAll('button')) {
+    for (const button of list) {
       if (seen.has(button)) continue;
+      const code = button.getAttribute('data-on-click'), chat = button.dataset.meetChatV101,
+        team = button.matches('[data-team-deal-v120] [data-team-chat]');
+      if (code === null && chat === undefined && !team) continue;
       seen.add(button);
-      const code = button.getAttribute('data-on-click') || '';
-      for (const [pattern, kind] of CALLS) {
-        const found = code.match(pattern);
-        if (found) {
-          convert(button, kind, found[1]);
-          break;
-        }
+      const found = code && CALLS.map(([pattern, kind]) => [code.match(pattern), kind]).find(([m]) => m);
+      if (found) convert(button, found[1], found[0][1]);
+      else if (chat !== undefined) convert(button, 'user', chat);
+      else if (team) {
+        const key = typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 ? String(viewCurrentV50.key || '') : '';
+        if (key.startsWith('team-deal:')) convert(button, 'deal', key.slice(10));
       }
-    }
-    for (const button of document.querySelectorAll('button[data-meet-chat-v101]')) {
-      if (seen.has(button)) continue;
-      seen.add(button);
-      convert(button, 'user', button.dataset.meetChatV101);
-    }
-    for (const button of document.querySelectorAll('[data-team-deal-v120] button[data-team-chat]')) {
-      if (seen.has(button)) continue;
-      seen.add(button);
-      const key = typeof viewCurrentV50 !== 'undefined' && viewCurrentV50 ? String(viewCurrentV50.key || '') : '';
-      if (key.startsWith('team-deal:')) convert(button, 'deal', key.slice(10));
     }
     /* Открытое меню переезжает на перерисованную кнопку той же карточки или закрывается вместе с ней. */
     if (menu && !menu.trigger.isConnected) {
@@ -122,13 +113,17 @@
     }
   }
   let queued = false;
-  const schedule = () => {
+  let fresh = []; // добавленные кнопки; null — вся страница
+  const schedule = (list = null) => {
+    fresh = list && fresh ? fresh.concat(list) : null;
     if (queued) return;
     queued = true;
     queueMicrotask(() => {
       queued = false;
+      const list = fresh || undefined;
+      fresh = [];
       try {
-        scan();
+        scan(list);
       } catch {
         /* разметка соседнего модуля изменилась — кнопка остаётся прежней */
       }
@@ -826,7 +821,10 @@
   setInterval(tickV157, 10000); /* ГИММИ 158 (AUDIT-027): смена аккаунта — по событию, опрос только страховка */
   if (lastUser) restore(lastUser);
 
-  gimmiCore.dom.on(schedule); // аудит, п. 090: общая шина вместо своего наблюдателя
+  // аудит, п. 090: общая шина вместо своего наблюдателя; PERF-001: разбираем только добавленные кнопки
+  const BUTTONS = 'button[data-on-click],button[data-meet-chat-v101],[data-team-deal-v120] button[data-team-chat]';
+  gimmiCore.dom.on((records, seek) => schedule(records.length ? seek(BUTTONS) : null), { match: BUTTONS });
+  gimmiCore.dom.on(() => { if (menu && !menu.trigger.isConnected) schedule([]); });
   schedule();
   window.gimiContactV122 = { open: button => open(button), close: () => close(false), scan, isOpen: () => !!menu };
 })();

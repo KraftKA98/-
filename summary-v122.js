@@ -689,7 +689,7 @@
       ))
         void loadDealTerms(host);
     });
-  });
+  }, { match: '[data-deal-terms-v122],[data-team-deal-v120],.team-facts-v120' });
   const reopenDeal = id => {
     try {
       return openDealFlow(id);

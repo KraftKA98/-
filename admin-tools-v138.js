@@ -1007,7 +1007,7 @@ const adminModV158 = {
 };
 /* Вкладки «Безопасность», «Магазины», «Проверка фото», «Фоновые задачи» дописывают их модули, когда загрузятся, — список на телефоне
    дополняется следом: вкладок там не видно, без этого раздел был бы недоступен. */
-gimmiCore.dom.on(() => { if (document.querySelector('#admin .admin-pick-v165')) adminModV158.head(); });
+gimmiCore.dom.on(() => { if (document.querySelector('#admin .admin-pick-v165')) adminModV158.head(); }, { match: '.admin-pick-v165,.admin-tabs-v164,.admin-tabs-v164>button' });
 gimmiCore.actions.on('admin-pick', el => {
   adminModV158.first = false;
   adminSwitchSection(el.value);

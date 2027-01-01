@@ -380,7 +380,7 @@
   }
   window.gimmiInsightV151 = { track, refresh: onView };
   const start = () => {
-    gimmiCore.dom.on(onView);
+    gimmiCore.dom.on(onView, { match: '.wish-card[data-wish-id],#wishToolsV33,.wish-offers-v132' });
     onView();
   };
   if (document.body) start();

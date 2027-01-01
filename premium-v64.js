@@ -268,7 +268,9 @@
     initDockTop();
     /* CL2-DES-02: подсказка в поле желания статичная («Например, кофемашина»), без печатающейся анимации. */
     syncUi();
-    new MutationObserver(() => { if (!syncTimer) syncTimer = setTimeout(syncUi, 120); }).observe(document.querySelector('.app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    /* PERF-001: общая шина вместо своего наблюдателя — новые карточки, смена раздела, лента главной. */
+    gimmiCore.dom.on(() => { syncTimer ||= setTimeout(syncUi, 120); },
+      { attributes: ['class'], match: revealSelector + ',.page,.bottom .nav,#homeRequests .wish-card', inside: '#homeRequests' });
     document.fonts?.ready.then(placeIndicator);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -279,21 +279,12 @@ window.addEventListener('offline', () => {
 });
 window.addEventListener('online', () => refreshPresenceV41());
 let presenceScheduleV41 = null;
-gimmiCore.dom.on(records => {
-  if (
-    records.some(r =>
-      [...r.addedNodes].some(
-        n => n.nodeType === 1 && (n.matches?.('[data-presence-v41]') || n.querySelector?.('[data-presence-v41]'))
-      )
-    ) &&
-    !presenceScheduleV41
-  ) {
-    presenceScheduleV41 = setTimeout(() => {
-      presenceScheduleV41 = null;
-      refreshPresenceV41();
-    }, 400);
-  }
-});
+gimmiCore.dom.on(() => {
+  presenceScheduleV41 ||= setTimeout(() => {
+    presenceScheduleV41 = null;
+    refreshPresenceV41();
+  }, 400);
+}, { match: '[data-presence-v41]' });
 const missedCallsV41 = new Map();
 function missedKeyV41(s) {
   return s.stamp + ':' + s.kind + ':' + s.id;

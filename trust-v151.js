@@ -355,7 +355,7 @@
     gimmiCore.dom.on(() => {
       scheduleBadges();
       if (viewKey().startsWith('seller:')) scheduleProfile();
-    });
+    }, { match: '[data-offer-rating],.seller-hero-v46' });
     scheduleBadges();
   };
   if (document.body) start();

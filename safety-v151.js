@@ -552,7 +552,7 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
     });
   }
   let lastUser = null;
-  gimmiCore.dom.on(() => {
+  gimmiCore.dom.on((records, seek) => {
     const uid = me();
     if (uid !== lastUser) {
       lastUser = uid;
@@ -566,7 +566,8 @@ ${!f.disputed && f.status !== 'confirmed' && !serverOff ? (disputes.has(key(kind
         void loadMine(true);
       }
     }
-    schedule();
+    // карточки ленты рисует wish-card-v164.js: здесь — только блок решения модератора в окне желания и у предложений
+    if (!records.length || seek('#modal>*,#modal .next-step-v58,[data-offer-id]').length) schedule();
     const adminEl = document.getElementById('adminContent');
     if (adminEl && adminEl.querySelector('button[data-on-click^="adminSwitchSection("]')) {
       let adm = false;

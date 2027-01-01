@@ -332,7 +332,7 @@
   const startObserver = () =>
     gimmiCore.dom.on(() => {
       if (!paintTimer && me()) paintTimer = setTimeout(scan, 400);
-    });
+    }, { match: '[data-offer-rating],.seller-hero-v46' });
   if (document.body) startObserver();
   else addEventListener('DOMContentLoaded', startObserver);
 

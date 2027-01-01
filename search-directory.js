@@ -360,8 +360,9 @@ function attachDirectory(input) {
     } else if (event.key === 'Tab') close();
   });
 }
+const DIRECTORIES = 'input[name="city"],#homeCityV231,#catalogCityV2321,input[data-directory]';
 function initializeDirectories(root = document) {
-  const selector = 'input[name="city"],#homeCityV231,#catalogCityV2321,input[data-directory]';
+  const selector = DIRECTORIES;
   if (root.matches?.(selector)) {
     if (!root.dataset.directory) root.dataset.directory = 'city';
     attachDirectory(root);
@@ -374,8 +375,5 @@ function initializeDirectories(root = document) {
 document.addEventListener('DOMContentLoaded', () => {
   initializeDirectories();
   /* Аудит, п. 090: общая шина изменений страницы вместо своего наблюдателя. */
-  gimmiCore.dom.on(records => {
-    for (const record of records)
-      for (const node of record.addedNodes) if (node.nodeType === 1) initializeDirectories(node);
-  });
+  gimmiCore.dom.on((records, seek) => seek(DIRECTORIES).forEach(input => initializeDirectories(input)), { match: DIRECTORIES });
 });

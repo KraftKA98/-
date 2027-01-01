@@ -437,12 +437,8 @@
     else if (act === 'close-hint') box.remove();
   });
   gimmiCore.dom.on(list => {
-    for (const m of list) {
-      if (m.target.closest?.('[data-photo-mark-v147]')) continue;
-      schedule();
-      return;
-    }
-  }); // аудит, п. 090
+    if (!list.length || list.some(m => !m.target.closest?.('[data-photo-mark-v147]'))) schedule();
+  }, { match: '[id^="gallery-"],#chatMessages', inside: '[id^="gallery-"],#chatMessages' });
   schedule();
 
   /* Экран модератора «Проверка фото» — photo-auth-admin-v164.js: загружается, когда открыта панель модерации (аудит, п. 088). */
@@ -454,5 +450,5 @@
       panel = null;
       gimmiCore.report('photo-admin', 'photo-auth-v147', e);
     });
-  });
+  }, { match: 'button[data-on-click^="adminSwitchSection("]' });
 })();

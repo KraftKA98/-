@@ -440,16 +440,15 @@ setInterval(() => {
     void loadPopulationV57();
 }, 30000);
 let emptyQueuedV57 = false;
-gimmiCore.dom.on(records => {
-  if (records.every(r => r.target.closest?.('.population-v57,.undo-v57,#connectionV57'))) return;
-  connectionBarV57.place(); // окно открылось или перерисовалось — полоса о связи переезжает в его заголовок
-  if (emptyQueuedV57) return;
+gimmiCore.dom.on((records, seek) => {
+  connectionBarV57.place(); // окно открылось, закрылось или перерисовалось — полоса о связи переезжает в его заголовок
+  if (emptyQueuedV57 || !seek('.empty').length) return;
   emptyQueuedV57 = true;
   queueMicrotask(() => {
     emptyQueuedV57 = false;
     enhanceEmptyV57();
   });
-});
+}, { match: '.empty,.modalhead,#modal>*', inside: '#modal:empty,.modalhead' });
 // History/route can navigate before DOMContentLoaded; hydrate the context before that can overwrite it.
 restoreContextV57();
 function startGimiV57() {

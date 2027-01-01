@@ -632,7 +632,8 @@ if (typeof document !== 'undefined')
       paintTimer = 0;
       if (typeof requests === 'undefined') return;
       ensure();
-      gimmiCard.paint();
+      if (cardsToo) gimmiCard.paint(); // пришли данные; новые карточки рисует сам wish-card-v164.js
+      cardsToo = false;
       const host = document.getElementById('requestOffers'),
         id = host?.dataset.requestId;
       if (host && id) {
@@ -670,7 +671,9 @@ if (typeof document !== 'undefined')
       }
       decorate();
     }
-    function schedulePaint() {
+    let cardsToo = false;
+    function schedulePaint(byPage) {
+      if (byPage !== true) cardsToo = true;
       if (!paintTimer) paintTimer = setTimeout(paint, 60);
     }
 
@@ -975,7 +978,8 @@ if (typeof document !== 'undefined')
       },
       { order: 160, module: 'corp-v145' }
     );
-    gimmiCore.dom.on(schedulePaint); // аудит, п. 090
+    const PLACES = '#requestOffers,.g-room-card,#growthPanel,#ownerContent,.profile-shortcuts,#offerComparisonDetails,.offer-comparison';
+    gimmiCore.dom.on(() => schedulePaint(true), { match: PLACES + ',#catalogRequests,[data-wish-id]', inside: PLACES }); // аудит, п. 090
     // Ссылка из меню, баннера и рекламы: ?business=1 сразу открывает форму с включённым переключателем.
     function landing() {
       const url = new URL(location.href);

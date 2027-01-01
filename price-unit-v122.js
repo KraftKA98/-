@@ -1449,7 +1449,7 @@
       collapseAll();
     });
   };
-  gimmiCore.dom.on(queue); // аудит, п. 090
+  gimmiCore.dom.on(queue, { match: '.request-price-v49,[data-auction-offer-price],.detailed-offer,.budget-note-v51,#requestOffers', inside: '.detailed-offer,.request-price-v49' }); // аудит, п. 090
   CORE.refresh = queue;
   queue();
 })();

@@ -612,7 +612,12 @@
   }
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(paint); }
   function start() {
-    gimmiCore.dom.on(schedule, { attributes: ['disabled', 'hidden', 'class'] });
+    const place = '.next-step-v58,.detailed-offer,#requestOffers,#dealFlowPanel,#noticePanelV36,.crowd-card-v44,.crowd-detail-v52,.buyer-quota-v58,#activityContent,.why-step-v121';
+    gimmiCore.dom.on(records => {
+      // класс и hidden меняются постоянно: нужны только открытие окна и раздела и то, что внутри своих блоков
+      if (!records.length || records.some(r => r.type === 'childList' || r.attributeName === 'disabled' || r.target.matches('.overlay,.page,button'))) schedule();
+    }, { attributes: ['disabled', 'hidden', 'class'], inside: place,
+      match: place + ',form,.overlay,.page,button:disabled,button[data-why-v121],button[data-on-click^="openOffer("],button[data-on-click^="showDeal("],button[data-on-click^="openBuyerChatV50("],button[data-action="price-answer"],.wish-next-v51,.request-lifetime-panel,.ic-pin-v65,button[hidden]' });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { stale(); schedule(); } });
     setInterval(() => { if (document.visibilityState === 'visible' && me()) { if (st.actor !== me()) reset(me()); schedule(); } }, 15000);
     document.addEventListener('gimmi:states', schedule);

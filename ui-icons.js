@@ -377,14 +377,13 @@ function iconizeAnyV157(root = document) {
     }
   }
 }
-/* ГИММИ 164.3.46 (п. 064): значки — только на изменившихся узлах (окно — целиком), а не по всему документу. */
+/* ГИММИ 164.3.46 (п. 064): значки — только на изменившихся узлах, а не по всему документу; PERF-001: и в окне тоже. */
 const uiIconRootsV164 = (() => {
   const sel = uiIconAnyScopeV157 + ',' + uiIconScopeV156;
   return {
     collect(records, prev) {
       if (prev === document) return document;
-      const roots = prev || new Set(),
-        modal = document.getElementById('modal');
+      const roots = prev || new Set();
       for (const r of records) {
         const t = r.target.nodeType === 1 ? r.target : r.target.parentElement;
         if (!t) return document;
@@ -394,10 +393,6 @@ const uiIconRootsV164 = (() => {
           [...r.addedNodes, ...r.removedNodes].every(n => n.nodeType === 3)
         )
           continue;
-        if (modal && modal.contains(t)) {
-          roots.add(modal);
-          continue;
-        }
         const near = t.closest(sel) || t;
         if (r.type === 'characterData') {
           roots.add(near);
@@ -412,6 +407,17 @@ const uiIconRootsV164 = (() => {
         if (roots.size > 300) return document;
       }
       return roots.size ? roots : null;
+    },
+    /* Места, где что-то менялось: сам узел, а если он внутри blocks (их разбирают только целиком) — то, в чём блок лежит. */
+    places(records, blocks, prev) {
+      const roots = prev || new Set();
+      for (const r of records) {
+        let t = r.target;
+        if (t.closest('[data-upload-progress-v54],[data-voice-panel-v55] [role=status]')) continue;
+        for (let p; (p = t.closest(blocks)) && p.parentElement; ) t = p.parentElement;
+        roots.add(t);
+      }
+      return roots;
     },
     each(roots, fn) {
       if (roots === document) return fn(document);

@@ -164,13 +164,14 @@
        перерисовка ленты (into) узнала его и не создавала заново. Метку торгов рисует сама лента, такую карточку не запоминаем. */
     if (card.cardSrc && !card.querySelector('.feed-auction-badge') && !call('auctionFeedBadgeMarkup', r)) card.cardSrc = html(r, view);
   }
-  let queued = false;
-  const deep = new Set();
+  let queued = false, all = false;
+  const deep = new Set(), fresh = new Set(), CARD = '.wish-card[data-wish-id]';
   function pass() {
     queued = false;
-    W.gimmiOfferRows?.again(); // строки «Моих дел»
-    const cards = document.querySelectorAll('.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]'), again = new Set(deep);
-    deep.clear();
+    const seen = '.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]', again = new Set(deep),
+      cards = all ? document.querySelectorAll(seen) : [...fresh].filter(card => card.isConnected && card.matches(seen));
+    if (all) W.gimmiOfferRows?.again(); // строки «Моих дел»
+    deep.clear(); fresh.clear(); all = false;
     if (!cards.length) return;
     const rows = new Map((typeof requests !== 'undefined' ? requests : []).map(r => [r.id, r]));
     for (const card of cards) {
@@ -182,6 +183,7 @@
   /* view — если изменились данные самого вида (например, «чем занято» в строке каталога). */
   function paint(view) {
     if (typeof view === 'string') deep.add(view);
+    all = true;
     if (!queued) { queued = true; requestAnimationFrame(pass); }
   }
   /* Новый аудит, п. 523: лента после обновления данных. list — разметка карточек по одной, head и tail — то, что до и после них.
@@ -203,7 +205,12 @@
       if (now) { const shift = now.getBoundingClientRect().top - y; if (shift) W.scrollBy({ top: shift, behavior: 'instant' }); break; }
     }
   }
-  W.gimmiCore.dom.on(paint);
+  /* PERF-001: на страницу добавили карточки — заполняем только их; пришли данные (paint) — все видимые. */
+  W.gimmiCore.dom.on((records, seek) => {
+    if (!records.length) return paint();
+    for (const card of seek(CARD)) fresh.add(card);
+    if (!queued) { queued = true; requestAnimationFrame(pass); }
+  }, { match: CARD });
   W.gimmiCore.hooks.on('navigate:after', () => paint(), { order: 200, module: 'wish-card-v164' });
 
   W.gimmiCard = Object.freeze({

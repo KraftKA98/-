@@ -201,13 +201,14 @@
   let queued = false;
   const queue = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; scan(); }); };
   /* Новые формы подхватываются сразу; изменение ограничений поля (шаг и максимум во время торгов) сразу отражается в подсказке. */
-  gimmiCore.dom.on(records => {
+  gimmiCore.dom.on((records, seek) => {
+    if (seek('input').length) queue();
     for (const record of records) {
-      if (record.type === 'childList') { if (record.addedNodes.length) queue(); continue; }
+      if (record.type === 'childList') continue;
       const input = record.target;
       if (input?.dataset?.moneyV121) check(input); else if (record.attributeName === 'type') queue();
     }
-  }, { attributes: ['type', 'step', 'min', 'max', 'disabled', 'required', 'data-error-v54'] });   // data-error-v54: под полем появилась общая строка ошибки формы — причина остаётся только в ней
+  }, { attributes: ['type', 'step', 'min', 'max', 'disabled', 'required', 'data-error-v54'], match: 'input' });   // data-error-v54: под полем появилась общая строка ошибки формы — причина остаётся только в ней
   scan();
   window.gimiMoneyV121 = { parse, format, check, scan, typed };
 })();

@@ -255,17 +255,8 @@
     },
     { order: 190, module: 'stars-v151' }
   );
-  gimmiCore.dom.on(records => {
-    // Новые карточки: плашка из кэша уже в разметке, свежие данные догружаются отдельно.
-    if (
-      records.some(r =>
-        [...r.addedNodes].some(
-          n => n.nodeType === 1 && (n.matches?.('[data-wish-id]') || n.querySelector?.('[data-wish-id]'))
-        )
-      )
-    )
-      schedule();
-  });
+  // Новые карточки: плашка из кэша уже в разметке, свежие данные догружаются отдельно.
+  gimmiCore.dom.on(() => schedule(), { match: '[data-wish-id]' });
 
   /* ---------- Клики ---------- */
   document.addEventListener(
