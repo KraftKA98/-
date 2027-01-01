@@ -195,7 +195,7 @@
     if (d.status === 'completed') {
       return H`${head('Состоялась', 'ok')}
         <p data-crowd-count><b>Состоялась: ${buyersWord(yes)}</b></p>
-        ${buyer && d.my_decision === 'confirmed' ? H`<p>Что дальше: напиши продавцу и договорись об оплате и получении.</p>${receive(d)}${d.seller ? H`<button type="button" class="btn block" data-action="crowd-write" data-id="${d.seller.id}">Написать продавцу</button>` : ''}` : ''}
+        ${buyer && d.my_decision === 'confirmed' ? receive(d) : ''}
         ${buyer && d.my_decision !== 'confirmed' ? H`<p class="notice small">Ты участие не подтверждал — для тебя покупка не оформлена.</p>` : ''}
         ${refresh}`;
     }
@@ -265,7 +265,9 @@
   function turn(c, d, bids, busy) {
     /* Набор закрыт: метку «Покупка состоялась» ставит блок состояния (clarity-v121.js), рядом — «Собрать ещё одну». */
     if (c.hidden) return hiddenNote(c);
-    if (c.done) return d?.is_seller ? '' : H`${c.aside && c.joined ? H`<p class="notice small" data-crowd-aside>Покупка прошла без тебя: её подтвердили те, кто был в группе раньше.</p>` : ''}${lost(c, d)}<button type="button" class="btn ghost block" data-action="crowd-again">Собрать ещё одну</button>`;
+    /* UX-010: состоялась — сначала кому писать и о чём, «Собрать ещё одну» ниже. */
+    const mine = c.done && d?.status === 'completed' && !d.is_seller && d.my_decision === 'confirmed' && d.seller;
+    if (c.done) return d?.is_seller ? '' : H`${mine ? H`<p data-crowd-next><b>Покупка состоялась. Продавец — ${d.seller.name || 'в карточке ниже'}.</b> Напиши ему и договорись об оплате и получении.</p><button type="button" class="btn block" data-action="crowd-write" data-id="${d.seller.id}">Написать продавцу</button>` : ''}${c.aside && c.joined ? H`<p class="notice small" data-crowd-aside>Покупка прошла без тебя: её подтвердили те, кто был в группе раньше.</p>` : ''}${lost(c, d)}<button type="button" class="btn ghost block" data-action="crowd-again">Собрать ещё одну</button>`;
     if (busy || c.status !== 'open') return '';
     const live = active(c), members = Number(c.members) || 0, own = bids.filter(b => b.seller_id === user?.id && !b.low), part = c.creator || c.joined || own.length;
     const yes = Number(d?.confirmed_count) || 0, failed = d && part && !d.bid_closed;

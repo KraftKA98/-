@@ -66,9 +66,10 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     const deal = as(SEL, `select public.hochu_crowd_open_deal_v211(${q(sb)}::uuid)`);
     admin('select gimmi_outbox.drain(500)');
     const buyer = await session(browser, B);
+    check('UX-010: пока идёт подтверждение, на главной — строка-задача со сроком', await until(buyer.page, () => mode === 'home' && /Ответь до/.test(document.querySelector('.g-cap')?.textContent || ''), null, 20000), await text(buyer.page, '.g-cap'));
     await buyer.page.evaluate(() => openNotifications());
-    check('уведомление «Подтверди совместную покупку до …» с кнопкой «Открыть группу»',
-      await until(buyer.page, () => [...document.querySelectorAll('.overlay.show .notif')].some(x => /Подтверди совместную покупку до .+\(МСК\)/.test(x.querySelector('b').textContent) && x.querySelector('[data-action="crowd-notice"]')?.textContent === 'Открыть группу')), await text(buyer.page, '.overlay.show #modal'));
+    check('уведомление «Подтверди совместную покупку до …» — по часам устройства (FIX-011), с кнопкой «Открыть группу»',
+      await until(buyer.page, () => [...document.querySelectorAll('.overlay.show .notif')].some(x => /^Подтверди совместную покупку до \d+ [а-я]+, \d\d:\d\d$/.test(x.querySelector('b').textContent) && x.querySelector('[data-action="crowd-notice"]')?.textContent === 'Открыть группу')), await text(buyer.page, '.overlay.show #modal'));
     check('оно считается делом, которое ждёт ответа («Нужно сделать»)', await buyer.page.evaluate(() => notifications.some(x => /^Подтверди совместную/.test(x.title) && noticeNeedsReplyV36(x))));
     check('та же кнопка у «Новой доступной цены»', await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].some(x => /овместная покупка: новая цена/.test(x.querySelector('b').textContent) && !!x.querySelector('[data-action="crowd-notice"]'))));
     await shot(buyer.page, 'crowd-notice-phone');
@@ -85,10 +86,12 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     admin(`update public.hochu_crowd_deals_v210 set created_at = now() - interval '49 hours', confirmation_deadline = now() - interval '1 hour' where id = ${q(deal)}; select public.hochu_crowd_expire_batch_v215(); select gimmi_outbox.drain(500)`);
     await buyer.page.evaluate(id => refreshCrowdDialogV200(id), G);
     check('участник: «Состоялась: 2 покупателя», способ получения и «Написать продавцу»; часов и «Шага продавцов» нет',
-      await until(buyer.page, () => { const p = document.querySelector('.overlay.show #crowdDealPanelV213'), m = document.querySelector('.overlay.show #modal'); return !!p && /Состоялась: 2 покупателя/.test(p.textContent) && /Способ получения:/.test(p.textContent) && !!p.querySelector('[data-action="crowd-write"]') && !p.querySelector('#crowdDealClockV213') && !/Шаг продавц/.test(m.textContent) && /Покупка состоялась/.test(m.textContent); }, null, 20000), await text(buyer.page, '.overlay.show #modal'));
-    await buyer.page.evaluate(() => document.querySelector('.overlay.show #crowdDealPanelV213').scrollIntoView({ block: 'start' }));
+      await until(buyer.page, () => { const p = document.querySelector('.overlay.show #crowdDealPanelV213'), m = document.querySelector('.overlay.show #modal'); return !!p && /Состоялась: 2 покупателя/.test(p.textContent) && /Способ получения:/.test(p.textContent) && document.querySelectorAll('.overlay.show #modal [data-action="crowd-write"]').length === 1 && !p.querySelector('#crowdDealClockV213') && !/Шаг продавц/.test(m.textContent) && /Покупка состоялась/.test(m.textContent); }, null, 20000), await text(buyer.page, '.overlay.show #modal'));
+    await openGroup(buyer.page, G);
+    const next = await until(buyer.page, () => !!document.querySelector('.overlay.show [data-crowd-next]'), null, 20000) && await buyer.page.evaluate(() => { const box = document.querySelector('.overlay.show [data-crowd-next]'), at = s => document.querySelector('.overlay.show #modal ' + s).getBoundingClientRect(); return { text: box.textContent, write: at('[data-action="crowd-write"]').bottom, again: at('[data-action="crowd-again"]').top, h: innerHeight }; });
+    check('UX-010: на первом экране — продавец, что дальше и «Написать продавцу»; «Собрать ещё одну» ниже', !!next && /^Покупка состоялась\. Продавец — Склад «Тёплый дом»\. Напиши ему и договорись об оплате и получении\.$/.test(next.text) && next.write < next.h && next.again > next.write, next);
     await shot(buyer.page, 'crowd-done-buyer-phone');
-    await buyer.page.click(`${PANEL} [data-action="crowd-write"]`);
+    await buyer.page.click('.overlay.show #modal [data-action="crowd-write"]');
     check('«Написать продавцу» открывает личный чат с продавцом', await until(buyer.page, () => (viewCurrentV50?.key || '').startsWith('direct-chat:') && !!document.querySelector('#directMessagesV237'), null, 20000)
       && admin(`select count(*) from public.hochu_direct_chats_v237 where ${q(B.id)} in (user_low, user_high) and ${q(SEL.id)} in (user_low, user_high)`) === '1', await buyer.page.evaluate(() => viewCurrentV50?.key));
     check('участник: ошибок на странице нет', clean(buyer.st), [...buyer.st.errors, ...buyer.st.pageErrors]);

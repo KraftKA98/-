@@ -433,16 +433,23 @@
     const i = hourInfo(o);
     return openHours(o) ? (i.extras != null && i.extrasKop == null ? null : (i.rateKop * hoursFor(o) + (i.extrasKop || 0)) / 100) : totalOf(o);
   }
+  /* UX-019: один диапазон у ползунка, кнопок и подсказки — 1–168 ч. До суток шаг полчаса, дальше час: деление — номер в списке,
+     поэтому бегунок и подпись всегда об одном. */
+  const SCALE = [...Array.from({ length: 47 }, (_, i) => 1 + i / 2), ...Array.from({ length: 144 }, (_, i) => 25 + i)];
+  const inScale = hours => Math.max(1, Math.min(168, hours));
   function estimateControls(r, all) {
     const active = all.filter(o => !unavailable(o)), hourly = active.filter(openHours);
     const show = room.view === 'cmp' && !goodsOf(r) && hourly.length > 0;
     room.estimate.hidden = !show;
     if (!show) return;
-    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="g-room-estimate-presets" role="group" aria-label="Быстрая прикидка"><button type="button" class="chip" data-action="room-estimate" data-hours="2">2 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="4">4 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="8">8 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="48">2 дня</button></div><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="1" max="24" step="0.5"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
+    if (!room.estimate.querySelector('input')) room.estimate.innerHTML = h`<p class="g-room-note"><b>Сколько часов займёт работа?</b> Это твоя прикидка, не условия сделки.</p><div class="g-room-estimate-presets" role="group" aria-label="Быстрая прикидка"><button type="button" class="chip" data-action="room-estimate" data-hours="2">2 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="4">4 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="8">8 ч</button><button type="button" class="chip" data-action="room-estimate" data-hours="48">2 дня</button></div><div class="row g-room-estimate-controls"><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="-1" aria-label="На час меньше">−</button><output for="gRoomHours"></output><button type="button" class="g-btn g-btn--ghost" data-action="room-estimate" data-step="1" aria-label="На час больше">+</button><input id="gRoomHours" aria-label="Сколько часов займёт работа" type="range" min="0" max="190" step="1"></div><p class="g-room-note" data-estimate-boundary></p><div data-estimate-ask></div>`.toString();
     const estimates = new Set(hourly.map(masterHours));
     if (!room.estimateTouched) room.estimateHours = estimates.size === 1 && !estimates.has(null) ? [...estimates][0] : 4;
     const hours = room.estimateHours;
-    room.estimate.querySelector('input').value = Math.max(1,Math.min(24,hours));
+    const slider = room.estimate.querySelector('input');
+    slider.value = SCALE.findIndex(x => x >= inScale(hours));
+    slider.setAttribute('aria-valuetext', gimiPriceUnitV122.hoursText(hours));
+    slider.hidden = hours !== inScale(hours); // оценка мастера больше недели: показать её на ползунке нечем
     const different = !room.estimateTouched && estimates.size > 1 && [...estimates].some(v=>v!=null);
     room.estimate.querySelector('output').value = different ? 'По оценкам мастеров' : gimiPriceUnitV122.hoursText(hours);
     for (const b of room.estimate.querySelectorAll('[data-hours]')) b.setAttribute('aria-pressed',String(!different && Number(b.dataset.hours) === hours));
@@ -1198,7 +1205,7 @@
     room.estimate = document.createElement('div');
 
     room.wrap.append(room.bar, room.order, room.seen, room.rows, room.estimate, room.cmp);
-    room.estimate.addEventListener('input', e => { if (e.target.matches('input[type=range]')) { room.estimateTouched = true; room.estimateHours = Number(e.target.value); sync(); } });
+    room.estimate.addEventListener('input', e => { if (e.target.matches('input[type=range]')) { room.estimateTouched = true; room.estimateHours = SCALE[Number(e.target.value)]; sync(); } });
     host.after(room.wrap);
     room.pane = document.createElement('div');
     room.pane.className = 'g-room-pane';
@@ -1308,7 +1315,7 @@
   });
   C.actions.on('room-ask-all', el => room && askAll(el));
   C.actions.on('room-ask-hours', el => room && askAll(el,HOURS));
-  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = Math.max(0.5,Math.min(10000,el.dataset.hours ? Number(el.dataset.hours) : room.estimateHours+Number(el.dataset.step))); sync(); } });
+  C.actions.on('room-estimate', el => { if (room) { room.estimateTouched = true; room.estimateHours = SCALE.find(x => x >= inScale(el.dataset.hours ? Number(el.dataset.hours) : room.estimateHours+Number(el.dataset.step))); sync(); } });
   C.actions.on('room-select', el => {
     if (typeof selectOffer === 'function') selectOffer(el.dataset.offer);
   });

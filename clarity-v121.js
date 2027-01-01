@@ -271,7 +271,8 @@
     if (!head) { safe(() => document.activeElement?.blur?.(), null); return safe(() => { scrollToOffersV51(); return true; }, false); }
     head.setAttribute('tabindex', '-1'); head.setAttribute('data-offers-head-v121', '');
     safe(() => head.focus({ preventScroll: true }), null);
-    host.scrollTop += head.getBoundingClientRect().top - host.getBoundingClientRect().top - 24;
+    host.scrollTop += (head.closest('.g-room-wrap') || head).getBoundingClientRect().top - // строка заголовка липкая: меряем по самому списку
+      host.getBoundingClientRect().top - 24;
     return true;
   }
   function run(kind, id, source) {
