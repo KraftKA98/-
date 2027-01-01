@@ -79,7 +79,7 @@ h2,.page-title{margin:20px 0 12px;font-size:22px;font-weight:750;letter-spacing:
 .modal{background:var(--milk-2);border-radius:var(--g-radius-lg,20px) var(--g-radius-lg,20px) 0 0;box-shadow:0 -30px 80px -30px rgba(22,30,24,.5);max-height:calc(100dvh - 10px - env(safe-area-inset-top));padding-top:26px;scroll-padding-block:24px 48px}
 .modal::before{content:"";display:block;margin:-16px auto 8px;width:42px;height:5px;border-radius:5px;background:var(--c-olive-86);z-index:2}
 .modal.chat-modal::before{display:none}
-.modalhead h2{line-height:1.3;margin:0;font-size:22px;letter-spacing:-.025em}
+.modalhead h2{min-width:0;overflow-wrap:anywhere;line-height:1.3;margin:0;font-size:22px;letter-spacing:-.025em}
 .close,.back-arrow-v50,.mobile-filter-close{background:rgba(227,234,215,.8);color:var(--forest);transition:transform var(--motion-base) var(--spring),background var(--motion-base)}
 @media(hover:hover){.close:hover,.back-arrow-v50:hover,.mobile-filter-close:hover{transform:scale(1.08);background:var(--c-olive-92)}}
 .mobile-filter-content>*{--rise:12px;animation:g-rise .5s var(--ease) both}

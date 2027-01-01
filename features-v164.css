@@ -1337,6 +1337,9 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 .comparison-overview-v53 caption{font-size:16px;line-height:1.25;white-space:nowrap}
 /* CL2-DES-09: страница желания на широком экране — две колонки. */
 .wish-side-v157,.wish-main-v157{display:contents}
+/* FIX-010: длинное название не раздвигает окно; целиком оно — в подсказке и в «Паспорте желания». */
+.modal:is(.wish-reader-v158,.wish-owner-v158)>.modalhead h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+@media (min-width:1024px){.modal:is(.wish-reader-v158,.wish-owner-v158)>.modalhead h2{-webkit-line-clamp:2;line-clamp:2}}
 @media (min-width:1180px){
   .modal.wish-2col-v157{width:min(1180px,96vw);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"head head" "main side";column-gap:28px;align-items:start}
   .modal.wish-2col-v157>.modalhead{grid-area:head}
@@ -1354,7 +1357,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
   .modal.wish-owner-v158>.modalhead{order:0}
   .modal.wish-owner-v158 .wish-side-v157>.next-step-v58{order:1}
   .modal.wish-owner-v158>.published-v158{order:0}
-  .modal.wish-owner-v158 .wish-side-v157>p.muted.small:not(.views-v143),.modal.wish-owner-v158:not(:has(.wown-v164)) .wish-side-v157>.request-price-v49{order:2}
+  .modal.wish-owner-v158:not(:has(.wown-v164)) .wish-side-v157>:is(p.muted.small:not(.views-v143),.request-price-v49){order:2}
   .modal.wish-owner-v158 .wish-main-v157>.wish-offers-v132{order:3}
   .modal.wish-owner-v158 .wish-main-v157>.request-questions{order:4}
 }

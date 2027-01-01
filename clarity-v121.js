@@ -267,8 +267,7 @@
      и тогда при любом изменении видимой области (панель браузера, клавиатура) окно докручивалось бы до его конца. */
   function toOffers() {
     const node = document.getElementById('requestOffers'), host = document.getElementById('modal'); if (!node || !host) return false;
-    let head = node.previousElementSibling;
-    while (head && !/^H[1-6]$/.test(head.tagName)) head = head.previousElementSibling;
+    const head = node.parentElement.querySelector('h2'); // в «комнате» заголовок стоит в строке с «Лента · Сравнить»
     if (!head) { safe(() => document.activeElement?.blur?.(), null); return safe(() => { scrollToOffersV51(); return true; }, false); }
     head.setAttribute('tabindex', '-1'); head.setAttribute('data-offers-head-v121', '');
     safe(() => head.focus({ preventScroll: true }), null);
@@ -312,7 +311,6 @@
   document.addEventListener('click', event => {
     const button = event.target.closest ? event.target.closest('[data-state-action-v121]') : null;
     if (button) { event.preventDefault(); const [kind, id] = button.dataset.stateActionV121.split(':'); run(kind, id, button); return; }
-    if (event.target.closest && event.target.closest('.state-action-v121 > button.wish-next-v51')) setTimeout(toOffers, 0); /* после собственного обработчика кнопки */
     if (event.target.closest && event.target.closest('button, .btn')) stale(1500); /* после действия пользователя состояния перечитываются */
   }, true);
 
@@ -348,12 +346,15 @@
     const modalNode = overlay(), key = viewKey(); if (!modalNode || !key.startsWith('request:')) return;
     const block = modalNode.querySelector('aside.next-step-v58'); if (!block) return;
     const r = requestOf(key.slice(8)); if (!r) return;
+    const name = document.getElementById('dialogTitleV138'); if (name && name.title !== r.title) name.title = r.title; // FIX-010: на экране две строки
     let s = wishState(r); if (!s) return;
     s = tradeState(r, s);
     if (!s.more && ['wish_wait_offers', 'wish_choose', 'wish_trade'].includes(s.key)) s.more = safe(() => gimmiOwnWish.line(r), '') || null; // п. 778; у гостя кода кабинета нет
     const mine = r.buyer_id === me(), allow = window.gimmiAuctionOfferAllowedV164(r);
     /* Главное действие, как и подпись, ждёт достоверную сводку. */
     if (!mine && s.key === 'wish_open' && !allow) Object.assign(s, { label: 'Проверяем торги…', whoText: '', hint: '', action: null });
+    /* UX-006: предложения стоят сразу под рамкой — кнопка «Смотреть предложения» в самом желании не нужна. */
+    if (mine && s.action?.kind === 'offers') s.action = null;
     const a = s.action, second = s.more?.kind ? s.more : null;
     for (const button of modalNode.querySelectorAll('button[data-on-click^="openOffer("],button[data-state-action-v121^="offer:"]'))
       if (button.hidden === allow) button.hidden = !allow;
@@ -364,8 +365,7 @@
     /* Главное действие — существующая кнопка карточки, перенесённая наверх; новой кнопки нет, если есть прежняя. */
     let existing = null;
     const find = sel => modalNode.querySelector(sel + '[data-adopted-v121]') || modalNode.querySelector(sel); // сначала прежняя: на компьютере блок торгов стоит раньше панели действий (п. 688)
-    if (a && a.kind === 'offers') { existing = find('button.wish-next-v51'); if (existing && existing.textContent !== a.label) existing.textContent = a.label; }
-    else if (a && a.kind === 'offer') { existing = find('button[data-on-click^="openOffer("]'); if (existing && existing.textContent.trim() !== a.label) { existing.textContent = a.label; existing.setAttribute('aria-label', a.label); existing.title = a.label; } }
+    if (a && a.kind === 'offer') { existing = find('button[data-on-click^="openOffer("]'); if (existing && existing.textContent.trim() !== a.label) { existing.textContent = a.label; existing.setAttribute('aria-label', a.label); existing.title = a.label; } }
     else if (a && a.kind === 'restore-offer') { existing = find('button[data-action="price-answer"][data-ok="1"]'); if (existing) { existing.className = 'btn block'; } }
     else if (a && a.kind === 'write') existing = find('button[data-on-click^="openBuyerChatV50("]');
     else if (a && a.kind === 'deal') existing = find('button[data-on-click^="showDeal("]');
@@ -381,9 +381,6 @@
       if (a && !existing && !own) slot.insertAdjacentHTML('beforeend', actionHtml(a, false) + actionHtml(second, true));
     }
     if (existing && own) own.remove();
-    /* Пока предложений нет, кнопка «Смотреть предложения» не нужна: она остаётся в карточке, но не занимает первый экран. */
-    const nextButton = modalNode.querySelector('button.wish-next-v51');
-    if (nextButton && mine) { const hide = s.key === 'wish_wait_offers' || s.key === 'wish_auction_over'; if (nextButton.hidden !== hide) nextButton.hidden = hide; }
     foldLifetime(modalNode, r, s, mine);
     /* В строке «категория · город» оставалось прежнее общее слово о состоянии («Активна», «Продавец выбран») — статус теперь один, выше. */
     const tail = modalNode.querySelector('p.muted.small>.ic-pin-v65')?.parentElement.lastChild;
@@ -418,7 +415,7 @@
     const fold = panel.parentElement && panel.parentElement.matches('details.fold-v121') ? panel.parentElement : null;
     if (!calm) { if (fold) { fold.before(panel); fold.remove(); } return; }
     if (fold) return;
-    const title = ((panel.querySelector('b') || {}).textContent || 'Срок актуальности').replace(/^Желание актуально до /, 'Актуально до ');
+    const title = ((panel.querySelector('b') || {}).textContent || 'Срок актуальности').replace(/^Желание актуально до /, 'до ');
     const wrap = document.createElement('details'); wrap.className = 'fold-v121'; wrap.dataset.foldV121 = 'lifetime';
     wrap.innerHTML = `<summary><span>Срок актуальности</span><small>${html(title)}</small></summary>`;
     panel.before(wrap); wrap.append(panel);
