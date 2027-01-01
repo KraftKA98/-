@@ -259,7 +259,7 @@ const parts = {
       const { page: p, pageErrors, ctx } = await enter(browser, A, context); await mine(p);
       check(`п. 822, ${name}: открыта вкладка «Сделки 1» со сделкой`, await see(p, /Электронная книга/, LIST) && await until(p, () => /^Сделки\s*1$/.test(document.querySelector('.activity-tabs-v34 .active')?.innerText)), [await tab(p), await text(p, LIST)]);
       await shot(p, '822-' + name);
-      await p.click('#tabRequests'); await p.evaluate(() => { navigate('home'); navigate('activity'); });
+      await p.click(name === '390' ? '#tabRequests' : '#workNav [data-work="requests"]'); await p.evaluate(() => { navigate('home'); navigate('activity'); });
       check(`п. 822, ${name}: выбрал «Желания» сам — не переключаем`, await see(p, /Нет желаний в работе/, LIST) && /^Желания/.test(await tab(p)), await tab(p));
       errors.push(...pageErrors); await ctx.close();
     }
@@ -336,12 +336,12 @@ const parts = {
     await p.evaluate(() => navigate('inbox')); check('в «Чатах» — тоже', await until(p, () => mode === 'inbox') && await p.locator('.v156-nps').count() === 0);
     await mine(p);
     check('в «Моих делах» — строка «Порекомендуешь ГИММИ другу?» с «Оценить»', await see(p, /^Порекомендуешь ГИММИ другу\? Оценить ×$/, '.v156-nps'), await text(p, '.v156-nps'));
-    const place = () => p.evaluate(() => { const box = document.querySelector('.v156-nps'), b = box.getBoundingClientRect(), t = document.querySelector('.activity-tabs-v34').getBoundingClientRect(), a = document.getElementById('attentionV53'); return { fixed: getComputedStyle(box).position, above: b.bottom <= t.top + 1, under: !a || a.getBoundingClientRect().bottom <= b.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
+    const place = () => p.evaluate(() => { const box = document.querySelector('.v156-nps'), b = box.getBoundingClientRect(), tabs = document.querySelector('.activity-tabs-v34'), t = (tabs.checkVisibility() ? tabs : document.getElementById('activityContent')).getBoundingClientRect(), a = document.getElementById('attentionV53'); return { fixed: getComputedStyle(box).position, above: b.bottom <= t.top + 1, under: !a || a.getBoundingClientRect().bottom <= b.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
     let at = await place();
     check('390: в потоке страницы, под «Нужно сделать» и над вкладками — ничего не накрывает', at.fixed === 'static' && at.above && at.under && at.wide, at);
     await shot(p, '686-line');
     await p.setViewportSize({ width: 1440, height: 900 }); at = await place();
-    check('1440: то же', at.fixed === 'static' && at.above && at.under && at.wide, at);
+    check('1440: то же (вкладок рядом с боковым меню нет — строка над списком)', at.fixed === 'static' && at.above && at.under && at.wide, at);
     await p.setViewportSize({ width: 390, height: 844 });
     check('шкалы нет, пока не нажал «Оценить»', await p.locator('[data-nps-score]').count() === 0);
     await p.evaluate(id => openArchivedDeal(id), D);
