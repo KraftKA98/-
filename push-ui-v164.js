@@ -268,16 +268,17 @@
 
   /* После публикации желания один раз предлагаем включить уведомления: в этот момент понятно, зачем они. */
   const ASK_KEY = 'gimi-push-asked-v72';
-  const asked = () => {
+  const MOVED_KEY = 'gimi-push-moved-v164'; // MIG-003: после переезда спрашиваем один раз, даже если недавно уже спрашивали
+  const asked = moved => {
     try {
-      return Date.now() - Number(localStorage.getItem(ASK_KEY) || 0) < 14 * 86400000;
+      return moved ? !!localStorage.getItem(MOVED_KEY) : Date.now() - Number(localStorage.getItem(ASK_KEY) || 0) < 14 * 86400000;
     } catch {
       return false;
     }
   };
   let offerTimer;
-  async function offer() {
-    if (!user || document.getElementById('pushOfferV72') || asked()) return;
+  async function offer(moved) {
+    if (!user || document.getElementById('pushOfferV72') || asked(moved)) return;
     const kind = await state().catch(() => 'unsupported');
     /* CL2-BIZ-02: «Как тебе сообщить о предложениях?» — письмо на почту включено по умолчанию, уведомление — по выбору. */
     if (kind !== 'off' && kind !== 'ios-install') return;
@@ -285,18 +286,22 @@
     bar.id = 'pushOfferV72';
     bar.className = 'push-offer-v72';
     bar.setAttribute('role', 'status');
-    const mail = '<button type="button" class="btn ghost" data-action="push-offer" data-kind="mail">Письма</button>';
+    bar.toggleAttribute('data-moved', !!moved);
+    const mail = moved ? '' : '<button type="button" class="btn ghost" data-action="push-offer" data-kind="mail">Письма</button>';
     bar.innerHTML =
       kind === 'off'
-        ? '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Ещё можем присылать уведомление на это устройство.</span></div><button type="button" class="btn" data-action="push-offer" data-kind="yes">Уведомлять</button>' +
+        ? (moved ? '<div><strong>ГИММИ переехал</strong><span>Включи уведомления заново: прежние остались на старом адресе.</span></div>'
+          : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Ещё можем присылать уведомление на это устройство.</span></div>') +
+          '<button type="button" class="btn" data-action="push-offer" data-kind="yes">Уведомлять</button>' +
           mail +
           '<button type="button" class="push-offer-close-v72" data-action="push-offer" data-kind="no" aria-label="Не сейчас">×</button>'
-        : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Уведомления на iPhone — после установки ГИММИ на экран «Домой».</span></div>' +
+        : `<div><strong>${moved ? 'ГИММИ переехал' : 'Как сообщить о предложениях?'}</strong><span>${
+            moved ? 'Добавь ГИММИ на экран «Домой» с нового адреса и включи уведомления заново.' : 'Письмо на почту придёт само. Уведомления на iPhone — после установки ГИММИ на экран «Домой».'}</span></div>` +
           '<button type="button" class="btn" data-action="push-offer" data-kind="guide">Как установить</button>' +
           mail +
           '<button type="button" class="push-offer-close-v72" data-action="push-offer" data-kind="no" aria-label="Понятно">×</button>';
     document.body.append(bar);
-    offerTimer = setTimeout(() => bar.remove(), 20000);
+    if (!moved) offerTimer = setTimeout(() => bar.remove(), 20000);
   }
   gimmiCore.actions.on('push-offer', async button => {
     if (button.dataset.kind === 'guide') {
@@ -309,6 +314,7 @@
     }
     try {
       localStorage.setItem(ASK_KEY, String(Date.now()));
+      if (document.querySelector('#pushOfferV72[data-moved]')) localStorage.setItem(MOVED_KEY, '1');
     } catch (e) {
       report(e);
     }
@@ -341,7 +347,7 @@
     if (document.getElementById('pushRowV67')?.closest('details')?.open) renderRow();
   }
 
-  gimmiCore.hooks.on('push:ui', ({ name, el }) =>
-    name === 'row' ? renderRow() : name === 'offer' ? offer() : name === 'enable' ? quick() : name === 'mute' ? mute(el) : null
+  gimmiCore.hooks.on('push:ui', ({ name, el, moved }) =>
+    name === 'row' ? renderRow() : name === 'offer' ? offer(moved) : name === 'enable' ? quick() : name === 'mute' ? mute(el) : null
   );
 })();

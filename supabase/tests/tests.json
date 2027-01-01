@@ -184,6 +184,7 @@
   ],
   "ci_db_node": [
     "move_manifest_v164_dbtest.mjs",
+    "move_split_v164_dbtest.mjs",
     "withdraw_final54_test.mjs",
     "offer_transitions_a66_test.mjs",
     "purchase_plan_g1000_concurrency.mjs",

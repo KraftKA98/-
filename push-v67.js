@@ -130,7 +130,10 @@
   /* Выход без кнопки (сессию отозвали, удалён аккаунт, вышли в другой вкладке) — то же самое, но уже без входа. */
   document.addEventListener('gimmi:account', event =>
     setTimeout(() => {
-      if (event.detail?.signedIn) return void check().then(repaint);
+      if (event.detail?.signedIn) {
+        if (window.HOCHU_CONFIG?.moved) void ui('offer', { moved: true }); // MIG-003: подписка осталась на прежнем адресе
+        return void check().then(repaint);
+      }
       repaint();
       const fresh = Date.now() - left < 15000;
       left = 0;
