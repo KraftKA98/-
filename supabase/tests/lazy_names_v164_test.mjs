@@ -46,6 +46,14 @@ for (const f of readdirSync(new URL('lazy/', root))) if (f !== 'manifest.json') 
   assert(marked.size >= 2, 'стилей по требованию: ' + marked.size);
   const bundles = readdirSync(root).filter(f => /^bundle-.*\.css$/.test(f)).map(read).join('\n');
   const code = readdirSync(root).filter(f => /\.js$/.test(f) && !/^(?:bundle-|sw)/.test(f)).map(f => [f, new Set(read(f).match(/[\w-]+/g))]), page = new Set(read('index.src.html').match(/[\w-]+/g));
+  // Стили раздела встают последними в слое: правило о том же классе ниже по файлу, но вне пометок (например, в @media), перестало бы действовать.
+  for (const f of sheets) {
+    const text = read(f).replace(/\/\*(?! (?:по требованию: |конец: по требованию))[\s\S]*?\*\//g, ''), at = text.indexOf('/* по требованию: ');
+    if (at < 0) continue;
+    const inside = new Set([...text.matchAll(/\/\* по требованию: [\s\S]*?\/\* конец: по требованию \*\//g)].flatMap(m => [...m[0].matchAll(/([^{}]+)\{/g)].flatMap(r => r[1].split(',').map(x => x.match(/\.(-?[a-zA-Z_][\w-]*)[^.]*$/)?.[1])).filter(Boolean)));
+    const outside = text.slice(at).replace(/\/\* по требованию: [\s\S]*?\/\* конец: по требованию \*\//g, '');
+    for (const c of inside) if (!page.has(c) && code.filter(([, words]) => words.has(c)).length < 2) assert(!new RegExp('\\.' + c + '(?![\\w-])').test(outside), f + ': правило о .' + c + ' осталось вне пометок «по требованию»');
+  }
   for (const [file, css] of marked) {
     const built = read(pairs.find(([f]) => f === file)[1]);
     assert(built.startsWith("gimmiCore.style('css-" + file) && built.includes('[data-theme-v78=\\"dark\\"]'), 'нет стилей или тёмной пары в разделе ' + file);
