@@ -108,7 +108,7 @@
         hint: 'В тихие часы сообщим, что твою цену перебили, если торги кончатся до 08:00.' }, // аудит 119, п. 829
       { id: 'weekly', label: 'Сводка продавцу раз в неделю', from: 'push', none: p => (p?.sections ? '' : 'для продавцов'), on: p => p.weekly !== false, save: on => pushPrefs(null, on) },
       { id: 'mail', label: 'Письма на почту', from: 'mail', attrs: GO('notices'),
-        value: p => (!p?.has_email ? 'почта не указана' : ['offers', 'chosen', 'questions'].some(k => p[k] !== false) || (p.wishes && p.wishes !== 'off') ? 'включены' : 'выключены') },
+        value: () => 'пока нет' },
       { id: 'phone-check', label: 'Подтверждение телефона', attrs: GO('phone-check') }
     ]],
     ['Вход и защита', [

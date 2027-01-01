@@ -279,19 +279,19 @@
   async function offer() {
     if (!user || document.getElementById('pushOfferV72') || asked()) return;
     const kind = await state().catch(() => 'unsupported');
-    /* CL2-BIZ-02: «Как тебе сообщить о предложениях?» — письмо на почту включено по умолчанию, уведомление — по выбору. */
+    /* CL2-BIZ-02: «Как тебе сообщить о предложениях?» — уведомлением; писем пока не отправляем (BIZ-001). */
     if (kind !== 'off' && kind !== 'ios-install') return;
     const bar = document.createElement('aside');
     bar.id = 'pushOfferV72';
     bar.className = 'push-offer-v72';
     bar.setAttribute('role', 'status');
-    const mail = '<button type="button" class="btn ghost" data-action="push-offer" data-kind="mail">Письма</button>';
+    const mail = '<button type="button" class="btn ghost" data-action="push-offer" data-kind="mail">Настройки</button>';
     bar.innerHTML =
       kind === 'off'
-        ? '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Ещё можем присылать уведомление на это устройство.</span></div><button type="button" class="btn" data-action="push-offer" data-kind="yes">Уведомлять</button>' +
+        ? '<div><strong>Как сообщить о предложениях?</strong><span>Пришлём уведомление на это устройство. Писем пока не отправляем.</span></div><button type="button" class="btn" data-action="push-offer" data-kind="yes">Уведомлять</button>' +
           mail +
           '<button type="button" class="push-offer-close-v72" data-action="push-offer" data-kind="no" aria-label="Не сейчас">×</button>'
-        : '<div><strong>Как сообщить о предложениях?</strong><span>Письмо на почту придёт само. Уведомления на iPhone — после установки ГИММИ на экран «Домой».</span></div>' +
+        : '<div><strong>Как сообщить о предложениях?</strong><span>Писем пока не отправляем. Уведомления на iPhone — после установки ГИММИ на экран «Домой».</span></div>' +
           '<button type="button" class="btn" data-action="push-offer" data-kind="guide">Как установить</button>' +
           mail +
           '<button type="button" class="push-offer-close-v72" data-action="push-offer" data-kind="no" aria-label="Понятно">×</button>';

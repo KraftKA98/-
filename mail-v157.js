@@ -17,7 +17,7 @@
     let p;
     try { p = await mailRpcV157('get'); } catch (e) { gimmiCore.report('mail-get', 'mail-v157', e); host.innerHTML = ''; return; }
     if (!host.isConnected) return;
-    host.innerHTML = String(H`<h3>Письма на почту</h3>${p?.has_email ? '' : H`<p class="small muted">К аккаунту не привязана почта — письма приходить не будут.</p>`}
+    host.innerHTML = String(H`<h3>Письма на почту</h3><p class="small mail-note-v164">Письма пока не отправляем. <span>Включи уведомления на телефон. </span><gimmi-push-hint></gimmi-push-hint></p><p class="small muted">Отметь, о чём писать, когда начнём.</p>${p?.has_email ? '' : H`<p class="small muted">К аккаунту не привязана почта — письма приходить не будут.</p>`}
       ${KINDS.map(([k, t]) => H`<label class="growth-check"><input type="checkbox" data-mail-kind="${k}" ${p?.[k] === false ? '' : H.raw('checked')}> ${t}</label>`)}
       <label class="fieldlabel" for="mailWishesV164">Новые желания по моим подпискам</label><select id="mailWishesV164" class="field" data-mail-pace>${PACE.map(([k, t]) => H`<option value="${k}" ${p?.wishes === k ? H.raw('selected') : ''}>${t}</option>`)}</select>`);
   }
@@ -26,7 +26,7 @@
     if (!box) return;
     const pace = box.dataset.mailPace != null, on = pace ? box.value !== 'off' : box.checked;
     box.disabled = true;
-    try { await mailRpcV157('set', pace ? { wishes: box.value } : { [box.dataset.mailKind]: on }); say(on ? 'Письма включены' : 'Письма отключены'); }
+    try { await mailRpcV157('set', pace ? { wishes: box.value } : { [box.dataset.mailKind]: on }); say(on ? 'Запомнили. Письма пока не отправляем' : 'Запомнили: писать об этом не будем'); }
     catch (err) { if (pace) void mount(box.parentElement); else box.checked = !on; say(gimmiCore.humanError(err)); }
     finally { box.disabled = false; }
   });
