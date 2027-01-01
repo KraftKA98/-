@@ -228,6 +228,7 @@
       reloadChatAfterSendV94(x.kind, x.id);
     } catch (error) {
       x.state = 'fail';
+      if (error.gone) x.up = x.tried = false; // проверка стёрла файл: «Повторить» передаст его заново
       x.why = navigator.onLine === false || /fetch|network|load failed/i.test(error.message) ? 'Нет связи — отправим, когда она вернётся' : 'Не отправилось: ' + (error.message || 'ошибка сервера');
       x.net = navigator.onLine === false || /fetch|network|load failed/i.test(error.message);
       if (chat(x)) draw(x);

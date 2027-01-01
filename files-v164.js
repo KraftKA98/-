@@ -117,12 +117,27 @@
      Отказ сервера — ответ 422: файл уже удалён, показываем причину. Любой другой ответ значит, что проверка сейчас
      недоступна: снимок уже очищен в браузере, поэтому отправку не задерживаем. */
   async function verify(bucket, path) {
-    let info = null;
+    let info = null, done = false;
     try {
-      const { error } = await db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } });
+      /* Ответа нет 20 секунд — отправляем без него: сообщение не должно висеть. */
+      const { data, error } = await Promise.race([db.functions.invoke('gimi-image-check-v116', { body: { bucket, path } }), new Promise(go => setTimeout(go, 20000, {}))]);
+      done = data?.ok === true;
       if (Number(error?.context?.status) === 422) info = await error.context.clone().json();
     } catch (e) { gimmiCore.report('file_verify', 'files-v164', e); /* проверка недоступна — файл уже очищен в браузере */ }
     if (info?.ok === false) throw Object.assign(Error(info.message || 'Файл не прошёл проверку. Выбери другой.'), { gone: true });
+    return done; // true — сервер проверил; false — проверка недоступна
+  }
+
+  /* PERF-009: маленькая копия фото желания — рядом с ним, после проверки самого фото. Не вышло — в списке покажем само фото. */
+  async function small(bucket, path, file, actor) {
+    try {
+      const at = window.gimmiSmall.path(path), copy = await window.gimiSafeImageV115(file, 320);
+      if (copy.size > 120 * 1024) return;
+      const { error } = await db.storage.from(bucket).upload(at, copy, { contentType: copy.type, upsert: false, cacheControl: '31536000' });
+      if (error) throw error;
+      const { error: bad } = await window.gimiVerifyPhotoV133(bucket, at, actor);
+      if (bad) throw bad;
+    } catch (e) { gimmiCore.report('photo_small', 'files-v164', e); }
   }
 
   /* ── п. 585: форма профиля — текущее фото, «Заменить» и «Убрать» ── */
@@ -167,5 +182,5 @@
   });
   gimmiCore.style('files-v164', '.avatar-edit-now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}.avatar-edit-now img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--g-line-warm)}.avatar-edit-now p{flex:1 1 140px;margin:0}.avatar-edit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}', 'screens');
 
-  window.gimmiFiles = { kind, check, clean, send, verify, why, avatarForm };
+  window.gimmiFiles = { kind, check, clean, send, verify, small, why, avatarForm };
 })();

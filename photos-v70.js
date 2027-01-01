@@ -80,18 +80,6 @@
     id: () => (window.gimmiV156?.flags?.has('photo_small') ? crypto.randomUUID().replace(/^(.{14})4/, '$18') : ''),
     path: smallPath
   };
-  async function sendSmall(bucket, path, file, actor) {
-    const small = bucket === 'hochu-request-images' && smallPath(path);
-    if (!small) return;
-    try {
-      const copy = await safeImage(file, 320);
-      if (copy.size > 120 * 1024) return;
-      const { error } = await db.storage.from(bucket).upload(small, copy, { contentType: copy.type, upsert: false, cacheControl: '31536000' });
-      if (error) throw error;
-      const { error: bad } = await window.gimiVerifyPhotoV133(bucket, small, actor);
-      if (bad) throw bad;
-    } catch (e) { gimmiCore.report('photo_small', 'photos-v70', e); }
-  }
   window.gimiVerifyPhotoV133 = async (bucket, path, actor = typeof user !== 'undefined' ? user?.id : null) => {
     if (!actor || !SHRINK_BUCKETS.has(bucket)) return { error: Error('Фотография недоступна') };
     try {
@@ -137,7 +125,7 @@
       }
       const checked = await window.gimiVerifyPhotoV133(bucket, path, actor);
       if (checked.error) { if (checked.rejected) pending.delete(key); return checked; }
-      pending.delete(key); void sendSmall(bucket, path, file, actor);
+      pending.delete(key); if (bucket === 'hochu-request-images' && smallPath(path)) void gimmiCore.lazy('files-v164.js', () => window.gimmiFiles).then(f => f.small(bucket, path, file, actor)).catch(() => { /* ignore: без копии покажем само фото */ });
       return { ...staged.uploaded, gimiVerifiedV133: true };
     };
   }
