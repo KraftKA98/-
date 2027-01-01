@@ -389,6 +389,10 @@
   // Аудит, п. 090: одна шина изменений страницы вместо своего наблюдателя за всем документом в каждом модуле.
   // gimmiCore.dom.on(fn, { attributes: [...], text: true }) — fn(records) получает изменения состава (childList),
   // а также атрибутов из своего списка и текста, если они заказаны; чужие записи модулю не передаются.
+  // PERF-001: { match: 'селектор' } — звать, только когда на страницу добавлено подходящее (или у него сменился заказанный
+  // атрибут); { inside: 'селектор' } — ещё и когда меняется содержимое подходящего. Второй аргумент fn — seek(селектор):
+  // готовый список добавленных элементов, общий на всех. Данные или аккаунт сменились без перерисовки — каждый такой модуль
+  // получает один проход с пустым списком записей: seek тогда ищет по всей странице.
   const domSubs = new Map();
   let domObs = null;
   function domOptions() {
@@ -399,17 +403,40 @@
   function domStart() {
     if (typeof MutationObserver !== 'function' || !document.body) return;
     domObs = domObs || new MutationObserver(records => {
+      const list = [], rest = [], added = new Set(), places = new Set(), found = new Map();
+      for (const r of records) {
+        if (r.type !== 'childList') { rest.push(r); continue; }
+        list.push(r); places.add(r.target);
+        for (const n of r.addedNodes) if (n.nodeType === 1 && n.isConnected) added.add(n);
+      }
+      for (const n of added) for (let p = n.parentElement; p; p = p.parentElement) if (added.has(p)) { added.delete(n); break; }
+      const once = (key, make) => { if (!found.has(key)) found.set(key, make()); return found.get(key); };
+      const seek = sel => once(sel, () => {
+        const out = [];
+        for (const n of added) { if (n.matches(sel)) out.push(n); if (n.firstElementChild) out.push(...n.querySelectorAll(sel)); }
+        return out;
+      });
+      const touched = sel => once('<' + sel, () => [...places].some(n => n.closest?.(sel)));
       for (const [fn, o] of [...domSubs]) {
-        const own = records.filter(r => r.type === 'childList' || (r.type === 'attributes' ? o.attributes.includes(r.attributeName) : o.text));
-        if (own.length) try { fn(own); } catch (e) { report('dom_bus', 'core-helpers', e); }
+        try {
+          const near = o.match && (r => r.target.matches?.(o.match) || (o.inside && r.target.closest?.(o.inside)));
+          const own = rest.filter(r => (r.type === 'attributes' ? o.attributes.includes(r.attributeName) : o.text) && (!near || near(r)));
+          const use = list.length && (!near || seek(o.match).length || (o.inside && touched(o.inside))) ? [...list, ...own] : own;
+          if (use.length) fn(use, seek);
+        } catch (e) { report('dom_bus', 'core-helpers', e); }
       }
     });
     domObs.observe(document.body, domOptions());   // повторный вызов для того же узла только обновляет список
   }
+  const domSweep = () => {
+    for (const [fn, o] of [...domSubs]) if (o.match) try { fn([], sel => [...document.querySelectorAll(sel)]); } catch (e) { report('dom_bus', 'core-helpers', e); }
+  };
+  document.addEventListener('gimmi:refreshed', domSweep);
+  document.addEventListener('gimmi:account', domSweep);
   const dom = Object.freeze({
-    on(fn, { attributes = [], text = false } = {}) {
+    on(fn, { attributes = [], text = false, match = '', inside = '' } = {}) {
       if (typeof fn !== 'function') return () => {};
-      domSubs.set(fn, { attributes: [...attributes], text: !!text });
+      domSubs.set(fn, { attributes: [...attributes], text: !!text, match, inside });
       if (document.body) domStart(); else document.addEventListener('DOMContentLoaded', domStart, { once: true });
       return () => domSubs.delete(fn);
     }

@@ -41,6 +41,10 @@
     if(filter.hidden){if(origin?.isConnected)focus(origin);origin=null}
     else {origin=document.activeElement;focus(filter.querySelector('button'))}
   }).observe(filter,{attributeFilter:['hidden']});
+  // A11Y-008: пустая форма окно не держит (вопрос под чужим желанием есть всегда) — держит введённое: текст, выбор, файл.
+  const typed = box => [...box.querySelectorAll('input,textarea,select')].some(el => el.type === 'file' ? el.files.length
+    : /^(checkbox|radio)$/.test(el.type) ? el.checked !== el.defaultChecked
+      : el.options ? el.selectedIndex !== Math.max(0, [...el.options].findIndex(o => o.defaultSelected)) : el.type !== 'hidden' && el.value !== el.defaultValue);
   document.addEventListener('keydown', event => {
     const sheet = document.querySelector('.wf-sheet-v157[aria-modal="true"]:not([hidden])');
     const layer = sheet || (!filter.hidden && filter);
@@ -52,14 +56,17 @@
       }
       return;
     }
-    if (event.defaultPrevented || event.isComposing || !overlay.classList.contains('show')) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    // UX-001: сообщение о сбое лежит поверх окна — Escape сначала закрывает его (до крестика из окна не дойти клавишей Tab).
+    if (event.key==='Escape' && $('toastX').offsetWidth && !document.querySelector('dialog[open]')) { event.preventDefault(); return $('toastX').click(); }
+    if (!overlay.classList.contains('show')) return;
     if (event.key === 'Escape') {
       // Never discard an unsent edit, an active chat, or a nested popup.
       // ГИММИ 158 (AUDIT-099): окно входа тоже закрывается — в нём нечего терять.
       const auth = dialog.querySelector('form.auth-form-v65');
       if (document.querySelector('dialog[open],.photo-viewer.show')) return;
       if (!auth && (!viewCurrentV50?.key?.startsWith('request:') ||
-          dialog.querySelector('form,[aria-expanded="true"],[role="dialog"],details[open]'))) return;
+          typed(dialog) || dialog.querySelector('[aria-expanded="true"],[role="dialog"],details[open]'))) return;
       event.preventDefault();
       closeModal();
     }

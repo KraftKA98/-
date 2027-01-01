@@ -220,6 +220,6 @@
   });
   gimmiCore.dom.on(() => {
     if (document.getElementById('adminContent')?.querySelector('button[data-on-click^="adminSwitchSection("]')) installAdmin();
-  });
+  }, { match: 'button[data-on-click^="adminSwitchSection("]' });
   installAdmin();
 })();

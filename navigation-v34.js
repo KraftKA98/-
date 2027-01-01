@@ -72,12 +72,16 @@ function moreMenuV34(label, body) {
 function wishMenuV34(r) {
   return quickCardActionsV45('wish', r.id, favorites.has(r.id));
 }
+/* DEV-003: точка ядра «карточка предложения нарисована» — offer:card {html, offer, request, deal, mine}: подписчик меняет ctx.html. */
 function compactOfferCardV34(offer, request, deal, mine) {
   const t = offerTerms(offer),
     count = offerImages.filter(i => i.offer_id === offer.id).length,
     canChoose = mine && request?.status === 'open' && !request.is_hidden && !deal && !tradeOfferMetaV55.removed(offer.id),
     chosen = deal?.offer_id === offer.id;
-  return `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Желание')}</div><div class="row between"><button class="mini-link" data-on-click="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name || 'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением', `<button class="btn ghost block" data-on-click="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose || chosen ? `<button class="btn ghost block" data-on-click="openChat('${offer.id}')">Переписка</button>` : ''}`)}</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen ? (deal.status === 'cancelled' ? '<span class="chip">Сделка отменена</span>' : '<span class="chip green">✓ Выбранное предложение</span>') : ''}${typeof preferredOfferBadgeV54 === 'function' ? preferredOfferBadgeV54(offer) : ''}${offerBadgesV33(offer)}${offerSummaryV50(offer, request?.category || '', true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer, request?.category || '')}</details>${request && typeof fitReasonV54 === 'function' ? fitReasonV54(request, offer) : ''}${request ? offerFitMarkup(request, offer) : ''}${count ? `<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count, 5) / 2)}" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55 === 'function' ? tradeOfferToolsV55(offer) : ''}</div><button type="button" class="mini-link" data-on-click="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose ? ' pair-v158' : ''}">${canChoose ? `<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" data-on-click="selectOffer('${offer.id}')">Выбрать продавца</button>` : chosen ? `<button class="btn block" data-on-click="showDeal('${deal.id}')">Открыть сделку</button>` : `<button class="btn block" data-on-click="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
+  const html = `<article class="card detailed-offer" data-offer-id="${esc(offer.id)}"><div class="small muted">${esc(request?.title || 'Желание')}</div><div class="row between"><button class="mini-link" data-on-click="showSeller('${offer.seller_id}')">${esc(offerReputation(offer)?.name || 'Профиль продавца')} →</button>${presenceMarkupV41(offer.seller_id)}${moreMenuV34('Действия с предложением', `<button class="btn ghost block" data-on-click="clarifyOffer('${offer.id}')">Уточнить условия</button>${canChoose || chosen ? `<button class="btn ghost block" data-on-click="openChat('${offer.id}')">Переписка</button>` : ''}`)}</div><p class="small" data-offer-rating="${esc(offer.seller_id)}">${esc(offerRatingText(offer))}</p>${chosen ? (deal.status === 'cancelled' ? '<span class="chip">Сделка отменена</span>' : '<span class="chip green">✓ Выбранное предложение</span>') : ''}${typeof preferredOfferBadgeV54 === 'function' ? preferredOfferBadgeV54(offer) : ''}${offerBadgesV33(offer)}${offerSummaryV50(offer, request?.category || '', true)}<details class="offer-info-v34"><summary>Описание и характеристики</summary>${offerDescriptionMarkupV51(offer, request?.category || '')}</details>${request && typeof fitReasonV54 === 'function' ? fitReasonV54(request, offer) : ''}${request ? offerFitMarkup(request, offer) : ''}${count ? `<div class="photo-grid stable-photo-grid-v51" style="--photo-rows-v51:${Math.ceil(Math.min(count, 5) / 2)}" id="gallery-${offer.id}">Загрузка фото…</div>` : ''}<div data-trade-offer-tools-v55="${offer.id}">${typeof tradeOfferToolsV55 === 'function' ? tradeOfferToolsV55(offer) : ''}</div><button type="button" class="mini-link" data-on-click="openOfferHistoryV54('${offer.id}')">История условий</button><div class="card-primary-v34${canChoose ? ' pair-v158' : ''}">${canChoose ? `<button class="btn ghost block" type="button" data-action="offer-write-v158" data-offer="${esc(offer.id)}">Написать</button><button class="btn block" data-auction-select="${offer.request_id}" data-on-click="selectOffer('${offer.id}')">Выбрать продавца</button>` : chosen ? `<button class="btn block" data-on-click="showDeal('${deal.id}')">Открыть сделку</button>` : `<button class="btn block" data-on-click="openChat('${offer.id}')">Открыть чат</button>`}</div></article>`;
+  const ctx = { html, offer, request, deal, mine };
+  gimmiCore.hooks.run('offer:card', ctx);
+  return ctx.html;
 }
 function renderActivityV34() {
   const drafts = gimmiDrafts.view;
@@ -101,7 +105,7 @@ const activityTitleV164 = () => {
     name = (wide || activityFocusV164) && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode],
     count = wide && !gimmiDrafts.view.open && $('activity').querySelector('.tab.active .tab-count-v56')?.textContent,
     text = (name || 'Мои дела') + (name && count > 0 ? ' · ' + count : ''),
-    title = $('activity').querySelector('h1');
+    title = $('activity').querySelector('.page-title');
   if (title.textContent !== text) title.textContent = text;
 };
 /* UX-009: «Собрать в план» — в меню «⋯», а рядом с боковым меню — кнопкой в заголовке. */
@@ -152,6 +156,12 @@ function activityShowV164() {
 gimmiCore.actions.on('activity-show', () => {
   activityShowOpenV164 = !activityShowOpenV164;
   activityShowV164();
+});
+let activityWaitV164 = 0;
+gimmiCore.actions.on('activity-again', () => {
+  activityWaitV164 = 0;
+  renderActivity();
+  void refreshAll();
 });
 gimmiCore.actions.on('purchase-plan-open', () => {
   const stamp = accountStampV29(), same = gimmiCore.same();
@@ -218,11 +228,18 @@ function renderActivityListV34() {
   }
   /* Новый аудит, п. 528: свои данные ещё ни разу не пришли — не «Нет желаний в работе», а загрузка или честный сбой. */
   if (activityMode !== 'favorites' && !refreshV164.own()) {
-    host.innerHTML = feedLoadErrorV601
-      ? '<div class="empty">Не удалось загрузить твои желания и предложения. <button class="btn ghost" type="button" data-action="refresh-all">Повторить</button></div>'
-      : '<div class="loader">Загружаем твои дела…</div>';
+    /* FIX-009: сети нет или ответа нет 9 с — так и говорим. Сеть вернулась — данные обновятся сами, и список нарисуется. */
+    activityWaitV164 ||= Date.now();
+    const left = activityWaitV164 + 9000 - Date.now();
+    const lost = text => (host.innerHTML = `<div class="empty" role="status">${text} <button class="btn ghost" type="button" data-action="activity-again">Повторить</button></div>`),
+      noNet = () => lost('Нет сети. Твои дела появятся, когда связь вернётся.');
+    if (navigator.onLine === false || (left <= 0 && !feedLoadErrorV601)) return void noNet();
+    if (feedLoadErrorV601) return void lost('Не удалось загрузить твои желания и предложения.');
+    host.innerHTML = '<div class="loader">Загружаем твои дела…</div>';
+    setTimeout(() => serial === activitySequenceV34 && !refreshV164.own() && host.querySelector(':scope > .loader') && noNet(), left);
     return;
   }
+  activityWaitV164 = 0;
   if (activityMode === 'requests') {
     const actor = user.id;
     void window.gimmiV156?.loadFlags().then(flags => {

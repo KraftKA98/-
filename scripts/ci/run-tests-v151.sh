@@ -11,7 +11,9 @@ export PGHOST=${PGHOST:-127.0.0.1} PGPORT=${PGPORT:-54329} PGUSER=${PGUSER:-post
 DB=${STAND_DB:-gimi_ci} SHARD=${SHARD:-}
 FAILED=()
 list() { node scripts/ci/tests-manifest-v157.mjs list "$1"; }
-step() { local name=$1; shift; echo "::group::$name"; if "$@"; then echo "ok: $name"; else echo "FAIL: $name"; FAILED+=("$name"); fi; echo "::endgroup::"; }
+# DEV-004: набор идёт со сдвинутыми часами (clock-stand-v164.sh) — каждый тест начинается в один и тот же момент STAND_CLOCK.
+stand_clock() { [ -n "${STAND_CLOCK:-}" ] || return 0; printf '%+d\n' $((STAND_CLOCK - $(env -u LD_PRELOAD date +%s))) > "$FAKETIME_TIMESTAMP_FILE"; sleep 1.1; }
+step() { local name=$1; shift; stand_clock; echo "::group::$name"; if "$@"; then echo "ok: $name"; else echo "FAIL: $name"; FAILED+=("$name"); fi; echo "::endgroup::"; }
 
 # 164.3.92 (аудит, п. 092): собранных файлов в репозитории нет — тесты всегда идут на свежей сборке.
 site() { step "сборка сайта" node build.mjs; }
@@ -44,6 +46,7 @@ FLAKY=()
 # ГИММИ 156 (AUD-023): браузерный тест, упавший один раз, запускается повторно на чистой базе.
 # Прошёл со второй попытки — тест считается пройденным, но попадает в отчёт о нестабильных (flaky-tests.txt).
 browser_once() { local t=$1 port=$2; shift 2
+  stand_clock
   supabase/tests/ci/make-stand.sh "$DB" >/dev/null || return 1
   env STAND_DB="$DB" STAND_PORT=$port PORT=$port "$@" node supabase/tests/$t "${SHOTS_DIR:-}"; }
 browser_retry() { local t=$1 port=$2; shift 2

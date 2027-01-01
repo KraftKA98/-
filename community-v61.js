@@ -71,11 +71,8 @@ openDealFlow = async function (id) {
   await promise;
   if (user?.id === actor && host?.isConnected) supportButtonV61('deal', id, host);
 };
-const profileBaseV61 = renderProfile;
-renderProfile = function () {
-  const result = profileBaseV61.apply(this, arguments),
-    host = $('profileContent'),
+gimmiCore.hooks.on('profile:drawn', () => {
+  const host = $('profileContent'),
     count = host?.querySelector('.population-v57');
   if (count) host.append(count);
-  return result;
-};
+}, { module: 'community-v61' });

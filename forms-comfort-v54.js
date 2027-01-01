@@ -201,7 +201,7 @@ function initComfortEnhancementsV54() {
     queued = true;
     requestAnimationFrame(enhance);
   };
-  gimmiCore.dom.on(schedule, { attributes: ['disabled', 'title'] });
+  gimmiCore.dom.on(schedule, { attributes: ['disabled', 'title'], match: 'button,.chat-composer', inside: 'form' });
   enhance();
   viewportComfortV54();
 }

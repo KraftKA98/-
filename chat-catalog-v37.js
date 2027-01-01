@@ -212,6 +212,9 @@ async function loadChatHistoryV37(kind, id, { older = false, silent = false } = 
     if (older && !incoming.length) {
       s.more = false;
       s.moreKnown = true;
+    } else if (incoming.length < 50 && s.rows.length === incoming.length) {
+      s.more = false; // PERF-007: пришла вся переписка — «есть ли ещё» не спрашиваем
+      s.moreKnown = true;
     } else if (s.rows.length && s.probeId !== s.rows[0].id) {
       try {
         const meta = await chatToolsRpcV37('older', { kind, id, before_id: s.rows[0].id });

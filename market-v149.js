@@ -117,12 +117,11 @@ function nextV149(move=1){
  ${q.index?'<button class="mini-link" data-on-click="nextV149(-1)">← Предыдущее</button>':''}
  ${q.later.length?'<h3>Отложенные</h3>':''}${q.later.map(item=>`<div class="hint149"><button class="mini-link" data-on-click="showRequest('${item.id}')">${esc(item.title)}</button><p>${gimmiCore.when(item.at)}</p><button class="mini-link" data-on-click="queueV149('${item.id}')">Убрать напоминание</button></div>`).join('')}`});
 }
-const noticeMarketBase=notificationActionMarkup;
-notificationActionMarkup=function(n){
+gimmiCore.hooks.on('notice:buttons',ctx=>{
+ const n=ctx.notice;
  if(['Открыт набор в группу','Напоминание об отклике','Состояние ГИММИ','Состояние Гимми'].includes(n.title)&&uuidV138.test(n.id))
-  return `<button class="btn ghost" data-on-click="marketNoticeV149('${n.id}')">Открыть</button>`;
- return noticeMarketBase.apply(this,arguments);
-};
+  ctx.html=`<button class="btn ghost" data-on-click="marketNoticeV149('${n.id}')">Открыть</button>`;
+},{module:'market-v149'});
 async function marketNoticeV149(id){
  const n=notifications.find(n=>n.id===id);if(!n||!user)return;
  const stamp=accountStampV29();

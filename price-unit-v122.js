@@ -1224,30 +1224,22 @@
       return base.apply(this, arguments);
     };
   }
-  if (typeof compactOfferCardV34 === 'function') {
-    const base = compactOfferCardV34;
-    compactOfferCardV34 = function (offer, request) {
-      const html = base.apply(this, arguments);
-      try {
-        const info = infoOf(offer, request),
-          t = tpl(html),
-          card = t.content.firstElementChild,
-          cell = card?.querySelector('.offer-brief-v59')?.children[1],
-          strong = cell?.querySelector('strong');
-        if (!strong) return html;
-        strong.insertAdjacentHTML(
-          'afterend',
-          `<small class="unit-v122" data-unit-v122="${info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown'}">${safe(info.declared && !info.error ? nearText(info) : info.lot ? unitText(info) : 'Не указано, за что цена')}</small>`
-        );
-        if (info.declared && !info.error)
-          for (const small of cell.querySelectorAll('small:not(.unit-v122)'))
-            if (/^За всё количество:/.test(small.textContent)) small.remove();
-        return t.innerHTML;
-      } catch {
-        return html;
-      }
-    };
-  }
+  gimmiCore.hooks.on('offer:card', ctx => {
+    const info = infoOf(ctx.offer, ctx.request),
+      t = tpl(ctx.html),
+      card = t.content.firstElementChild,
+      cell = card?.querySelector('.offer-brief-v59')?.children[1],
+      strong = cell?.querySelector('strong');
+    if (!strong) return;
+    strong.insertAdjacentHTML(
+      'afterend',
+      `<small class="unit-v122" data-unit-v122="${info.declared && !info.error ? info.unit : info.lot ? 'lot' : 'unknown'}">${safe(info.declared && !info.error ? nearText(info) : info.lot ? unitText(info) : 'Не указано, за что цена')}</small>`
+    );
+    if (info.declared && !info.error)
+      for (const small of cell.querySelectorAll('small:not(.unit-v122)'))
+        if (/^За всё количество:/.test(small.textContent)) small.remove();
+    ctx.html = t.innerHTML;
+  }, { module: 'price-unit-v122' });
 
   /* ---------- Показ: сравнение предложений ---------- */
   const compareCell = offer => {
@@ -1495,7 +1487,7 @@
       collapseAll();
     });
   };
-  gimmiCore.dom.on(queue); // аудит, п. 090
+  gimmiCore.dom.on(queue, { match: '.request-price-v49,[data-auction-offer-price],.detailed-offer,.budget-note-v51,#requestOffers', inside: '.detailed-offer,.request-price-v49' }); // аудит, п. 090
   CORE.refresh = queue;
   queue();
 })();

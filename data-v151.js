@@ -61,6 +61,8 @@
     gimmi_consent_status_v157: { ttl: 0, tags: ['consent'] },
     /* ГИММИ 158 (AUDIT-037): список переписок — собеседник и последняя реплика. */
     gimmi_offer_threads_v158: { ttl: 5000, tags: ['messages', 'offers'] },
+    gimmi_person_v157: { ttl: 30000, tags: ['seller_reviews', 'deals'] }, // PERF-007: без записи здесь чтение сбрасывало весь личный кэш
+    gimmi_chat_closed: { ttl: 0, tags: ['states'] },
     gimmi_public_profile_v157: { ttl: 30000, tags: ['seller_reviews', 'deals'] },
     gimmi_buyer_badges_v156: { ttl: 30000, tags: ['deals', 'seller_reviews'] },
     gimmi_buyer_card: { ttl: 30000, tags: ['deals', 'seller_reviews'] }, // аудит 116, п. 644: без записи здесь чтение сбрасывало весь личный кэш
@@ -89,10 +91,15 @@
     hochu_tools_v41: new Set(['presence_settings']),
     gimmi_safety_v151: new Set(['mine', 'chat_rules']),
     /* ГИММИ 158 (AUDIT-025): прошлые исходы продавцов в карточке желания запрашивали два слоя подряд. */
-    hochu_outcomes_v33: new Set(['prior']),
+    hochu_outcomes_v33: new Set(['prior', 'actions']), // PERF-007: «Нужно сделать» спрашивали дважды подряд
+    hochu_attention_calls_v53: new Set(['list']),
+    hochu_growth_v26: new Set(['buyer_reputation']),
+    gimmi_stars_v151: new Set(['for_requests']),
     gimmi_choice_reason_v156: new Set(['seller']),
     gimmi_tariffs: new Set(['page'])
   };
+  /* Свежесть важнее: схлопываются только одновременные вызовы, ответ не хранится — дело могли закрыть с другого устройства. */
+  const READ_FRESH = new Set(['hochu_outcomes_v33:actions', 'hochu_attention_calls_v53:list', 'gimmi_stars_v151:for_requests']);
   const readAction = (name, action) => !!(action && Object.prototype.hasOwnProperty.call(READ_ACTIONS, name) && READ_ACTIONS[name].has(action));
   /* Изменение таблицы затрагивает и производные теги. */
   const TABLE_TAGS = {
@@ -104,7 +111,8 @@
   };
   /* Действия функций с параметром p_action, которые по смыслу только читают или отмечают присутствие: кэш не сбрасывают. */
   const QUIET_ACTIONS = new Set(['heartbeat', 'presence', 'get', 'list', 'load', 'state', 'status', 'meta', 'feed', 'stats', 'summary', 'mine', 'poll', 'sync', 'history',
-    'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity']);
+    'favorites', 'hidden_list', 'block_list', 'inbox', 'capabilities', 'sample', 'actions', 'quota', 'activity',
+    'older', 'limits', 'chat_flags', 'chat_meta', 'voice_meta']);
   const QUIET_READ_V158 = /^(?:[a-z_]+_get|get_[a-z_]+|prior|suggest|buyer_reputation|seller_reputation|list_[a-z_]+|[a-z_]+_list|check|lookup|preview|count|counts)$/;
   const QUIET_SEEN_V158 = { hochu_social_v27: ['social', 'history'], hochu_outcomes_v33: ['views'] };
   /* Функции, чей побочный эффект не касается кэшируемых данных: часы сервера, звонки, просмотры, диагностика. */
@@ -284,6 +292,7 @@
     /* ГИММИ 158 (AUDIT-024): чтения при открытии карточки (…_get, prior, suggest, buyer_reputation) не сбрасывают личный кэш. */
     if (action && QUIET_READ_V158.test(action)) return 0;
     if (readAction(name, action)) return 0;
+    if (name === 'gimmi_wish_decline_v151' && !body?.p_reason) return 0; // PERF-007: без причины — только чтение отметки
     wrote();
     return invalidate('*', 'user') + invalidateMany(['requests', 'offers', 'catalog', 'auction']);   // неизвестный побочный эффект: весь личный кэш
   }
@@ -487,7 +496,7 @@
     };
     rpc.__plain = function (fn, args, opts) {
       const spec = Object.prototype.hasOwnProperty.call(READ_RPC, fn) ? READ_RPC[fn]
-        : readAction(fn, args?.p_action) ? { ttl: 3000, tags: ['actions', fn + ':' + args.p_action] } : null;
+        : readAction(fn, args?.p_action) ? { ttl: READ_FRESH.has(fn + ':' + args.p_action) ? 0 : 3000, tags: ['actions', fn + ':' + args.p_action] } : null;
       if (!spec || opts?.head || opts?.count || gData.enabled === false) { counters.rpcPassed++; return baseRpc(fn, args, opts); }
       counters.rpcCached++;
       let builder = null, promise = null;

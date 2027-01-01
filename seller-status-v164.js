@@ -82,7 +82,7 @@ const sellerStatus164 = (() => {
     el.after(hint);
   });
   document.addEventListener('gimmi:account', () => { known.clear(); waiting.clear(); schedule(); });
-  gimmiCore.dom.on(schedule);
+  gimmiCore.dom.on(schedule, { match: '[data-offer-rating],[data-on-click^="showSeller("]' });
   schedule();
   /* Новый аудит, п. 573: до сохранения профиля — предупредить, что с другим именем значок скроется. true — можно сохранять. */
   async function nameOk(name) {

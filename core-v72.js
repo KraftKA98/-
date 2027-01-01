@@ -128,8 +128,9 @@
   /* ---------- 4. Заголовки и кнопки без эмодзи ---------- */
   const EMOJI = /^(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]|[◎▦♥♡☰↻＋])+\s*/u;
   const KEEP = /^[←→×⋯✓›‹➤]/;
-  function cleanLabels(root) {
-    for (const node of root.querySelectorAll('.page > .row > h2, .page > h2, .modalhead h2, .tab, .btn, .mini-link, .extra-sections-v40 button, #modal summary, .home-path-v32, .chip:not(.card h3 .chip)')) {
+  const LABELS = '.page > .row > h2, .page > h2, .modalhead h2, .tab, .btn, .mini-link, .extra-sections-v40 button, #modal summary, .home-path-v32, .chip:not(.card h3 .chip)';
+  function cleanLabels(list) {
+    for (const node of list) {
       if (node.closest('.bubble,.chat,.wish-card h3,[data-user-text],.notif,.view-toggle-v69,.request-cover')) continue;
       const first = [...node.childNodes].find(child => child.nodeType === 3 && child.textContent.trim());
       if (!first) continue;
@@ -176,22 +177,25 @@
   if (entry) entry.setAttribute('data-on-click', 'openSellerIntroV72()');
 
   /* ---------- Запуск ---------- */
-  let syncTimer = 0, syncScope = null;
+  let syncTimer = 0;
+  const fresh = new Set();
   function sync() {
-    const root = syncScope || document;
-    syncTimer = 0; syncScope = null;
+    const list = [...fresh];
+    syncTimer = 0; fresh.clear();
     bindHero();
-    cleanLabels(root);
+    cleanLabels(list);
     if (document.getElementById('profile')?.classList.contains('active')) renderSavings();
     scheduleTidy();
   }
   function init() {
+    for (const node of document.querySelectorAll(LABELS)) fresh.add(node);
     sync();
-    /* Гимми 94: изменение внутри открытого окна проверяется только в нём. */
-    gimmiCore.dom.on(records => {
-      syncScope = typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, syncScope) : document;
-      if (syncScope && !syncTimer) syncTimer = setTimeout(sync, 140);
-    });
+    /* PERF-001: новые подписи и те, у которых сменился текст. */
+    gimmiCore.dom.on((records, seek) => {
+      for (const node of seek(LABELS)) fresh.add(node);
+      for (const r of records) { const near = r.target.closest?.(LABELS); if (near) fresh.add(near); }
+      syncTimer ||= setTimeout(sync, 140);
+    }, { match: LABELS + ',#profileContent,#modal button', inside: LABELS + ',#profileContent' });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

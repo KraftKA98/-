@@ -89,11 +89,14 @@
     /* скрытое желание — общее название: в истории общего компьютера его текста не будет */
     return r && !r.is_hidden && r.title ? String(r.title).slice(0, 80) + ' — ' + word : plain;
   }
+  let said = '';
   function retitle() {
     const [kind, id] = cut(windowKey()), win = WINDOWS[kind];
-    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('h1').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
+    const name = win ? win.title(id) : (mode === 'activity' && activityFocusV164 && $('activity').querySelector('.page-title').textContent) || PAGES[crowdTabV164() ? 'crowd' : mode] || '';
     const count = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0], next = count + (name ? name + ' · ГИММИ' : HOME);
     if (document.title !== next) document.title = next;
+    /* A11Y-007: раздел сменился — программа чтения слышит его название один раз; фокус остаётся там, где был. Окна называют себя сами. */
+    if (!windowKey()) { const say = name || 'Главная'; if (said && said !== say) $('routeSay').textContent = say; said = say; }
     unlisted(!!(!uid() && aim?.own && overlayOpen()) || ['request', 'offer-form', 'user', 'deal-flow', 'offer-chat', 'direct-chat'].includes(kind) || (kind === 'seller' && !!$('modal').querySelector('[data-private]')));
   }
   /* Запрет показа в поиске: первым его ставит feed-early-v157.js по адресу, дальше — по открытому экрану */
@@ -396,6 +399,11 @@
   gimmiCore.hooks.on('view:address', ({ name, value }) => {
     if (EXTRA[name] && viewCurrentV50?.modal && value) { extra.set(viewCurrentV50.key, [name, String(value).slice(0, 120)]); schedule(); }
   }, { module: 'route-v164' });
+  /* SEO-007: заголовков служебных панелей в исходной странице нет — их получает тот, кто открыл панель. */
+  gimmiCore.hooks.on('navigate:after', () => {
+    const name = { owner: 'Панель владельца', admin: 'Панель модерации' }[mode], head = name && $(mode).querySelector('h2');
+    if (head && !head.textContent) head.textContent = name;
+  }, { order: -1, module: 'route-v164' });
   for (const point of ['navigate:after', 'modal:closed', 'catalog:after']) gimmiCore.hooks.on(point, schedule, { order: 900, module: 'route-v164' });
   gimmiCore.dom.on(schedule, { attributes: ['class', 'hidden'] });
   gimmiCore.hooks.on('seller:shown', schedule, { module: 'route-v164' }); // профиль загрузился: частный продавец или магазин

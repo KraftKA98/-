@@ -231,7 +231,7 @@
   /* ---------- Карточка желания: срок словами, без технических строк ---------- */
   const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const plural = gimmiCore.plural; // аудит, п. 099: общий помощник ядра
-  function paintDetails(root) {
+  function paintDetails() {
     const modalNode = document.getElementById('modal');
     if (!modalNode || !modalNode.querySelector('.request-price-v49')) return;
     const line = modalNode.querySelector('.request-lifetime-panel > b:not([data-life-v77])');
@@ -257,19 +257,19 @@
   }
 
   /* ---------- Один проход по изменившейся разметке ---------- */
-  let queued = false, scope = null;
-  function run() {
-    const root = scope || document;
-    queued = false; scope = null;
-    try { paintIcons(root); paintAvatars(root); paintMe(); paintDetails(root); } catch (error) { console.warn('polish-v77', error); }
+  const BLOCKS = '.buyer-avatar-v50,.buyer-identity-v50,.user-avatar-v48,.wish-avatar,.cat,option,#inbox b,.dm-profile-link,.request-lifetime-panel,.spec-list-v51,.extra-specs-v5101';
+  let roots = null;
+  function run(places) {
+    try { uiIconRootsV164.each(places, root => { paintIcons(root); paintAvatars(root); }); paintMe(); paintDetails(); } catch (error) { console.warn('polish-v77', error); }
   }
   const schedule = records => {
-    /* Гимми 94: изменение внутри открытого окна проверяется только в нём; без записей — вся страница. */
-    scope = records && typeof mutationScopeV94 === 'function' ? mutationScopeV94(records, scope) : document;
-    if (scope && !queued) { queued = true; requestAnimationFrame(run); }
+    /* PERF-001: разбираем только места, где что-то менялось. */
+    const queued = roots;
+    roots = uiIconRootsV164.places(records, BLOCKS, queued);
+    if (!queued) requestAnimationFrame(() => { const places = roots; roots = null; run(places); });
   };
   gimmiCore.dom.on(schedule); // аудит, п. 090
-  schedule();
+  requestAnimationFrame(() => run(document));
 
   /* ---------- Кнопка «Обновить» больше не нужна: данные обновляются при возвращении на сайт ---------- */
   let refreshedAt = Date.now();

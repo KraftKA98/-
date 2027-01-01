@@ -308,12 +308,11 @@ function offerBriefV59(o, r) {
     isRate = totalText.startsWith('Ставка ');
   return `<section class="offer-brief-v59" aria-label="Кратко о предложении"><div><span>Предложение продавца</span><strong>${esc(model || itemText || 'Модель или состав не указаны')}</strong>${terms.condition ? `<small>${esc(terms.condition)}</small>` : ''}</div><div><span>${needsDelivery ? 'Цена продавца' : isRate ? 'Оплата по часам' : 'Итого'}</span><strong>${esc(needsDelivery ? money(o.price) : totalText)}</strong>${quantity > 1 ? `<small>За всё количество: ${quantity} шт.</small>` : ''}${cost === null ? `<small>Доставка: цену нужно уточнить</small>` : ''}</div><div><span>Когда можно получить</span><strong>${esc(offerDaysTextV33(o))}</strong></div></section>`;
 }
-const compactBaseV59 = compactOfferCardV34;
-compactOfferCardV34 = function (o, r, d, mine) {
-  const html = compactBaseV59(o, r, d, mine);
-  if (!r) return html;
+gimmiCore.hooks.on('offer:card', ctx => {
+  const { offer: o, request: r } = ctx;
+  if (!r) return;
   const template = document.createElement('template');
-  template.innerHTML = html;
+  template.innerHTML = ctx.html;
   const card = template.content.firstElementChild,
     briefTemplate = document.createElement('template');
   briefTemplate.innerHTML = offerBriefV59(o, r);
@@ -342,5 +341,5 @@ compactOfferCardV34 = function (o, r, d, mine) {
     details.append(full);
   }
   card.prepend(brief);
-  return card.outerHTML;
-};
+  ctx.html = card.outerHTML;
+}, { module: 'publication-v59' });

@@ -40,5 +40,5 @@
     const first = document.querySelector('#adminContent button[data-on-click^="adminSwitchSection("]');
     if (first && !first.parentElement.querySelector('[data-ops-admin-tab-v151]')) first.parentElement.insertAdjacentHTML('beforeend', tabButton());
   }
-  gimmiCore.dom.on(() => { if (document.getElementById('adminContent')?.querySelector('button[data-on-click^="adminSwitchSection("]')) installAdmin(); });
+  gimmiCore.dom.on(() => { if (document.getElementById('adminContent')?.querySelector('button[data-on-click^="adminSwitchSection("]')) installAdmin(); }, { match: 'button[data-on-click^="adminSwitchSection("]' });
 })();

@@ -161,16 +161,19 @@
     if (view !== 'row') put(card, '.respond149', call('sellerButtonsV149', r), node => card.querySelector('.wish-footer')?.after(node)); // «Предложить» — когда о торгах уже ответили
     put(card, '.wmark-v164', p.offers, node => card.append(node));
     /* п. 523: узел приведён к новым данным на месте — запоминаем разметку, которую дала бы лента сейчас, чтобы следующая
-       перерисовка ленты (into) узнала его и не создавала заново. Метку торгов рисует сама лента, такую карточку не запоминаем. */
-    if (card.cardSrc && !card.querySelector('.feed-auction-badge') && !call('auctionFeedBadgeMarkup', r)) card.cardSrc = html(r, view);
+       перерисовка ленты (into) узнала его и не создавала заново. Метку торгов рисует сама лента, такую карточку не запоминаем.
+       PERF-006: изменилось само желание (цена, название) — тоже не запоминаем: на узле прежнее, лента нарисует его заново. */
+    if (card.cardSrc && card.cardRow === rowKey(r) && !card.querySelector('.feed-auction-badge') && !call('auctionFeedBadgeMarkup', r)) card.cardSrc = html(r, view);
   }
-  let queued = false;
-  const deep = new Set();
+  const rowKey = r => JSON.stringify(r) + '|' + (typeof user !== 'undefined' && user?.id);
+  let queued = false, all = false;
+  const deep = new Set(), fresh = new Set(), CARD = '.wish-card[data-wish-id]';
   function pass() {
     queued = false;
-    W.gimmiOfferRows?.again(); // строки «Моих дел»
-    const cards = document.querySelectorAll('.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]'), again = new Set(deep);
-    deep.clear();
+    const seen = '.page.active .wish-card[data-wish-id],.overlay.show .wish-card[data-wish-id]', again = new Set(deep),
+      cards = all ? document.querySelectorAll(seen) : [...fresh].filter(card => card.isConnected && card.matches(seen));
+    if (all) W.gimmiOfferRows?.again(); // строки «Моих дел»
+    deep.clear(); fresh.clear(); all = false;
     if (!cards.length) return;
     const rows = new Map((typeof requests !== 'undefined' ? requests : []).map(r => [r.id, r]));
     for (const card of cards) {
@@ -182,6 +185,7 @@
   /* view — если изменились данные самого вида (например, «чем занято» в строке каталога). */
   function paint(view) {
     if (typeof view === 'string') deep.add(view);
+    all = true;
     if (!queued) { queued = true; requestAnimationFrame(pass); }
   }
   /* Новый аудит, п. 523: лента после обновления данных. list — разметка карточек по одной, head и tail — то, что до и после них.
@@ -192,18 +196,47 @@
     for (const el of host.children) if (el.cardSrc) old.set(el.cardSrc, el);
     if (old.size && top() < 0)
       for (const el of host.children) { const y = el.getBoundingClientRect().top; if (el.cardSrc && y + el.offsetHeight > 0) { near.push([el, y]); if (near.length > 7) break; } }
-    const t = document.createElement('template');
-    const extra = text => { t.innerHTML = text; return [...t.content.childNodes]; };
-    const want = [...extra(head), ...list.map(src => { let el = old.get(src); if (el) old.delete(src); else { el = lone(src); el.cardSrc = src; } return el; }), ...extra(tail)];
+    /* PERF-006: желание то же, изменились только метки на нём (статус, число предложений) — узел остаётся, метки ставит fill.
+       Изменилось само желание (цена) или вид карточки (плитка, строка) — карточка рисуется заново. Кнопка «Показать ещё» без изменений тоже остаётся. */
+    const byId = new Map([...old.values()].map(el => [el.dataset.wishId, el])), extras = [...host.children].filter(el => el.extraSrc);
+    const rowOf = id => shown.has(id) ? rowKey(shown.get(id)) : '';
+    const keep = (src, id) => {
+      const was = id && byId.get(id);
+      let el = old.get(src);
+      if (!el && was && was.cardRow === rowOf(id) && was.classList.contains(src.match(/g-wish--\w+/)?.[0]) && !was.querySelector('.feed-auction-badge') && !src.includes('feed-auction-badge')) {
+        const r = shown.get(id), view = viewOf(was);
+        try { fill(was, r, view); views.get(view)?.fill?.(was, r); el = was; } catch (e) { W.gimmiCore.report('card_keep', 'wish-card-v164', e); }
+      }
+      if (el) old.delete(el.cardSrc), byId.delete(el.dataset.wishId);
+      return el;
+    };
+    const card = src => {
+      const id = src.match(/ data-wish-id="([^"]+)"/)?.[1], el = keep(src, id) || lone(src);
+      el.cardSrc = src; el.cardRow = id && rowOf(id);
+      return el;
+    };
+    const extra = text => {
+      const same = extras.filter(el => el.extraSrc === text && !el.disabled && !el.ariaBusy);
+      if (same.length) return same;
+      const t = document.createElement('template'); t.innerHTML = text;
+      for (const el of t.content.children) el.extraSrc = text;
+      return [...t.content.childNodes];
+    };
+    const want = [...extra(head), ...list.map(card), ...extra(tail)], stay = new Set(want);
+    for (const node of [...host.childNodes]) if (!stay.has(node)) node.remove(); // лишнее — сразу: иначе оставшиеся карточки переставлялись бы все
     let at = host.firstChild;
     for (const node of want) if (node === at) at = at.nextSibling; else host.insertBefore(node, at);
-    while (at) { const next = at.nextSibling; at.remove(); at = next; }
     for (const [el, y] of near) {
       const now = el.isConnected ? el : el.dataset.wishId && host.querySelector(`[data-wish-id="${el.dataset.wishId}"]`);
       if (now) { const shift = now.getBoundingClientRect().top - y; if (shift) W.scrollBy({ top: shift, behavior: 'instant' }); break; }
     }
   }
-  W.gimmiCore.dom.on(paint);
+  /* PERF-001: на страницу добавили карточки — заполняем только их; пришли данные (paint) — все видимые. */
+  W.gimmiCore.dom.on((records, seek) => {
+    if (!records.length) return paint();
+    for (const card of seek(CARD)) fresh.add(card);
+    if (!queued) { queued = true; requestAnimationFrame(pass); }
+  }, { match: CARD });
   W.gimmiCore.hooks.on('navigate:after', () => paint(), { order: 200, module: 'wish-card-v164' });
 
   W.gimmiCard = Object.freeze({

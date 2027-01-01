@@ -1,0 +1,65 @@
+name: Clock nightly
+
+# DEV-004: ночной прогон всех проверок с часами, сдвинутыми на 31 декабря и 31 января, 23:30 по Екатеринбургу. Тест, который
+# держится на «сегодня» (дата в тексте, граница суток, месяца или года), упадёт здесь, а не в день, когда такая дата наступит.
+# Выпуск от этого прогона не зависит. Секретов нет, к рабочей базе не обращается. Часы сдвигает scripts/ci/clock-stand-v164.sh.
+on:
+  schedule:
+    - cron: '43 20 * * *'  # 01:43 по Екатеринбургу; GitHub может задержать запуск
+  workflow_dispatch:
+    inputs:
+      moment:
+        description: 'Ещё один момент по Екатеринбургу: «ММ-ДД ЧЧ:ММ» или «ГГГГ-ММ-ДД ЧЧ:ММ»'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clock-nightly
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.moment }} — ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        moment: ${{ fromJSON(inputs.moment && format('[{0}]', toJSON(inputs.moment)) || '["12-31 23:30", "01-31 23:30"]') }}
+        suite: [unit, db, browser 1/4, browser 2/4, browser 3/4, browser 4/4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: PostgreSQL 17 и faketime
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-17 faketime
+      - name: Playwright 1.63.0
+        if: startsWith(matrix.suite, 'browser')
+        timeout-minutes: 4
+        run: npm install --no-save playwright@1.63.0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: startsWith(matrix.suite, 'browser')
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-chromium
+          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-ubuntu24.04-1.63.0-all
+      - name: Chromium (до 8 минут на попытку)
+        if: startsWith(matrix.suite, 'browser')
+        timeout-minutes: 18
+        run: scripts/ci/install-playwright-v164.sh chromium
+      - name: Тесты
+        env:
+          MOMENT: ${{ matrix.moment }}
+          SUITE: ${{ matrix.suite }}
+        run: |
+          read -r name SHARD <<< "$SUITE"; export SHARD
+          scripts/ci/clock-stand-v164.sh "$MOMENT" scripts/ci/run-tests-v151.sh "$name"

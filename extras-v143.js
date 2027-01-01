@@ -374,7 +374,7 @@
       }, 200);
   };
   const start = () => {
-    gimmiCore.dom.on(schedule);
+    gimmiCore.dom.on(schedule, { match: '.request-price-v49,.chat-thread-heading-v36,.dm-chat-person,form,#homeRequests>*,[data-views-v143]', inside: '#homeRequests' });
     document.addEventListener('change', schedule, true);
     schedule();
   };

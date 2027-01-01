@@ -133,8 +133,7 @@
   /* ── Подключение к существующему интерфейсу ────────────────────────── */
   /* Новый аудит, п. 421: «Двухфакторная защита», «Сменить пароль», «Сменить почту» и «Скачать мои данные» — строки общего
      списка настроек (settings-v164.js) с теми же отметками; обработчики ниже не менялись. */
-  const baseProfile = renderProfile;
-  renderProfile = function () { const result = baseProfile.apply(this, arguments); void hint(); return result; };
+  gimmiCore.hooks.on('profile:drawn', () => void hint(), { module: 'mfa-v144' });
   /* Код спрашиваем до загрузки данных (refresh:start останавливает проход) и перепроверяем после неё. */
   gimmiCore.hooks.on('refresh:start', async pass => { watch(); if (await checkGate()) pass.stop = true; }, { order: 150, module: 'mfa-v144' });
   gimmiCore.hooks.on('refresh:done', () => checkGate(), { order: 150, module: 'mfa-v144' });

@@ -141,7 +141,7 @@
     }
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => void paint()); } };
-  core.dom.on(queue);
+  core.dom.on(queue, { match: '[data-offer-rating]' });
   document.addEventListener('gimmi:account', () => known.clear());
   window.gimmiRepute = { seller, admin, offers: queue, line: short };
 })();

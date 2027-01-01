@@ -17,7 +17,7 @@ const ctx = {
   console, setTimeout, clearTimeout, Promise, Error, TypeError,
   navigator: { onLine: true },
   // 164.3.35 (п. 104): адреса разделов с отпечатком — из <meta name="gimmi-lazy">; чужой путь в списке не принимается.
-  document: { querySelector: s => (s.includes('gimmi-build') ? { content: 'abc123' } : s.includes('gimmi-lazy') ? { content: 'ops-admin-v151.js=0123456789 demand-page-v151.js=../evil.js' } : null), createElement: () => ({ remove() { this.removed = true; } }), head },
+  document: { addEventListener() {}, querySelector: s => (s.includes('gimmi-build') ? { content: 'abc123' } : s.includes('gimmi-lazy') ? { content: 'ops-admin-v151.js=0123456789 demand-page-v151.js=../evil.js' } : null), createElement: () => ({ remove() { this.removed = true; } }), head },
   reportError: (...a) => reports.push(a)
 };
 ctx.window = ctx;

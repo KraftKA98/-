@@ -26,6 +26,6 @@
   let queued = false;
   function run() { queued = false; try { wishForm(); } catch (error) { console.warn('flow-v91', error); } }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-  gimmiCore.dom.on(schedule); // аудит, п. 090
+  gimmiCore.dom.on(schedule, { match: 'form,.wizard-progress-v59' }); // аудит, п. 090
   schedule();
 })();

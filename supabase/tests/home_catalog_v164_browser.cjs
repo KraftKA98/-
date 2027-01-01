@@ -110,7 +110,7 @@ const S = require('./stand.cjs'), pw = require('playwright');
       const place = () => p.evaluate(() => {
         const P = document.querySelector('.page.active'), x = e => Math.round(e.getBoundingClientRect().left * 10) / 10;
         // Каталог получил собственный H1, заголовок «Идём вместе» остаётся прежним H2.
-        const title = P?.id === 'meet' ? P.querySelector('#meetTitleV101') : P?.querySelector('h1.title-v76'), tabs = P?.querySelector('.catalog-kinds-v60');
+        const title = P?.id === 'meet' ? P.querySelector('#meetTitleV101') : P?.querySelector('.title-v76'), tabs = P?.querySelector('.catalog-kinds-v60');
         if (!title?.getClientRects().length || !tabs?.getClientRects().length) throw Error('Нет видимого заголовка или вкладок активного раздела: ' + P?.id);
         return [x(title), x(tabs), document.documentElement.scrollWidth - innerWidth];
       });

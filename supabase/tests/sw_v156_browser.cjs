@@ -79,6 +79,27 @@ const S = require('./stand.cjs');
       assert.equal(await page.locator('#homeRequests .wish-card', { hasText: 'Лента без сети ' + stamp }).count(), 1);
     });
 
+    // FIX-009: «Мои дела» без сети не висят на «Загружаем…», а связь вернулась — список приходит сам.
+    await check('«Мои дела» без сети: понятное сообщение и «Повторить», со связью список приходит сам', async () => {
+      const mine = await S.openBrowser(browser, { origin, startAs: buyer, context: { serviceWorkers: 'allow' } });
+      let down = false;
+      await mine.ctx.route(/supabase\.co/, route => (down ? route.abort('internetdisconnected') : route.fallback()));
+      const p = await mine.ctx.newPage();
+      await p.goto(origin);
+      await p.waitForFunction(() => navigator.serviceWorker.controller && typeof user !== 'undefined' && user && refreshV164.own(), null, { timeout: 40000 });
+      await S.settle(p, 8000, 800);
+      down = true; await mine.ctx.setOffline(true);
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await p.waitForSelector('#offlineFeedV156', { timeout: 30000 });
+      await p.locator('.bottom .nav[data-page=activity]').click();
+      const say = p.locator('#activity', { hasText: 'Нет сети. Твои дела появятся, когда связь вернётся' });
+      await say.waitFor({ timeout: 20000 });
+      assert(await p.locator('#activity button[data-action="activity-again"]').isVisible());
+      down = false; await mine.ctx.setOffline(false);
+      await p.locator('#activity', { hasText: 'Лента без сети ' + stamp }).waitFor({ timeout: 30000 });
+      await mine.ctx.close();
+    });
+
     await check('каталог без сети: сразу предупреждение о сохранённых желаниях, при переходе оно следует за лентой', async () => {
       await page.goto(origin + '?go=catalog', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#catalogRequests .wish-card', { timeout: 30000 });

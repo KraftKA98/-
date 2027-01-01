@@ -328,17 +328,14 @@
     if (deal && typeof openDealFlow === 'function') return openDealFlow(deal.id);
     say('Сделка уже недоступна');
   };
-  if (typeof notificationActionMarkup === 'function') {
-    const base = notificationActionMarkup;
-    notificationActionMarkup = function (notice) {
-      if (notice?.offer_id && NOTICE_TASK.has(notice.title))
-        return `<button class="btn small" data-on-click="gimiTeamNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}',${notice.title === 'Новое сообщение по сделке'})">${notice.title === 'Новое сообщение по сделке' ? 'Открыть переписку' : 'Открыть задачу'}</button>`;
-      if (notice?.title === 'Назначение по сделке снято') return '';
-      if (notice?.offer_id && NOTICE_OWNER.has(notice.title))
-        return `<button class="btn small" data-on-click="gimiTeamOwnerNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть сделку</button>`;
-      return base.apply(this, arguments);
-    };
-  }
+  gimmiCore.hooks.on('notice:buttons', ctx => {
+    const notice = ctx.notice;
+    if (notice?.offer_id && NOTICE_TASK.has(notice.title))
+      ctx.html = `<button class="btn small" data-on-click="gimiTeamNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}',${notice.title === 'Новое сообщение по сделке'})">${notice.title === 'Новое сообщение по сделке' ? 'Открыть переписку' : 'Открыть задачу'}</button>`;
+    else if (notice?.title === 'Назначение по сделке снято') ctx.html = '';
+    else if (notice?.offer_id && NOTICE_OWNER.has(notice.title))
+      ctx.html = `<button class="btn small" data-on-click="gimiTeamOwnerNoticeV120('${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть сделку</button>`;
+  }, { module: 'team-v120' });
 
   /* ---------- Вход из бизнес-инструментов ---------- */
   if (typeof openBusinessHub === 'function') {

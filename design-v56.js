@@ -99,24 +99,14 @@ decorateActionIcons = function (root = document) {
     }
   }
 };
-function enhanceDesignV56(root = document, iconsDone = false) {
+function enhanceDesignV56(root = document) {
+  enhanceDesignV56.place(root);
+  enhanceDesignV56.page();
+}
+enhanceDesignV56.place = (root, iconsDone = false) => {
   if (typeof user === 'undefined') return;
   // 164.3.46 (п. 064): при проходе по изменениям значки уже поставил ui-icons.
   if (!iconsDone) decorateActionIcons(root);
-  for (const [handler, name] of [
-    ['openNotifications()', 'bell'],
-    ['refreshAll()', 'refresh']
-  ]) {
-    const b = document.querySelector('header button[data-on-click="' + handler + '"]');
-    if (b && !b.dataset.headerLineV56) {
-      for (const n of [...b.childNodes]) if (n.nodeType === 3) n.remove();
-      const span = document.createElement('span');
-      span.className = 'line-icon-v56';
-      span.innerHTML = lineIconV56(name);
-      b.prepend(span);
-      b.dataset.headerLineV56 = 'true';
-    }
-  }
   for (const b of root.querySelectorAll('.home-path-v32')) {
     if (b.dataset.lineV56) continue;
     const name = b.textContent.includes('Совместные') ? 'crowd' : b.textContent.includes('Вместе') ? 'route' : 'bag';
@@ -142,11 +132,6 @@ function enhanceDesignV56(root = document, iconsDone = false) {
       span.innerHTML = lineIconV56('heart');
       b.append(span);
     }
-  const toastNode = $('toast');
-  if (toastNode && !toastNode.hasAttribute('role')) {
-    toastNode.setAttribute('role', 'status');
-    toastNode.setAttribute('aria-live', 'polite');
-  }
 
   // Гимми 94: класс главной кнопки меняется только там, где он действительно должен измениться — без снятия и возврата на каждом проходе.
   const primaryV94 = new Set();
@@ -165,16 +150,6 @@ function enhanceDesignV56(root = document, iconsDone = false) {
   for (const b of root.querySelectorAll('.primary-v56'))
     if (!primaryV94.has(b) && !b.matches('[type=submit],[data-main-action-v51]')) b.classList.remove('primary-v56');
   for (const b of primaryV94) if (!b.classList.contains('primary-v56')) b.classList.add('primary-v56');
-  for (const button of document.querySelectorAll('.bottom .nav')) {
-    const icon = button.querySelector('i'),
-      name =
-        { home: 'home', catalog: 'grid', activity: 'heart', inbox: 'chat', social: 'people' }[button.dataset.page] ||
-        'grid';
-    if (icon && icon.dataset.lineV56 !== name) {
-      icon.dataset.lineV56 = name;
-      icon.innerHTML = lineIconV56(name);
-    }
-  }
   for (const cover of root.querySelectorAll('.request-cover')) {
     const image = cover.querySelector('img');
     if (!image) continue;
@@ -188,6 +163,34 @@ function enhanceDesignV56(root = document, iconsDone = false) {
           showPhotoGroupV56(cover);
         }
       });
+    }
+  }
+};
+/* Шапка, нижнее меню и числа на вкладках «Моих дел». */
+enhanceDesignV56.page = () => {
+  if (typeof user === 'undefined') return;
+  for (const [handler, name] of [
+    ['openNotifications()', 'bell'],
+    ['refreshAll()', 'refresh']
+  ]) {
+    const b = document.querySelector('header button[data-on-click="' + handler + '"]');
+    if (b && !b.dataset.headerLineV56) {
+      for (const n of [...b.childNodes]) if (n.nodeType === 3) n.remove();
+      const span = document.createElement('span');
+      span.className = 'line-icon-v56';
+      span.innerHTML = lineIconV56(name);
+      b.prepend(span);
+      b.dataset.headerLineV56 = 'true';
+    }
+  }
+  for (const button of document.querySelectorAll('.bottom .nav')) {
+    const icon = button.querySelector('i'),
+      name =
+        { home: 'home', catalog: 'grid', activity: 'heart', inbox: 'chat', social: 'people' }[button.dataset.page] ||
+        'grid';
+    if (icon && icon.dataset.lineV56 !== name) {
+      icon.dataset.lineV56 = name;
+      icon.innerHTML = lineIconV56(name);
     }
   }
   const own = user && refreshV164.own(); // новый аудит, п. 528: пока свои данные не загрузились, числа нет (а не «0»)
@@ -216,7 +219,7 @@ function enhanceDesignV56(root = document, iconsDone = false) {
   }
   workspace.counts(counts);
   if (mode === 'activity') activityTitleV164();
-}
+};
 let photoStateV56 = null;
 function showPhotoGroupV56(source) {
   const group = source.closest('.request-photo-gallery,.crowd-photos-v43,.photo-grid,.g-room-media,.request-cover') || source,
@@ -332,18 +335,20 @@ function appVersionV156() {
     ((document.querySelector('meta[name="gimmi-version"]')?.content || '').match(/v?(\d+(?:\.\d+)+)/) || [])[1] || ''
   );
 }
-let designQueuedV56 = false,
-  designScopeV94 = null;
+let designRootsV164 = null;
+/* PERF-001: разбираем только места, где что-то менялось; главную кнопку выбирают в блоке или форме целиком. */
+const designBlocksV164 = '.wish-footer,.card-primary-v34,.crowd-card-v44,.profile-shortcuts,form,.request-cover,.home-path-v32,.card-icon-v45';
 gimmiCore.dom.on(records => {
   if (records.every(r => r.target.closest?.('.action-icon,.tab-count-v56'))) return;
-  designScopeV94 = mutationScopeV94(records, designScopeV94);
-  if (!designScopeV94 || designQueuedV56) return;
-  designQueuedV56 = true;
+  const queued = designRootsV164;
+  designRootsV164 = uiIconRootsV164.places(records, designBlocksV164, queued);
+  if (queued) return;
   queueMicrotask(() => {
-    const root = designScopeV94 || document;
-    designQueuedV56 = false;
-    designScopeV94 = null;
-    enhanceDesignV56(root, true);
+    const roots = designRootsV164;
+    designRootsV164 = null;
+    if (!roots.size) return;
+    uiIconRootsV164.each(roots, root => enhanceDesignV56.place(root, true));
+    enhanceDesignV56.page();
   });
 });
 if (document.readyState === 'loading')

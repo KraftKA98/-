@@ -264,34 +264,27 @@
         line.outerHTML = selectMarkup(offer);
     }
   }
-  if (typeof compactOfferCardV34 === 'function') {
-    const base = compactOfferCardV34;
-    compactOfferCardV34 = function (offer) {
-      const html = base.apply(this, arguments);
-      fresh();
-      if (!offer?.id || typeof html !== 'string' || unavailable || !me()) return html;
-      try {
-        want(offer.id);
-        if (!cache.get(offer.id)?.status && !textTerm(offer) && !isGoods(offer)) return html;
-        const template = document.createElement('template');
-        template.innerHTML = html;
-        const card = template.content.firstElementChild;
-        if (!card) return html;
-        const block = document.createElement('template');
-        block.innerHTML = hostMarkup(offer);
-        const anchor = card.querySelector('[data-alt-flag-v117]') || card.querySelector('.offer-brief-v59');
-        if (anchor) anchor.after(block.content.firstElementChild);
-        else card.prepend(block.content.firstElementChild);
-        /* Точные данные о наличии уже показаны блоком выше: строку из текста описания не дублируем. */
-        if (cache.get(offer.id)?.status)
-          for (const row of card.querySelectorAll('.spec-list-v51 > div'))
-            if (row.querySelector('dt')?.textContent.trim() === 'Наличие') row.remove();
-        return card.outerHTML;
-      } catch {
-        return html;
-      }
-    };
-  }
+  gimmiCore.hooks.on('offer:card', ctx => {
+    const offer = ctx.offer;
+    fresh();
+    if (!offer?.id || unavailable || !me()) return;
+    want(offer.id);
+    if (!cache.get(offer.id)?.status && !textTerm(offer) && !isGoods(offer)) return;
+    const template = document.createElement('template');
+    template.innerHTML = ctx.html;
+    const card = template.content.firstElementChild;
+    if (!card) return;
+    const block = document.createElement('template');
+    block.innerHTML = hostMarkup(offer);
+    const anchor = card.querySelector('[data-alt-flag-v117]') || card.querySelector('.offer-brief-v59');
+    if (anchor) anchor.after(block.content.firstElementChild);
+    else card.prepend(block.content.firstElementChild);
+    /* Точные данные о наличии уже показаны блоком выше: строку из текста описания не дублируем. */
+    if (cache.get(offer.id)?.status)
+      for (const row of card.querySelectorAll('.spec-list-v51 > div'))
+        if (row.querySelector('dt')?.textContent.trim() === 'Наличие') row.remove();
+    ctx.html = card.outerHTML;
+  }, { module: 'availability-v119' });
 
   /* ---------- Действия в блоке ---------- */
   const armed = new WeakMap();
@@ -702,15 +695,11 @@
         }
       }, delay);
   };
-  if (typeof notificationActionMarkup === 'function') {
-    const base = notificationActionMarkup;
-    notificationActionMarkup = function (notice) {
-      if (notice && TITLES.has(notice.title) && notice.offer_id && notice.request_id) {
-        return `<button class="btn small" data-on-click="gimiAvailOpenV119('${safe(notice.request_id)}','${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть предложение</button>`;
-      }
-      return base.apply(this, arguments);
-    };
-  }
+  gimmiCore.hooks.on('notice:buttons', ctx => {
+    const notice = ctx.notice;
+    if (notice && TITLES.has(notice.title) && notice.offer_id && notice.request_id)
+      ctx.html = `<button class="btn small" data-on-click="gimiAvailOpenV119('${safe(notice.request_id)}','${safe(notice.offer_id)}','${safe(notice.id)}')">Открыть предложение</button>`;
+  }, { module: 'availability-v119' });
 
   /* Смена аккаунта: чужие данные о наличии не остаются в памяти. */
   document.addEventListener('gimmi:account', () => setTimeout(fresh, 0));

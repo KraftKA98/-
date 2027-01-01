@@ -332,7 +332,7 @@
   const startObserver = () =>
     gimmiCore.dom.on(() => {
       if (!paintTimer && me()) paintTimer = setTimeout(scan, 400);
-    });
+    }, { match: '[data-offer-rating],.seller-hero-v46' });
   if (document.body) startObserver();
   else addEventListener('DOMContentLoaded', startObserver);
 
@@ -350,14 +350,11 @@
   }
 
   /* ---------- AUD-060: уведомление «Пока нет предложений» — три действия ---------- */
-  if (typeof notificationActionMarkup === 'function') {
-    const base = notificationActionMarkup;
-    notificationActionMarkup = function (n) {
-      if (n && n.title === 'Пока нет предложений' && /^[0-9a-f-]{36}$/i.test(String(n.request_id || '')) && !n.offer_id)
-        return `<span data-nudge-v156="${n.request_id}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call">Позвать продавцов</button></span><button class="btn ghost" data-on-click="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`;
-      return base.apply(this, arguments);
-    };
-  }
+  gimmiCore.hooks.on('notice:buttons', ctx => {
+    const n = ctx.notice;
+    if (n && n.title === 'Пока нет предложений' && /^[0-9a-f-]{36}$/i.test(String(n.request_id || '')) && !n.offer_id)
+      ctx.html = `<span data-nudge-v156="${n.request_id}"><button type="button" class="btn" data-nudge-act="budget">Поднять бюджет</button><button type="button" class="btn ghost" data-nudge-act="city">Расширить город или доставку</button><button type="button" class="btn ghost" data-nudge-act="call">Позвать продавцов</button></span><button class="btn ghost" data-on-click="goToMatchedRequest('${n.request_id}','${n.id}')">Открыть желание</button>`;
+  }, { module: 'gimmi-v156' });
   // Кнопки уведомления работают до загрузки market-v156.js: первый щелчок загружает раздел.
   document.addEventListener('click', e => {
     const b = e.target instanceof Element ? e.target.closest('[data-nudge-act]') : null;
