@@ -13,12 +13,20 @@ if [[ "$source_files" == / || "$target_files" == / || "$source_files" -ef "$targ
   echo 'FAIL: требуются два независимых непересекающихся дерева файлов' >&2
   exit 2
 fi
+# OPS-008: база, сверенная сама с собой, тоже ничего не доказывает — даже если строки подключения разные.
+if [[ "$("$root/db-identity-v164.sh" "$1")" == "$("$root/db-identity-v164.sh" "$2")" ]]; then
+  echo 'FAIL: источник и цель — одна и та же база' >&2
+  exit 2
+fi
 "$root/move-manifest-v164.sh" "$1" "$source_files" > "$tmp/source"
 "$root/move-manifest-v164.sh" "$2" "$target_files" > "$tmp/target"
-# В итогах только количество проверенных объектов, не данные строк.
-summary() { awk -F'|' '{count[$1]++} END {for (k in count) print k "=" count[k]}' "$1" | sort | awk '{printf "%s%s", NR>1?", ":"",$0} END {print ""}'; }
-printf 'Сверено (источник): %s\n' "$(summary "$tmp/source")"
-printf 'Сверено (цель): %s\n' "$(summary "$tmp/target")"
+# В итогах только количество проверенных объектов, не данные строк. DEV-007: пустой итог — ошибка, а не «сверено».
+summary() { cut -d'|' -f1 "$1" | LC_ALL=C sort | uniq -c | awk '{ line = line (NR > 1 ? ", " : "") $2 "=" $1 } END { print line }'; }
+for side in source target; do
+  line=$(summary "$tmp/$side")
+  [[ "$line" == *=* ]] || { echo 'FAIL: итог сверки пуст' >&2; exit 2; }
+  if [[ $side == source ]]; then echo "Сверено (источник): $line"; else echo "Сверено (цель): $line"; fi
+done
 if ! cmp -s "$tmp/source" "$tmp/target"; then
   # Only component names/hashes, never raw values or data. No logs containing secrets.
   diff -u "$tmp/source" "$tmp/target" | sed -E 's/\|[a-f0-9]{64}$/|[hash]/' >&2 || true

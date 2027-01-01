@@ -21,6 +21,37 @@ let r=shell(step('Проверка секретов'),{DB:'',PASS:''});
 assert.equal(r.status,1);assert.match(r.stdout,/SUPABASE_DB_URL BACKUP_PASSPHRASE/);
 r=shell(step('Проверка секретов'),{DB:'not-a-real-connection',PASS:'too-short'});assert.equal(r.status,1);assert.match(r.stdout,/20 символов/);
 r=shell(step('Проверка секретов'),{DB:'not-a-real-connection',PASS:'dummy-test-not-real-secret'});assert.equal(r.status,0);
+// OPS-001: владелец видит, чего не хватает, где это взять и куда вставить; самые частые ошибки строки названы словами.
+const secrets=env=>{const f=path.join(os.tmpdir(),'gimmi-secrets-'+process.pid);fs.writeFileSync(f,'');const r=shell(step('Проверка секретов'),{DB:'x',PASS:'dummy-test-not-real-secret',KEY:'k',SECRET:'s',...env,GITHUB_STEP_SUMMARY:f});const sum=fs.readFileSync(f,'utf8');fs.unlinkSync(f);return{...r,sum};};
+r=secrets({DB:'',PASS:'',KEY:'',SECRET:''});assert.equal(r.status,1);
+for(const n of ['SUPABASE_DB_URL','BACKUP_PASSPHRASE','SUPABASE_S3_KEY_ID','SUPABASE_S3_SECRET'])assert(r.sum.includes('**'+n+'** — '),n);
+assert.match(r.sum,/Settings → Secrets and variables → Actions → New repository secret/);
+for(const [DB,why] of [['postgresql://postgres.a:[YOUR-PASSWORD]@h:5432/postgres',/YOUR-PASSWORD/],['postgresql://postgres:hidden@db.abc.supabase.co:5432/postgres',/Session pooler/],['postgresql://postgres.a:hidden@h.pooler.supabase.com:6543/postgres',/6543/]]){
+ r=secrets({DB});assert.equal(r.status,1);assert.match(r.stdout,why);assert(!(r.stdout+r.sum).includes('hidden'));
+}
+r=secrets({KEY:''});assert.equal(r.status,0);assert.match(r.stdout,/::warning::Не заданы: SUPABASE_S3_KEY_ID/);
+r=secrets({});assert.equal(r.status,0);assert.equal(r.stdout+r.sum,'');
+r=secrets({SECOND:'1',SECOND_BUCKET:'b'});assert.equal(r.status,0);assert.match(r.stdout,/BACKUP_SECOND_ENDPOINT BACKUP_SECOND_KEY_ID BACKUP_SECOND_SECRET/);
+// OPS-005: второй склад по умолчанию выключен; отправляется только зашифрованное, суммы сверяются после скачивания обратно.
+assert.match(workflow,/- name: Второй склад копий\n\s+if: \$\{\{ [^\n]*vars\.BACKUP_SECOND_ENABLED == '1' \}\}/);
+{
+ const d=fs.mkdtempSync(path.join(os.tmpdir(),'gimmi-second-'));
+ try{
+  fs.mkdirSync(path.join(d,'store'));
+  fs.writeFileSync(path.join(d,'rclone'),`#!/usr/bin/env node
+const fs=require('fs'),path=require('path'),[,,cmd,from,to]=process.argv,at=p=>p.startsWith('second:')?path.join(process.env.STORE,p.slice(7)):p;
+if(cmd!=='copyto')process.exit(2);
+fs.mkdirSync(path.dirname(at(to)),{recursive:true});fs.copyFileSync(at(from),at(to));
+if(process.env.DAMAGE&&to.startsWith('second:'))fs.appendFileSync(at(to),'!');
+`,{mode:0o700});
+  const sealed=path.join(d,'db.sql.gz.gpg'),plain=path.join(d,'db.sql');fs.writeFileSync(sealed,'sealed');fs.writeFileSync(plain,'secret');
+  const send=(file,env={})=>spawnSync('bash',['scripts/backup-second-v164.sh',file],{env:{...process.env,PATH:d+':'+process.env.PATH,STORE:path.join(d,'store'),SECOND_ENDPOINT:'https://s3.example.test',SECOND_BUCKET:'gimmi-copy',SECOND_KEY:'k',SECOND_SECRET:'hidden',...env},encoding:'utf8'});
+  let x=send(sealed);assert.equal(x.status,0,x.stderr);assert.match(x.stdout,/сверено файлов — 1/);assert(!x.stdout.includes('hidden'));
+  x=send(sealed,{DAMAGE:'1'});assert.equal(x.status,1);assert.match(x.stdout,/другая сумма/);
+  x=send(plain);assert.equal(x.status,1);assert.match(x.stdout,/Не зашифрованный/);
+  x=send(sealed,{SECOND_SECRET:''});assert.equal(x.status,1);assert.match(x.stdout,/не задано: SECOND_SECRET/);
+ }finally{fs.rmSync(d,{recursive:true,force:true});}
+}
 const storage=step('Копия файлов Storage, шифрование');
 for(const [KEY,SECRET] of [['','dummy'],['dummy',''],['','']]){
  r=shell(storage,{KEY,SECRET,PASS:'dummy-test-not-real-secret'});assert.equal(r.status,1);assert.match(r.stdout,/файлы НЕ скопированы/);assert(!r.stdout.includes('dummy'));
