@@ -90,22 +90,22 @@ function renderActivityV34() {
   $('activity').querySelector('.activity-tabs-v34').hidden = false;
   drafts.toggle();
   if (mode === 'activity') workspace.sync(mode); // п. 763: отметка раздела в боковом меню
-  activityTitleV164();
+  gimmiCore.activityTitle();
   window.activityTrimV164?.();
   activityShowV164();
 }
 /* DES-003: рядом с боковым меню вкладок нет — раздел и число записей называет заголовок. Числа считает design-v56. */
 const activityWideV164 = matchMedia('(min-width:1280px)');
-function activityTitleV164() {
+gimmiCore.activityTitle = () => {
   const wide = activityWideV164.matches && $('workNav')?.dataset.role === 'buyer' && !$('workNav').hidden,
     name = (wide || activityFocusV164) && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode],
     count = wide && !gimmiDrafts.view.open && $('activity').querySelector('.tab.active .tab-count-v56')?.textContent,
     text = (name || 'Мои дела') + (name && count > 0 ? ' · ' + count : ''),
     title = $('activity').querySelector('h1');
   if (title.textContent !== text) title.textContent = text;
-}
+};
 /* UX-009: «Собрать в план» — в меню «⋯», а рядом с боковым меню — кнопкой в заголовке. */
-function activityPlanV164(show = !!$('activityPlanV164')) {
+gimmiCore.activityPlan = (show = !!$('activityPlanV164')) => {
   let button = $('activityPlanV164');
   if (!show) return button?.remove();
   if (!button) {
@@ -120,8 +120,8 @@ function activityPlanV164(show = !!$('activityPlanV164')) {
   button.className = 'btn ghost' + (wide ? '' : ' block');
   if (wide) $('activityMoreV164').before(button);
   else $('activityMoreV164').lastElementChild.append(button);
-}
-activityWideV164.addEventListener('change', () => (activityPlanV164(), activityTitleV164()));
+};
+activityWideV164.addEventListener('change', () => (gimmiCore.activityPlan(), gimmiCore.activityTitle()));
 /* п. 629: под вкладками одна кнопка «Показать: в работе» вместо трёх рядов переключателей. Сами переключатели прежние:
    раскрываются по нажатию и закрываются, как только сделан выбор. */
 let activityShowOpenV164 = false,
@@ -191,7 +191,7 @@ function renderActivityListV34() {
     tools = $('activityToolsV34');
   if (!host || !tools) return;
   $('activityMoreV164').hidden = !user;
-  if (!user || activityMode !== 'requests') activityPlanV164(false);
+  if (!user || activityMode !== 'requests') gimmiCore.activityPlan(false);
   tools.innerHTML = '';
   void window.gimmiTasks?.load(true); // «Нужно сделать» (tasks-v164.js, есть только у вошедшего)
   if (!user) {
@@ -227,7 +227,7 @@ function renderActivityListV34() {
     const actor = user.id;
     void window.gimmiV156?.loadFlags().then(flags => {
       if (flags?.has('purchase_plan') && user?.id === actor && serial === activitySequenceV34)
-        activityPlanV164(true);
+        gimmiCore.activityPlan(true);
     });
     const rows = requests.filter(r => r.buyer_id === user.id && archiveWishV34(r) === activityArchiveV34).sort((a, b) => window.gimmiWishAsks(b) - window.gimmiWishAsks(a)); // те, что ждут ответа, — первыми
     /* Аудит 116, п. 689: строками, как «Предложения». */

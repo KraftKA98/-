@@ -99,8 +99,8 @@ function noticePicV164(n) {
    не трогаем: это встреча в своём городе. В письмах и на телефоне текст прежний. */
 const noticeMonthsV164 = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
   noticeStampV164 = new RegExp(`((?:пн|вт|ср|чт|пт|сб|вс), )?(\\d{1,2})(?: (${noticeMonthsV164.join('|')}),|\\.(\\d\\d)) (\\d\\d):(\\d\\d) (?:по Москве|\\(МСК(?:([+−-])(\\d+))?\\))`, 'g');
-function noticeTextV164(text, at) {
-  return String(text || '').replace(noticeStampV164, (all, week, day, word, number, hour, minute, sign, shift) => {
+gimmiCore.noticeText = (text, at) =>
+  String(text || '').replace(noticeStampV164, (all, week, day, word, number, hour, minute, sign, shift) => {
     if (week) return all;
     const month = word ? noticeMonthsV164.indexOf(word) : number - 1,
       zone = 3 + (shift ? (sign === '+' ? 1 : -1) * shift : 0),
@@ -110,13 +110,12 @@ function noticeTextV164(text, at) {
       time = near.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     return word ? `${near.getDate()} ${noticeMonthsV164[near.getMonth()]}, ${time}` : near.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + time;
   });
-}
 function noticeEntryV164(n, lead = true) {
   const name = lead ? noticeWishV164(n)?.title || n.subject || '' : '', turn = noticeNeedsReplyV36(n);
   const pausedOffer = /^Новое предложение/.test(n.title || '') && ['revoked','resuming'].includes(window.gimmiConsentStateV157?.());
   /* Название уже стоит строкой выше: в тексте его не повторяем. */
-  const own = window.gimmiNoticePast?.state(n) || noticeTextV164(n.body, n.created_at), body = name && own.startsWith(`«${name}»: `) ? own.slice(name.length + 4).replace(/^./, c => c.toUpperCase()) : own;
-  return `<article class="notif${n.read_at ? ' read' : turn ? ' is-turn' : ''}"><button type="button" class="notice-row-v164" data-action="notice-row" data-notice="${esc(n.id)}"${pausedOffer ? ' disabled' : ''}>${lead ? noticePicV164(n) : ''}<span class="notice-text-v164"><span class="notice-top-v164"><b>${esc(noticeTextV164(n.title, n.created_at))}</b>${gimmiCore.when(n.created_at)}</span>${name ? `<span class="notice-wish-v164"><span class="notice-title-v164">${esc(name)}</span></span>` : ''}<span class="notice-body-v164 small muted">${esc(body)}</span>${n.read_at ? '' : `<span class="sr-only">${turn ? 'Ждёт твоего ответа' : 'Новое'}</span>`}</span></button><span class="notice-acts-v164">${pausedOffer ? '' : notificationActionMarkup(n) + (window.gimmiOfferEdit?.reuseNotice(n) || '')}</span></article>`;
+  const own = window.gimmiNoticePast?.state(n) || gimmiCore.noticeText(n.body, n.created_at), body = name && own.startsWith(`«${name}»: `) ? own.slice(name.length + 4).replace(/^./, c => c.toUpperCase()) : own;
+  return `<article class="notif${n.read_at ? ' read' : turn ? ' is-turn' : ''}"><button type="button" class="notice-row-v164" data-action="notice-row" data-notice="${esc(n.id)}"${pausedOffer ? ' disabled' : ''}>${lead ? noticePicV164(n) : ''}<span class="notice-text-v164"><span class="notice-top-v164"><b>${esc(gimmiCore.noticeText(n.title, n.created_at))}</b>${gimmiCore.when(n.created_at)}</span>${name ? `<span class="notice-wish-v164"><span class="notice-title-v164">${esc(name)}</span></span>` : ''}<span class="notice-body-v164 small muted">${esc(body)}</span>${n.read_at ? '' : `<span class="sr-only">${turn ? 'Ждёт твоего ответа' : 'Новое'}</span>`}</span></button><span class="notice-acts-v164">${pausedOffer ? '' : notificationActionMarkup(n) + (window.gimmiOfferEdit?.reuseNotice(n) || '')}</span></article>`;
 }
 function noticeGroupV164(g) {
   const lead = g.rows.find(noticeNeedsReplyV36) || g.rows[0], rest = g.rows.filter(n => n !== lead), fresh = rest.filter(n => !n.read_at).length;

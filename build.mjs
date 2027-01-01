@@ -20,8 +20,13 @@ if (MINIFY) {
 }
 /* ГИММИ 158 (AUDIT-134): поддерживаемые браузеры (docs/browsers.md). Более новый синтаксис esbuild понижает до них. */
 const TARGET = ['chrome105', 'edge105', 'safari15.4', 'firefox121', 'ios15.4'];
+/* UX-014: размер шрифта в исходниках пишем в точках шкалы, посетителю он уходит в rem — страница слушается размера текста,
+   который человек выбрал в браузере. Меняем только font-size и font (в файлах стилей и в стилях из скриптов).
+   В тесном месте (меню внизу, вкладки) рост ограничен: min(var(--fs-13),max(13px,3.6vw)) — точки внутри max( остаются точками. */
+const rem = text => text.replace(/\bfont(?:-size)?:[^;{}"'`]*/g, rule => rule.replace(/(?<![\w.-]|max\()(\d+(?:\.\d+)?)px/g, (all, n) => (+n < 2 ? all : +n / 16 + 'rem')));
 /* Сжатие одного файла. Формат не задаётся: файл остаётся обычным скриптом, имена верхнего уровня сохраняются. */
 function shrink(kind, text, file) {
+  text = rem(text);
   if (!esbuild) return text;
   try { return esbuild.transformSync(text, { loader: kind, minify: true, charset: 'utf8', legalComments: 'none', sourcefile: file, target: TARGET }).code.trimEnd(); }
   catch (error) { console.error(`Не удалось сжать ${file}: ${error.message}`); process.exit(1); }

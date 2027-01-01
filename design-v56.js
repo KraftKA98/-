@@ -215,7 +215,7 @@ function enhanceDesignV56(root = document, iconsDone = false) {
     if (badge.textContent !== String(count)) badge.textContent = String(count);
   }
   workspace.counts(counts);
-  if (mode === 'activity') activityTitleV164();
+  if (mode === 'activity') gimmiCore.activityTitle();
 }
 let photoStateV56 = null;
 function showPhotoGroupV56(source) {

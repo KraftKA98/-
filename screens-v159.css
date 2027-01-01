@@ -284,10 +284,12 @@
     body:has(#workNav:not([hidden])) .app>header{padding-inline:max(20px,calc(50% - 794px)) max(56px,calc(50% - 736px))}
     /* Разделы «Моих дел» переключает меню: вкладки и «⋯» рядом с ним — повторы. У меню продавца разделов покупателя нет — там вкладки остаются. */
     body:has(#workNav[data-role=buyer]:not([hidden])) #activity :is(.activity-tabs-v34,#activityMoreV164){display:none}
-    #workNav>.btn{display:flex;align-items:center;gap:12px;padding-inline:12px}
+    #workNav>.btn{display:flex;align-items:center;gap:8px;padding-inline:12px}
     #workNav>.btn>.action-icon{margin:0}
     #workNav>.btn>.tab-count-v56{margin-left:auto}
     #workNav .switch154 .action-icon{display:none}
+    #workNav .switch154{flex-wrap:wrap}
+    #workNav .switch154>.btn{flex:1 0 auto}
     #workNav>.btn[aria-current=page]{background:var(--g-moss);color:var(--g-green)}
     /* п. 636: панель модератора — разделы столбцом слева, как меню кабинета; очередь и раздел справа */
     #adminContent:has(>.admin-tabs-v164){display:grid;grid-template-columns:246px minmax(0,1fr);gap:0 24px;align-items:start}
@@ -583,7 +585,7 @@
   @media(min-width:761px){.bottom .nav{white-space:nowrap}} /* «Мои дела» в шапке — в одну строку и на 1024 px */
   /* До 1024 px вместо сцены — три шага одной строкой под полем и ссылка на тот же пример. */
   .wf-short-v164{max-width:600px;margin-top:10px;font-size:var(--fs-14,14px);color:var(--g-muted)}
-  .wf-short-v164 ol{display:flex;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
+  .wf-short-v164 ol{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-weight:600;white-space:nowrap}
   .wf-short-v164 li+li::before{content:"→";margin:0 6px;color:var(--g-sage)}
   .wish-activity-v32:empty{display:none}
   @media(min-width:1024px){

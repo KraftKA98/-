@@ -69,7 +69,7 @@ ${S}.wbar-v164[hidden]{display:none}
 /* Главное действие не дублируется, пока его зеркальная кнопка в нижней полосе видна. */
 ${R}:has(.wbar-v164:not([hidden])) .next-step-v58 .state-action-v121 [data-wbar-source-v164]{display:none}
 ${R}:has(.wbar-v164:not([hidden])){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-${S}.wbar-v164>.btn{flex:1;min-width:0;margin:0;padding-inline:8px;white-space:nowrap}
+${S}.wbar-v164>.btn{flex:1;min-width:0;margin:0;padding-inline:8px;white-space:normal}
 ${S}.wbar-v164 .quick-card-actions-v45{flex:none;margin:0}
 }
 @media (min-width:1024px){

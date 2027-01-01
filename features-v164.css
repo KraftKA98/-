@@ -111,7 +111,7 @@ form.auth-form-v65>.social-auth-v73>span{grid-column:1 / -1;flex:none;font-size:
 .meet-how-v164 .meet-lead-v101{margin-top:6px;font-size:14px}
 
 .meet-filters-v101{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
-.meet-scope-v101{display:inline-flex;flex:none}
+.meet-scope-v101{display:inline-flex;flex:none;flex-wrap:wrap;max-width:100%}
 .meet-scope-v101 .tab{min-height:40px}
 .meet-scope-v101 .tab[aria-pressed=true]{background:var(--paper);color:var(--graphite);box-shadow:var(--shadow-1)}
 .meet-city-v101{flex:1;max-width:240px;min-width:0}
@@ -1264,7 +1264,7 @@ summary>.ui-icon,h2>.ui-icon,h3>.ui-icon,b>.ui-icon{color:var(--g-green)}
 
 /* ===== a11y-v157 ===== */
 /* CL2-UX-10: доступность — ссылка «к содержимому», видимый фокус, области нажатия */
-.skip-v157{position:fixed;left:12px;top:-60px;z-index:3000;padding:12px 16px;border-radius:var(--g-radius-md,14px);background:var(--g-green);color:var(--g-surface);font-weight:750;text-decoration:none;transition:top var(--motion-fast)}
+.skip-v157{position:fixed;left:12px;top:-9em;max-width:calc(100% - 24px);z-index:3000;padding:12px 16px;border-radius:var(--g-radius-md,14px);background:var(--g-green);color:var(--g-surface);font-weight:750;text-decoration:none;transition:top var(--motion-fast)}
 .skip-v157:focus,.skip-v157:focus-visible{top:12px;outline:2px solid var(--g-surface);outline-offset:2px}
 #main:focus{outline:none}
 :where(a,button,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--g-green);outline-offset:2px}
