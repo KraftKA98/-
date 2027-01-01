@@ -10,6 +10,13 @@ const check = (name, ok, more) => { console.log((ok ? 'ok    ' : 'FAIL  ') + nam
   S.admin(`insert into public.hochu_owners (user_id) values (${q(owner.id)}) on conflict do nothing;
     delete from gimmi_ops_v151.backups;
     insert into gimmi_ops_v151.backups (kind, made_at, ok, bytes) values ('db', now() - interval '20 hours', true, 1048576), ('storage', now() - interval '20 hours', true, 1048576), ('restore_check', now() - interval '120 days', true, null);`);
+  // Миграция 20270201100100 может быть ещё не применена: тогда плиток и раздела нет, а остальное работает как прежде.
+  const fresh = one(`select to_regprocedure('gimmi_core.stalled_deals()') is not null`) === 't';
+  const buyer = S.addUser('op-buyer' + n), seller = S.addUser('op-seller' + n);
+  S.admin(`set session_replication_role = replica; delete from public.hochu_admins where user_id = ${q(buyer.id)}; do $$ declare r uuid; o uuid; begin
+    insert into public.requests (buyer_id, title, category, city, budget, created_at, expires_at) values (${q(buyer.id)}, 'Дубовый стол ${n}', 'Мебель', 'Пермь', 9000, now() - interval '20 days', now() + interval '20 days') returning id into r;
+    insert into public.offers (request_id, seller_id, price, description, created_at) values (r, ${q(seller.id)}, 8000, 'Есть', now() - interval '19 days') returning id into o;
+    insert into public.deals (request_id, offer_id, buyer_id, seller_id, selected_at, offer_price) values (r, o, ${q(buyer.id)}, ${q(seller.id)}, now() - interval '9 days', 8000); end $$`);
   const port = Number(process.env.STAND_PORT || 9510), origin = `http://localhost:${port}/`, server = await S.serve(port);
   const browser = await pw.chromium.launch(process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE, args: ['--no-sandbox'] } : {});
   const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, name + '.png') }); };
@@ -59,6 +66,28 @@ const check = (name, ok, more) => { console.log((ok ? 'ok    ' : 'FAIL  ') + nam
       const line = p.locator('[data-restore-check]'); await line.waitFor({ timeout: 20000 });
       check(tag + 'ADM-006: давняя проверка восстановления выделена, возраст виден; свежие копии — нет', await line.getAttribute('role') === 'alert' && /120 дн\. назад/.test(await line.innerText()) && await p.locator('[data-c157-ops] [role=alert]').count() === 1, await line.innerText());
       await line.scrollIntoViewIfNeeded(); await shot(p, `backup-${w}`);
+      const tiles = await p.evaluate(async () => { closeModal?.(); await navigate('owner'); for (let i = 0; i < 80 && !document.querySelector('#todayV157 .today-tile-v157'); i++) await new Promise(r => setTimeout(r, 100)); return [...document.querySelectorAll('#todayV157 .today-tile-v157')].map(t => t.innerText.replace(/\s+/g, ' ')); });
+      if (!fresh) check(tag + 'старая база: «Сегодня» прежняя — шесть чисел', tiles.length === 6, tiles);
+      else {
+        check(tag + 'ADM-001: сделки без движения, копии и сбои — в «Сегодня»', tiles.length === 9 && tiles.some(x => /сделок без движения дольше 3 дней, самая старая — \d+ дн/.test(x)) && tiles.some(x => /^20 ч копии базы и файлов; восстановление проверено: 120 дн/.test(x)) && tiles.some(x => /сбоев/.test(x)), tiles);
+        check(tag + 'BIZ-001: письма в очереди и доля авторов со связью вне сайта', /придёт уведомление вне сайта: \d+ из \d+.*Писем в очереди: \d+/.test(await p.innerText('#todayV157')), await p.innerText('#todayV157'));
+        await shot(p, `tiles-${w}`);
+        await p.evaluate(() => showControlV156('market'));
+        const row = p.locator('[data-stalled]', { hasText: 'Дубовый стол ' + n }); await row.waitFor({ timeout: 20000 });
+        check(tag + 'ADM-002: желание, этап, чей шаг, сколько стоит — без имён и цен', /стоит 9 дн · продавец выбран · оба ещё не согласовали условия/.test(await row.innerText()) && !/op-buyer|8 000/.test(await row.innerText()), await row.innerText());
+        if (w === 390) { await row.locator('[data-c156-act=remind]').click(); await p.waitForFunction(() => [...document.querySelectorAll('[data-stalled] [data-c156-act=remind]')].some(b => b.textContent === 'Напомнили'), null, { timeout: 10000 }).catch(() => null); check('ADM-002: напоминание ушло обеим сторонам', one(`select count(*) from public.notifications where recipient_id in (${q(buyer.id)}, ${q(seller.id)}) and title = 'Сделка ждёт следующего шага'`) === '2'); }
+        else check(tag + 'ADM-002: недавно напомнили — кнопка выключена', await row.locator('[data-c156-act=remind]').isDisabled());
+        await row.scrollIntoViewIfNeeded(); await shot(p, `stalled-${w}`);
+        await p.evaluate(() => showControlV156('concierge:day')); await p.waitForSelector('[data-c164-filter=older]', { timeout: 20000 });
+        check(tag + 'ADM-003: плитка открывает тот же отбор — «дольше суток»', await p.locator('[data-c164-filter=older]').inputValue() === '1' && /дольше суток/.test(await p.innerText('[data-c164-count]')));
+      }
+      await p.evaluate(async () => { closeModal?.(); await navigate('admin'); adminSwitchSection('audit'); });
+      const pick = p.locator('#adminAuditKind'); await pick.waitFor({ state: 'attached', timeout: 20000 });
+      await p.evaluate(() => { const el = document.getElementById('adminAuditKind'); el.value = 'settings'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await p.waitForFunction(f => { const x = document.getElementById('adminAuditResults')?.textContent || ''; return f ? /функция: Проверка сеанса/.test(x) : x && !/Загрузка/.test(x); }, fresh, { timeout: 10000 }).catch(() => null);
+      const journal = await p.evaluate(() => document.getElementById('adminAuditResults')?.textContent || '');
+      check(tag + 'ADM-005: «Права и настройки» в «Истории»', fresh ? /Выключена функция: Проверка сеанса/.test(journal) && /Проверка выключателя/.test(journal) : journal.length > 0 && !/Загрузка|Не удалось/.test(journal), journal.slice(0, 300));
+      await shot(p, `journal-${w}`);
       await st.ctx.close();
     }
   } catch (e) { console.error(e); failed++; }

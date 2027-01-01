@@ -117,6 +117,17 @@ select 'DIFF ' || who || ' | ' || f || ' | ' || coalesce(what, '') from t_diff; 
 rollback;
 `;
 const out = execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { input: sql, encoding: 'utf8', env: { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'gimi_full' }, maxBuffer: 1e8, stdio: ['pipe', 'pipe', 'inherit'] });
+// Индекс поиска не мешает писать: человек создаёт и правит своё желание под своей ролью.
+const who = execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { encoding: 'utf8', env: { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: process.env.STAND_DB || 'pw_main' }, input: `begin;
+create temp table me as select gen_random_uuid() as id; grant all on me to authenticated;
+set local session_replication_role = replica; insert into auth.users (id, email, email_confirmed_at, created_at) select id, id || '@test.local', now(), now() - interval '9 days' from me; insert into public.profiles (id, display_name, city) select id, 'Тест', 'Пермь' from me on conflict do nothing; set local session_replication_role = origin;
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', id)::text, true) as x from me \\gset
+set local role authenticated;
+insert into public.requests (buyer_id, title, description, category, city, budget) select id, 'Ищу самовар', 'Угольный, на пять литров', 'Другое', 'Пермь', 5000 from me;
+update public.requests set title = 'Ищу тульский самовар' where buyer_id = (select id from me);
+select count(*) from public.requests where title = 'Ищу тульский самовар' and buyer_id = (select id from me); rollback;` }).trim();
+if (who !== '1') { console.error('FAIL желание под своей ролью не записалось: ' + who); process.exit(1); }
+console.log('ok   человек создаёт и правит желание при индексе поиска');
 const diff = out.split('\n').filter(l => l.startsWith('DIFF')), same = Number(/^SAME (\d+)/m.exec(out)?.[1]);
 diff.forEach(l => console.log('FAIL  ' + l));
 if (diff.length || !(same > 180)) { console.log(`Итог: расхождений ${diff.length}, сравнений ${same}`); process.exit(1); }

@@ -97,6 +97,7 @@
     "sections_v158_test.sql",
     "export_v158_test.sql",
     "catalog_counts_v158_test.sql",
+    "owner_panel_test.sql",
     "threads_v158_test.sql",
     "market_v156_test.sql",
     "outbox_v159_test.sql",

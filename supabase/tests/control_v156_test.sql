@@ -47,6 +47,8 @@ do $$ declare r uuid; o uuid; d uuid; begin
   values (r, o, pg_temp.u(3), pg_temp.u(4), 'completed', now() - interval '40 hours', now() - interval '10 hours', 900) returning id into d;
   insert into public.seller_reviews (deal_id, buyer_id, seller_id, rating, comment) values (d, pg_temp.u(3), pg_temp.u(4), 5, 'ок');
   r := pg_temp.mk_wish(pg_temp.u(3), interval '50 hours'); perform pg_temp.mk_offer(r, pg_temp.u(4), interval '30 hours');
+  perform pg_temp.mk_wish(pg_temp.u(4), interval '50 hours');
+  -- ADM-003: желание ограниченного аккаунта в сводки не входит.
   perform pg_temp.mk_wish(pg_temp.u(5), interval '50 hours');
   insert into public.hochu_reports (reporter_id, target_type, target_id, reason) values (pg_temp.u(4), 'seller', pg_temp.u(3), 'spam');
   insert into public.hochu_suspensions (user_id, reason) values (pg_temp.u(5), 'Тестовая блокировка');

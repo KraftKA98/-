@@ -10,6 +10,8 @@ create extension if not exists pg_trgm with schema extensions;
 create or replace function gimmi_core.wish_text(t text, d text, c text, ci text) returns text
 language sql immutable parallel safe set search_path = '' as $$ select lower(pg_catalog.concat_ws(' ', t, d, c, ci)) $$;
 revoke all on function gimmi_core.wish_text(text, text, text, text) from public, anon, authenticated;
+-- Индекс по выражению считает базовая операция от имени того, кто пишет желание: без этого права желание не создать и не изменить.
+grant execute on function gimmi_core.wish_text(text, text, text, text) to authenticated, service_role;
 
 create or replace function gimmi_core.like_text(t text) returns text
 language sql immutable parallel safe set search_path = '' as $$ select replace(replace(replace(t, '\', '\\'), '%', '\%'), '_', '\_') $$;
