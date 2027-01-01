@@ -61,7 +61,7 @@
     if (!ready || typeof fetch !== 'function') return;
     const session = storedSession();
     // 164.3.78 (п. 088): на устройстве есть вход — код кабинета скачивается сразу, вместе с остальными файлами.
-    if (!session || session.uid) W.gimmiCore.preload('account-v164.js');
+    if (!session || session.uid) for (const file of ['windows-v164.js', 'account-v164.js']) W.gimmiCore.preload(file);
     if (!session || navigator.onLine === false) return; // офлайн помечает сохранённую ленту основной код, а не свежая ранняя отрисовка
     const saved = cached(session.uid);
     if (saved) { begin(session.uid, Promise.resolve(saved), false); return; }

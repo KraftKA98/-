@@ -5,6 +5,7 @@
 // только внутренние имена функций. Имена верхнего уровня (общие функции и переменные, которые зовут другие файлы и
 // обработчики onclick) не меняются, поэтому поведение остаётся прежним. Нужен один раз: npm install.
 //   node build.mjs --no-minify   — собрать без сжатия (для отладки: в браузере будет исходный текст)
+import { keepVersions } from './scripts/ci/lazy-history-v164.mjs';
 import { noticeChanges } from './scripts/consent-revisions-v157.mjs';
 import { sitePolicy, backendOrigin } from './scripts/csp-v164.mjs';
 import { collect, problems, stamp } from './scripts/handler-calls-v164.mjs';
@@ -43,12 +44,44 @@ if (vendorJs.length !== 1) { console.error('В vendor/ должен быть р�
 const SUPABASE_JS = 'vendor/' + vendorJs[0];
 const SUPABASE_SRI = 'sha384-' + createHash('sha384').update(readFileSync(SUPABASE_JS)).digest('base64');
 const origin = backendOrigin(readFileSync('config.js', 'utf8'));
-const source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE).replace('%BACKEND_PRECONNECT%', origin ? '<link rel="preconnect" href="' + origin + '" crossorigin>' : '').replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
+let source = readFileSync('index.src.html', 'utf8').replaceAll('%SITE%', SITE).replace('%BACKEND_PRECONNECT%', origin ? '<link rel="preconnect" href="' + origin + '" crossorigin>' : '').replaceAll('%SUPABASE_JS%', SUPABASE_JS).replaceAll('%SUPABASE_SRI%', SUPABASE_SRI);
 const host = new URL(SITE).hostname; // для кириллического домена здесь уже punycode
 if (!host.endsWith('.github.io')) writeFileSync('CNAME', host + '\n');
 for (const file of readdirSync('.')) if (/^bundle-\d+-[0-9a-f]{10}\.(js|css)$/.test(file)) unlinkSync(file);
-let count = 0, accountJs = '';
+let count = 0, accountJs = '', windowsJs = '';
 const stats = [];
+/* Аудит 164.3.136 (DEV-005, PERF-005): «код окон» — модули, которые нужны только в открытом окне. Тег модуля остаётся в
+   index.src.html (он задаёт порядок), но сборка вынимает его из стартовых файлов и кладёт в lazy/windows-v164-<хэш>.js;
+   загрузкой и заглушками занимается late-v164.js. Модуль сюда можно, если до открытия окна он ничего не рисует и не ждёт
+   событий запуска. Функции, которые зовёт остальной сайт, сборка находит сама: async и open… — вызов с загрузкой. */
+const windows = ['saved-searches.js', 'offer-details.js', 'auction-notifications.js', 'request-questions.js', 'deal-flow.js', 'trust-tools.js', 'growth-core.js',
+  'archives-protection.js', 'negotiation-referrals.js', 'merchant-network.js', 'demand-map.js', 'catalog-import.js', 'user-page.js', 'profile-support-v30.js',
+  'chat-files-v30.js', 'deal-schedule-v32.js', 'outcomes-v33.js', 'chat-catalog-v37.js', 'decision-v53.js', 'form-photos-v164.js', 'comparison-comfort-v54.js',
+  'chat-comfort-v54.js', 'voice-v55.js', 'delivery-v117.js', 'shops-v148.js', 'tradein-v157.js'];
+/* До загрузки кода окон этим функциям делать нечего: убирать, сбрасывать и подгонять ещё нечего, меню кабинета перерисует вход. */
+const lateQuiet = ['syncQuestionIdentity', 'resetOutcomesV33', 'discardChatDraftV30', 'cleanupChatV37', 'cleanupVoiceV55', 'cleanupOfferMediaV54',
+  'viewportComfortV54', 'prepareVoiceButtonV55', 'growChatTextV54', 'fullProfileMenuV36'];
+const late = (() => {
+  const code = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '');
+  const roots = readdirSync('.').filter(f => f.endsWith('.js') && !/^(?:bundle-|sw|handlers-v164)/.test(f) && !windows.includes(f));
+  const rest = new Set((roots.map(f => code(readFileSync(f, 'utf8'))).join('\n') + source).match(/[\w$]+/g));
+  const names = { open: [], text: [], quiet: [] }, kinds = new Map();
+  for (const file of windows) for (const [, wait, name] of readFileSync(file, 'utf8').matchAll(/^(async )?function ([\w$]+)/gm)) {
+    if (!rest.has(name)) continue;
+    const kind = lateQuiet.includes(name) ? 'quiet' : wait || /^open[A-Z]/.test(name) ? 'open' : 'text';
+    if (kinds.has(name)) throw Error('Код окон: ' + name + ' объявлена дважды');
+    kinds.set(name, kind); names[kind].push(name);
+  }
+  const lost = lateQuiet.filter(name => !kinds.has(name));
+  if (lost.length) throw Error('Код окон: нет функций ' + lost.join(', ') + ' — поправь список lateQuiet');
+  /* Наружная функция получает имя имя$L: в window остаётся заглушка, которую уже могли дополнить другие модули. */
+  const body = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/^(async )?function ([\w$]+)/gm, (all, wait = '', name) => (kinds.has(name) ? `${wait}function ${name}$L` : all));
+  return { names, body, head: `gimmiLate.take({${[...kinds.keys()].map(name => `${name}:${name}$L`).join(',')}});\n` };
+})();
+const cut = source;
+source = source.replace(/<script src="\.\/([\w.-]+\.js)(?:\?[^"]*)?"><\/script>/g, (all, file) => (windows.includes(file) ? '' : all));
+const windowsOrder = [...cut.matchAll(/<script src="\.\/([\w.-]+\.js)/g)].map(m => m[1]).filter(file => windows.includes(file));
+if (windowsOrder.length !== windows.length) throw Error('Код окон: нет тега в index.src.html — ' + windows.filter(file => !windowsOrder.includes(file)).join(', '));
 /* ГИММИ 159.3 (AUDIT-039): слои каскада. Порядок задан первым правилом страницы (index.src.html, frameGuardV133):
    @layer reset, tokens, legacy, components, screens. Все прежние стили (файлы и встроенный <style>) сборка кладёт
    в слой legacy — порядок внутри слоя тот же, поэтому прежние правила действуют как раньше. Новые компоненты
@@ -72,6 +105,7 @@ const brandFields = { 'car-brands.js': ['carBrandDirectory', ['name','slug']], '
 function runtimeText(file) {
   const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   if (file === 'docs-v164.js') return text.replace('/* DOC_NOTICE_CHANGES */ {}', JSON.stringify(noticeChanges()));
+  if (file === 'late-v164.js') return text.replace("{ open: '', text: '', quiet: '' }", JSON.stringify(Object.fromEntries(Object.entries(late.names).map(([kind, list]) => [kind, list.join(' ')]))));
   const spec = MINIFY && brandFields[file];
   if (!spec) return text;
   const [name, keys] = spec, rows = runInNewContext(text + '\n' + name, Object.create(null), { timeout: 1000 });
@@ -163,8 +197,8 @@ writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xm
 if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'prodavcam/', 'biznesu/', 'docs.html', 'terms.html', 'posting-rules.html', 'prohibited.html', 'rules.html', 'privacy.html', 'consent.html'].map(page => `  <url><loc>${SITE}${page}</loc></url>`).join('\n')}\n</urlset>\n`);
 /* ГИММИ 164.3.35 (аудит, п. 104): разделы «по требованию» получают имена с отпечатком содержимого — lazy/<имя>-<хэш>.js,
    как bundle-*. Список имён вшивается в страницу (<meta name="gimmi-lazy">), gimmiCore.lazy берёт адрес из него.
-   Вкладка, открытая до выпуска, продолжает получать свои файлы: файлы трёх последних версий из release.json
-   остаются в папке lazy (журнал — lazy/manifest.json). Раздел — корневой *.js, не подключённый в index.src.html
+   Вкладка, открытая до выпуска, продолжает получать свои файлы: прежние файлы остаются в папке lazy 14 дней
+   после выхода новой версии (журнал — lazy/manifest.json). Раздел — корневой *.js, не подключённый в index.src.html
    напрямую и упомянутый строкой 'имя.js' в другом скрипте. */
 {
   const direct = new Set([...source.matchAll(/<script src="\.\/([\w.-]+\.js)"/g)].map(m => m[1]));
@@ -186,21 +220,23 @@ if (!existsSync('sitemap.xml')) writeFileSync('sitemap.xml', `<?xml version="1.0
     'updated-v124.js', 'upload-v127.js', 'transcript-local-v135.js', 'chat-v137.js',
     'photo-auth-v147.js', 'safety-v151.js', 'insight-v151.js', 'live-v151.js', 'ops-v151.js', 'seller-offer-v164.js', 'chosen-v157.js',
     'tasks-v164.js', 'notices-v157.js', 'seller-home-v157.js', 'chat-head-v157.js', 'badge-v157.js', 'seller-status-v164.js', 'room-entry-v164.js', 'name-ask-v164.js', 'assist-entry-v164.js', 'paused-v164.js', 'fair-entry-v164.js', 'standing-entry-v164.js', 'repute-entry-v164.js', 'wish-match-entry-v164.js', 'wish-own-v164.js'];
-  {
-    const code = account.map(file => `/* ${file} */\n` + shrink('js', readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), file)).join('\n;\n') + '\n';
-    const name = `lazy/account-v164-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
+  const group = (title, files, text = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), head = '') => {
+    const code = head + files.map(file => `/* ${file} */\n` + shrink('js', text(file), file)).join('\n;\n') + '\n';
+    const name = `lazy/${title}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
     if (!existsSync(name) || readFileSync(name, 'utf8') !== code) writeFileSync(name, code);
-    map.push(['account-v164.js', name]);
-    accountJs = name;
-    stats.push(`${name}: ${account.length} файлов, ${Math.round(code.length / 1024)} КБ`);
-  }
+    map.push([title + '.js', name]);
+    stats.push(`${name}: ${files.length} файлов, ${Math.round(code.length / 1024)} КБ`);
+    return name;
+  };
+  accountJs = group('account-v164', account);
+  windowsJs = group('windows-v164', windowsOrder, late.body, late.head);
   const version = JSON.parse(readFileSync('release.json', 'utf8')).version;
   let log = { versions: [] };
   try { log = JSON.parse(readFileSync('lazy/manifest.json', 'utf8')); } catch { /* первая сборка: журнала ещё нет */ }
-  const versions = [{ version, files: map.map(([, name]) => name) }, ...(log.versions || []).filter(v => v.version !== version)].slice(0, 3);
+  const versions = keepVersions({ version, files: map.map(([, name]) => name) }, log.versions || []);
   const keep = new Set(versions.flatMap(v => v.files));
   for (const f of readdirSync('lazy')) if (f.endsWith('.js') && !keep.has('lazy/' + f)) unlinkSync('lazy/' + f);
-  writeFileSync('lazy/manifest.json', JSON.stringify({ comment: 'Создаётся build.mjs: файлы разделов трёх последних версий.', versions }, null, 1) + '\n');
+  writeFileSync('lazy/manifest.json', JSON.stringify({ comment: 'Создаётся build.mjs: файлы разделов текущей версии и прежних — 14 дней после их замены (lazy-history-v164.mjs).', versions }, null, 1) + '\n');
   // В странице — только отпечаток: «имя.js=хэш» → lazy/имя-хэш.js (бюджет размера index.html).
   // Стоит до первого скрипта: boot-v156.js берёт отсюда адрес кода кабинета.
   const firstScript = html.indexOf('<script src="./bundle-');
@@ -272,5 +308,5 @@ const scripts=[...html.matchAll(/<script src="\.\/([^"?]+\.js)/g)].map(m=>m[1]);
 const sheets=[...html.matchAll(/<link rel="stylesheet"(?![^>]*data-dark-v164)[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
 const darkSheets=[...html.matchAll(/<link rel="stylesheet"[^>]*data-dark-v164[^>]*href="\.\/([^"?]+\.css)/g)].map(m=>m[1]);
 // 164.3.78: accountJs — код кабинета, только у вошедшего; к js (загрузка гостя) он прибавляется.
-const metrics={build,html:size(['index.html']),js:size(scripts),accountJs:size([accountJs]),css:size(sheets),darkCss:size(darkSheets)};
+const metrics={build,html:size(['index.html']),js:size(scripts),accountJs:size([accountJs]),windowsJs:size([windowsJs]),css:size(sheets),darkCss:size(darkSheets)};
 writeFileSync('performance.json',JSON.stringify(metrics)+'\n');

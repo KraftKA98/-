@@ -1,6 +1,6 @@
 // ГИММИ 164.3.35 (аудит, п. 104): разделы «по требованию» с отпечатком в имени.
 // 1) Каждое имя из <meta name="gimmi-lazy"> собранной страницы есть в папке lazy и соответствует своему разделу.
-// 2) Журнал lazy/manifest.json хранит не больше трёх версий, текущая — первая; все их файлы на месте (вкладка,
+// 2) Журнал lazy/manifest.json хранит прежние версии 14 дней после замены (FIX-012), текущая — первая; все их файлы на месте (вкладка,
 //    открытая до выпуска, получает свои файлы), лишних файлов в папке нет.
 // 4) Код общей загрузки не дополняет при запуске функции из кода кабинета: их там ещё нет, и дополнение молча не
 //    сработало бы (так в 164.3.78 чуть не пропали предупреждения о мошенничестве в переписке).
@@ -10,6 +10,7 @@
 // 3) Ядро загружает раздел по имени из списка, а без списка — прежним адресом с номером сборки.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { KEEP_DAYS, VERSIONS_MAX } from '../../scripts/ci/lazy-history-v164.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = f => readFileSync(new URL(f, root), 'utf8');
@@ -18,19 +19,20 @@ const meta = (html.match(/<meta name="gimmi-lazy" content="([^"]*)">/) || [])[1]
 assert(meta, 'в index.html нет списка разделов');
 const pairs = meta.split(' ').map(p => p.split('=')).map(([f, h]) => [f, 'lazy/' + f.replace(/\.js$/, '') + '-' + h + '.js']);
 assert(pairs.length >= 20, 'разделов в списке: ' + pairs.length);
+const GROUPS = ['account-v164.js', 'windows-v164.js'];
 for (const [file, name] of pairs) {
   assert.match(name, new RegExp('^lazy/' + file.replace(/\.js$/, '').replace(/\./g, '\\.') + '-[0-9a-f]{10}\\.js$'), file);
   assert(existsSync(new URL(name, root)), 'нет файла ' + name);
-  // account-v164.js собирается из списка модулей в build.mjs (164.3.78), отдельного исходника у него нет.
-  assert(file === 'account-v164.js' || existsSync(new URL(file, root)), 'нет исходника ' + file);
+  // account-v164.js и windows-v164.js собираются из списков модулей в build.mjs (164.3.78 и DEV-005), отдельного исходника у них нет.
+  assert(GROUPS.includes(file) || existsSync(new URL(file, root)), 'нет исходника ' + file);
 }
-for (const must of ['account-v164.js', 'market-v156.js', 'alice-v146.js', 'meet-v101.js', 'qrcode-generator-1.4.4.js', 'cities-data.js'])
+for (const must of [...GROUPS, 'market-v156.js', 'alice-v146.js', 'meet-v101.js', 'qrcode-generator-1.4.4.js', 'cities-data.js'])
   assert(pairs.some(([f]) => f === must), 'нет раздела ' + must);
 assert(!pairs.some(([f]) => /^(sw|core-helpers-v156)\.js$/.test(f)), 'в список попал файл оболочки');
 
 const log = JSON.parse(read('lazy/manifest.json'));
 const version = JSON.parse(read('release.json')).version;
-assert(log.versions.length >= 1 && log.versions.length <= 3, 'версий в журнале: ' + log.versions.length);
+assert(log.versions.length >= 1 && log.versions.length <= VERSIONS_MAX && log.versions.slice(1).every((v, i) => Date.now() - log.versions[i].at <= (KEEP_DAYS + 1) * 86400000), 'версий в журнале: ' + log.versions.length);
 assert.equal(log.versions[0].version, version);
 assert.deepEqual([...log.versions[0].files].sort(), pairs.map(([, n]) => n).sort());
 const keep = new Set(log.versions.flatMap(v => v.files));
@@ -60,12 +62,32 @@ for (const file of cabinet)
    Разделы модерации дополняют панель, когда она уже открыта (installAdmin), — это работает. */
 const LATE = new Set(['adminSectionTabs', 'adminSwitchSection', 'renderAdminPanel']);
 for (const file of cabinet) code.set(file, clean(read(file)));
-for (const [file] of pairs.filter(([f]) => f.endsWith('.js') && f !== 'account-v164.js'))
+for (const [file] of pairs.filter(([f]) => f.endsWith('.js') && !GROUPS.includes(f)))
   for (const [, name] of clean(read(file)).matchAll(/^(?:async )?function ([A-Za-z]\w*)/gm)) {
     if (LATE.has(name) || [...code.values()].some(text => declared(text, name))) continue;
     for (const [other, text] of code)
       assert(!new RegExp('(?:^|[^\\w.$])' + name + ' = (?:async )?(?:function|\\()|= ' + name + ';').test(text), `${other} дополняет ${name}, но ${file} загружается по требованию: вызови модуль из самого файла`);
   }
+/* Аудит 164.3.136, DEV-005 и PERF-005: код окон. Модули вынуты из стартовых файлов; каждая функция, которую зовёт остальной
+   сайт, есть в списке заглушек и в самом файле под именем имя$L; до открытия окна модуль не ждёт событий запуска. */
+{
+  const list = [...read('build.mjs').match(/const windows = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const start = [...html.matchAll(/<script src="\.\/(bundle-[^"]+)"/g)].map(m => read(m[1])).join('\n'), body = read(pairs.find(([f]) => f === 'windows-v164.js')[1]);
+  assert(list.length >= 20 && list.every(f => common.includes(f) && !cabinet.includes(f)), 'модуль кода окон: тег в index.src.html есть, в списке account его нет');
+  for (const f of list) assert(body.includes('/* ' + f + ' */') && !start.includes('/* ' + f + ' */'), f + ' — только в коде окон');
+  const [, ...lists] = start.match(/\{open:"([\w$ ]*)",text:"([\w$ ]*)",quiet:"([\w$ ]*)"\}/);
+  const stubs = Object.fromEntries(['open', 'text', 'quiet'].map((kind, i) => [kind, lists[i].split(' ').filter(Boolean)]));
+  const names = Object.values(stubs).flat();
+  assert(stubs.open.includes('openDealFlow') && stubs.text.includes('offerTerms') && stubs.quiet.includes('cleanupChatV37'), 'заглушки трёх видов');
+  assert(names.length > 80 && new Set(names).size === names.length, 'имён заглушек: ' + names.length);
+  for (const name of names) assert(body.includes('function ' + name + '$L(') && new RegExp('\\b' + name.replace('$', '\\$') + ':' + name.replace('$', '\\$') + '\\$L\\b').test(body), 'в коде окон нет ' + name);
+  const outside = [...code].filter(([f]) => !list.includes(f)).map(([, text]) => text).join('\n');
+  for (const f of list) {
+    for (const [, name] of code.get(f).matchAll(/^(?:async )?function ([\w$]+)/gm))
+      assert(names.includes(name) || !new RegExp('(?<![\\w$.])' + name + '\\(').test(outside), `${name} (${f}) зовёт остальной сайт, а заглушки нет`);
+    assert(!/addEventListener\(\s*'(?:DOMContentLoaded|load|gimmi:account)'/.test(code.get(f)), f + ' ждёт события запуска: в код окон его нельзя');
+  }
+}
 /* п. 802: собираем все имена нажатий по исходникам. */
 /* Имя собирается из частей или передаётся переменной — перечисли здесь, какие имена получаются. */
 const COMPUTED = {

@@ -390,6 +390,7 @@
     '. Проверь поля перед публикацией.';
   async function openWith(kind, draft, key) {
     if (kind === 'meet') await lazyScriptV138('meet-v101.js');
+    else await gimmiLate.load(); // форма должна открыться в том же вызове
     quiet = true;
     try {
       if (kind === 'wish') openRequest();

@@ -19,6 +19,7 @@
     document.removeEventListener('click',hold,true);
     if(!pending?.isConnected)return;
     pending.removeAttribute('aria-busy');
+    window.gimmiLate?.gate(); // нажатие повторяется раньше, чем экраны закрыты до прихода кода окон
     // ГИММИ 158 (AUDIT-131): если основной код ещё не готов к DOMContentLoaded, нажатие повторяем после load, а не теряем.
     const replay=()=>{if(!pending?.isConnected||typeof window.submitWishBarV64!=='function')return false;if(pending.id==='wishBarV64')pending.requestSubmit();else pending.click();return true};
     if(!replay())addEventListener('load',replay,{once:true});
