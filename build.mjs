@@ -155,6 +155,15 @@ const csp = sitePolicy(readFileSync('deploy/regru/csp.txt', 'utf8'), readFileSyn
 if (!/object-src 'none'/.test(csp) || !/connect-src /.test(csp) || /["<>]/.test(csp)) throw Error('Unexpected CSP in deploy/regru/csp.txt');
 if (!html.includes('<meta charset="utf-8">')) throw Error('CSP: no <meta charset> in index.src.html');
 html = html.replace('<meta charset="utf-8">', () => '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + csp + '">');
+/* Аудит 164.3.136 (PERF-010): большой встроенный скрипт страницы — отдельный файл с отпечатком, на том же месте и в том же порядке.
+   Страница втрое легче (45 → 15 КБ gzip): стили и шрифты первого экрана на медленной сети приходят раньше, а сам код берётся из кэша. */
+html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => {
+  if (code.length < 20000) return all;
+  const body = shrink('js', code, 'index.src.html <script>') + '\n', name = `bundle-${++count}-${createHash('sha256').update(body).digest('hex').slice(0, 10)}.js`;
+  writeFileSync(name, body);
+  stats.push(`${name}: встроенный скрипт страницы, ${Math.round(body.length / 1024)} КБ`);
+  return `<script src="./${name}"></script>`;
+});
 const preloads = [...html.slice(html.indexOf('<body')).matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" fetchpriority="low" href="${match[1]}">`).join('');
 html = html.replace('</head>', preloads + '</head>');
 /* Встроенные скрипты и стили страницы сжимаются так же (кроме данных application/ld+json). */
