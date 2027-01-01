@@ -237,7 +237,7 @@ function prepareCatalogKindsV60() {
   if (create && create.dataset.kindV60 !== catalogKindV60) {
     create.dataset.kindV60 = catalogKindV60;
     create.hidden = !crowd; // 164.3.111: желание создаёт «Хочу» в навигации — вторая такая же кнопка не нужна
-    /* 164.3.19 (п. 042): заголовок совпадает с вкладкой */ const t = $('catalog').querySelector(':scope > .row h1');
+    /* 164.3.19 (п. 042): заголовок совпадает с вкладкой */ const t = $('catalog').querySelector(':scope > .row .page-title');
     if (t) t.innerHTML = crowd ? 'Совместные <em>покупки</em>' : 'Каталог <em>желаний</em>';
   }
   for (const b of $('catalog').querySelectorAll('.catalog-menu-v37 button'))
