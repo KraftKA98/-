@@ -25,6 +25,7 @@ async function toggleContactBlock(id, button) {
     renderCatalog();
     if ($('blockedUsersV25')) openBlockedUsers();
     if (blocked) void gimmiCore.hooks.run('user:blocked', { id });
+    document.dispatchEvent(new Event('gimmi:states')); // строки предложений: пометка появилась или снята
   });
 }
 async function openBlockedUsers() {

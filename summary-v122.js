@@ -307,10 +307,14 @@
     } catch (e) {
       gimmiCore.report('silent_3', 'summary-v122', e);
     }
+    if (workspaceBlocks.has(o.seller_id)) return [{ code: 'blocked' }];
     return reason ? [{ code: 'local', text: reason, next: /отклонен/i.test(reason) ? 'offer' : 'chat' }] : [];
   }
   const blockersOf = (ctx, o) => (ctx?.state ? ctx.state.blockers || [] : localBlockers(o));
   function blockerMarkup(b, o, r, ctx) {
+    /* Закрыл общение сам покупатель — называем причину и даём путь; отказ сервера остаётся защитой. */
+    if (workspaceBlocks.has(o.seller_id))
+      return `<p class="summary-block-v122" role="alert" data-summary-blocker-v122="${safe(b.code)}"><b>Выбрать сейчас нельзя.</b> Ты заблокировал этого продавца. <button type="button" class="mini-link" data-action="seller-unblock" data-seller="${safe(o.seller_id)}">Разблокировать</button></p>`;
     const next =
       b.next === 'chat'
         ? `<button type="button" class="mini-link" data-on-click="openChat('${safe(o.id)}')">Написать продавцу</button>`
@@ -486,6 +490,11 @@
     }); // «Уточни в чате» уже есть в самой сводке; назад — стрелка в шапке окна
     loadSelection(ctx);
   }
+  gimmiCore.actions.on('seller-unblock', async el => {
+    const ctx = sel;
+    await toggleContactBlock(el.dataset.seller, el);
+    if (ctx && ctx === sel && el.isConnected && !workspaceBlocks.has(el.dataset.seller)) openSelection(ctx.id, ctx.chat);
+  });
   async function confirmSelection(button) {
     const ctx = sel;
     if (!ctx || ctx.busy || button.disabled) return;

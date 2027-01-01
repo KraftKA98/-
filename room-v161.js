@@ -76,6 +76,11 @@
   const hourInfo = o => window.gimiPriceUnitV122?.parse(o.price, o.description);
   const durationText = o => { const i = hourInfo(o); return !i?.error && i?.duration != null ? 'оценка мастера: ' + gimiPriceUnitV122.hoursText(i.duration) : ''; };
   const openHours = o => { const i = hourInfo(o); return i?.declared && !i.error && i.open; };
+  /* Все предложения за час: дешевле — у кого ниже ставка (часы у каждого свои). Иначе сравниваем суммы. */
+  const byRate = all => gimiPriceUnitV122.byRate(all.filter(o => !unavailable(o)));
+  const rate = o => gimiPriceUnitV122.hourly(o)?.rateKop / 100; // NaN — не за час
+  const wishUnit = r => gimiPriceUnitV122.wishUnit(r.description, quantityForV55(r));
+  const rowPrice = o => (rate(o) ? gimiPriceUnitV122.rateText(o) : gimiPriceUnitV122.offerBaseText(o));
   const displayPrice = o => openHours(o) ? gimiPriceUnitV122.offerBaseText(o) : C.money(costOf(o));
   const sellerOff = o => !!window.gimiStatesV121?.row(o.id)?.seller_off;
   const unavailable = o => (typeof offerUnavailableV55 === 'function' ? offerUnavailableV55(o) : '');
@@ -125,7 +130,7 @@
   const termsLine = (o, r) =>
     [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, termOf(o)].filter(Boolean).join(' · ') || 'Условия не указаны';
   function shipOf(o, r) {
-    if (!goodsOf(r)) return '';
+    if (!goodsOf(r)) return gimiPriceUnitV122.hoursSum(o); // ставка — крупно, сумма за часы — рядом
     const t = offerTerms(o),
       cost = offerShippingCost(o);
     if (t.delivery === 'Самовывоз') return 'самовывоз';
@@ -234,17 +239,19 @@
       ...rawChanges,
       answers&&C.plural(answers,'новый ответ','новых ответа','новых ответов'),
       removed&&C.plural(removed,'предложение недоступно','предложения недоступны','предложений недоступны'),
-      winner&&'Теперь дешевле всех — '+C.money(now[best][0])].filter(Boolean);
+      winner&&'Теперь дешевле всех — '+(byRate(all) ? gimiPriceUnitV122.rateText(all.find(o => o.id === best)) : C.money(now[best][0]))].filter(Boolean);
     const first = changes.keys().next().value, summary='С прошлого просмотра: '+details.join(' · ');
     return details.length ? (first ? h`<button type="button" class="g-btn g-btn--ghost g-btn--block" data-action="room-open" data-offer="${first}">${summary}</button>` : h`<p class="g-room-note">${summary}</p>`).toString() : '';
   }
-  function tagsOf(o, mk, prio, winners) {
+  const blockedBy = o => workspaceBlocks.has(o.seller_id); // мой чёрный список: выбрать такого сервер не даст
+  function tagsOf(o, mk, prio, winners, all) {
+    if (blockedBy(o)) return ['Ты заблокировал этого продавца'];
     if (unavailable(o)) return [...(room.changes?.get(o.id)||[]), declined(o) ? 'Ты отклонил' : tradeOfferMetaV55.get(o.id)?.again?.reason ? 'Снято продавцом' : 'Недоступно'];
     return [
       ...(room.changes?.get(o.id)||[]),
       window.gimiOfferUpdatesV124?.mark(o.id) && 'Обновлено',
       room.kept === o.id && 'Запомнено',
-      winners?.has(o.id) && TAGS[prio],
+      winners?.has(o.id) && (prio === 'sum' && byRate(all) ? 'Ниже ставка' : TAGS[prio]),
       mk.cheap === o.id && 'Дешевле всех',
       mk.fast === o.id && 'Быстрее всех'
     ].filter(Boolean);
@@ -255,7 +262,7 @@
       winners = prio ? priorityV149(r, all).winners : null;
     wantPhotos(all.flatMap(o => photosOf(o).slice(0, 1)));
     return all.map((o, i) => {
-      const tags = tagsOf(o, mk, prio, winners),
+      const tags = tagsOf(o, mk, prio, winners, all),
         last = lastLine(o.id),
         photo = room.photos.get(photosOf(o)[0]);
       const pic = photo ? h`<img src="${photo}" alt="" loading="lazy" decoding="async">` : artOf(r);
@@ -264,7 +271,7 @@
         h`<button type="button" class="g-room-row${unavailable(o) ? ' is-off' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
           <span class="g-room-pic" aria-hidden="true">${pic}</span>
           <b class="g-room-item">${itemOf(o, r).title}</b>
-          <span class="g-room-price"><b>${gimiPriceUnitV122.offerBaseText(o)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
+          <span class="g-room-price"><b>${goodsOf(r) ? gimiPriceUnitV122.offerBaseText(o) : rowPrice(o)}</b><span class="g-room-ship">${shipOf(o, r)}</span></span>
           <span class="g-room-who"><span class="g-room-terms">${termsLine(o, r)}</span><span class="g-room-seller">${sellerLine(o, i)}</span>${reputeLine(o)}
           ${last ? h`<span class="g-room-last">${last}</span>` : ''}${tags.length ? h`<span class="g-room-tags">${tags.map(t => h`<span class="g-room-tag">${t}</span>`)}</span>` : ''}</span></button>${declined(o) ? BACK(o) : ''}`.toString()
       ];
@@ -329,7 +336,7 @@
     const terms = o => (typeof offerTerms === 'function' ? offerTerms(o) : {});
     const rows = [
       ...(!goods && all.some(openHours) ? [['Прикидка', o=>openHours(o)?estimateText(o):totalOf(o)==null?'Не определён':C.money(totalOf(o)), null, 0]] : []),
-      ['Цена', o => gimiPriceUnitV122.offerBaseText(o), null, 0],
+      ['Цена', o => (goods ? gimiPriceUnitV122.offerBaseText(o) : rowPrice(o)), rate, 1],
       ...(!goods && all.some(durationText) ? [['Длительность (оценка мастера)', o=>durationText(o) || 'Не указана', null, 0]] : []),
       [
         'Итого',
@@ -386,8 +393,8 @@
     ];
     const body = rows.map(([label, text, num, dir]) => {
       const available = all.filter(o => !unavailable(o));
-      const cheap = label === 'Итого' && available.find(o=>o.id===cheapId);
-      const b = label === 'Итого' ? (cheap ? totalOf(cheap) : null) : num ? best(available.map(num), dir) : null;
+      const main = label === 'Итого' || label === 'Цена', cheap = main && byRate(all) === (label === 'Цена') && available.find(o=>o.id===cheapId);
+      const b = main ? (cheap ? num(cheap) : null) : num ? best(available.map(num), dir) : null;
       return h`<tr><th scope="row">${label}</th>${all.map(o => {
         const win = b != null && !unavailable(o) && num(o) === b;
         return h`<td class="${win ? 'is-best' : ''}">${text(o)}</td>`;
@@ -454,10 +461,13 @@
   function putBars(r, all, cheapId) {
     const key = byNow(r),
       by = activeBy(r, all),
-      guess = key === 'sum' && by === HOURS,
-      value = o => guess ? estimateOf(o) : by.of(o),
-      budget = Number(r.budget) || 0,
       sum = key === 'sum',
+      rated = sum && byRate(all),
+      guess = sum && !rated && by === HOURS,
+      value = o => (guess ? estimateOf(o) : rated ? rate(o) || null : by.of(o)),
+      unit = wishUnit(r),
+      perHour = unit.code === 'hour',
+      budget = perHour === rated ? Number(r.budget) || 0 : 0, // полоса — доля бюджета, только когда единица у них одна
       known = all.filter(o => !unavailable(o) && value(o) != null).map(value),
       best = sum ? (guess || !cheapId ? null : Math.min(...known)) : known.length > 1 && new Set(known).size > 1 ? Math[by.dir > 0 ? 'min' : 'max'](...known) : null,
       top = sum ? budget || Math.max(1, ...known) : Math.max(1, ...known);
@@ -467,13 +477,14 @@
       .map(o => {
         const v = value(o),
           win = v != null && v === best && !unavailable(o),
-          price = openHours(o) ? (guess ? estimateText(o) : displayPrice(o)) : (totalOf(o) == null ? 'от ' : '') + C.money(costOf(o)),
+          price = rated ? rowPrice(o) : openHours(o) ? (guess ? estimateText(o) : displayPrice(o)) : (totalOf(o) == null ? 'от ' : '') + C.money(costOf(o)),
           size = v || 0,
-          over = sum && budget && size > budget,
+          gap = gimiPriceUnitV122.budgetGap(hourInfo(o), unit, Number(r.budget) * 100),
+          over = sum && (perHour || rated ? gap != null && gap < 0 : budget && size > budget),
           photo = room.photos.get(photosOf(o)[0]);
         const about = unavailable(o)
           ? ['уже недоступно']
-          : [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, sum ? shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой') : price, !goodsOf(r) && durationText(o), over && 'выше бюджета'].filter(Boolean);
+          : [stockOf(o, r), goodsOf(r) && offerTerms(o).condition, sum ? (rated && openHours(o) ? estimateText(o) : !goodsOf(r) && !rated && !openHours(o) && rate(o) ? rowPrice(o) : shipOf(o, r).replace(/^\+ (?=доставка\?)/, '').replace(/^\+ .*/, 'с доставкой')) : price, !goodsOf(r) && durationText(o), over && 'выше бюджета'].filter(Boolean);
         return [
           o.id,
           h`<button type="button" class="g-room-line${win ? ' is-best' : ''}${rank(o) ? ' is-dim' : ''}${over ? ' is-over' : ''}" data-action="room-open" data-offer="${o.id}" aria-controls="gRoomSheet">
@@ -490,7 +501,7 @@
     const [seg, note, lines, asks] = cmp.children,
       ask = toAsk(all, by);
     put(seg, h`${Object.entries(BY).filter(([k]) => k !== 'warranty' || offerWarrantyCategory(r.category)).map(([k, x]) => h`<button type="button" class="g-room-seg-b" data-action="room-by" data-by="${k}" aria-pressed="${k === key}">${x.label}</button>`)}`.toString());
-    put(note, guess ? 'Прикидка: полосы сравнивают расчётные и известные итоги.' : sum ? (budget ? `Известный итог · полоса — доля бюджета ${C.money(budget)}` : 'Известный итог · чем длиннее полоса, тем дороже') : by.first);
+    put(note, guess ? 'Прикидка: полосы сравнивают расчётные и известные итоги.' : sum ? (rated ? 'Ставка за час' : 'Известный итог') + (budget ? ` · полоса — доля бюджета ${C.money(budget)}` : ' · чем длиннее полоса, тем дороже') : by.first);
     // Условие сменили — строки едут со старых мест на новые; при «меньше движения» просто встают.
     const from = lines.dataset.by && lines.dataset.by !== key && !still() ? new Map([...lines.querySelectorAll('li')].map(li => [li, li.getBoundingClientRect().top])) : null;
     lines.dataset.by = key;
@@ -516,7 +527,9 @@
     let sent = 0;
     for (const id of ids)
       try {
-        await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: crypto.randomUUID() });
+        const mark = gimmiChat.mark('offer', id, body);
+        await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: mark.token });
+        mark.done();
         sent++;
       } catch (e) {
         C.report('room-ask-all', 'room-v161', e);
@@ -690,11 +703,23 @@
     if (!host || !room.open) return;
     const all = room.msgs.get(room.open) || [],
       rows = all.slice(Math.max(0, all.map(m => m.sender_id !== me()).lastIndexOf(true), all.length - 6));
-    host.innerHTML = rows.length
-      ? h`${rows.map(m => h`<p class="g-room-msg${m.sender_id === me() ? ' is-me' : ''}"><span>${m.body || 'Вложение'}</span><time datetime="${m.created_at}">${clock(m.created_at)}</time></p>`)}`.toString()
-      : room.msgsReady
-        ? '<p class="g-room-empty">Переписки пока нет. Задай вопрос продавцу — ответ придёт сюда и в уведомления.</p>'
-        : '<p class="g-room-empty">Загружаем переписку…</p>';
+    /* Прежние строки остаются на месте: диктор читает только новую. */
+    const old = new Map([...host.children].map(el => [el.dataset.sig, el])),
+      name = offerReputation(offers.find(o => o.id === room.open))?.name || 'Продавец';
+    const next = rows.map(m => {
+      const mine = m.sender_id === me(), sig = m.id + (m.body || '');
+      const el = old.get(sig) || document.createElement('p');
+      if (!el.firstChild) {
+        el.className = 'g-room-msg' + (mine ? ' is-me' : '');
+        el.dataset.sig = sig;
+        el.innerHTML = h`<span class="sr-only">${mine ? 'Ты' : name}: </span><span>${m.body || 'Вложение'}</span><time datetime="${m.created_at}">${clock(m.created_at)}</time>`;
+      }
+      return el;
+    });
+    if (next.length) {
+      for (const el of [...host.children]) if (!next.includes(el)) el.remove();
+      next.forEach((el, i) => host.children[i] !== el && host.insertBefore(el, host.children[i] || null));
+    } else host.innerHTML = `<p class="g-room-empty">${room.msgsReady ? 'Переписки пока нет. Задай вопрос продавцу — ответ придёт сюда и в уведомления.' : 'Загружаем переписку…'}</p>`;
     if (rows.length) markRead(room.open).catch(e => C.report('room-read', 'room-v161', e));
   }
 
@@ -718,6 +743,7 @@
             ? `${C.money(o.price)} + доставка ${C.money(cost)}`
             : 'доставка бесплатно';
     return [
+      !goodsOf(r) && !openHours(o) && rate(o) && `${rowPrice(o)} × ${gimiPriceUnitV122.hoursText(hourInfo(o).hours)}`,
       total.startsWith('Ставка ') && 'оплата по часам: ' + total.charAt(0).toLowerCase() + total.slice(1),
       ship,
       count > 1 && `за всё количество: ${count} шт.`,
@@ -729,12 +755,13 @@
     const k = room.kept && room.kept !== o.id && offers.find(x => x.id === room.kept);
     if (room.kept === o.id) return h`<p class="g-room-diff">Запомнено, сравниваем с ним</p>`;
     if (!k) return '';
-    const known = totalOf(o) != null && totalOf(k) != null,
-      money = known ? costOf(o) - costOf(k) : 0,
+    const hourly = byRate([o, k]),
+      known = hourly || (totalOf(o) != null && totalOf(k) != null),
+      money = hourly ? rate(o) - rate(k) : known ? costOf(o) - costOf(k) : 0,
       days = daysOf(o) != null && daysOf(k) != null ? daysOf(o) - daysOf(k) : 0,
       months = Number(offerTerms(o).warranty_months || 0) - Number(offerTerms(k).warranty_months || 0);
     const out = [
-      money && ['на ' + C.money(Math.abs(money)) + (money > 0 ? ' дороже' : ' дешевле') + (known || !goodsOf(r) ? '' : ' без доставки'), money < 0],
+      money && ['на ' + C.money(Math.abs(money)) + (hourly ? ' за час' : '') + (money > 0 ? ' дороже' : ' дешевле') + (known || !goodsOf(r) ? '' : ' без доставки'), money < 0],
       days && ['на ' + C.plural(Math.abs(days), 'день', 'дня', 'дней') + (days > 0 ? ' позже' : ' раньше'), days < 0],
       months && ['гарантия на ' + Math.abs(months) + ' мес. ' + (months > 0 ? 'дольше' : 'короче'), months > 0]
     ].filter(Boolean);
@@ -778,7 +805,7 @@
   function heavyNode() {
     const node = document.createElement('div');
     node.className = 'g-room-heavy';
-    node.innerHTML = `<section class="g-room-chat" aria-label="Переписка с продавцом"><div class="g-room-msgs" aria-live="polite"></div>
+    node.innerHTML = `<section class="g-room-chat" aria-label="Переписка с продавцом"><div class="g-room-msgs" role="log" aria-live="polite" aria-relevant="additions" aria-label="Сообщения"></div>
       <form class="g-room-send"><label class="sr-only" for="gRoomText">Сообщение продавцу</label><textarea id="gRoomText" name="body" rows="2" maxlength="2000" placeholder="Сообщение продавцу"></textarea><button type="submit" class="g-btn g-btn--secondary">Отправить</button></form>
       <button type="button" class="mini-link g-room-all" data-action="room-chat">Вся переписка, файлы и звонок →</button></section>
       <details class="g-room-more"><summary>Условия, сверка с желанием, заметка</summary><div class="g-room-card"></div></details>`;
@@ -789,10 +816,11 @@
     const off = sellerOff(o),
       removed = tradeOfferMetaV55.removed(o.id),
       late = !!r.expired_at || (r.status === 'open' && !requestIsCurrent(r)), // п. 744: срок вышел — сначала «Да, ищу», потом выбор
-      pick = r.status === 'open' && !r.is_hidden && !off && !declined(o) && !late && !removed; // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
+      shut = blockedBy(o),
+      pick = !shut && r.status === 'open' && !r.is_hidden && !off && !declined(o) && !late && !removed; // пп. 588, 653: продавец недоступен или сам отклонил — «Выбрать» не показываем
     return h`<button type="button" class="card-icon-v45" data-saved-seller="${o.seller_id}" data-saved-seller-icon></button>
       <button type="button" class="card-icon-v45" data-action="room-write" aria-label="Написать продавцу" title="Написать продавцу">${h.raw(uiIcon('chat'))}</button>
-      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать${openHours(o) ? ': ' : ' за '}${displayPrice(o).replace(/\s/g, '\u00a0')}</button>` : ''}${removed ? h`<p class="g-room-note">Предложение снято.</p>` : ''}${late && !off && !declined(o) && !removed ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
+      ${pick ? h`<button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-action="room-select" data-offer="${o.id}" data-auction-select="${r.id}">Выбрать${openHours(o) ? ': ' : ' за '}${displayPrice(o).replace(/\s/g, '\u00a0')}</button>` : ''}${shut ? h`<p class="g-room-note is-shut">Ты заблокировал этого продавца.</p><button type="button" class="g-btn g-btn--ghost" data-on-click="toggleContactBlock('${o.seller_id}',this)">Разблокировать</button>` : ''}${removed ? h`<p class="g-room-note">Предложение снято.</p>` : ''}${late && !off && !declined(o) && !removed ? h`<p class="g-room-note">Срок желания вышел.</p><button type="button" class="g-btn g-btn--primary g-btn--l g-room-pick" data-state-action-v121="renew:${r.id}">Да, ищу</button>` : ''}${off ? h`<p class="g-room-note">Продавец сейчас недоступен — выбрать его пока нельзя.</p>` : ''}`.toString();
   }
 
   /* ---- Лента предложений (новый аудит, п. 429). На телефоне слайды стоят в ряд, сдвиг вбок — родная прокрутка браузера
@@ -802,10 +830,12 @@
   const at = id => room.tape.indexOf(id);
   const $in = sel => room.pane.querySelector(sel);
   const slideOf = id => $in(`[data-slide="${CSS.escape(id)}"]`);
+  const scaleOf = all => (byRate(all) ? o => rate(o) || costOf(o) : costOf); // шкала и порядок ленты
   function tape(all) {
+    const cost = scaleOf(all);
     const ids = all
       .filter(o => !unavailable(o) || o.id === room.open)
-      .sort((a, b) => costOf(a) - costOf(b) || String(a.id).localeCompare(String(b.id)))
+      .sort((a, b) => cost(a) - cost(b) || String(a.id).localeCompare(String(b.id)))
       .map(o => o.id);
     if (ids.join() === room.tape?.join()) return;
     room.tape = ids;
@@ -828,7 +858,7 @@
   }
   /* Точки шкалы: доля цены, но не ближе друг к другу, чем можно различить пальцем. */
   function dots(all) {
-    const cost = room.tape.map(id => costOf(all.find(o => o.id === id))),
+    const of = scaleOf(all), cost = room.tape.map(id => of(all.find(o => o.id === id))),
       n = cost.length,
       min = cost[0],
       span = cost[n - 1] - min || 1,
@@ -1240,17 +1270,26 @@
       return;
     }
     btn.disabled = true;
-    try {
-      await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: crypto.randomUUID() });
+    const mark = gimmiChat.mark('offer', id, body),
+      before = new Set(room.msgs.get(id)?.map(m => m.id));
+    const sent = () => {
+      mark.done();
       gimmiDrafts.note.write('chat-offer-' + id, '');
       if (!room) return;
-      if (room.open !== id) return void room.drafts.delete(id);
-      input.value = '';
       room.drafts.delete(id);
-      await loadMsgs([id]);
+      if (room.open === id) input.value = '';
+    };
+    const reread = () => room && loadMsgs([id]).catch(e => C.report('room-msgs', 'room-v161', e)); // переписка не перечиталась — сообщение всё равно ушло
+    try {
+      await comfortRpcV54('send', { kind: 'offer', context_id: id, body, reply_id: null, token: mark.token });
+      sent();
+      await reread();
     } catch (err) {
       C.report('room-send', 'room-v161', err);
-      if (typeof toast === 'function') toast('Сообщение не отправлено: ' + C.humanError(err));
+      /* Ответ мог потеряться по дороге, а сообщение — дойти: смотрим в переписку, прежде чем говорить «не отправлено». */
+      if (!err.code) await reread();
+      if (!err.code && room?.msgs.get(id)?.some(m => m.sender_id === me() && m.body === body && !before.has(m.id))) return sent();
+      toast(err.code ? 'Сообщение не отправлено: ' + C.humanError(err) : 'Сервер не ответил. Нажми «Отправить» ещё раз — дважды сообщение не уйдёт.');
     } finally {
       btn.disabled = false;
     }
@@ -1462,7 +1501,7 @@
   .g-room-price b { font-size: var(--fs-16); font-weight: 750; line-height: 1.3; white-space: nowrap; }
   .g-room-ship { white-space: nowrap; font-size: var(--fs-13, 13px); color: var(--g-muted); }
   .g-room-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-  .g-room-tag { padding: 2px 8px; border-radius: var(--g-radius-pill,999px); background: var(--g-moss); color: var(--g-green-deep); font-size: var(--fs-13, 13px); font-weight: 600; white-space: nowrap; }
+  .g-room-tag { padding: 2px 8px; border-radius: var(--g-radius-pill,999px); background: var(--g-moss); color: var(--g-green-deep); font-size: var(--fs-13, 13px); font-weight: 600; white-space: normal; }
   @media (max-width: 359.98px) {
     .g-room-pick { font-size: var(--fs-14); }
     .g-room-keep > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1581,8 +1620,10 @@
   .g-room-send textarea { min-height: var(--g-h-m); max-height: 160px; padding: 10px 12px; border: 1px solid var(--g-line-warm); border-radius: var(--g-radius-md,14px); background: var(--g-paper); color: var(--g-ink); font: inherit; font-size: var(--fs-16); resize: vertical; }
   .g-room-all { justify-self: start; }
   .g-room-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--g-line); background: var(--g-milk); }
-  .g-room-foot:has(>[data-seller-absence-mark]) { flex-wrap: wrap; }
-  .g-room-foot > [data-seller-absence-mark] { flex: 1 0 100%; margin: 0; }
+  .g-room-foot:has(>[data-seller-absence-mark],>.is-shut) { flex-wrap: wrap; }
+  .g-room-foot > :is([data-seller-absence-mark],.is-shut) { flex: 1 0 100%; margin: 0; }
+  .g-room-foot > .is-shut { order: -1; }
+  .g-room-foot > .is-shut + .g-btn { flex: 1; }
   .g-room-foot > .card-icon-v45 { flex: none; width: 48px; height: 48px; }
   .g-room-pick { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
 
