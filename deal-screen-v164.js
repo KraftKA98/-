@@ -72,7 +72,7 @@
   function steps(s) {
     const a = [];
     if (OVER.includes(s.stage)) return a;
-    if (s.stage === 'selected' && !(s.is_buyer ? s.buyer_agreed : s.seller_agreed)) a.push(['agree', 'Подтвердить согласованные условия']);
+    if (s.stage === 'selected' && !(s.is_buyer ? s.buyer_agreed : s.seller_agreed)) a.push(['agree', 'Подтвердить условия']);
     if (!s.is_buyer && s.stage === 'agreed')
       a.push(...(s.service ? [['started', 'Работа начата']] : [['ready', 'Готов к передаче'], ['shipped', 'Товар отправлен']]));
     if (!s.is_buyer && !s.service && s.stage === 'ready') a.push(['shipped', 'Товар отправлен']);
@@ -261,7 +261,7 @@
     act = String(wayAsk(s, act));
     if (ruled(s) && /data-step="received"/.test(act)) act = '<p class="small g-deal-note">По спору есть решение. Завершай сделку, когда оно выполнено.</p>' + act;
     act = window.gimmiDealRules?.next(s, act) || act; // пп. 450–477: отмена, спор, закрытое общение
-    const agreed = s.stage === 'selected' ? `Ты ${(s.is_buyer ? s.buyer_agreed : s.seller_agreed) ? 'согласен' : 'ещё не подтвердил условия'}, ${s.is_buyer ? 'продавец' : 'покупатель'} ${(s.is_buyer ? s.seller_agreed : s.buyer_agreed) ? 'согласен' : 'ещё не подтвердил'}` : '';
+    const agreed = s.stage === 'selected' ? (w => w.length ? 'Ждём: ' + w.join(' и ') : 'Подтверждены')([!(s.is_buyer ? s.buyer_agreed : s.seller_agreed) && 'тебя', !(s.is_buyer ? s.seller_agreed : s.buyer_agreed) && (s.is_buyer ? 'продавца' : 'покупателя')].filter(Boolean)) : '';
     const when = c.date?.agreed_at ? scheduleDateV32(c.date.agreed_at) : !live ? '' : c.date?.proposal_at ? 'дата предложена' : 'дата не назначена';
     const bar = s.case || shut ? '' : progress(s);
     const events = story(s);

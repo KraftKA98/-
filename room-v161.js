@@ -509,7 +509,7 @@
     const [seg, note, lines, asks] = cmp.children,
       ask = toAsk(all, by);
     put(seg, h`${Object.entries(BY).filter(([k]) => k !== 'warranty' || offerWarrantyCategory(r.category)).map(([k, x]) => h`<button type="button" class="g-room-seg-b" data-action="room-by" data-by="${k}" aria-pressed="${k === key}">${x.label}</button>`)}`.toString());
-    put(note, guess ? 'Прикидка: полосы сравнивают расчётные и известные итоги.' : sum ? (rated ? 'Ставка за час' : 'Известный итог') + (budget ? ` · полоса — доля бюджета ${C.money(budget)}` : ' · чем длиннее полоса, тем дороже') : by.first);
+    put(note, guess ? 'Прикидка: полосы сравнивают расчётные и названные суммы.' : sum ? (rated ? 'Ставка за час' : 'Итого с доставкой, если она названа') + (budget ? `. Полоса — часть твоего бюджета ${C.money(budget)}` : ' · чем длиннее полоса, тем дороже') : by.first);
     // Условие сменили — строки едут со старых мест на новые; при «меньше движения» просто встают.
     const from = lines.dataset.by && lines.dataset.by !== key && !still() ? new Map([...lines.querySelectorAll('li')].map(li => [li, li.getBoundingClientRect().top])) : null;
     lines.dataset.by = key;

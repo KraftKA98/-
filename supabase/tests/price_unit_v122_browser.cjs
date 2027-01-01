@@ -163,7 +163,7 @@ async function display(browser, seeded) {
   check('сравнение без горизонтальной прокрутки страницы', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await shot(p, '2-compare');
   // старое предложение, количество 1
   await openWish(p, wOld);
-  check('старое предложение без единицы: «Не указано, за что цена», без догадок по тексту', await cardUnit(oOld) === 'unknown|Не указано, за что цена' && (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] dd[data-unit-v122]`)].map(x => x.dataset.unitV122 + '|' + x.textContent).join(''), oOld)) === 'unknown|Единица цены требует уточнения', await cardUnit(oOld));
+  check('старое предложение без единицы: «Не указано, за что цена», без догадок по тексту', await cardUnit(oOld) === 'unknown|Не указано, за что цена' && (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] dd[data-unit-v122]`)].map(x => x.dataset.unitV122 + '|' + x.textContent).join(''), oOld)) === 'unknown|Не указано: цена за штуку или за всё', await cardUnit(oOld));
   // ставка за час
   await openWish(p, wHour);
   check('ставка за час без часов: показана ставка, а не фиксированная стоимость', await cardUnit(oH) === 'hour|1 200 ₽ за час · количество часов не согласовано · оценка мастера: 2,5 ч (не согласовано)' && /Ставка 1 200 ₽ за час · итог зависит от часов|Ставка за час/.test(await p.evaluate(id => document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent.replace(/[  ]/g, ' '), oH)), await cardUnit(oH));
@@ -174,7 +174,7 @@ async function display(browser, seeded) {
   check('в переписке возле суммы — тот же расчёт', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === '21 000,50 ₽ за штуку × 3 шт.', await txt(p, M + ' .chat-offer-summary'));
   check('переписка без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-chat');
   await closeAll(p); await p.evaluate(id => openChat(id), oOld); await S.settle(p, 2600, 500);
-  check('в переписке по старому предложению — «Единица цены требует уточнения»', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === 'Единица цены требует уточнения');
+  check('в переписке по старому предложению — «Не указано: цена за штуку или за всё»', (await txt(p, M + ' .chat-offer-summary [data-unit-near-v122]')) === 'Не указано: цена за штуку или за всё');
   S.runAs(s1, `insert into public.messages (offer_id, sender_id, body) values (${q(oP)}, ${q(s1.id)}, 'Здравствуйте, готов привезти') returning id`);
   await closeAll(p); await p.evaluate(async () => { await refreshAll(); navigate('inbox'); }); await S.settle(p, 2200, 500);
   /* аудит 164.3.118, п. 850: прежних карточек, где стояла подпись единицы, в списке больше нет — только строки */

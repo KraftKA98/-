@@ -156,7 +156,7 @@ enhanceDesignV56.place = (root, iconsDone = false) => {
     if (!cover.hasAttribute('tabindex')) {
       cover.tabIndex = 0;
       cover.setAttribute('role', 'button');
-      cover.setAttribute('aria-label', 'Открыть фотографии объявления');
+      cover.setAttribute('aria-label', 'Открыть фото желания');
       cover.addEventListener('keydown', e => {
         if (e.target === cover && ['Enter', ' '].includes(e.key)) {
           e.preventDefault();
@@ -230,7 +230,7 @@ function showPhotoGroupV56(source) {
   const urls = images
     .map(img => ({
       src: img.dataset.originalSrcV58 || img.closest('a')?.href || img.src,
-      alt: img.alt || 'Фото объявления'
+      alt: img.alt || 'Фото желания'
     }))
     .filter(item => /^(https?:|blob:|data:image\/)/i.test(item.src));
   if (!urls.length) return;
@@ -241,7 +241,7 @@ function showPhotoGroupV56(source) {
   host.id = 'photoViewerV56';
   host.setAttribute('role', 'dialog');
   host.setAttribute('aria-modal', 'true');
-  host.setAttribute('aria-label', 'Фотографии объявления');
+  host.setAttribute('aria-label', 'Фото желания');
   host.innerHTML = `<div class="photo-toolbar-v56"><span>Фотографии</span><button type="button" aria-label="Закрыть просмотр">${lineIconV56('close')}</button></div><figure><img alt=""><p class="photo-status-v56" role="status" hidden>Фото не загрузилось. Закрой просмотр и повтори загрузку.</p></figure><div class="photo-navigation-v56"><button type="button" aria-label="Предыдущее фото">${lineIconV56('left')}</button><p role="status"></p><button type="button" aria-label="Следующее фото">${lineIconV56('right')}</button></div>`;
   const priorOverflow = document.body.style.overflow,
     previousFocus = document.activeElement,

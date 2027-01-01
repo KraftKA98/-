@@ -427,7 +427,7 @@ function drawDetailedRequestOffers(id, target) {
   target.innerHTML = a.length
     ? (prior?.html || '') +
       (a.length > 1
-        ? `<label class="fieldlabel">Порядок предложений<select class="field" aria-label="Порядок предложений" data-on-change="sortDetailedRequestOffers('${id}',this.value)">${[['new', 'Сначала новые'], ['total', 'По известной итоговой сумме'], ['days', 'По указанному сроку'], ...(window.gimmiTradeV157?.has(id) ? [['trade', 'Доплата с учётом зачёта: сначала ниже']] : []), ['price_asc', 'Цена продавца: сначала ниже'], ['price_desc', 'Цена продавца: сначала выше'], ['rating', 'По рейтингу продавца']].map(([value, label]) => `<option value="${value}" ${sort === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`
+        ? `<label class="fieldlabel">Порядок предложений<select class="field" aria-label="Порядок предложений" data-on-change="sortDetailedRequestOffers('${id}',this.value)">${[['new', 'Сначала новые'], ['total', 'Сначала дешевле (итого)'], ['days', 'По указанному сроку'], ...(window.gimmiTradeV157?.has(id) ? [['trade', 'Доплата с учётом зачёта: сначала ниже']] : []), ['price_asc', 'Цена продавца: сначала ниже'], ['price_desc', 'Цена продавца: сначала выше'], ['rating', 'По рейтингу продавца']].map(([value, label]) => `<option value="${value}" ${sort === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`
         : '') +
       `${compare ? `<p class="small muted">Отметь 2–3 предложения для сравнения.</p><button id="compareOffersButton" class="btn block compare-pick-v53" style="margin-bottom:12px" data-on-click="openOfferComparison()" ${comparisonOfferIds.size < 2 ? 'disabled' : ''}>Сравнить (${comparisonOfferIds.size}/3)</button>` : ''}` +
       a

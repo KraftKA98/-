@@ -79,11 +79,11 @@ async function scenario(browser, kind, tag, viewport, ids) {
   if (SHOTS && !nav) await page.locator('#activity .activity-tabs-v34').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-activity.png`) });
   await noScroll('«Мои дела»');
 
-  /* 3. Предложить вариант: быстрые цены целиком внутри окна */
+  /* 3. Предложить цену: быстрые цены целиком внутри окна */
   await page.evaluate(id => openOffer(id), ids.other); await S.settle(page, 1500);
   const chips = await boxes(page, '#modal .quick-v91 > button');
   const mr = await page.evaluate(() => { const r = document.querySelector('#modal .quick-v91')?.getBoundingClientRect(); return r ? Math.round(r.right) : -1; });
-  check(`${T}: «Предложить вариант» — все три быстрые цены видны целиком, не за краем`, chips.length === 3 && chips.every(x => x.right <= mr + 1 && x.right <= viewport.width && !x.cut), { chips, mr });
+  check(`${T}: «Предложить цену» — все три быстрые цены видны целиком, не за краем`, chips.length === 3 && chips.every(x => x.right <= mr + 1 && x.right <= viewport.width && !x.cut), { chips, mr });
   if (SHOTS) await page.locator('#modal .quick-v91').screenshot({ path: path.join(SHOTS, `align-${kind}-${tag}-quick.png`) });
   await page.evaluate(() => closeModal()); await S.settle(page, 1500, 100);
 

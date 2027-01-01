@@ -258,7 +258,7 @@ function prepareCatalogKindsV60() {
   ]) {
     const label = $(id)?.parentElement,
       text = label?.firstChild,
-      wanted = (catalogKindV60 === 'crowd' ? 'Желаемая цена за единицу ' : 'Бюджет ') + bound + ', ₽';
+      wanted = (catalogKindV60 === 'crowd' ? 'Желаемая цена за штуку ' : 'Бюджет ') + bound + ', ₽';
     if (text?.nodeType === 3 && text.textContent !== wanted) text.textContent = wanted;
   }
   const status = (
@@ -339,8 +339,8 @@ function paintCatalogGroupsV60() {
     failed && !rows.length
       ? 'Совместные покупки · список пока недоступен'
       : countWordV37(rows.length, 'группа', 'группы', 'групп') +
-        { open: ' · открытый набор', closed: ' · завершённые', mine: ' · мои' }[crowdStateV164] +
-        ' · цена за единицу';
+        { open: ' · можно вступить', closed: ' · завершённые', mine: ' · мои' }[crowdStateV164] +
+        ' · цена за штуку';
   renderFilterChipsV54('catalog');
   void queueCrowdPhotosV43(host);
 }

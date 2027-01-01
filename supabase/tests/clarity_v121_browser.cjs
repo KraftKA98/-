@@ -136,7 +136,7 @@ async function wishes(browser) {
   // посторонний и гость
   const x = await open(browser, stranger), xp = x.page;
   await openWish(xp, wA); blk = await blockOf(xp, M + ' aside.next-step-v58');
-  check('посторонний продавец: «Ищет предложения», главное действие использует существующую кнопку «Предложить вариант»', blk && blk.chip === 'Ищет предложения' && /Предложить/.test(blk.action) && await xp.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="openOffer("]')) && await xp.evaluate(() => document.querySelectorAll('.overlay.show .modal button[data-on-click^="openOffer("]').length === 1), blk);
+  check('посторонний продавец: «Ищет предложения», главное действие использует существующую кнопку «Предложить цену»', blk && blk.chip === 'Ищет предложения' && /Предложить/.test(blk.action) && await xp.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="openOffer("]')) && await xp.evaluate(() => document.querySelectorAll('.overlay.show .modal button[data-on-click^="openOffer("]').length === 1), blk);
   /* Новый аудит, п. 463: на телефоне блок «Ищет предложения» стоит ниже требований, а главное действие закреплено внизу экрана
      (полоса .wbar-v164 нажимает ту же кнопку блока состояния); на широком экране — прежняя кнопка наверху. */
   await xp.waitForFunction(() => !!window.gimmiWishReader);
@@ -162,14 +162,14 @@ async function dealsFlow(browser) {
   const A = makeDeal(buyer, seller, 'Робот-пылесос Roborock ' + n), U = makeDeal(buyer, seller, 'Игровая приставка ' + n, FREE);
   const b = await open(browser, buyer), s = await open(browser, seller), p = b.page, sp = s.page;
   let ob = await surfaces(p, A, 'buyer'), os = await surfaces(sp, A, 'seller');
-  check('сделка создана: у покупателя везде «Требуется подтверждение условий» (карточка, список сделок, сделка, желание)', same(ob, 'Требуется подтверждение условий'), ob);
-  check('у продавца — то же в списке сделок и в сделке', same(os, 'Требуется подтверждение условий'), os);
+  check('сделка создана: у покупателя везде «Подтверди условия» (карточка, список сделок, сделка, желание)', same(ob, 'Подтверди условия'), ob);
+  check('у продавца — то же в списке сделок и в сделке', same(os, 'Подтверди условия'), os);
   await tab(p, 'requests', 'activityArchiveV34 = true');
   check('сделка без известной доставки: «Нужно согласовать доставку»', await cardChip(p, U.wish) === 'Нужно согласовать доставку', await cardChip(p, U.wish));
   await openWish(p, U.wish); let blk = await blockOf(p, M + ' aside.next-step-v58');
   check('в карточке желания со сделкой без доставки: свой шаг, способ передачи выбирают в сделке (аудит 119, п. 817); кнопка сделки осталась в карточке', blk.chip === 'Нужно согласовать доставку' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal button[data-on-click^="showDeal("]')), blk);
   await openWish(p, A.wish); blk = await blockOf(p, M + ' aside.next-step-v58');
-  check('в карточке желания со сделкой: главное действие — существующая кнопка сделки, перенесённая к статусу (новая кнопка не создаётся)', blk.chip === 'Требуется подтверждение условий' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]') && !document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > [data-state-action-v121]')), blk);
+  check('в карточке желания со сделкой: главное действие — существующая кнопка сделки, перенесённая к статусу (новая кнопка не создаётся)', blk.chip === 'Подтверди условия' && blk.who === 'Твой шаг' && await p.evaluate(() => !!document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]') && !document.querySelector('.overlay.show .modal aside.next-step-v58 .state-action-v121 > [data-state-action-v121]')), blk);
   await press(p, S.wishAction('aside.next-step-v58 .state-action-v121 > button[data-on-click^="showDeal("]'), 2600);
   check('перенесённая кнопка открывает сделку', await p.evaluate(() => !!document.querySelector('.overlay.show #dealFlowPanel .deal-next-v36')));
   // сделка: статус и следующий шаг вверху
@@ -191,7 +191,7 @@ async function dealsFlow(browser) {
   check('ждём продавца: серой «Получил — завершить сделку» нет, «Написать продавцу» одна', wait.off === 0 && wait.got === 0 && wait.write === 1, wait);
   ob = await surfaces(p, A, 'buyer'); await fresh(sp); os = await surfaces(sp, A, 'seller');
   check('покупатель подтвердил: у него везде «Продавец подтверждает условия»', same(ob, 'Продавец подтверждает условия'), ob);
-  check('у продавца везде «Требуется подтверждение условий» (его шаг)', same(os, 'Требуется подтверждение условий'), os);
+  check('у продавца везде «Подтверди условия» (его шаг)', same(os, 'Подтверди условия'), os);
   stepAs(seller, A.deal, 'agree'); await fresh(p); await fresh(sp); ob = await surfaces(p, A, 'buyer'); os = await surfaces(sp, A, 'seller');
   check('условия согласованы: покупателю везде «Продавец готовит заказ»', same(ob, 'Продавец готовит заказ'), ob);
   check('продавцу везде «Подготовь заказ к передаче»', same(os, 'Подготовь заказ к передаче'), os);

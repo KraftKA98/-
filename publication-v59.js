@@ -195,7 +195,7 @@ function buildWizardReviewV59(form) {
     city: 'Город',
     target: 'Участников',
     days: 'Дней на сбор',
-    wanted_price: 'Желаемая цена за единицу',
+    wanted_price: 'Желаемая цена за штуку',
     body: 'Описание',
     description: 'Описание'
   };

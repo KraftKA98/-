@@ -26,7 +26,7 @@
     extras: 'Дополнительные услуги',
     extrasCost: 'Стоимость дополнительных услуг, ₽'
   };
-  const UNKNOWN = 'Единица цены требует уточнения';
+  const UNKNOWN = 'Не указано: цена за штуку или за всё';
   const NBSP = ' ';
   const MAX = 100000000000; // 1 000 000 000 ₽ в копейках
   const WISH_NOTES = {
@@ -108,7 +108,7 @@
     const wide = Number.isInteger(quantity) && quantity > 1 ? quantity : null;
     if (unit === null) {
       if (!error && [rate, count, hours, kit].some(x => x !== null))
-        error = 'Укажи единицу цены: за штуку, за комплект, за час или за всю работу';
+        error = 'Укажи, за что цена: за штуку, за комплект, за час или за всю работу';
       return {
         declared: false,
         unit: null,
@@ -130,13 +130,13 @@
     const code = CODES[unit] || null;
     const durationLine = get(L.duration);
     const duration = (code === 'hour' || code === 'job') && lines.filter(x => x.startsWith(L.duration + ':')).length === 1 ? durationOf(durationLine ?? '') : null;
-    if (!error && !code) error = 'Единица цены — за штуку, за комплект, за час или за всю работу';
+    if (!error && !code) error = 'Цена может быть за штуку, за комплект, за час или за всю работу';
     if (!error && code !== 'job') {
       rateKop = kop(rate);
-      if (rate === null || rate === '') error = 'Укажи цену за единицу';
-      else if (rateKop === null) error = 'Цена за единицу — число, копейки — не больше двух знаков';
-      else if (rateKop < 1) error = 'Цена за единицу должна быть больше нуля';
-      else if (rateKop > MAX) error = 'Цена за единицу — не больше 1 000 000 000 ₽';
+      if (rate === null || rate === '') error = 'Укажи цену';
+      else if (rateKop === null) error = 'Цена — число, копейки — не больше двух знаков';
+      else if (rateKop < 1) error = 'Цена должна быть больше нуля';
+      else if (rateKop > MAX) error = 'Цена — не больше 1 000 000 000 ₽';
     }
     if (!error && (code === 'piece' || code === 'kit')) {
       if (hours !== null) error = 'Часы указываются только для цены за час';
@@ -448,7 +448,7 @@
     const total = t => (t.totalKop === null ? 'не определён: ' + t.unknown.join(', ') : minorText(t.totalKop));
     const term = (text, label) => line(block(text), label) || 'не указано';
     const rows = [
-      ['Единица цены', unitText(a), unitText(b)],
+      ['За что цена', unitText(a), unitText(b)],
       ['Количество', countText(a, before.quantity ?? quantity), countText(b, after.quantity ?? quantity)],
       ['Расчёт цены', calcText(a), calcText(b)],
       [
@@ -636,7 +636,7 @@
     const wish = wishUnit(request?.description, quantityOf(request));
     const preset = wish.own ? wish.code : isService(request?.category) ? 'job' : 'piece';
     const order = isService(request?.category) ? ['job', 'hour', 'piece', 'kit'] : ['piece', 'kit', 'job', 'hour'];
-    return `<section class="unit-form-v122" data-unit-form-v122 aria-label="Единица цены">
+    return `<section class="unit-form-v122" data-unit-form-v122 aria-label="За что цена">
       <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="offer_unit" data-unit-select-v122 aria-describedby="unitTotalV122">${order.map(code => `<option value="${code}"${code === preset ? ' selected' : ''}>${UNITS[code]}</option>`).join('')}</select></label>
       <label class="fieldset" data-unit-row-v122="count" hidden><span class="fieldlabel">Количество комплектов</span><input class="field" name="offer_unit_count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1" disabled></label>
       <label class="fieldset" data-unit-row-v122="kit" hidden><span class="fieldlabel">Состав комплекта</span><input class="field" name="offer_unit_kit" maxlength="300" placeholder="Например: телефон, чехол, зарядное устройство" disabled></label>
@@ -1141,7 +1141,7 @@
 
   /* ---------- Показ: карточка предложения и сводка условий ---------- */
   function unitRows(info) {
-    const rows = [['Единица цены', unitText(info)]];
+    const rows = [['За что цена', unitText(info)]];
     if (info.declared && !info.error) {
       if (info.unit !== 'job') rows.push(['Расчёт цены', calcText(info)]);
       else if (info.duration != null) rows.push(['Длительность (оценка мастера)', hoursText(info.duration) + ' · не согласована']);
@@ -1171,7 +1171,7 @@
           unitRows(info)
             .map(
               ([label, value]) =>
-                `<div class="unit-row-v122"><dt>${safe(label)}</dt><dd${label === 'Единица цены' ? ` data-unit-v122="${info.declared && !info.error ? info.unit : 'unknown'}"` : ''}>${safe(value)}</dd></div>`
+                `<div class="unit-row-v122"><dt>${safe(label)}</dt><dd${label === 'За что цена' ? ` data-unit-v122="${info.declared && !info.error ? info.unit : 'unknown'}"` : ''}>${safe(value)}</dd></div>`
             )
             .join('')
         );
@@ -1259,7 +1259,7 @@
     comparisonRowsV54 = function (request, selected) {
       const rows = base.apply(this, arguments);
       try {
-        const per = rows.find(row => row.label === 'Товар за единицу без доставки');
+        const per = rows.find(row => row.label === 'Товар за шт. без доставки');
         if (per)
           per.values = per.values.map((value, i) => {
             const info = infoOf(selected[i], request);
@@ -1267,14 +1267,14 @@
               ? value
               : info.unit === 'piece'
                 ? minorText(info.rateKop)
-                : 'см. единицу цены';
+                : 'см. «За что цена»';
           });
         const at =
           Math.max(
             0,
             rows.findIndex(row => row.label === 'Цена предложения')
           ) + 1;
-        const add = [{ label: 'Единица цены', values: selected.map(compareCell) }];
+        const add = [{ label: 'За что цена', values: selected.map(compareCell) }];
         if (
           selected.some(o => {
             const i = infoOf(o, request);
@@ -1294,7 +1294,7 @@
     detailedOfferComparisonMarkup = function (request, selected) {
       const html = base.apply(this, arguments);
       try {
-        const row = `<tr class="unit-compare-row-v122"><th scope="row">Единица цены</th>${selected.map(o => `<td>${safe(compareCell(o))}</td>`).join('')}</tr>`;
+        const row = `<tr class="unit-compare-row-v122"><th scope="row">За что цена</th>${selected.map(o => `<td>${safe(compareCell(o))}</td>`).join('')}</tr>`;
         return html.replace(
           /(<tr class="[^"]*"><th scope="row">Цена продавца<\/th>(?:<td>.*?<\/td>)+<\/tr>)/s,
           '$1' + row
@@ -1373,7 +1373,7 @@
           request = price && rows.find(r => r.id === price.parentElement.dataset.unitWishId),
           unit = request && wishUnit(request.description, quantityOf(request));
         if (unit && (unit.declared || modalNode.querySelector('#requestOffers'))) {
-          note(price, 'wish', unit.declared ? unit.label : 'Не указано, за что бюджет', wishKind(unit), 'afterend');
+          note(price, 'wish', unit.declared ? unit.label : 'Бюджет: за штуку или за всё — не указано', wishKind(unit), 'afterend');
           /* Единица уже стоит у цены — ту же строку «Бюджет указан за …» под ней не повторяем. */
           if (unit.declared)
             for (const line of modalNode.querySelectorAll('.budget-note-v51')) {

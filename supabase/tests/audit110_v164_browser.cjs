@@ -48,7 +48,7 @@ async function run(engine) {
         await until(p, ids => ids.every(id => /орги/.test(document.querySelector(`#catalogRequests [data-feed-auction="${id}"]`)?.textContent)), [live, none, bids]);
         let c = await words(p);
         check(`${name}, карточка: торги идут — «Идут торги» и «Предложить»`, /Идут торги/.test(c.live?.text) && c.live.offer, c.live);
-        check(`${name}, карточка: торги без ставок — так и написано, кнопки «Предложить» нет`, /Торги завершены/.test(c.none?.text) && /Ставок не было/.test(c.none.text) && /предложения не принимаются/i.test(c.none.text) && !/Покупатель выбирает/.test(c.none.text) && !c.none.offer && !/Ищет предложения/.test(c.none.text), c.none);
+        check(`${name}, карточка: торги без ставок — так и написано, кнопки «Предложить» нет`, /Торги завершены/.test(c.none?.text) && /Цен не было/.test(c.none.text) && /предложения не принимаются/i.test(c.none.text) && !/Покупатель выбирает/.test(c.none.text) && !c.none.offer && !/Ищет предложения/.test(c.none.text), c.none);
         check(`${name}, карточка: торги со ставками — покупатель выбирает, «Предложить» нет`, /Покупатель выбирает/.test(c.bids?.text) && !c.bids.offer && !/Ищет предложения/.test(c.bids.text), c.bids);
         check(`${name}, карточка без торгов не изменилась`, !/Торги|торги/.test(c.plain?.text) && c.plain.offer, c.plain);
         // Снимок первого синхронного кадра до ответа подробной сводки: даже известные из ленты завершённые торги не зовут предложить.
@@ -72,7 +72,7 @@ async function run(engine) {
         check(name + ', неизвестная сводка: ждём, не зовём предложить', !waiting.offer && /Проверяем торги/.test(waiting.text), waiting);
         await until(p, offerCandidates => [...document.querySelectorAll(offerCandidates)].some(b => !b.hidden && !!b.offsetParent), offerCandidates, 10000);
         let v = await page(p, live); check(`${name}, желание: идут торги — есть лучшая цена и кнопка предложения`, /Идут торги/.test(v.panel) && v.offer, v);
-        v = await page(p, none); check(`${name}, желание: торги без ставок — статус тот же, что на карточке, «Связаться» одна (п. 801)`, /Торги завершены/.test(v.status) && /Ставок не было/.test(v.status + v.panel) && !v.offer && v.write === 1, v);
+        v = await page(p, none); check(`${name}, желание: торги без ставок — статус тот же, что на карточке, «Связаться» одна (п. 801)`, /Торги завершены/.test(v.status) && /Цен не было/.test(v.status + v.panel) && !v.offer && v.write === 1, v);
         v = await page(p, bids); check(`${name}, желание: торги со ставками — покупатель выбирает`, /выбирает/.test(v.status) && !v.offer && v.write === 1, v);
         v = await page(p, plain); check(`${name}, желание без торгов: предложение открыто`, v.offer && !/Торги завершены/.test(v.status + v.panel), v);
         if (who) {

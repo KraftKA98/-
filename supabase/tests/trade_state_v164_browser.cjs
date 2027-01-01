@@ -50,7 +50,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await p.evaluate(() => navigate('home')); await S.settle(p, 700);
     const [a, b, d] = [await card(p, none), await card(p, live), await card(p, plain)];
     check('главная: «Торги завершены», «Идут торги» и «Будь первым» — каждому своё', /Торги завершены/.test(a.text) && !/первым/.test(a.text) && /Идут торги/.test(b.text) && !/первым/.test(b.text) && /Будь первым/.test(d.text), [a, b, d]);
-    check('сцена на главной: торги завершены, ставок не было', await until(p, () => /Торги завершены.*Ставок не было/s.test(document.querySelector('[data-live-v95]')?.innerText)) && !/первым|Открыто для предложений/i.test(await scene(p)), await scene(p));
+    check('сцена на главной: торги завершены, ставок не было', await until(p, () => /Торги завершены.*Цен не было/s.test(document.querySelector('[data-live-v95]')?.innerText)) && !/первым|Открыто для предложений/i.test(await scene(p)), await scene(p));
     check('ошибок страницы нет', !st.pageErrors.length, st.pageErrors); await st.ctx.close();
   });
 
@@ -80,7 +80,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     const quiet = wish('Проектор для дома');
     for (const [who, name, widths] of [[null, 'гость', [320, 390, 768, 1024, 1280, 1440, 1920]], [seller, 'продавец', [390, 1024, 1280, 1920]], [buyer, 'автор', [390, 1280]]]) {
       const { st, p } = await open(who, wide(1280), '');
-      await catalog(p, quiet); await until(p, id => /Торги завершены|Ставок не было/.test(document.querySelector(`#catalogRequests [data-wish-id="${id}"]`)?.innerText), none);
+      await catalog(p, quiet); await until(p, id => /Торги завершены|Цен не было/.test(document.querySelector(`#catalogRequests [data-wish-id="${id}"]`)?.innerText), none);
       for (const w of widths) {
         await p.setViewportSize({ width: w, height: 900 }); await S.settle(p, 350);
         const bad = await p.evaluate(() => {

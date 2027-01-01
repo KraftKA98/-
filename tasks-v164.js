@@ -140,7 +140,7 @@
   /* В окне уведомлений — одна лента; строка сверху ведёт к делам. */
   const bellLine = () => (!st.ready ? '' : rows.length
     ? `<button type="button" class="btn block" data-action="tasks-open" aria-label="Нужно сделать: ${text()}. Открыть «Мои дела»">Нужно сделать: ${text()} →</button>`
-    : '<p class="small muted">Сейчас ничего не ждёт твоего ответа.</p>');
+    : '<p class="small muted">Пока тихо. Напишем, когда придёт предложение или ответ.</p>');
   function paintBell() {
     const line = $('noticeTasksV164');
     if (line) line.innerHTML = bellLine();

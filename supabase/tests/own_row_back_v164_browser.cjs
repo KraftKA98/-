@@ -44,7 +44,7 @@ const row = page => page.evaluate(() => {
       check(`${width}: «Редактировать» — следующей строкой, отдельной строки у колокольчика нет, окно не шире экрана`, a.edit && a.edit.t >= a.bell.b && !a.tools && a.wide <= 0, a);
       await show(page, bare);
       const b = await row(page);
-      check(`${width}: «Не указано, за что бюджет» — строкой под ценой, кнопки на месте`, b.unit && b.unit.t >= b.price.b && b.bell.t < b.price.b, b);
+      check(`${width}: «Бюджет: за штуку или за всё — не указано» — строкой под ценой, кнопки на месте`, b.unit && b.unit.t >= b.price.b && b.bell.t < b.price.b, b);
       if (width === 390) {
         const on = () => page.evaluate(() => document.querySelector('#modal [data-wish-bell]')?.getAttribute('aria-pressed')), was = await on();
         await page.click('#modal [data-wish-bell]');

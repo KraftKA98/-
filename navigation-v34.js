@@ -102,7 +102,7 @@ function renderActivityV34() {
 const activityWideV164 = matchMedia('(min-width:1280px)');
 const activityTitleV164 = () => {
   const wide = activityWideV164.matches && $('workNav')?.dataset.role === 'buyer' && !$('workNav').hidden,
-    name = (wide || activityFocusV164) && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Вместе' }[activityMode],
+    name = (wide || activityFocusV164) && { requests: 'Мои желания', offers: 'Мои предложения', deals: 'Мои сделки', favorites: 'Избранное', crowd: 'Мои группы' }[activityMode],
     count = wide && !gimmiDrafts.view.open && $('activity').querySelector('.tab.active .tab-count-v56')?.textContent,
     text = (name || 'Мои дела') + (name && count > 0 ? ' · ' + count : ''),
     title = $('activity').querySelector('.page-title');

@@ -223,7 +223,7 @@
     const deal = C.dealOf(r.id), many = quantityForV55(r), ask = gimmiCard.ask, sum = auctionFeedSummaries.get(r.id), trade = auctionFeedPhase(sum) === 'active';
     const live = offers.filter(o => o.request_id === r.id && !tradeOfferMetaV55.get(o.id)?.feedback && !tradeOfferMetaV55.removed(o.id)).length, left = !deal && r.status === 'open' && r.expires_at ? Date.parse(r.expires_at) - Date.now() : 0;
     const group = ask('group', r), what = group && Object.assign(document.createElement('template'), { innerHTML: group }).content.querySelector('.sv151-plaque-text')?.textContent, unit = ask('unit', r)?.label;
-    const held = ask('hold', r.id)?.label, more = [held !== s?.label && held, trade && (s?.trade ? (sum.best_price == null ? 'ставок пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'),
+    const held = ask('hold', r.id)?.label, more = [held !== s?.label && held, trade && (s?.trade ? (sum.best_price == null ? 'цен пока нет' : 'лучшая цена ' + C.money(sum.best_price)) + ' · до ' + short(sum.ends_at) : 'идут торги'),
       ask('updates', r.id) && 'продавец изменил условия', unit && unit !== 'за штуку' ? unit : many > 1 && many + ' шт.', left > 0 && left < 3 * 864e5 && 'до ' + C.day(r.expires_at),
       ask('corp', r) && 'корпоративный заказ', what].filter(Boolean).join(' · ');
     const side = deal ? '' : live ? C.plural(live, 'предложение', 'предложения', 'предложений') : r.status === 'open' ? 'нет ответов' : '';

@@ -88,7 +88,7 @@
   const toastBase = toast;
   toast = function (message) {
     let text = String(message ?? '');
-    if (/Лимит публикаций исчерпан/.test(text)) text = 'Лимит публикаций на этот месяц исчерпан. Новые публикации станут доступны с первого числа.';
+    if (/Лимит публикаций исчерпан/.test(text)) text = 'Лимит на месяц закончился. Новые желания — с 1-го числа.';
     const result = toastBase.call(this, text);
     if (/^Желание опубликовано/.test(text) && typeof window.gimiPushOfferV67 === 'function') setTimeout(() => window.gimiPushOfferV67(), 1800);
     return result;

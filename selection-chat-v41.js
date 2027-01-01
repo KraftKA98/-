@@ -100,8 +100,8 @@ drawDetailedRequestOffers = function (id, target) {
     let reason =
       sort === 'total'
         ? offerTotalV33(o) == null
-          ? 'Итог неизвестен; среди таких предложений порядок по дате.'
-          : 'Известный итог: ' + money(offerTotalV33(o))
+          ? '«Итого» неизвестно; среди таких предложений порядок по дате.'
+          : 'Итого: ' + money(offerTotalV33(o))
         : sort === 'days'
           ? offerDaysTextV33(o)
           : sort === 'rating'

@@ -120,7 +120,7 @@ function updateWishGuidanceV32(form = $('modal')?.querySelector('form')) {
       deadline: f.get('detail_deadline'),
       photos: (requestEditorState?.keep?.length || 0) + (requestEditorState?.files?.length || 0)
     });
-  host.innerHTML = `<b>${uiIcon('spark')}Чтобы предложения были точнее</b><p class="small muted">Это подсказки, а не обязательные условия. Желаемый срок не становится согласованной датой сделки.</p>${tips.length ? `<ul>${tips.map(t => `<li><button type="button" class="mini-link" data-focus-wish="${t.field}">${esc(t.text)}</button></li>`).join('')}</ul>` : '<p class="small">Основные подробности заполнены. Проверь условия и публикуй желание.</p>'}`;
+  host.innerHTML = `<details${host.querySelector('details')?.open ? ' open' : ''}><summary>${uiIcon('spark')}Чтобы предложения были точнее</summary><p class="small muted">Это подсказки, а не обязательные условия. Желаемый срок не становится согласованной датой сделки.</p>${tips.length ? `<ul>${tips.map(t => `<li><button type="button" class="mini-link" data-focus-wish="${t.field}">${esc(t.text)}</button></li>`).join('')}</ul>` : '<p class="small">Основные подробности заполнены. Проверь условия и публикуй желание.</p>'}</details>`;
   for (const b of host.querySelectorAll('[data-focus-wish]'))
     b.onclick = () => {
       const key = b.dataset.focusWish;

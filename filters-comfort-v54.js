@@ -104,7 +104,7 @@ function updateFilterPreviewV54(source) {
     note.className = 'small muted filter-coverage-v54';
     overlay.querySelector('.mobile-filter-footer').before(note);
   }
-  note.textContent = 'По текущему загруженному списку. Количество обновится при поступлении новых объявлений.';
+  note.textContent = 'По текущему загруженному списку. Количество обновится при поступлении новых желаний.';
   if (button && count !== null && (remoteV138() || (source === 'catalog' && window.corpFilterV145?.())) && !crowd)
     previewCountV138(source, f, button, note);
 }

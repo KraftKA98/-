@@ -49,7 +49,7 @@
   /* Обложка без фото: рисунок по категории. Так же оформлены группы «Вместе». */
   function emptyCover(id, category, title) {
     const art = ask('art', category || 'Другое', title);
-    return `<div class="empty-cover-v56"${art ? ` data-cover-v77="${shade(id)}"` : ''} role="img" aria-label="Объявление без фотографии">${art || 'Без фото'}</div>`;
+    return `<div class="empty-cover-v56"${art ? ` data-cover-v77="${shade(id)}"` : ''} role="img" aria-label="Желание без фото">${art || 'Без фото'}</div>`;
   }
   function cover(r) {
     const paths = call('requestPhotoPaths', r) || [];

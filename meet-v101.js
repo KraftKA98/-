@@ -145,7 +145,7 @@
 <div class="catalog-kinds-v60 meet-kinds-v152" id="meetKindsV163"></div>
 <div class="meet-side-v164"><div><details class="meet-how-v164"><summary>Как это работает</summary><p class="meet-lead-v101">Позови людей на футбол, в книжный клуб или в кино. Сначала собираем группу, потом организатор подтверждает площадку.</p></details>
 <div class="meet-filters-v101">
-  <div class="tabs meet-scope-v101" role="group" aria-label="Какие желания показывать">
+  <div class="tabs meet-scope-v101" role="group" aria-label="Какие встречи показывать">
     <button type="button" class="tab" data-meet-scope-v101="active" aria-pressed="true">Актуальные</button>
     <button type="button" class="tab" data-meet-scope-v101="mine" aria-pressed="false">Мои</button>
     <button type="button" class="tab" data-meet-scope-v101="history" aria-pressed="false">История</button>
@@ -270,7 +270,7 @@ ${hasTerms ? `<small>Интересуются: ${people(row.interested)}${row.ho
   }
   function myBadge(row) {
     const me = row.me;
-    if (row.is_author) return '<span class="meet-me-v101">Твоё желание</span>';
+    if (row.is_author) return '<span class="meet-me-v101">Твоя встреча</span>';
     if (!me) return '';
     const pay = me.payment;
     if (me.state === 'confirmed' && me.asked_from) return '<span class="meet-me-v101 is-alert">Встречу перенесли — нужен ответ</span>';
@@ -324,7 +324,7 @@ ${counter(row)}${myBadge(row)}</article>`;
     state.late = quiet && held();
     if (state.late) return;
     if (state.loading && !state.loaded) {
-      put('<p class="loader">Загружаем желания…</p>');
+      put('<p class="loader">Загружаем встречи…</p>');
       return;
     }
     if (state.error) {
@@ -428,7 +428,7 @@ ${counter(row)}${myBadge(row)}</article>`;
   function termsRows(t, off) {
     return `<dl><div><dt>Когда</dt><dd>${esc(when(t.starts_at))}</dd></div><div><dt>Где</dt><dd>${esc(t.address)}</dd></div><div><dt>Цена</dt><dd>${esc(priceText(t.price))}${Number(t.price) ? ' с человека' : ''}</dd></div>${Number(t.deposit) > 0 && !off ? `<div><dt>Аванс 30%</dt><dd>${split(t)}</dd></div>` : ''}<div><dt>Сбор до</dt><dd>${t.deadline_invalid ? 'нужно исправить' : esc(when(t.confirm_deadline))}</dd></div></dl>
 ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
-<p class="small muted">Организует: ${esc(t.by_author ? 'автор желания' : t.organizer_name)}${organizerRecord(t.organizer)}</p>`;
+<p class="small muted">Организует: ${esc(t.by_author ? 'автор встречи' : t.organizer_name)}${organizerRecord(t.organizer)}</p>`;
   }
   /* 164.3.81 (п. 286): сколько встреч человек провёл и на сколько не пришёл — по ответам участников. */
   const organizerRecord = record =>
@@ -490,7 +490,7 @@ ${t.note ? `<p class="meet-note-v101">${esc(t.note)}</p>` : ''}
     return `<section class="meet-ticket-v164" aria-label="Когда и где">
 <div class="meet-when-v164">${day ? `<span>${esc(day)}</span><strong>${esc(clock(t.starts_at))}</strong>` : `<strong class="is-text">${esc(d.time_hint || 'Дата обсуждается')}</strong>${d.time_hint ? '<span>предварительно</span>' : ''}`}</div>
 ${was ? `<p class="small muted">Раньше: <s>${esc(when(was))}</s></p>` : ''}
-${wished && start && !isNaN(start) && wished !== dayOf(t.starts_at) ? `<p class="small muted">В желании был другой день: ${esc(dayText(wished))}</p>` : ''}
+${wished && start && !isNaN(start) && wished !== dayOf(t.starts_at) ? `<p class="small muted">Автор хотел другой день: ${esc(dayText(wished))}</p>` : ''}
 <p class="meet-place-v164">${uiIcon('pin')}<span>${t && place(t) ? esc(place(t)) + ', ' : ''}${esc(d.city)}</span></p>
 ${t && t.place_open === false ? `<p class="small muted" data-meet-place>${placeNote(d)}</p>` : t && d.is_organizer && t.place_open ? `<p class="small muted">Без записи видно только: ${esc([t.area, d.city].filter(Boolean).join(', '))}</p>` : ''}
 ${price ? `<p class="small muted">Бюджет: ${esc(price)}</p>` : ''}
@@ -521,7 +521,7 @@ ${priced(d) && !noPay(d) ? `<p class="small meet-deposit-v164">Аванс 30%: $
     if (d.status === 'booked') return note(bookedText(d), 'meet-ok-v101');
     if (d.status === 'group_ready') return note('Ждём, когда организатор подтвердит площадку.' + back(d, 'Если площадка откажет, авансы вернутся полностью.'), 'meet-ok-v101');
     if (d.status === 'terms_set') return d.terms.deadline_invalid ? note('Срок сбора совпадает с началом встречи — так собрать группу заранее нельзя. Организатор должен исправить условия; до этого занять место нельзя.', 'meet-alert-v101') : '';
-    return note('Организатор предложит место, дату и цену, автор выберет вариант — тогда можно будет занять место.');
+    return note('Организатор площадки предложит место, дату и цену. Автор встречи выберет — и откроется запись.');
   }
   /* Аудит 119, п. 837: встреча стоит. Участнику — что делать с деньгами, автору скрытой — причина, пункт правил и возражение. */
   const APPEAL = 'gimmi_meet_appeal_';
@@ -733,7 +733,7 @@ ${sent?.at === d.hold.at ? '<p>Возражение отправлено — о�
     const out = [];
     if (rows.length) {
       out.push(
-        `<section class="meet-offers-v101"><h3>${d.terms ? 'Другие предложения' : 'Предложения условий'}</h3>${rows
+        `<section class="meet-offers-v101"><h3>${d.terms ? 'Другие условия' : 'Условия от организаторов'}</h3>${rows
           .map(
             item => `<article class="meet-offer-v101">
 <p><strong>${esc(when(item.starts_at))}</strong> · ${esc(priceText(item.price))}${Number(item.price) ? ' с человека' : ''}</p><p>${esc(item.address)}</p>${item.note ? `<p class="small muted">${esc(item.note)}</p>` : ''}
@@ -836,7 +836,7 @@ ${place.bar ? `<div class="meet-foot-v164">${place.bar}</div>` : ''}</div>`;
       if (viewCurrentV50?.key !== detailKey(id)) return;
       modal({
         title: 'Идём вместе',
-        body: `<div class="empty"><p>${esc(error.message || 'Не удалось открыть желание')}</p><button type="button" class="btn ghost" data-on-click="closeModal()">Закрыть</button></div>`
+        body: `<div class="empty"><p>${esc(error.message || 'Не удалось открыть встречу')}</p><button type="button" class="btn ghost" data-on-click="closeModal()">Закрыть</button></div>`
       });
     }
   }
@@ -895,7 +895,7 @@ ${place.bar ? `<div class="meet-foot-v164">${place.bar}</div>` : ''}</div>`;
       });
       state.busy = false;
       if (action === 'repeat') {
-        toast('Создано новое желание — места и авансы не переносятся');
+        toast('Создана новая встреча — места и авансы не переносятся');
         state.detail = null;
         closeModal();
         await load(true);
@@ -1154,9 +1154,9 @@ ${kind === 'propose' && d.is_author ? `<fieldset class="meet-consent-v101" data-
   }
   /* День из желания и выбранный: совпадают — одной строкой, разошлись — оба. */
   function wishedText(wished, day) {
-    if (!wished) return 'В желании точный день не назван — выбери его.';
-    if (wished < today() && day === wished) return `День из желания (${esc(dayText(wished))}) уже прошёл — выбери новый.`;
-    return day && day !== wished ? `В желании — ${esc(dayText(wished))}, ты выбираешь — ${esc(dayText(day))}.` : `День из желания: ${esc(dayText(wished))}. Выбери время.`;
+    if (!wished) return 'Автор не назвал точный день — выбери его.';
+    if (wished < today() && day === wished) return `День, который назвал автор (${esc(dayText(wished))}) уже прошёл — выбери новый.`;
+    return day && day !== wished ? `Автор хотел — ${esc(dayText(wished))}, ты выбираешь — ${esc(dayText(day))}.` : `День, который назвал автор: ${esc(dayText(wished))}. Выбери время.`;
   }
   box?.addEventListener('input', event => {
     const form = event.target.closest('[data-meet-submit-v101="propose"]');
@@ -1324,7 +1324,7 @@ ${kind === 'propose' && d.is_author ? `<fieldset class="meet-consent-v101" data-
       else if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(url);
         toast('Ссылка скопирована');
-      } else gimmiCore.ask({ title: 'Ссылка на желание', value: url, readonly: true, ok: 'Закрыть', cancel: null });
+      } else gimmiCore.ask({ title: 'Ссылка на встречу', value: url, readonly: true, ok: 'Закрыть', cancel: null });
     } catch (error) {
       if (error.name !== 'AbortError') toast('Не удалось поделиться ссылкой');
     }

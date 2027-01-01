@@ -201,10 +201,10 @@
     let html = `<h3>Получение и доставка</h3><p class="notice small">${safe(s.notice || 'Договорённость о доставке не оформляет заказ и оплату.')}</p>`;
     html += pointMarkup(s) + choiceMarkup(s);
     html +=
-      '<div class="delivery-block-v117"><h4>Стоимость и условия доставки</h4><p class="small muted">Три разные суммы: цена товара за штуку, доставка за одного участника и доставка за всю группу.</p>';
+      '<div class="delivery-block-v117"><h4>Стоимость и условия доставки</h4><details><summary class="small">Как считается доставка</summary><p class="small muted">Три разные суммы: цена товара за штуку, доставка за одного участника и доставка за всю группу.</p></details>';
     html += terms.length
       ? terms.map((t, index) => termMarkup(s, t, index)).join('')
-      : '<p class="small muted">Продавцы ещё не указали условия доставки. Пока стоимость неизвестна — она не равна нулю.</p>';
+      : '<p class="small muted">Доставка пока не названа — это не «бесплатно».</p>';
     if (s.is_seller && s.editable)
       html +=
         open.form === 'terms'

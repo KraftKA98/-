@@ -167,7 +167,7 @@
     const rows = [
       [
         'quantity',
-        'Количество и единица цены',
+        'Количество и за что цена',
         calm && !v.clear
           ? (ask.push('за что названа цена'), dash)
           : `${safe(U.countText(i, quantity))} · ${v.known ? 'цена ' + safe(i.label) : v.clear ? 'цена за всё количество' : safe(U.UNKNOWN.toLowerCase())}`
@@ -633,7 +633,7 @@
     return `<h3>Условия сделки${s.revision > 1 ? ` <span class="chip">версия ${Number(s.revision)}</span>` : ''}</h3>
       ${s.was ? `<p>${window.gimmiDealRules?.agreed(s.price, s.was) || ''}</p>` : ''}${built.html}${unknownNotes(v, s.offer_id, false)}
       ${pending}${!p && /^снято/.test(s.history?.[0]?.status) ? `<p class="notice" data-terms-lapsed>Предложение ${safe(s.history[0].status)}.</p>` : '' /* новый аудит, п. 476 */}
-      ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 data-on-click="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить единицу цены и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
+      ${s.can_propose ? `<button type="button" class="btn ghost block" data-deal-propose-v122 data-on-click="gimiSummaryV122.propose('${id}')">${v.known ? 'Изменить условия сделки' : 'Уточнить, за что цена, и условия'}</button><p class="small muted">Новые условия начнут действовать только после согласия покупателя.</p>` : ''}
       ${s.role === 'buyer' && !p && s.open && (!v.clear || v.total.totalKop === null) ? `<p class="small" data-deal-ask-v122>Чтобы зафиксировать недостающее, попроси продавца уточнить условия: ты увидишь «было → стало» и сможешь принять их или отклонить. <button type="button" class="mini-link" data-on-click="openChat('${safe(s.offer_id)}')">Написать продавцу</button></p>` : ''}
       ${s.role === 'staff' ? '<p class="small muted" data-deal-staff-v122>Условия согласуют покупатель и продавец. Тебе они доступны для просмотра.</p>' : ''}
       ${history}`;
@@ -719,7 +719,7 @@
     const option = (value, label, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${label}</option>`;
     return `<form class="terms-form-v122" data-terms-form-v122="${id}" novalidate>
       <p class="small muted">Сейчас действует: ${safe(known ? U.calcText(i) : U.rub(i.priceKop) + ' · ' + U.unitText(i))}. Покупатель увидит «было → стало» и решит, принять ли изменения.</p>
-      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="terms_unit" required>${known ? '' : '<option value="" selected disabled>Выбери единицу цены</option>'}${Object.entries(
+      <label class="fieldset"><span class="fieldlabel">Цена указана</span><select class="field" name="terms_unit" required>${known ? '' : '<option value="" selected disabled>Выбери, за что цена</option>'}${Object.entries(
         U.UNITS
       )
         .map(([code, label]) => option(code, label, known && i.unit === code))

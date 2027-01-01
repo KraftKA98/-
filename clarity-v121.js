@@ -39,7 +39,7 @@
         if (d.date_proposed) return make('deal_date', 'Нужно подтвердить дату', 'you', 'Вторая сторона предложила дату. Подтверди её или предложи другую.', open, undefined, 'Подтверди дату');
         if (!mine && d.way) return make('deal_way', (buyer ? 'Продавец' : 'Покупатель') + ' ответил, как передать товар', 'you', 'Согласись или предложи другое в сделке.', open, undefined, 'Согласуй передачу'); // п. 817
         if (!mine && ctx.deliveryUnknown) return make('deal_delivery', 'Нужно согласовать доставку', 'you', 'Подтверди условия и выбери в сделке, как передать товар.', open, 'act', 'Согласуй доставку');
-        if (!mine) return make('deal_confirm', 'Требуется подтверждение условий', 'you', 'Проверь цену, получение и срок, затем подтверди условия в сделке.', open, undefined, 'Подтверди условия');
+        if (!mine) return make('deal_confirm', 'Подтверди условия', 'you', 'Проверь цену, получение и срок. Всё верно — подтверди.', open, undefined, 'Подтверди условия');
         if (!theirs) return make('deal_wait_confirm', buyer ? 'Продавец подтверждает условия' : 'Покупатель подтверждает условия', other, buyer ? 'Ждём, когда продавец подтвердит условия.' : 'Ждём, когда покупатель подтвердит условия.', chat, undefined, buyer ? 'Ждём продавца' : 'Ждём покупателя');
         return make('deal_unclear', 'Условия требуют уточнения', 'none', 'Открой сделку, чтобы увидеть текущий этап.', open, 'unclear', 'Уточни условия');
       }
@@ -65,7 +65,7 @@
     if (d.stage === 'selected') {
       const mine = buyer ? d.buyer_agreed : d.seller_agreed, theirs = buyer ? d.seller_agreed : d.buyer_agreed;
       if (!mine || theirs) return null;
-      return { label: buyer ? (ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Требуется подтверждение условий ' + (buyer ? 'продавцом' : 'покупателем'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
+      return { label: buyer ? (ctx.service ? 'Работа принята — завершить сделку' : 'Получил — завершить сделку') : (ctx.service ? 'Работа начата' : 'Готов к передаче'), reason: 'Ждём: условия подтверждает ' + (buyer ? 'продавец' : 'покупатель'), next: { kind: 'terms', id: d.deal_id, label: 'Открыть условия' } };
     }
     if (!buyer) return null;
     /* Новый аудит, п. 451: товар покупатель отмечает полученным сам; услугу — после того, как продавец начал работу. */
@@ -200,7 +200,7 @@
     /* Аудит 164.3.109, п. 1: торги кончились — новых предложений не будет (сервер их не примет), и статус это говорит. */
     const ended = safe(() => auctionOverV164(r), null);
     if (mine) {
-      if (!own.length && ended && ended.best_price == null) return make('wish_auction_over', 'Торги завершены', 'you', 'Ставок не было. Новые предложения к этому желанию уже не придут: торги запускают один раз.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
+      if (!own.length && ended && ended.best_price == null) return make('wish_auction_over', 'Торги завершены', 'you', 'Цен не было. Новые предложения к этому желанию уже не придут: торги запускают один раз.', { kind: 'again', id: r.id, label: 'Создать такое же желание' });
       if (!own.length) return make('wish_wait_offers', 'Ждём предложений', 'sellers', 'Продавцы видят желание в каталоге. Новые предложения появятся в уведомлениях.', { kind: 'share', id: r.id, label: 'Поделиться желанием' });
       if (!live.length) {
         const off = own.some(removed);
@@ -212,8 +212,8 @@
     }
     const my = uid ? own.find(o => o.seller_id === uid) : null;
     if (my) return offerState(my, r);
-    if (ended) return make('wish_auction_over', 'Торги завершены', ended.best_price == null ? 'none' : 'buyer', (ended.best_price == null ? 'Ставок не было.' : 'Покупатель выбирает продавца.') + ' Новые предложения не принимаются.', { kind: 'write', id: r.id, label: 'Написать покупателю' });
-    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи свой вариант.' : 'Предложи свой вариант. Войти понадобится только перед отправкой.', { kind: 'offer', id: r.id, label: 'Предложить вариант' }, 'open');
+    if (ended) return make('wish_auction_over', 'Торги завершены', ended.best_price == null ? 'none' : 'buyer', (ended.best_price == null ? 'Цен не было.' : 'Покупатель выбирает продавца.') + ' Новые предложения не принимаются.', { kind: 'write', id: r.id, label: 'Написать покупателю' });
+    return make('wish_open', 'Ищет предложения', 'sellers', uid ? 'Проверь характеристики и предложи цену.' : 'Предложи цену. Войти понадобится только перед отправкой.', { kind: 'offer', id: r.id, label: 'Предложить цену' }, 'open');
   }
   /* Аудит 164.3.117, п. 760: страница желания, пока идут торги. Рамка говорит о торгах и сроке, перебитому продавцу — что есть цена
      ниже. Свою цену и лидера сервер отдаёт только на странице, поэтому в карточках лент — прежняя метка «Идут торги».
@@ -223,7 +223,7 @@
     if (over) return over.best_price == null ? s : { ...s, stage: 2 };
     if (!['wish_open', 'wish_wait_offers', 'wish_choose', 'offer_wait_buyer'].includes(s.key) || safe(() => gimmiTradePhase(r), '') !== 'active') return s;
     const t = { ...auctionFeedSummaries.get(r.id), ...cachedAuction(r.id) }, best = t.best_price == null ? null : Number(t.best_price), count = list('offers').filter(o => o.request_id === r.id && !declined(o) && !removed(o)).length;
-    const till = 'до ' + gimmiCore.until(t.ends_at), price = best == null ? 'Ставок пока нет.' : 'Лучшая цена — ' + money(best) + '.', trade = { trade: true, stage: best == null && !count ? 1 : 2 };
+    const till = 'до ' + gimmiCore.until(t.ends_at), price = best == null ? 'Цен пока нет.' : 'Лучшая цена — ' + money(best) + '.', trade = { trade: true, stage: best == null && !count ? 1 : 2 };
     if (s.key === 'offer_wait_buyer') {
       if (t.own_price == null) return { ...s, ...trade };
       if (t.is_leader) return { ...make('offer_trade_best', 'Твоя цена лучшая', 'none', `Идут торги, ${till}. Покупатель выберет продавца после них.`, s.action, 'wait'), ...trade };
@@ -239,7 +239,7 @@
     /* Аудит 116, пп. 671, 674, 675: чей ход и чем кончилось — словами. */
     if (c.confirming) return make('crowd_confirm', c.needs_reply ? 'Подтверди покупку' : 'Идёт подтверждение', c.needs_reply ? 'you' : 'members',
       c.aside ? 'Отвечают те, кто был в группе раньше: эта покупка собирается без тебя. Не состоится — будешь в следующей.' : 'Участники отвечают, берут ли товар. Итог придёт уведомлением.');
-    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : c.status !== 'open' ? 'Группа закрыта' : (best == null ? 'Не набралось: ' : 'Срок вышел, собралось ') + got, 'none', c.done ? (member ? 'Набор завершён. Условия и предложения продавцов сохранены ниже.' : 'Набор в эту группу завершён.') : 'Никто никому не должен.' + (c.can_extend ? ' Можно продлить сбор на неделю или собрать заново.' : member && !c.creator ? ' Организатор может продлить сбор.' : ''), member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
+    if (!active) return make('crowd_closed', c.done ? 'Покупка состоялась' : c.status !== 'open' ? 'Группа закрыта' : (best == null ? 'Не набралось: ' : 'Срок вышел, собралось ') + got, 'none', c.done ? (member ? 'Группа собрана. Условия и предложения продавцов сохранены ниже.' : 'В эту группу больше не вступить.') : 'Никто никому не должен.' + (c.can_extend ? ' Можно продлить сбор на неделю или собрать заново.' : member && !c.creator ? ' Организатор может продлить сбор.' : ''), member ? null : { kind: 'crowds', id: c.id, label: 'Смотреть другие группы' }, c.done ? 'done' : 'stop');
     const join = member ? { kind: 'invite', id: c.id, label: 'Пригласить участников' } : null, uid = me();
     const mine = uid && bids.find(b => b.seller_id === uid && !b.low && Number(b.min_buyers) <= members);
     if (mine) return make('crowd_open', 'Набралось ' + members + ' из ' + mine.min_buyers + ' — открой подтверждение', 'you', 'Участники ждут: после твоего нажатия каждый ответит, берёт ли товар.');
@@ -522,7 +522,7 @@
     let block = detail.querySelector(':scope > .crowd-block-v121');
     if (!block) { block = document.createElement('div'); block.className = 'crowd-block-v121'; detail.prepend(block); }
     const closed = s.key === 'crowd_closed' && !member && !c.bids?.some(b => b.seller_id === me());
-    const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml(c.done ? 'Покупка уже состоялась — набор закрыт.' : 'Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
+    const why = closed ? `<div class="blocked-v121"><button type="button" class="btn block" disabled aria-describedby="crowdWhyV121">Присоединиться</button>${whyHtml(c.done ? 'Покупка уже состоялась — в группу не вступить.' : 'Группа закрыта для новых участников.', s.action, 'crowdWhyV121')}</div>` : '';
     fillBlock(block, { ...s, action: null }, why);
     /* Главное действие — сразу после цены и набора; характеристики — ниже него. */
     const join = detail.querySelector(':scope > button[data-on-click^="changeCrowdV200("]'), progress = detail.querySelector(':scope > section.crowd-progress-v52'), specs = detail.querySelector(':scope > section.request-details-v51');
@@ -555,7 +555,7 @@
     const quota = quotaState(form), out = !!quota && quota.left <= 0;
     let note = form.querySelector('.quota-why-v121');
     if (out && !note) {
-      box.insertAdjacentHTML('afterend', `<div class="quota-why-v121">${whyHtml('Лимит публикаций исчерпан. Опубликовать не получится, пока не начнётся новый период или не подключена подписка.', { kind: 'quota', id: '', label: 'Сведения о лимите' }, 'quotaWhyV121')}<button type="button" class="mini-link" data-state-action-v121="quota-retry:">Проверить снова</button></div>`);
+      box.insertAdjacentHTML('afterend', `<div class="quota-why-v121">${whyHtml('Лимит на месяц закончился. Опубликовать не получится, пока не начнётся новый период или не подключена подписка.', { kind: 'quota', id: '', label: 'Сведения о лимите' }, 'quotaWhyV121')}<button type="button" class="mini-link" data-state-action-v121="quota-retry:">Проверить снова</button></div>`);
     } else if (!out && note) note.remove();
     for (const button of form.querySelectorAll('button[type=submit], .wizard-actions-v59 button[data-main-action-v51]')) {
       if (out) { if (button.getAttribute('aria-describedby') !== 'quotaWhyV121') button.setAttribute('aria-describedby', 'quotaWhyV121'); if (button.type === 'submit' && button.getAttribute('aria-disabled') !== 'true') button.setAttribute('aria-disabled', 'true'); }
@@ -567,7 +567,7 @@
     const quota = quotaState(form); if (!quota || quota.left > 0) return;
     event.preventDefault(); event.stopImmediatePropagation();
     const note = form.querySelector('.quota-why-v121'); note.scrollIntoView({ block: 'center' });
-    safe(() => toast('Лимит публикаций исчерпан. Подробности — в сведениях о лимите.'), null);
+    safe(() => toast('Лимит на месяц закончился. Подробности — в сведениях о лимите.'), null);
   }, true);
 
   /* Причины для существующих недоступных кнопок без пояснения; текст показывает общий механизм (.disabled-note-v54). */

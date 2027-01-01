@@ -146,7 +146,7 @@ async function deal(browser, ctx) {
   const at = await signup(s0, sellerMail), mail = await mailFor(sellerMail, at);
   await toBack(s0);
   const s = await Sx.open(mail.link); await s.waitForSelector(FORM + ' [name=price]').catch(() => {});
-  check('после подтверждения почты продавец в той же карточке, открыта форма ответа', await see(s, /Предложить вариант/) && (await modalText(s)).includes(title), (await modalText(s)).slice(0, 300));
+  check('после подтверждения почты продавец в той же карточке, открыта форма ответа', await see(s, /Предложить цену/) && (await modalText(s)).includes(title), (await modalText(s)).slice(0, 300));
   check('само предложение не отправлено', sql(`select count(*) from public.offers where request_id = ${q(wish)}`) === '0');
   await s.fill(FORM + ' [name=price]', '42000'); await s.fill(FORM + ' [name=description]', 'Есть такой диван в наличии, привезу завтра.');
   await press(s, FORM + ' [type=submit]'); await s.waitForSelector('dialog.g-ask[open] input');

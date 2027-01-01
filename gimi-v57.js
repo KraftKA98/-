@@ -405,7 +405,7 @@ function enhanceEmptyV57() {
         ? 'Попробуй изменить условия поиска или опубликовать своё желание.'
         : typeof activityMode !== 'undefined' && activityMode === 'deals'
           ? activityRoleV34 === 'buyer'
-            ? 'Сделка появится, когда ты выберешь продавца. Продажи — на соседней вкладке.'
+            ? 'Сделка появится, когда выберешь продавца по своему желанию.'
             : 'Сделка появится, когда покупатель выберет твоё предложение. Покупки — на соседней вкладке.'
           : typeof activityMode !== 'undefined' && activityMode === 'requests'
             ? 'Опиши, что хочешь купить, — продавцы сами предложат цену.'
@@ -418,7 +418,7 @@ function enhanceEmptyV57() {
       button.onclick = () => (where === 'home' ? resetHomeFiltersV231() : clearCatalogSearchV57());
     } else if (
       typeof activityMode !== 'undefined' &&
-      activityMode === 'requests' &&
+      (activityMode === 'requests' || (activityMode === 'deals' && activityRoleV34 === 'buyer')) &&
       typeof wantV64 === 'function'
     ) {
       /* ГИММИ 158 (AUDIT-143): покупателю нужен шаг «Создать желание», а не каталог */ button.className = 'btn';

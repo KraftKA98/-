@@ -20,7 +20,7 @@
   const DISMISS = 'gimi-match-separate-v117';
   const ERRORS = [
     [/Group full/i, 'Группа уже набрана'],
-    [/Group closed|Group not open/i, 'Набор в группу завершён'],
+    [/Group closed|Group not open/i, 'В группу больше не вступить'],
     [/Seller who bid/i, 'Ты участвуешь в этой группе как продавец'],
     [/Account suspended/i, 'Аккаунт ограничен'],
     [/Login required/i, 'Войди в аккаунт'],
@@ -117,7 +117,7 @@
     for (const invite of invites)
       html += `<article class="card match-card-v117 match-invite-v117"><span class="chip green">Приглашение</span><b>Тебя приглашают в совместную покупку «${safe(invite.group.title)}»</b><p class="small muted">${groupMeta(invite.group)}</p><p class="small">Решение за тобой. Желание останется твоим и не изменится, даже если ты вступишь в группу.</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(invite.group.id)}">Посмотреть группу</button><button class="btn" type="button" data-match-accept-v117="${safe(invite.id)}">Принять приглашение</button><button class="btn ghost" type="button" data-match-decline-v117="${safe(invite.id)}">Отклонить</button></div></article>`;
     if (mine)
-      html += `<article class="card match-card-v117"><span class="chip">Твоя группа</span><b>${safe(mine.title)}</b><p class="small muted">Создана на основе этого желания · ${Number(mine.members) || 0} из ${Number(mine.target_size) || 0} участников · ${mine.open ? 'набор открыт' : 'набор завершён'}</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(mine.id)}">Открыть мою группу</button></div></article>`;
+      html += `<article class="card match-card-v117"><span class="chip">Твоя группа</span><b>${safe(mine.title)}</b><p class="small muted">Создана на основе этого желания · ${Number(mine.members) || 0} из ${Number(mine.target_size) || 0} участников · ${mine.open ? 'можно вступить' : 'группа собрана'}</p><div class="match-actions-v117"><button class="btn ghost" type="button" data-match-view-group-v117="${safe(mine.id)}">Открыть мою группу</button></div></article>`;
     if (!data.active)
       return (
         html +

@@ -17,7 +17,7 @@ const panelText = page => page.evaluate(() => document.querySelector('.overlay.s
 const wish = (buyer, title, budget) => { calm(); return S.runAs(buyer, `insert into public.requests (buyer_id, title, description, category, city, budget) values (${q(buyer.id)}, ${q(title)}, 'Доставка до двери', 'Электроника', 'Екатеринбург', ${budget}) returning id`); };
 const bid = (seller, w, price) => { calm(); return S.runAs(seller, `insert into public.offers (request_id, seller_id, price, description) values (${q(w)}, ${q(seller.id)}, ${price}, 'Новый, в упаковке, привезу') returning id`); };
 const best = w => Number(JSON.parse(admin(`select hochu_auction_private.feed(array[${q(w)}]::uuid[])`))[0]?.best_price);
-const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id); }, w); return until(page, () => /Лучшая цена|Ставок пока нет/.test(document.querySelector('.overlay.show [data-auction-panel]')?.innerText || '')); };
+const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id); }, w); return until(page, () => /Лучшая цена|Цен пока нет/.test(document.querySelector('.overlay.show [data-auction-panel]')?.innerText || '')); };
 
 (async () => {
   const server = await S.serve(PORT), browser = await pw.chromium.launch();
@@ -43,7 +43,7 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     await bp.fill('.overlay.show textarea[name=note]', 'Такой цены не бывает');
     await bp.click('.overlay.show form button[type=submit]');
     check('покупатель: после отклонения лучшая цена — 54 000 ₽', await until(bp, () => /Лучшая цена: 54\s000 ₽/.test(document.querySelector('.overlay.show [data-auction-panel]')?.innerText || '')) && best(W) === 54000, [await panelText(bp), best(W)]);
-    check('покупатель: в панели история — «покупатель отклонил ставку 1 ₽: Цена похожа на ошибку»', await until(bp, () => /Снятые ставки · 1/.test(document.querySelector('.overlay.show [data-fair-marks]')?.textContent || '') && /покупатель отклонил ставку 1 ₽: Цена похожа на ошибку \(«Такой цены не бывает»\)/.test(document.querySelector('.overlay.show [data-fair-marks]').textContent)), await panelText(bp));
+    check('покупатель: в панели история — «покупатель отклонил цену 1 ₽: Цена похожа на ошибку»', await until(bp, () => /Снятые цены · 1/.test(document.querySelector('.overlay.show [data-fair-marks]')?.textContent || '') && /покупатель отклонил цену 1 ₽: Цена похожа на ошибку \(«Такой цены не бывает»\)/.test(document.querySelector('.overlay.show [data-fair-marks]').textContent)), await panelText(bp));
     await bp.evaluate(() => { const d = document.querySelector('.overlay.show [data-fair-marks]'); d.open = true; d.scrollIntoView({ block: 'center' }); });
     await shot(bp, 'fair-buyer-after');
 
@@ -51,7 +51,7 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     const js = await S.openBrowser(browser, { origin: ORIGIN, startAs: joker }), jp = await js.open('');
     await jp.waitForFunction(() => !!user && !!profile);
     await openWish(jp, W);
-    check('автор снятой ставки: «Покупатель отклонил твою ставку — в торгах она не участвует»', await until(jp, () => /Покупатель отклонил твою ставку/.test(document.querySelector('.overlay.show [data-fair-own]')?.textContent || '')), await panelText(jp));
+    check('автор снятой ставки: «Покупатель отклонил твою цену — в торгах она не участвует»', await until(jp, () => /Покупатель отклонил твою цену/.test(document.querySelector('.overlay.show [data-fair-own]')?.textContent || '')), await panelText(jp));
     await js.ctx.close();
 
     /* ── Новый продавец (компьютер): вопрос о слишком низкой цене, честная ставка, отзыв ошибочной ── */
@@ -59,7 +59,7 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     sp.setDefaultTimeout(12000);
     await sp.waitForFunction(() => !!user && !!profile);
     await openWish(sp, W);
-    check('продавец: историю снятых ставок видит без комментария покупателя', await until(sp, () => /покупатель отклонил ставку 1 ₽: Цена похожа на ошибку$/.test((document.querySelector('.overlay.show [data-fair-marks] li')?.textContent || '').trim())), await panelText(sp));
+    check('продавец: историю снятых ставок видит без комментария покупателя', await until(sp, () => /покупатель отклонил цену 1 ₽: Цена похожа на ошибку$/.test((document.querySelector('.overlay.show [data-fair-marks] li')?.textContent || '').trim())), await panelText(sp));
     calm();
     await sp.evaluate(id => openOffer(id), W);
     await sp.waitForSelector('.overlay.show form [name=price]');
@@ -98,7 +98,7 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     await sp.click('#auctionBidForm button[type=submit]');
     check('подтвердил — ставка 51 500 принята', await until(sp, () => !document.querySelector('#auctionBidForm'), null, 20000) && best(W2) === 51500, best(W2));
 
-    /* Опечатка при снижении: вопрос → «Да, цена верная» → ставка 3 ₽ → «Отозвать ставку». */
+    /* Опечатка при снижении: вопрос → «Да, цена верная» → ставка 3 ₽ → «Отозвать цену». */
     const O4 = admin(`select id from public.offers where request_id = ${q(W)} and seller_id = ${q(s4.id)}`);
     await sp.evaluate(() => closeModal());
     await sp.evaluate(() => refreshAll());
@@ -111,14 +111,14 @@ const openWish = async (page, w) => { await page.evaluate(id => { showRequest(id
     await sp.waitForSelector('dialog.g-ask');
     await sp.click('dialog.g-ask button[value="ok"]');
     check('после «Да, цена верная» ставка 3 ₽ принята', await until(sp, () => !document.querySelector('#auctionBidForm'), null, 20000) && admin(`select price from public.offers where id = ${q(O4)}`) === '3.00', admin(`select price from public.offers where id = ${q(O4)}`));
-    check('продавец: в панели торгов появилась кнопка «Отозвать ставку»', await until(sp, () => !!document.querySelector('.overlay.show [data-auction-panel] [data-action="auction-withdraw"]'), null, 20000), await panelText(sp));
+    check('продавец: в панели торгов появилась кнопка «Отозвать цену»', await until(sp, () => !!document.querySelector('.overlay.show [data-auction-panel] [data-action="auction-withdraw"]'), null, 20000), await panelText(sp));
     await sp.evaluate(() => document.querySelector('.overlay.show [data-action="auction-withdraw"]').scrollIntoView({ block: 'center' }));
     await shot(sp, 'fair-withdraw-desktop');
     await sp.click('.overlay.show [data-action="auction-withdraw"]');
     await sp.waitForSelector('dialog.g-ask');
-    check('вопрос перед отзывом называет сумму', await sp.evaluate(() => /Отозвать ставку 3 ₽\?/.test(document.querySelector('dialog.g-ask h3').textContent)));
+    check('вопрос перед отзывом называет сумму', await sp.evaluate(() => /Отозвать цену 3 ₽\?/.test(document.querySelector('dialog.g-ask h3').textContent)));
     await sp.click('dialog.g-ask button[value="ok"]');
-    check('ставка отозвана: цена вернулась к 53 500, в истории — «ты отозвал ставку 3 ₽»', await until(sp, () => /ты отозвал ставку 3 ₽/.test(document.querySelector('.overlay.show [data-fair-marks]')?.textContent || '') && !document.querySelector('.overlay.show [data-action="auction-withdraw"]'), null, 20000) && admin(`select price from public.offers where id = ${q(O4)}`) === '53500.00', [await panelText(sp), admin(`select price from public.offers where id = ${q(O4)}`)]);
+    check('ставка отозвана: цена вернулась к 53 500, в истории — «ты отозвал цену 3 ₽»', await until(sp, () => /ты отозвал цену 3 ₽/.test(document.querySelector('.overlay.show [data-fair-marks]')?.textContent || '') && !document.querySelector('.overlay.show [data-action="auction-withdraw"]'), null, 20000) && admin(`select price from public.offers where id = ${q(O4)}`) === '53500.00', [await panelText(sp), admin(`select price from public.offers where id = ${q(O4)}`)]);
     check('лучшая цена торгов — 53 500 ₽', best(W) === 53500, best(W));
     const wrong = [...bs.errors, ...bs.pageErrors, ...ss.errors, ...ss.pageErrors].filter(e => !/22023 Цена должна быть не выше/.test(e)); // два отказа опоздавшим ставкам — намеренные
     check('ошибок на страницах нет', !wrong.length, wrong);

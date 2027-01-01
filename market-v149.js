@@ -63,7 +63,7 @@ async function watchV149(action='list',data={}){
  const panel=host.querySelector('#watch149');
  try{
   const res=await marketV149(action,data);if(!panel.isConnected)return;
-  panel.innerHTML=`<p>Сообщим в колокольчике о первом подходящем наборе за ближайшие 90 дней.</p>
+  panel.innerHTML=`<p>Сообщим в колокольчике о первой подходящей группе за ближайшие 90 дней.</p>
    <form class="form149" data-action-submit="price-watch">
    <label>Что ищешь?<input name="term" class="field" value="${esc(action==='list'?f.query||f.model||'':'')}" placeholder="Например, iPhone 18" required minlength="2" maxlength="80"></label>
    <label>Город<input name="city" class="field" value="${esc(f.city||'')}" placeholder="Любой город" maxlength="90"></label>
@@ -133,7 +133,7 @@ async function marketNoticeV149(id){
   if(group?.id)return openCrowdV43(group.id);
   if(n.request_id)return showRequest(n.request_id);
   if(/^Состояние (ГИММИ|Гимми)$/.test(n.title))return healthV149(); /* ГИММИ 156: прежние уведомления — с прежним написанием */
-  toast('Объявление недоступно');
+  toast('Желание недоступно');
  }catch{toast('Не удалось открыть уведомление')}
 }
 const priorities149=new Map();
@@ -150,7 +150,7 @@ function priorityV149(r,a){
  const best=Math.min(...scores.map(s=>s.value).filter(Number.isFinite));
  const winners=choice==='sum' ? new Set([offerMarksV33(a.filter(o=>!offerUnavailableV55(o))).cheap].filter(Boolean)) : new Set(scores.filter(s=>s.value===best).map(s=>s.id));
  return {winners,html:`<label class="fieldlabel">Что для тебя важнее?<select class="field" data-key="${esc(key)}" data-action-change="offer-priority" data-request="${r.id}">
- ${[['','Без приоритета'],...(offerGoodsCategory(r.category)?[['sum','Ниже итог с доставкой'],['time','Быстрее передача']]:[['sum','Ниже цена'],['time','Раньше срок']]),['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
+ ${[['','Без приоритета'],...(offerGoodsCategory(r.category)?[['sum','Сначала дешевле (итого)'],['time','Быстрее передача']]:[['sum','Ниже цена'],['time','Раньше срок']]),['exact','Точное совпадение']].map(([k,v])=>`<option value="${k}" ${k===choice?'selected':''}>${v}</option>`).join('')}</select></label>
  ${choice?`<p class="small muted">${winners.size?'Выделены лучшие варианты среди полных данных.':'Для выбора пока не хватает подтверждённых условий.'} Сверь детали перед выбором.</p>`:''}`};
 }
 /* 164.3.84 (п. 135): действия вместо встроенных обработчиков. */

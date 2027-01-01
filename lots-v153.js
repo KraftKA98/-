@@ -67,7 +67,7 @@
   box.append(area);
   function draw(model){
    if(actor!==user?.id||!area.isConnected||!model)return;
-   area.innerHTML='<h4>Состав закупки</h4><p class="small">Распределение помогает согласовать поставки. Сделка оформляется отдельно.</p>';
+   area.innerHTML='<h4>Состав покупки</h4><p class="small">Распределение помогает согласовать поставки. Сделка оформляется отдельно.</p>';
    if(model.owner){
     const chosen=(model.bids||[]).filter(b=>b.chosen);
     const amount=chosen.reduce((sum,b)=>sum+Math.round(b.amount*100),0)/100;
@@ -86,7 +86,7 @@
      button.onclick=async()=>{
       if(user?.id!==actor||area.inert)return;
       area.inert=true;
-      try{draw(await run())}catch{toast('Проверь цену и актуальность предложения. Открой закупку снова.')}finally{area.inert=false}
+      try{draw(await run())}catch{toast('Проверь цену и актуальность предложения. Открой покупку снова.')}finally{area.inert=false}
      };
      section.append(button);
     }
@@ -105,7 +105,7 @@
    });
    if(model.preview)area.insertAdjacentHTML('beforeend','<p class="small">Цены по позициям доступны продавцу с действующим предложением.</p>');
   }
-  try{draw(await call('get'))}catch{area.textContent='Состав закупки сейчас недоступен.'}
+  try{draw(await call('get'))}catch{area.textContent='Состав покупки сейчас недоступен.'}
  }
  window.lots153={sync,bind,show,read};
 })();

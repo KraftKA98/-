@@ -117,7 +117,7 @@ async function loadAllFavoritesV45(host, serial) {
     if (!Array.isArray(r?.items)) throw Error('Не удалось загрузить избранные группы');
     const list = $('favoriteCrowdListV45');
     list.innerHTML = r.items.length
-      ? '<h3>Вместе</h3>' + r.items.map(crowdCardV43).join('')
+      ? '<h3>Группы</h3>' + r.items.map(crowdCardV43).join('')
       : wishes.length
         ? ''
         : '<p class="empty">Нажми сердечко на желании или группе, чтобы сохранить их здесь.</p>';

@@ -349,7 +349,7 @@ async function loadHandoverV55(id, host) {
     const goods = offerGoodsCategory(d.category),
       offer = { price: d.price, description: d.description },
       schedule = d.schedule;
-    target.innerHTML = `<h3>${goods ? 'Передача товара' : 'Выполнение работы'}</h3><p><small>Цена продавца${goods ? ' без доставки' : ''}</small><br><b>${window.gimmiDealRules?.agreed(d.price, d.was) || money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итог: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(goods ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details>`;
+    target.innerHTML = `<h3>${goods ? 'Передача товара' : 'Выполнение работы'}</h3><p><small>Цена продавца${goods ? ' без доставки' : ''}</small><br><b>${window.gimmiDealRules?.agreed(d.price, d.was) || money(d.price)}</b>${d.quantity > 1 ? ' за ' + d.quantity + ' шт.' : ''}</p><p><b>Итого: ${esc(dealOutcomeTextV157(id, d, offer))}</b></p>${d.quantity > 1 ? quantityMarkupV55({ quantity: d.quantity, budget: d.price }) : ''}<dl><div><dt>Способ получения</dt><dd>${esc(goods ? offerDeliveryText(offer) : 'Выполнение работы по согласованным условиям')}</dd></div><div><dt>Согласованная дата</dt><dd>${esc(scheduleDateV32(schedule.agreed_at))}</dd></div><div><dt>Город</dt><dd>${esc(d.city)}</dd></div></dl>${schedule.proposal_at ? `<p class="small">Предложенная дата ещё ожидает подтверждения: ${esc(scheduleDateV32(schedule.proposal_at))}</p>` : ''}<details><summary>Условия выбранного предложения</summary><p class="qa-text">${esc(d.description || 'Подробности уточняются в переписке')}</p></details>`;
   } catch {
     if (target.isConnected && accountCurrentV29(stamp))
       target.innerHTML = '<p class="small">Не удалось загрузить согласованные условия. Этапы сделки остаются доступны.</p>';
@@ -406,7 +406,7 @@ comparisonRowsV54 = function (r, selected) {
       0,
       { label: 'Количество', values: selected.map(() => n + ' шт.') },
       {
-        label: 'Товар за единицу без доставки',
+        label: 'Товар за шт. без доставки',
         values: selected.map(o => money(Math.round((Number(o.price) / n) * 100) / 100))
       }
     );

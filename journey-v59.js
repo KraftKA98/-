@@ -24,7 +24,7 @@ quotaMarkupV58 = function (s, short = false) {
       hour: '2-digit',
       minute: '2-digit'
     });
-  return `<strong>Использовано ${Number(s.used)} из ${Number(s.limit)}</strong><p>Осталось ${Number(s.remaining)} публикаций · ${s.plan === 'paid' ? 'подписка' : 'бесплатно'}</p>${valid ? `<dl class="quota-breakdown-v59"><div><dt>Покупки</dt><dd>${Number(b.wish)}</dd></div><div><dt>Совместные покупки</dt><dd>${Number(b.crowd)}</dd></div></dl>` : '<p class="small muted">Подробная разбивка пока недоступна.</p>'}<p>${s.plan === 'paid' ? 'Пакет действует до' : 'Бесплатный лимит обновится'} ${esc(date)} · Екатеринбург</p>${s.remaining > 0 && s.remaining <= 2 ? `<p class="quota-warning-v59" role="status">Осталось ${Number(s.remaining)} ${Number(s.remaining) === 1 ? 'место' : 'места'}. Можно сохранить черновик и опубликовать позже.</p>` : s.remaining === 0 ? '<p class="quota-warning-v59">Свободных мест нет. Черновики и работа с уже опубликованными записями доступны.</p>' : ''}<p class="small muted">Желания и совместные покупки используют общий лимит. Закрытие и удаление не возвращают место, редактирование его не расходует.</p>`;
+  return `<strong>Использовано ${Number(s.used)} из ${Number(s.limit)}</strong><p>Осталось ${Number(s.remaining)} · ${s.plan === 'paid' ? 'подписка' : 'бесплатно'}</p>${valid ? `<dl class="quota-breakdown-v59"><div><dt>Желания</dt><dd>${Number(b.wish)}</dd></div><div><dt>Совместные покупки</dt><dd>${Number(b.crowd)}</dd></div></dl>` : '<p class="small muted">Подробная разбивка пока недоступна.</p>'}${s.remaining > 0 && s.remaining <= 2 ? `<p class="quota-warning-v59" role="status">Осталось ${Number(s.remaining)} ${Number(s.remaining) === 1 ? 'место' : 'места'}. Можно сохранить черновик и опубликовать позже.</p>` : s.remaining === 0 ? '<p class="quota-warning-v59">Свободных мест нет. Черновики и работа с уже опубликованными записями доступны.</p>' : ''}<details class="small muted"><summary>Подробнее</summary><p>${s.plan === 'paid' ? 'Пакет действует до' : 'Бесплатный лимит обновится'} ${esc(date)} · Екатеринбург</p><p>Желания и совместные покупки используют общий лимит. Закрытие и удаление не возвращают место, редактирование его не расходует.</p></details>`;
 };
 async function loadReminderPreferencesV59(host) {
   const stamp = accountStampV29();
@@ -32,7 +32,7 @@ async function loadReminderPreferencesV59(host) {
     const s = await profileReadV138('preferences', () => journeyRpcV59('preferences'));
     if (typeof s?.enabled !== 'boolean') throw Error('Настройка недоступна');
     if (!accountCurrentV29(stamp) || !host.isConnected) return;
-    host.innerHTML = `<label><input type="checkbox" ${s.enabled ? 'checked' : ''}> Напоминать о незавершённой сделке</label><p class="small muted">В колокольчике сайта — одно уведомление на сделку после трёх суток без смены этапа. Напоминания о согласованной дате остаются отдельными.</p><p role="status"></p>`;
+    host.innerHTML = `<label><input type="checkbox" ${s.enabled ? 'checked' : ''}> Напоминать о незавершённой сделке</label><details class="small muted"><summary>Когда напомним</summary><p>В колокольчике сайта — одно уведомление на сделку после трёх суток без смены этапа. Напоминания о согласованной дате остаются отдельными.</p></details><p role="status"></p>`;
     const input = host.querySelector('input');
     input.onchange = async () => {
       input.disabled = true;

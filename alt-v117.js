@@ -94,7 +94,7 @@
     box.innerHTML = `<legend>Готов рассмотреть альтернативу <span class="small muted">— необязательно</span></legend>
       <div class="alt-chips-v117">${OPTIONS.map(([key, label]) => `<label class="alt-chip-v117"><input type="checkbox" name="alt_v117" value="${key}"><span>${label}</span></label>`).join('')}</div>
       <label class="alt-note-v117" data-alt-note-v117 hidden><span class="fieldlabel">Гибкие условия · модель, бюджет, срок, город и получение</span><input class="field" name="alt_note_v117" maxlength="200" disabled placeholder="Например, подойдёт модель прошлого года"></label>
-      <p class="small muted">Отметь только то, что можно менять. Укажи предел цены, допустимые модели или сроки в «Свой вариант». Остальные требования обязательны. Это не согласие на другие условия — по каждому предложению решаешь ты.</p>`;
+      <details class="small muted"><summary>Подробнее</summary><p>Отметь только то, что можно менять. Укажи предел цены, допустимые модели или сроки в «Свой вариант». Остальные требования обязательны. Это не согласие на другие условия — по каждому предложению решаешь ты.</p></details>`;
     const tools = document.createElement('div');
     tools.className = 'actions153';
     for (const key of ['Модели', 'Бюджет до', 'Срок до', 'Город', 'Получение']) {

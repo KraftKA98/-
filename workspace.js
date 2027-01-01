@@ -9,7 +9,7 @@ const workspace = (() => {
   const write = (name,val) => {try{localStorage.setItem(key(name),JSON.stringify(val));return true}catch{toast('Не удалось сохранить настройку');return false}};
   const seller = () => read('mode','buyer')==='seller';
   const entries = (sell = seller()) => sell ? [['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции']] :
-    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['demand','Мои покупки']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
+    [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Мои группы'],['demand','Мои покупки']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
   const ICONS={create:'plus',requests:'doc',offers:'chat',deals:'handshake',favorites:'heart',crowd:'people',demand:'bag',auctions:'hourglass',profile:'user',matches:'spark',stats:'chart',shop:'store',integrations:'link'};
   const switcher=(sell = seller())=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!sell+'"')}${action('seller','Продавец','aria-pressed="'+sell+'"')}</div>`;
   const visible = r=>r && !r.is_hidden && r.status==='open' && requestIsCurrent(r);

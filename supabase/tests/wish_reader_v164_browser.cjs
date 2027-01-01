@@ -3,7 +3,7 @@
 //  внизу закреплены главное действие, «В избранное» и «Поделиться»; строк «Не имеет значения» нет;
 //  «1 предложение · видит только покупатель» вместо «Предложений пока нет»; у автора — как было.
 //  Компьютер от 1024 (аудит 116, п. 688): слева фото 300 px и рядом бюджет, срок, требования, описание — без прокрутки; справа одна
-//  панель действий: «Предложить вариант», «Ответь позже», «Знаю, где купить», «Не моё», «Уже предложили: 1»; окно сузили — порядок телефона.
+//  панель действий: «Предложить цену», «Ответь позже», «Знаю, где купить», «Не моё», «Уже предложили: 1»; окно сузили — порядок телефона.
 //  Если продавец уже ответил на желание, блок состояния остаётся наверху.
 // Запуск: STAND_DB=<база> PORT=<порт> node supabase/tests/wish_reader_v164_browser.cjs
 const pw = require('playwright');
@@ -79,7 +79,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       check(`${tag}: порядок — фото, цена, срок, раздел и город, требования, покупатель, число предложений`, inOrder([v.photo, v.price, v.until, v.meta, v.details, v.buyer, v.activity]), v);
       check(`${tag}: шкала этапов, блок «Ищет предложения» и «Паспорт» — ниже главного`, v.steps > v.activity && v.state > v.activity && v.passport > v.state, v);
       check(`${tag}: требования видны без прокрутки — над закреплённой полосой`, v.specs.length === 2 && /Состояние ?Новое/.test(v.specs[0]) && /Получение ?Доставка/.test(v.specs[1]) && v.bar && v.lastSpec <= v.bar.top + 1, v);
-      check(`${tag}: внизу закреплены «Предложить вариант», «В избранное» и «Поделиться»`, v.bar && v.bar.main === 'Предложить вариант' && v.bar.fav && v.bar.share && Math.abs(v.bar.bottom - v.vh) <= 1 && !v.iconsInPrice, v);
+      check(`${tag}: внизу закреплены «Предложить цену», «В избранное» и «Поделиться»`, v.bar && v.bar.main === 'Предложить цену' && v.bar.fav && v.bar.share && Math.abs(v.bar.bottom - v.vh) <= 1 && !v.iconsInPrice, v);
       check(`${tag}: «1 предложение · видит только покупатель», а не «Предложений пока нет»`, /1 предложение · видит только покупатель/.test(v.activityText) && /Чужие предложения видит только покупатель/.test(v.offersText) && !/Предложений пока нет/.test(v.text), [v.activityText, v.offersText]);
       check(`${tag}: только одна видимая главная кнопка`, v.visiblePrimary === 1, v);
       check(`${tag}: страница помещается по ширине`, !v.wide, v);
@@ -103,10 +103,10 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
         await page.waitForFunction(() => document.querySelector('#modal .wbar-v164 [data-on-click^="toggleFavorite("]')?.getAttribute('aria-pressed') === 'true');
         await S.settle(page, 800);
         v = await layout(page);
-        check('390: «В избранное» из полосы работает, полоса на месте', v.bar && v.bar.pressed === 'true' && v.bar.main === 'Предложить вариант' && S.admin(`select count(*) from hochu_social_private.favorites where user_id = ${S.q(B.id)} and request_id = ${S.q(WL)}`) === '1', v.bar);
+        check('390: «В избранное» из полосы работает, полоса на месте', v.bar && v.bar.pressed === 'true' && v.bar.main === 'Предложить цену' && S.admin(`select count(*) from hochu_social_private.favorites where user_id = ${S.q(B.id)} and request_id = ${S.q(WL)}`) === '1', v.bar);
         await open(page, WC);
         v = await layout(page);
-        check('390: продавец уже ответил — блок состояния остаётся наверху, полоса повторяет его действие', v.stateKey !== 'wish_open' && v.state != null && v.state < v.price && v.steps < v.price && !!v.stateAction && v.bar && v.bar.main === v.stateAction && v.bar.main !== 'Предложить вариант', v);
+        check('390: продавец уже ответил — блок состояния остаётся наверху, полоса повторяет его действие', v.stateKey !== 'wish_open' && v.state != null && v.state < v.price && v.steps < v.price && !!v.stateAction && v.bar && v.bar.main === v.stateAction && v.bar.main !== 'Предложить цену', v);
         await open(page, WN);
         await page.click(M + ' .wbar-v164 [data-action="wish-bar-go"]');
         await page.waitForSelector(M + ' form [name=price]');
@@ -124,10 +124,10 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       await open(page, WP);
       const v = await layout(page);
       check('гость: единственная главная кнопка', v.visiblePrimary === 1, v);
-      check('гость: тот же порядок и закреплённая полоса', v.reader && inOrder([v.photo, v.price, v.until, v.meta, v.details, v.buyer]) && v.bar && v.bar.main === 'Предложить вариант' && v.bar.fav && v.bar.share && v.lastSpec <= v.bar.top + 1, v);
+      check('гость: тот же порядок и закреплённая полоса', v.reader && inOrder([v.photo, v.price, v.until, v.meta, v.details, v.buyer]) && v.bar && v.bar.main === 'Предложить цену' && v.bar.fav && v.bar.share && v.lastSpec <= v.bar.top + 1, v);
       await page.click(M + ' .wbar-v164 [data-action="wish-bar-go"]');
       await S.settle(page, 1500);
-      check('гость: «Предложить вариант» ведёт ко входу', /Вход|Войти|Войди|почт/i.test(await page.evaluate(() => document.querySelector('#overlay.show #modal')?.innerText || '')));
+      check('гость: «Предложить цену» ведёт ко входу', /Вход|Войти|Войди|почт/i.test(await page.evaluate(() => document.querySelector('#overlay.show #modal')?.innerText || '')));
       check('гость: ошибок страницы нет', !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }
@@ -168,7 +168,7 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       const v = await panel(page), end = Math.min(v.box.b, height);
       check(`${tag}: фото слева (до 300 px), бюджет — справа от него, на той же высоте`, v.photo && v.photo.w <= 301 && v.photo.w >= 200 && v.price && v.price.l >= v.photo.r && v.price.t < v.photo.b && (width < 1280 || v.photo.w >= 299), v);
       check(`${tag}: требования и начало описания видны без прокрутки`, v.specs.length === 2 && v.specs.every(r => r && r.b <= end) && v.prose && v.prose.t + 24 <= end, v);
-      check(`${tag}: справа одна панель, главное действие — «Предложить вариант»`, v.act && v.act.l >= v.price.r && v.buttons[0] === 'Предложить вариант' && v.buttons.includes('Знаю, где купить') && !v.bar && v.icons, v);
+      check(`${tag}: справа одна панель, главное действие — «Предложить цену»`, v.act && v.act.l >= v.price.r && v.buttons[0] === 'Предложить цену' && v.buttons.includes('Знаю, где купить') && !v.bar && v.icons, v);
       check(`${tag}: «Уже предложили: 1» — один раз; пустого раздела чужих предложений нет`, /^Уже предложили: 1\. Условия видит только покупатель/.test(v.count) && v.lines === 1 && !v.offers && !v.activity, v);
       check(`${tag}: вопросы и ответы — ниже панели в той же колонке`, v.questions && v.questions.t >= v.act.b && Math.abs(v.questions.l - v.act.l) <= 1 && !v.wide, v);
       if (startAs && width === 1280) {
@@ -179,12 +179,12 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
         await page.waitForFunction(() => !document.querySelector('#modal .wact-v164'));
         await S.settle(page, 1500);
         const p = await layout(page);
-        check('окно сузили до телефона: порядок телефона и полоса внизу', inOrder([p.photo, p.price, p.until, p.meta, p.details, p.buyer, p.activity, p.steps, p.state]) && p.bar && p.bar.main === 'Предложить вариант', p);
+        check('окно сузили до телефона: порядок телефона и полоса внизу', inOrder([p.photo, p.price, p.until, p.meta, p.details, p.buyer, p.activity, p.steps, p.state]) && p.bar && p.bar.main === 'Предложить цену', p);
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.waitForFunction(() => document.querySelector('#modal .wact-v164 .next-step-v58') && document.querySelector('#modal .wact-v164 .g-tips'));
         await S.settle(page, 1500);
         const back = await panel(page);
-        check('снова широко: панель и фото на прежних местах', back.photo && back.photo.w === v.photo.w && back.act && back.buttons[0] === 'Предложить вариант' && back.icons, back);
+        check('снова широко: панель и фото на прежних местах', back.photo && back.photo.w === v.photo.w && back.act && back.buttons[0] === 'Предложить цену' && back.icons, back);
         await open(page, WC);
         const own = await panel(page);
         check('продавец уже ответил: его предложение видно, раздел на месте', !!own.offers && await page.evaluate(() => /8\s?500/.test(document.getElementById('requestOffers').textContent)), own);
@@ -203,8 +203,8 @@ const inOrder = list => list.every((v, i) => v != null && (i === 0 || v > list[i
       check(`${tag}: «Знаю, где купить» работает`, await page.waitForFunction(seller => seller ? !!document.querySelector('dialog.g-tip-form[open] textarea') : /Вход|Войти|Войди/.test(document.querySelector('#overlay.show #modal')?.innerText || ''), !!startAs).then(() => true, () => false));
       if (startAs) { await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]')); }
       await open(page, WP);
-      await page.locator(M + ' .wact-v164 button', { hasText: 'Предложить вариант' }).click();
-      check(`${tag}: «Предложить вариант» ${startAs ? 'открывает форму' : 'ведёт ко входу'}`, await page.waitForFunction(seller => seller ? !!document.querySelector('#overlay.show #modal form [name=price]') : /Вход|Войти|Войди|почт/i.test(document.querySelector('#overlay.show #modal')?.innerText || ''), !!startAs).then(() => true, () => false));
+      await page.locator(M + ' .wact-v164 button', { hasText: 'Предложить цену' }).click();
+      check(`${tag}: «Предложить цену» ${startAs ? 'открывает форму' : 'ведёт ко входу'}`, await page.waitForFunction(seller => seller ? !!document.querySelector('#overlay.show #modal form [name=price]') : /Вход|Войти|Войди|почт/i.test(document.querySelector('#overlay.show #modal')?.innerText || ''), !!startAs).then(() => true, () => false));
       check(`${tag}: ошибок страницы нет`, !st.pageErrors.length, st.pageErrors);
       await st.ctx.close();
     }

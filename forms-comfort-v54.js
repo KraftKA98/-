@@ -211,7 +211,7 @@ else setTimeout(initComfortEnhancementsV54, 0);
 
 function friendlyFieldErrorV54(field) {
   const v = field.validity;
-  if (v?.valueMissing) return field.type === 'radio' ? field.closest('[data-choose]')?.dataset.choose || 'Выбери один вариант' : 'Заполни это поле';
+  if (v?.valueMissing) return field.type === 'radio' ? field.closest('[data-choose]')?.dataset.choose || 'Выбери один вариант' : ({ email: 'Укажи почту', password: 'Введи пароль' })[field.type] || 'Заполни это поле';
   if (v?.badInput) return 'Введи число';
   if (v?.rangeUnderflow) return 'Укажи значение не меньше ' + field.min;
   if (v?.rangeOverflow) return 'Укажи значение не больше ' + field.max;

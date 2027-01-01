@@ -26,9 +26,9 @@ function supportContextV61(kind, id) {
   const form = $('modal').querySelector('form');
   if (!form) return;
   const names = { request: 'Желание', crowd: 'Совместная покупка', deal: 'Сделка' };
-  form.elements.namedItem('subject').value = 'Проблема: ' + (names[kind] || 'Объявление');
+  form.elements.namedItem('subject').value = 'Проблема: ' + (names[kind] || 'Желание');
   form.elements.namedItem('body').value =
-    (names[kind] || 'Объявление') + ': ' + String(id) + '\nВерсия сайта: ' + (document.querySelector('meta[name="gimmi-version"]')?.content || 'неизвестна') + '\n\nЧто произошло: ';
+    (names[kind] || 'Желание') + ': ' + String(id) + '\nВерсия сайта: ' + (document.querySelector('meta[name="gimmi-version"]')?.content || 'неизвестна') + '\n\nЧто произошло: ';
   form.elements.namedItem('body').focus();
 }
 function supportButtonV61(kind, id, host) {

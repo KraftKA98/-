@@ -82,9 +82,10 @@
     const card = H`<div class="cs-head"><h3>${title}</h3>${overdue ? '' : H`<p><span class="crowd-clock" id="crowdDealClockV213" data-deadline="${deadline.toISOString()}">${crowdFormatRemainingV216(deadline)}</span><small>до ${until(deadline)}</small></p>`}</div>
       <p class="cs-price"><b>${money(d.locked_price)}</b> за штуку${gain > 0 ? H`<span>на ${money(gain)} ниже желаемой</span>` : ''}</p>
       ${dots}
-      <p class="small" data-crowd-count><b>Подтвердили ${yes}, нужно не меньше ${min}</b>${silent > 0 ? ', ' + (silent === 1 ? 'не ответил' : 'не ответили') + ' ' + silent : ''}${no ? ', ' + (no === 1 ? 'отказался' : 'отказались') + ' ' + no : ''}</p>
+      <p class="small" data-crowd-count><b>${yes === 1 ? 'Согласен' : 'Согласны'} ${yes} из ${min} нужных</b>${silent > 0 ? ' · ещё ' + silent + (silent === 1 ? ' думает' : ' думают') : ''}${no ? ' · ' + (no === 1 ? 'отказался' : 'отказались') + ' ' + no : ''}</p>
       ${buyer && !can ? H`<p class="small" data-crowd-mine>Твой ответ: <b>${crowdDecisionV213(mine)}</b></p>` : ''}${lost(c, d)}`;
-    const foot = can ? H`<p class="small">Это не оплата. Не переводи деньги заранее — платишь продавцу при получении или по договору.</p><div><button type="button" class="btn ghost" data-crowd-respond data-on-click="crowdRespondV213('${d.deal_id}','declined','${c.id}')">Откажусь</button><button type="button" class="btn" data-crowd-respond data-main-action-v51 data-on-click="crowdRespondV213('${d.deal_id}','confirmed','${c.id}')">Подтверждаю</button></div>` : '';
+    const foot = can ? H`<p class="small">Это не оплата. Не переводи деньги заранее — платишь продавцу при получении или по договору.</p>
+      <div><button type="button" class="btn ghost" data-crowd-respond data-on-click="crowdRespondV213('${d.deal_id}','declined','${c.id}')">Не участвую</button><button type="button" class="btn" data-crowd-respond data-main-action-v51 data-on-click="crowdRespondV213('${d.deal_id}','confirmed','${c.id}')">Беру за ${money(d.locked_price)}</button></div>` : '';
     return { card, foot };
   }
   /* Аудит 119, п. 830: продавцу состоявшейся покупки — что продано, кому и «Написать всем». Чужому продавцу сервер сделку не отдаёт. */
@@ -307,7 +308,7 @@
       title: '💼 Предложить групповую цену',
       body: String(H`<div class="notice">Укажи цену за одну единицу и число покупателей, при котором готов её предоставить. Ошибся в цене — отправь её ещё раз для того же числа покупателей: цена заменится, пока её не подтверждают.</div>
         <form data-recover="crowd-${id}" data-action-submit="crowd-bid" data-id="${id}"><div class="fieldset"><label class="fieldlabel">Порог покупателей (от 2 до ${max})<input name="min" type="number" class="field" required min="2" max="${max}" value="${late ? max : 2}"></label></div>
-        <div class="fieldset"><label class="fieldlabel">Цена за единицу, ₽<input name="price" type="number" class="field" required min="1" max="1000000000" step="0.01"></label></div>
+        <div class="fieldset"><label class="fieldlabel">Цена за штуку, ₽<input name="price" type="number" class="field" required min="1" max="1000000000" step="0.01"></label></div>
         <div class="fieldset"><label class="fieldlabel">Условия поставки<textarea name="details" class="field" maxlength="500" placeholder="Комплектация, сроки, самовывоз или доставка"></textarea></label></div>
         <label class="growth-check"><input type="checkbox" name="auto" checked aria-describedby="crowdAutoV164"> Открыть подтверждение автоматически, когда наберётся?</label>
         <p class="small muted" id="crowdAutoV164">Участники сразу получат 48 часов на ответ. Подтверждение может открыться раньше, чем наберётся людей на следующую скидку. Без отметки пришлём уведомление, и откроешь его ты.</p>

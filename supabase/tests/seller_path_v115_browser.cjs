@@ -73,7 +73,7 @@ const guestOffer = async p => { const f = '.overlay.show .modal form[data-recove
       await login(b, seller);
       await b.waitForSelector(form + ' [name=price]', { timeout: 20000 }).catch(() => {}); await S.settle(b, 700);
       const offerForm = await modalText(b);
-      check(`${tag}: после входа продавец возвращён к этому желанию, открыта форма ответа`, /Предложить вариант/.test(offerForm) && offerForm.includes(title) && await b.locator(form + ' [name=price]').count() === 1, offerForm.slice(0, 260));
+      check(`${tag}: после входа продавец возвращён к этому желанию, открыта форма ответа`, /Предложить цену/.test(offerForm) && offerForm.includes(title) && await b.locator(form + ' [name=price]').count() === 1, offerForm.slice(0, 260));
       check(`${tag}: автоматически ничего не отправлено`, count('public.offers', `request_id = ${q(wish)}`) === 0 && await b.evaluate(() => !localStorage.getItem('gimi_offer_return_v115')));
       await shot(b, pre + '-04-offer-form');
 
@@ -160,7 +160,7 @@ const guestOffer = async p => { const f = '.overlay.show .modal form[data-recove
       const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: fresh.id, role: 'authenticated', exp, email: fresh.email })}.c3RhbmQ`; // подпись — строка в base64url: сайт сам разбирает ключ из ссылки (п. 572), supabase-js проверяет формат
       const tab = await E.open(`#access_token=${token}&refresh_token=stand&expires_in=86400&expires_at=${exp}&token_type=bearer&type=signup`);
       await tab.waitForSelector(form + ' [name=price]', { timeout: 20000 }).catch(() => {}); const t = await modalText(tab);
-      check('ссылка из письма в новой вкладке: открыта форма ответа на то же желание, ничего не отправлено', /Предложить вариант/.test(t) && /Стол письменный для подтверждения/.test(t) && count('public.offers', `request_id = ${q(wish)}`) === 0, t.slice(0, 300));
+      check('ссылка из письма в новой вкладке: открыта форма ответа на то же желание, ничего не отправлено', /Предложить цену/.test(t) && /Стол письменный для подтверждения/.test(t) && count('public.offers', `request_id = ${q(wish)}`) === 0, t.slice(0, 300));
       check('в адресе новой вкладки — только номер желания (п. 401), без почты и кода подтверждения', /^(\?(go=catalog&?)?(wish=[0-9a-f-]{36})?)?$/.test(new URL(tab.url()).search) && !/@|token|code=/.test(tab.url()), tab.url());
       await E.ctx.close();
       const F = await S.openBrowser(browser, { desktop: false, origin: ORIGIN, confirmEmail: true }), f = await F.open('?wish=' + wish), other = S.addUser('other' + n), fresh2 = S.addUser('pending' + n);

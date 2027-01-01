@@ -83,7 +83,7 @@ function auctionPanelContent(request, state) {
   if (typeof requestIsCurrent === 'function' && !requestIsCurrent(request))
     return state.status === 'none'
       ? ''
-      : '<p class="small muted">Срок желания истёк. Новые ставки не принимаются; продление желания не перезапускает торги.</p>';
+      : '<p class="small muted">Срок желания истёк. Новые цены не принимаются; продление желания не перезапускает торги.</p>';
   const mine = request.buyer_id === user?.id;
   if (state.status === 'none')
     return mine &&
@@ -97,7 +97,7 @@ function auctionPanelContent(request, state) {
   const titles = {
     active: 'Идут торги',
     ended: 'Торги завершены — выбор за покупателем',
-    closed: 'Приём ставок остановлен',
+    closed: 'Новые цены не принимаются',
     selected: 'Продавец выбран'
   };
   const title = state.status === 'active' && !active ? 'Время торгов истекло' : titles[state.status];
@@ -112,20 +112,20 @@ function auctionPanelContent(request, state) {
     const told = state.own_price == null && !(mine && state.best_price != null),
       label = state.status !== 'ended' ? title : told ? 'Итоги торгов' : 'Торги завершены';
     return `<details class="auction-summary-v132"><summary><span>${label}</span>${state.best_price == null ? '' : `<strong>${money(state.best_price)}</strong>`}</summary>` +
-      `<p class="small muted">${state.best_price == null ? 'Ставок не было.' : 'Лучшая ставка без учёта доставки.'}${date ? ` · Срок торгов: до ${esc(date)}` : ''}</p>` +
-      `${!mine && state.own_price != null ? `<p>Твоя ставка: ${money(state.own_price)}</p>` : ''}` +
-      `${mine && state.status !== 'selected' && state.best_price != null ? '<p class="small">Продавца выбираешь ты. Лучшая ставка не назначает победителя автоматически.</p>' : ''}` +
+      `<p class="small muted">${state.best_price == null ? 'Цен не было.' : 'Лучшая цена без учёта доставки.'}${date ? ` · Срок торгов: до ${esc(date)}` : ''}</p>` +
+      `${!mine && state.own_price != null ? `<p>Твоя цена: ${money(state.own_price)}</p>` : ''}` +
+      `${mine && state.status !== 'selected' && state.best_price != null ? '<p class="small">Продавца выбираешь ты. Лучшая цена не назначает победителя автоматически.</p>' : ''}` +
       `<button class="btn ghost block" type="button" data-on-click="loadAuctionPanel('${request.id}')">Обновить статус торгов</button></details>`;
   }
   /* п. 762: срок один раз (рамка состояния его уже назвала — здесь прячем), секунды — в последний час; первая ставка — кнопкой рамки */
   const left = auctionRemaining(state);
   return `<h3>${uiIcon('hourglass')}${title}<button type="button" class="card-icon-v45 auction-again-v164" aria-label="Обновить торги" title="Обновить торги" data-on-click="loadAuctionPanel('${request.id}')">${uiIcon('refresh')}</button></h3>` +
-    `<p><b>${state.best_price == null ? 'Ставок пока нет' : 'Лучшая цена: ' + money(state.best_price)}</b></p>` +
+    `<p><b>${state.best_price == null ? 'Цен пока нет' : 'Лучшая цена: ' + money(state.best_price)}</b></p>` +
     `<p class="small muted">Шаг — ${money(state.min_step)}${Number(state.offer_count) ? ` · предложений: ${Number(state.offer_count)}` : ''}</p>` +
     `${left > 36e5 ? `<p class="small muted auction-till-v164">До ${gimmiCore.when(state.ends_at, 1)}</p>` : `<p class="auction-clock" data-auction-clock="${request.id}">${auctionTimeText(left)}</p>`}` +
     `${!mine && state.own_price != null ? `<p>Твоя цена: ${money(state.own_price)} · ${state.own_state === 'offer_removed' ? 'Предложение снято' : state.is_leader ? 'Сейчас лучшая' : 'Есть цена ниже'}</p>` : ''}` +
     `${state.can_bid ? `<p class="small">Следующая цена — не выше ${money(state.max_next_price)}. Сравнивается цена предложения; доставка учитывается отдельно.</p>${state.own_offer_id ? `<button class="btn block" data-auction-bid="${request.id}" data-on-click="openAuctionBid('${state.own_offer_id}')">Снизить свою цену</button>` : ''}` : ''}` +
-    `${!mine && Number(state.max_next_price) < 1 ? '<p class="small muted">Достигнут минимальный уровень цены. Новую ставку сделать нельзя.</p>' : ''}` +
+    `${!mine && Number(state.max_next_price) < 1 ? '<p class="small muted">Достигнут минимальный уровень цены. Ниже уже нельзя.</p>' : ''}` +
     `${mine ? '<p class="small muted">Выбор продавца откроется после окончания торгов. Условия желания и шаг зафиксированы; торги можно завершить досрочно.</p>' : ''}`;
 }
 function updateAuctionControls(id) {
@@ -259,7 +259,7 @@ async function openAuctionBid(id, provided) {
       throw Error('Снижение цены сейчас недоступно. Обнови торги');
     modal({
       title: 'Снизить свою цену',
-      body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: <span data-bid-best>${money(state.best_price)}</span><br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание эта ставка не меняет. Вернуть прежнюю цену нельзя. До ${gimmiCore.when(state.ends_at, 1)}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
+      body: `<p>Твоя цена: ${money(state.own_price)}<br>Лучшая цена: <span data-bid-best>${money(state.best_price)}</span><br>Шаг: ${money(state.min_step)}</p><button class="btn ghost block" data-on-click="openPrivateFloor('${id}')">Мой личный предел цены</button><form id="auctionBidForm"><label class="fieldset"><span class="fieldlabel">Новая цена, ₽</span><input class="field" name="price" type="number" required min="1" max="${esc(state.max_next_price)}" step="0.01" value="${esc(state.max_next_price)}"></label><p class="small muted">Доставку, гарантию, фотографии и описание новая цена не меняет. Вернуть прежнюю цену нельзя. До ${gimmiCore.when(state.ends_at, 1)}.</p><p class="small" role="alert"></p><button type="submit" class="btn block">Подтвердить снижение</button><button type="button" class="btn ghost block" style="margin-top:8px" data-on-click="openAuctionBid('${id}')">Обновить лучшую цену</button></form>`
     });
     $('auctionBidForm')?.addEventListener('submit', event => submitAuctionBid(event, offer, state));
     gimmiCore.hooks.run('auction:form', { form: $('auctionBidForm'), state });
@@ -324,7 +324,7 @@ async function loadAuctionOfferForm(id, form, refused) {
     host.hidden = false;
     const active = state.status === 'active' && state.can_bid && auctionRemaining(state) > 0;
     host.innerHTML = active
-      ? `<b>Торги идут</b><p class="small">${state.best_price == null ? 'Первая ставка — не выше бюджета' : 'Лучшая цена: ' + money(state.best_price)}. Твоя цена — не выше ${money(state.max_next_price)}. Шаг ${money(state.min_step)}.</p>`
+      ? `<b>Торги идут</b><p class="small">${state.best_price == null ? 'Первая цена — не выше бюджета' : 'Лучшая цена: ' + money(state.best_price)}. Твоя цена — не выше ${money(state.max_next_price)}. Шаг ${money(state.min_step)}.</p>`
       : `<b>${state.status === 'selected' ? 'Продавец уже выбран' : state.status === 'closed' ? 'Желание закрыто' : state.status === 'active' && auctionRemaining(state) > 0 ? 'Снизить цену уже нельзя' : 'Торги завершены'}</b><p class="small">Новые предложения к этому желанию не принимаются.</p><button type="button" class="btn ghost block" data-on-click="openBuyerChatV50('${id}')">Написать покупателю</button>`;
     form.querySelector('[type=submit]').disabled = !active;
     if (active) {

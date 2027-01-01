@@ -92,7 +92,7 @@
     fill(cards.wish, who, el('small', 'Желание'), el('b', title), el('span', budget, 'tag-v64'), el('span', 'Открыть желание', 'open-v95'));
 
     if (n > 0) fill(cards.o1, el('small', 'Продавцы уже ответили'), el('b', n + ' ' + plural(n, 'предложение', 'предложения', 'предложений')), el('span', own ? 'Открой и сравни условия' : 'Автор сравнивает условия'));
-    else if (over) fill(cards.o1, el('small', 'Торги завершены'), el('b', 'Ставок не было'), el('span', 'Новые предложения не принимаются'));
+    else if (over) fill(cards.o1, el('small', 'Торги завершены'), el('b', 'Цен не было'), el('span', 'Новые предложения не принимаются'));
     else if (n === 0 && own) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Ждём продавцов'), el('span', 'Оно уже в каталоге'));
     else if (n === 0 && !known) fill(cards.o1, el('small', 'Опубликовано'), el('b', publishedDay(row)), el('span', 'Предложений пока нет'));
     else if (n === 0) fill(cards.o1, el('small', 'Предложений пока нет'), el('b', 'Будь первым'), el('span', 'Автор сразу увидит ответ'));

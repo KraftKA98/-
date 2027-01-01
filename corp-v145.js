@@ -186,7 +186,7 @@ if (typeof document !== 'undefined')
         sum = C.budget(el.corp_amount.value, qty, mode),
         note = box.querySelector('[data-corp-sum-v145]');
       note.textContent = el.corp_lines153?.value.trim()
-        ? 'Итог по всем позициям без доставки'
+        ? 'Итого без доставки'
         : sum
           ? mode === 'unit'
             ? `Итого за ${qty} шт.: ${rub(sum.total)}`
@@ -321,7 +321,7 @@ if (typeof document !== 'undefined')
         box.insertAdjacentHTML(
           'afterbegin',
           `<details class="panel153"><summary>Несколько позиций</summary>
-        <p class="small">От 2 до 50 строк. Название, количество и цена за единицу обязательны. Через точку с запятой можно добавить единицу, категорию, характеристики, комментарий, документы и номер фото. Список видят участники площадки. Не указывай контакты.</p>
+        <p class="small">От 2 до 50 строк. Название, количество и цена за шт. обязательны. Через точку с запятой можно добавить единицу, категорию, характеристики, комментарий, документы и номер фото. Список видят участники площадки. Не указывай контакты.</p>
         <textarea class="field" aria-label="Список позиций" rows="4" name="corp_lines153" placeholder="Блокнот;12;350;шт&#10;Ручка;20;95;шт"></textarea>
         <p class="small">Загрузить CSV или TSV без заголовка</p><label class="g-file"><span>Выбрать файл</span><input type="file" accept=".csv,.tsv" aria-label="Загрузить CSV или TSV без заголовка" data-import153><span class="g-file-name" data-g-file-name></span></label>
         <p class="small muted">Позиции будут видны в заявке. Контакты и личные документы сюда не добавляй.</p>
