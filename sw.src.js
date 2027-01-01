@@ -140,17 +140,18 @@ async function olderShell() {
 const SHELL_WAIT = 8000;
 async function wholeShell(event, spare) {
   const spareHtml = await spare.clone().text();
+  // Файлы прежней версии — и в свой кэш: прежний кэш сотрётся, как только новая версия соберётся. Ответа это не задерживает.
+  const copied = caches.open(VERSION).then(cache => fill(cache, bundlesIn(spareHtml))).catch(() => {});
   const attempt = (async () => {
     const response = await fetch(event.request, { cache: 'no-cache' });
     if (!usable(response) || !htmlOf(response) || !isShell(new URL(response.url))) return response.type === 'opaqueredirect' || response.redirected ? response : null;
-    return await keepShell(response.clone(), spareHtml) ? response : null;
+    const copy = response.clone();
+    await copied;
+    return await keepShell(copy, spareHtml) ? response : null;
   })().catch(() => null);
   event.waitUntil(attempt);
   const fresh = await Promise.race([attempt, new Promise(resolve => setTimeout(() => resolve(null), SHELL_WAIT))]);
-  if (fresh) return fresh;
-  // Файлы прежней версии — и в свой кэш: прежний кэш сотрётся, как только новая версия соберётся.
-  await fill(await caches.open(VERSION), bundlesIn(spareHtml)).catch(() => {});
-  return spare;
+  return fresh || spare;
 }
 async function shell(event) {
   const cache = await caches.open(VERSION);
