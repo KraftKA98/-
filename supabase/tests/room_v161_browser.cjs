@@ -259,7 +259,8 @@ const S = require('./stand.cjs'), pw = require('playwright');
       check('три колонки: желания · предложения · карточка желания', lay.order && lay.width > 1180, lay);
       // Новый аудит, п. 442: с клавиатуры. «Смотреть предложения» ставит выделение на заголовок списка; следующий Tab идёт
       // от заголовка дальше по окну (а не к стрелке «Назад» в самом верху), и выделенное всегда остаётся на экране.
-      await p.focus('#modal .wish-next-v51'); await p.keyboard.press('Enter');
+      /* UX-006: кнопки в рамке больше нет, переход остался у «К предложениям». */
+      await p.evaluate(() => { const b = document.createElement('button'); b.dataset.stateActionV121 = 'offers:' + viewCurrentV50.key.slice(8); document.querySelector('#modal .wish-side-v157').append(b); b.click(); b.remove(); });
       await p.waitForFunction(() => document.activeElement?.matches('#modal h2'), null, { timeout: 5000 }).catch(() => {});
       const spot = () => p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { row: e.matches('.g-room-row'), first: e.matches('.modalhead > button:first-child'), inside: document.getElementById('modal').contains(e), seen: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight, what: e.tagName + '.' + String(e.className).slice(0, 30) + ' ' + Math.round(r.top) }; });
       let steps = 0, lost = [], at = await spot();

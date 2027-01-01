@@ -10,6 +10,7 @@ const workspace = (() => {
   const seller = () => read('mode','buyer')==='seller';
   const entries = (sell = seller()) => sell ? [['matches','Радар спроса'],['offers','Мои предложения'],['deals','Сделки'],['stats','Аналитика'],['shop','Магазин'],['integrations','Интеграции']] :
     [['create','Создать желание'],['requests','Мои желания'],['offers','Предложения'],['deals','Сделки'],['favorites','Избранное'],['crowd','Вместе'],['demand','Мои покупки']] /* «Каталог» и «Чаты» — в нижней навигации, в профиле не повторяются */;
+  const ICONS={create:'plus',requests:'doc',offers:'chat',deals:'handshake',favorites:'heart',crowd:'people',demand:'bag',auctions:'hourglass',profile:'user',matches:'spark',stats:'chart',shop:'store',integrations:'link'};
   const switcher=(sell = seller())=>`<div class="switch154" role="group" aria-label="Режим кабинета">${action('buyer','Покупатель','aria-pressed="'+!sell+'"')}${action('seller','Продавец','aria-pressed="'+sell+'"')}</div>`;
   const visible = r=>r && !r.is_hidden && r.status==='open' && requestIsCurrent(r);
   const signature=r=>[r.revision,r.budget,r.expires_at,r.quantity].join('/');
@@ -44,10 +45,26 @@ const workspace = (() => {
     /* Аудит 164.3.117, п. 763: в кабинете продавца меню продавца — даже когда выбран «Покупатель». Сам выбор не меняется:
        в других разделах он прежний. */
     const sell=page==='matches'||seller(),role=sell?'seller':'buyer';
-    if(nav.dataset.role!==role || !nav.firstChild){nav.dataset.role=role;nav.innerHTML=switcher(sell)+group(entries(sell))+action('profile','Профиль');}
+    if(nav.dataset.role!==role || !nav.firstChild){
+      nav.dataset.role=role;
+      nav.innerHTML=switcher(sell)+[...entries(sell),['auctions','Мои торги'],['profile','Профиль']].map(([id,label])=>action(id,label,`data-icon="${ICONS[id]}"`)).join('');
+      counts();
+    }
     /* Открытый раздел отмечен всегда: профиль, кабинет, вкладка «Моих дел» (у чатов и каталога своего пункта здесь нет — они в шапке). */
     const now=page==='activity'?activityMode:page;
     for(const b of nav.querySelectorAll(':scope>[data-work]'))if(b.dataset.work===now)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  }
+  /* DES-003: числа у разделов — те же, что на вкладках «Моих дел»; ноль не пишем. */
+  let known={};
+  function counts(next=known){
+    known=next;
+    for(const [name,n] of Object.entries(next)){
+      const b=document.querySelector('#workNav[data-role=buyer]>[data-work='+name.toLowerCase()+']');if(!b)continue;
+      let badge=b.querySelector('.tab-count-v56');
+      if(!(n>0)){badge?.remove();continue}
+      if(!badge){badge=document.createElement('span');badge.className='tab-count-v56';b.append(badge)}
+      if(badge.textContent!==String(n))badge.textContent=n;
+    }
   }
   function passport(r){
     if(!visible(r)||!uid.test(r.id))return '';
@@ -62,7 +79,7 @@ const workspace = (() => {
   const routes={
     create:()=>wantV64(),shop:()=>openSellerCabinetV36(),stats:()=>openSellerStatistics(),
     integrations:()=>gimmiBizV151.openIntegrations(),demand:()=>openDemandV151(),
-    pro:()=>openOwnerProStatsV193(),ops:()=>{navigate('admin');adminSwitchSection('ops')}
+    auctions:()=>openMyAuctions(),pro:()=>openOwnerProStatsV193(),ops:()=>{navigate('admin');adminSwitchSection('ops')}
   };
   document.addEventListener('click',async e=>{
     const b=e.target.closest('button[data-work]');if(!b||b.disabled)return;
@@ -106,5 +123,5 @@ const workspace = (() => {
       }finally{b.disabled=false}
     }
   });
-  return {account,passport,sync,check,action,group};
+  return {account,passport,sync,counts,check,action,group};
 })();

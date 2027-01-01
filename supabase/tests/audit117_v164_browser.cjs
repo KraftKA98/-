@@ -33,12 +33,12 @@ const text = (page, sel = M) => page.evaluate(s => document.querySelector(s)?.in
     console.log('— своё желание с предложениями');
     for (const width of [320, 390]) {
       const page = await open(buyer, width); await show(page, busy);
-      check(`${width}: полоса внизу — предложения, сравнение, вопрос всем`, await until(page, () => /Предложения\s2.*Сравнить.*Спросить всех/s.test(document.querySelector('.wown-v164')?.innerText || '')), await text(page, '.wown-v164'));
+      check(`${width}: полоса внизу — только вопрос всем (UX-006)`, await until(page, () => /^Спросить всех$/.test(document.querySelector('.wown-v164')?.innerText.trim() || '')), await text(page, '.wown-v164'));
       const at = await page.evaluate(() => { const m = document.querySelector('.overlay.show #modal'), top = s => document.querySelector(s)?.getBoundingClientRect().top; return { inside: [...document.querySelectorAll('.wown-v164 > .btn')].every(b => b.getBoundingClientRect().right <= innerWidth - 12), fits: m.scrollWidth <= m.clientWidth + 1, row: top('.g-room-row'), budget: top('.request-price-v49'), edit: top('.wedit-v164'), cut: [...document.querySelectorAll('.wown-v164 > .btn')].filter(b => b.scrollWidth > b.clientWidth + 1).length }; });
-      check(`${width}: первое предложение на первом экране, бюджет — после предложений, «Редактировать» видно`, at.row < 760 && at.budget > at.row && at.edit < at.row, at);
+      check(`${width}: первое предложение на первом экране, бюджет и «Редактировать» — после предложений`, at.row < 480 && at.budget > at.row && at.edit > at.row, at);
       check(`${width}: окно не шире экрана, подписи кнопок не обрезаны`, at.fits && at.inside && at.cut === 0, at);
       if (width === 390) {
-        await page.click('.wown-v164 [data-action="own-compare"]');
+        await page.click('.g-room-bar [data-action="room-view"][data-view="cmp"]');
         check('«Сравнить» открывает сравнение', await until(page, () => document.querySelector('.overlay.show [data-action="room-view"][data-view="cmp"]')?.getAttribute('aria-pressed') === 'true'));
       }
       await page.context().close();

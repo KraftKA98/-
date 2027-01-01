@@ -1501,10 +1501,12 @@ label.growth-check{min-height:44px;align-items:center}
 .ask-v158 .mini-link{font-weight:600}
 .trust-chip-v151 .trust-facts-v158{flex-basis:100%;font-size:var(--fs-13);font-weight:400;color:var(--c-green-48);text-align:left;white-space:normal}
 .trust-chip-v151:has(.trust-facts-v158){flex-wrap:wrap;border-radius:var(--g-radius-md,14px);padding:6px 12px 6px 8px}
-/* ГИММИ 158 (AUDIT-087): «Мои покупки» и «Мои торги» в шапке «Моих дел» — одной строкой под заголовком. */
-#activity>.row.between:has(>.activity-links-v158){flex-wrap:wrap;row-gap:4px}
-.activity-links-v158{gap:8px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-start;margin:0 0 8px}
+/* ГИММИ 158 (AUDIT-087), UX-009: «Мои покупки», «Мои торги» и «Собрать в план» — в меню «⋯» строки заголовка. */
+.activity-links-v158{gap:8px;flex:none;margin:0}
 .activity-links-v158>.btn{flex:none;width:auto;white-space:nowrap}
+#activity>.row>.page-title{margin:0}
+#activityMoreV164>summary{font-weight:750}
+#activityMoreV164 .card-menu-body-v34{inset:calc(100% + 6px) 0 auto auto;width:240px}
 /* ГИММИ 158 (AUDIT-037): строка списка переписок. */
 .inbox-list-v158{display:grid}
 .inbox-row-v158{display:flex;gap:12px;align-items:center;width:100%;min-height:72px;padding:10px 8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
