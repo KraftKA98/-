@@ -336,7 +336,7 @@ for (const name of ['report-chat-v158', 'report-message-v158']) {
 gimmiCore.actions.on('report-cancel-v158', el => el.closest('[data-report-v158]')?.remove());
 gimmiCore.actions.on('report-block-v158', el => window.gimmiReportsV158?.block(el));
 // AUDIT-086: у модератора «Модерация» — первая кнопка профиля (одно нажатие вместо четырёх).
-gimmiCore.actions.on('go-admin-v158', () => navigate('admin'));
+gimmiCore.actions.on('go-admin-v158', el => navigate(el.dataset.page || 'admin')); // «Сегодня» — панель владельца (ADM-001)
 // AUDIT-088: «Спросить» в строке «Уточни у продавца» — готовый вопрос в переписке по предложению.
 gimmiCore.actions.on('offer-ask-v158', el => {
   try {

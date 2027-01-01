@@ -357,7 +357,7 @@ async function startOwnerPanelV138() {
     ];
     // CL2-ADM-01: сверху — «Сегодня» (6 чисел) и очереди модерации; прежние блоки v11/v13 — в свёрнутой «Подробной аналитике».
     el.innerHTML =
-      '<section class="today-v157" id="todayV157" aria-label="Сегодня"><div class="loader">Считаем…</div></section><details class="owner-more-v157 owner-details-v157"><summary>Подробная аналитика</summary><p class="row"><button type="button" class="btn ghost" data-action="today-go" data-go="classic">Прежнее окно статистики</button></p><div class="owner-grid">' +
+      '<section class="today-v157" id="todayV157" aria-label="Сегодня"><div class="loader">Считаем…</div></section><p class="small muted" id="todaySite"></p><details class="owner-more-v157 owner-details-v157"><summary>Подробная аналитика</summary><p class="row"><button type="button" class="btn ghost" data-action="today-go" data-go="classic">Прежнее окно статистики</button></p><div class="owner-grid">' +
       metrics
         .map(
           ([label, n]) =>
@@ -647,7 +647,8 @@ async function mountControl(host, stamp) {
     ) +
     '</div>';
   host.classList.remove('loader');
-  host.prepend(hub);
+  // ADM-001: сводка дня — первая, перечень разделов — под ней.
+  $('todaySite').after(hub);
   hub.querySelector('[data-editor154]').addEventListener('click', e => editGuide154(e.currentTarget, stamp));
   await Promise.all(
     ['version', 'seo-report', 'performance'].map(async name => {
@@ -678,6 +679,7 @@ async function mountControl(host, stamp) {
           name === 'version'
             ? 'v' + d.version + ' · ' + d.published + ' · ' + d.commit.slice(0, 8)
             : 'В sitemap · ' + d.pages + ' страниц. Ошибки SEO · ' + d.errors.length;
+        if (name === 'version' && $('todaySite')) $('todaySite').textContent = `Сайт отвечает · версия ${d.version} от ${d.published}`;
         /* CL2-ADM-09: пять последних выпусков с тем, что изменилось, и ссылка на откат сайта (workflow в GitHub спросит подтверждение). */
         if (
           name === 'version' &&

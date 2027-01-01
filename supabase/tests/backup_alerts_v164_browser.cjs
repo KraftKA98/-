@@ -20,11 +20,13 @@ const S=require('./stand.cjs'),pw=require('playwright'),assert=require('node:ass
   await p.waitForFunction(()=>typeof showControlV156==='function');
   await p.evaluate(()=>showControlV156('health'));
   const box=p.locator('[data-c157-ops]');await box.waitFor({state:'visible',timeout:20000});
-  assert.equal(await box.getByRole('alert').count(),1);
-  assert.match(await box.getByRole('alert').innerText(),/копия старше 2 дней/);
+  // ADM-006: просрочена копия базы (49 часов) и не прошла проверка восстановления — обе строки выделены.
+  assert.equal(await box.getByRole('alert').count(),2);
+  assert.match(await box.getByRole('alert').first().innerText(),/копия старше 36 часов/);
+  assert.match(await box.locator('[data-restore-check]').innerText(),/НЕ совпало.*назад/);
   const card=await box.innerText();assert.match(card,/Копирование — каждый день/);assert.match(card,/Файлы:/);assert.match(card,/НЕ совпало/);
   assert(!card.includes('воскресенье'));
-  console.log('ok: уведомление в колокольчике владельца и карточка Здоровье: база просрочена отдельно, файлы свежие, проверка красная, ежедневный график');
+  console.log('ok: уведомление в колокольчике владельца и карточка Здоровье: база и проверка восстановления выделены, файлы свежие, ежедневный график');
   await st.ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);process.exit(1);});
