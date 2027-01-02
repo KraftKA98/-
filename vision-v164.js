@@ -71,7 +71,7 @@ html[data-vision] :is(.wf-reading,.wf-ct-v157){font-size:var(--v-text);white-spa
 html[data-vision] .wf-reading[hidden]{display:none}
 html[data-vision] :is(.wf-card-v157,.wf-left-v157,.wf-hero-v164){height:auto;max-height:none;min-width:0;grid-template-columns:minmax(0,1fr);overflow:visible}
 html[data-vision] .wf-panel-v157:not([hidden]){overflow-y:auto;max-height:90dvh}
-.reading-page #visionToggle{width:44px;padding:0;flex:none;border-radius:14px}
+.reading-page #visionToggle{width:44px;padding:0;flex:none;border-radius:var(--g-radius-md)}
 @media(max-width:480px){
 .reading-page :is(.top,.doc-top){gap:4px;padding-inline:8px}
 .reading-page :is(.top,.doc-top) .open{font-size:14px;min-width:0;white-space:normal;line-height:1.15;overflow-wrap:anywhere}
