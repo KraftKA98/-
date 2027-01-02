@@ -97,7 +97,7 @@ console.log('4. Жалоба из переписки и удаление');
   check('снимок сделан и привязан к автору', admin(`select author_id || ' ' || (material ->> 'text') from gimmi_moderation.report_material where report_id = ${q(onSeller)}`) === `${B} Есть в наличии, привезу`);
   admin(`delete from public.hochu_reports where id = ${q(onSeller)}`);
   check('жалобу удалили — снимок удалён вместе с ней', admin(`select count(*) from gimmi_moderation.report_material where report_id = ${q(onSeller)}`) === '0');
-  check('снимок удаляется вместе с аккаунтом автора (правило удаления данных)', admin(`select confdeltype from pg_constraint where conrelid = 'gimmi_moderation.report_material'::regclass and confrelid = 'auth.users'::regclass`) === 'c'
+  check('автор удалил аккаунт — снимок остаётся без связи с ним (LAW-006, report_leave_test.sql)', admin(`select confdeltype from pg_constraint where conrelid = 'gimmi_moderation.report_material'::regclass and confrelid = 'auth.users'::regclass`) === 'n'
     && admin('select count(*) from gimmi_core.deletion_gaps()') === '0');
   // Удаление аккаунта до конца своей транзакции проверяет все ссылки сразу; жалоба в такой транзакции должна приниматься.
   const W9 = wish(A, 'Ищу полку', 'Навесную');

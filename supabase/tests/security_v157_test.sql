@@ -61,10 +61,10 @@ do $$ declare o uuid; begin
   insert into public.hochu_owners (user_id) values (o);
   perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   if (public.gimmi_flags_admin_v156('list', '{}') -> 'mfa' ->> 'staff') is null then raise exception 'FAIL SEC-01: нет сводки защиты'; end if;
-  begin perform public.gimmi_flags_admin_v156('set', '{"key":"admin_mfa_required","enabled":true}'); raise exception 'FAIL SEC-01: включилось без второго фактора';
+  begin perform public.gimmi_flags_admin_v156('set', '{"key":"admin_mfa_required","enabled":true,"note":"Проверка второго фактора"}'); raise exception 'FAIL SEC-01: включилось без второго фактора';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
-  perform public.gimmi_flags_admin_v156('set', '{"key":"admin_mfa_required","enabled":true}');
+  perform public.gimmi_flags_admin_v156('set', '{"key":"admin_mfa_required","enabled":true,"note":"Проверка второго фактора"}');
   if gimmi_v156_private.admin_level() <> 'owner' then raise exception 'FAIL SEC-01: владелец с aal2 не пущен'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   begin perform gimmi_v156_private.admin_level(); raise exception 'FAIL SEC-01: aal1 пускает';

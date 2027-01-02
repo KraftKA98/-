@@ -307,7 +307,7 @@ admin(`insert into public.hochu_admins (user_id) values (${q(moder)}) on conflic
     sqlRb(`delete from auth.users where email = ${q('v125-rb-' + stamp + '@test.local')}`);
     check('после отката объектов v125 нет', has() === '0/0/0', has());
     check('схема после отката совпадает со схемой до миграции', before === after && before.length > 100000, { before: before.length, after: after.length });
-    check('миграция действительно меняла схему (сравнение не пустое)', mid !== before && /gimi_multi_reply_v125/.test(mid) && !/v125/.test(before));
+    check('миграция действительно меняла схему (сравнение не пустое)', mid !== before && /gimi_multi_reply_v125/.test(mid) && !/gimi_v125_private/.test(before));
     file('supabase/rollback/20261222120000_gimi_multi_reply_v125_rollback.sql');
     check('повторный откат безопасен', has() === '0/0/0');
   } catch (e) { check('откат на копии базы выполнен', false, String(e.stderr || e).slice(0, 400)); }

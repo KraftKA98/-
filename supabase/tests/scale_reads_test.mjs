@@ -107,7 +107,7 @@ do $$ declare real bigint := (select count(*) from public.requests r where r.sta
 end $$;
 -- Индекс поиска подходит под запрос (на такой малой базе планировщик взял бы другой — убираем его внутри отменяемой транзакции).
 do $$ declare l text; p text := ''; begin
-  drop index public.absence_open_created; set local enable_seqscan = off;
+  drop index public.absence_open_created; drop index public.reoffer_wish_lookup; set local enable_seqscan = off;
   for l in explain select 1 from public.requests r where r.status = 'open' and not r.is_hidden and r.expired_at is null and (' ' || r.search_words || ' ') like '%холодильник%' loop p := p || l; end loop;
   if p not like '%requests_search_trgm%' then insert into t_diff values ('индекс', 'не используется', p); end if;
 end $$;

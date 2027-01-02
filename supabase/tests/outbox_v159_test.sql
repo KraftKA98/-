@@ -11,7 +11,7 @@ do $$ declare a uuid; b uuid; c uuid; s uuid; r uuid; r2 uuid; o1 uuid; o2 uuid;
      ('hochu_notify_matching_sellers_v9', 'social_instant_monitor', 'zzz_stars_wish_v151', 'hochu_offer_notify', 'zz_mail_offer_v157',
       'gimmi_biz_offer_v151', 'zz_trade_price_v55', 'zz_lost_offers_v157', 'zz_mail_deal_v157', 'gimmi_biz_deal_v151');
   if n <> 0 then raise exception 'FAIL осталось прежних побочных триггеров: %', n; end if;
-  select count(*) into n from pg_trigger where tgrelid = 'public.offers'::regclass and not tgisinternal and tgtype & 2 = 0;
+  select count(*) into n from pg_trigger where tgrelid = 'public.offers'::regclass and not tgisinternal and tgtype & 2 = 0 and tgname <> 'zz_live'; -- zz_live — не рассылка: событие «у тебя новое» в той же записи (DB-001)
   if n > 6 then raise exception 'FAIL offers: AFTER-триггеров %, ожидалось не больше 6', n; end if;
   /* Проверка чата на мошенничество осталась синхронной. */
   if not exists (select 1 from pg_trigger where tgrelid = 'public.messages'::regclass and tgname = 'zz_gimmi_safety_v151') then

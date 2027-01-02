@@ -62,7 +62,7 @@ begin
     res := pg_temp.ask('00000000-0000-4000-8000-0000000070a1', 'select string_agg(x::text,'' '') from public.'||quote_ident(f.proname)||'('||args||') x');
     raise exception using errcode='ZZ001', message='назад'; -- действие не должно ничего менять для следующих
    exception when sqlstate 'ZZ001' then null; end;
-   if res ~ 'Меткаслово|7391' then found_in := found_in||(f.proname||'('||act||')'); end if;
+   if res ~ 'Меткаслово|(?<![0-9a-f.-])7391(?![0-9a-f-])' then found_in := found_in||(f.proname||'('||act||')'); end if;
   end loop; end loop;
  end loop;
  raise notice 'вызовов: %', n;

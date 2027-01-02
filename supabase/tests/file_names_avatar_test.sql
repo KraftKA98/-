@@ -203,7 +203,7 @@ begin
   perform pg_temp.need(public.gimmi_file_owned('hochu-deal-evidence-v26', mine, pg_temp.u(1)), '562: свой свежий файл спора не признан своим');
   perform pg_temp.need(not public.gimmi_file_owned('hochu-deal-evidence-v26', mine, pg_temp.u(2)), '562: чужой файл спора признан своим');
   perform pg_temp.need(not public.gimmi_file_owned('gimmi-docs-v151', old, pg_temp.u(1)), '562: документ старше часа отдан на проверку');
-  perform pg_temp.need(not public.gimmi_file_owned('hochu-chat-files-v30', mine, pg_temp.u(1)), '562: корзина не из списка принята');
+  perform pg_temp.need(not public.gimmi_file_owned('hochu-avatars-v36', mine, pg_temp.u(1)), '562: корзина не из списка принята');
   perform pg_temp.need(not public.gimmi_file_owned('hochu-deal-evidence-v26', mine, null), '562: без человека ответ «свой»');
   perform pg_temp.need(not public.gimmi_file_owned('hochu-deal-evidence-v26', mine || 'x', pg_temp.u(1)), '562: несуществующий файл признан своим');
   -- человеку функция недоступна: её вызывает только серверная проверка
