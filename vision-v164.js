@@ -9,6 +9,9 @@ html[data-vision] #home .wf-short-v164 ol{flex-direction:column;align-items:flex
 html[data-vision] #home .wf-short-v164 ol li{width:auto;flex:none}
 html[data-vision] #home .wf-short-v164 ol li::before,html[data-vision] #home .wf-short-v164 ol li::after{content:none}
 html[data-vision] #home .wf-short-v164 ol li{list-style:decimal inside}
+html[data-vision] #home .social-feed{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+html[data-vision] #home .social-feed .card{height:auto;max-height:none;grid-column:auto}
+html[data-vision] #home .wish-budget .unit-near-v122{height:auto;max-height:none;line-height:1.35}
 #visionToggle{position:relative}
 #visionToggle[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
 #visionToggle[aria-pressed=true]::after{content:"✓";position:absolute;right:1px;top:0;font-size:14px;line-height:1}
@@ -21,7 +24,7 @@ html[data-vision] #home .wf-short-v164 ol li{list-style:decimal inside}
 #visionPanel :is(select,button){width:100%;min-height:52px;font:inherit;border:2px solid;border-radius:var(--radius-btn,.75rem);padding:6px;background:var(--v-bg);color:var(--v-fg)}
 #visionPanel button{margin-top:12px;background:var(--v-fg);color:var(--v-bg)}
 :root{--v-bg:white;--v-fg:#111}
-:root[data-theme-v78=dark]{--v-bg:#101411;--v-fg:white}
+:root[data-theme-v78=dark]{--v-bg:#0f1512;--v-fg:white}
 html[data-vision]{--v-text:var(--vision-size);--fs-13:var(--v-text);--fs-14:var(--v-text);--fs-16:var(--v-text);--fs-18:var(--v-text);--fs-22:max(22px,var(--v-text))}
 html[data-vision] :is(main,.page,#modal) :where(p,li,small,span,b,label,summary,button,input,select,textarea,a,strong,.muted,.small):not(svg *){font-size:var(--v-text);line-height:1.35;overflow-wrap:anywhere;white-space:normal;min-width:0;max-width:100%;-webkit-line-clamp:unset}
 html[data-vision] :is(.page,#modal) :is(button,summary,select,input:not([type=checkbox],[type=radio]),textarea){min-height:44px;height:auto;white-space:normal;max-width:100%}
