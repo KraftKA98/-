@@ -48,7 +48,8 @@ html[data-vision] :is(#catalog,#meet,#activity) .tabs .tab{width:100%;line-heigh
 html[data-vision] #catalog .smart-search-v58,html[data-vision] #catalog #search{width:100%;min-width:100%}
 html[data-vision] .row:not(.vision-tools){flex-wrap:wrap}
 html[data-vision] nav.bottom{height:auto;min-height:78px;align-items:stretch;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-width:100%}
-html[data-vision] nav.bottom :is(button.nav,button.want-dock-v66){min-width:0;width:100%;padding:4px 0;transform:none;position:static;margin:0;max-height:none;height:auto;white-space:normal;overflow-wrap:anywhere}
+html[data-vision] nav.bottom :is(button.nav,button.want-dock-v66){min-width:0;width:100%;padding:4px 0;transform:none;position:relative;inset:auto;z-index:2;pointer-events:auto;margin:0;max-height:none;height:auto;white-space:normal;overflow-wrap:anywhere}
+html[data-vision] nav.bottom::before,html[data-vision] nav.bottom::after{pointer-events:none}
 html[data-vision] nav.bottom .want-dock-v66 span{height:32px;width:32px;transform:none;margin:0}
 @media(max-width:700px){
 html[data-vision] nav.bottom{grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;max-height:36dvh;overflow-y:auto}
