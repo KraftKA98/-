@@ -97,7 +97,7 @@ const SHOTS = process.argv[2] || '';
         });
         await p.fill(composer + ' [name=body]', 'Проверка отправки ' + width + failure);
         await p.locator(sendButton).click();
-        await p.waitForSelector(composer + ' [data-submit-feedback-v52]', { timeout: 15000 });
+        await p.waitForSelector(composer + (failure === 'network' ? ' [data-chat-retry-v137]' : ' [data-submit-feedback-v52]'), { timeout: 15000 });
         const icon = () => p.locator(sendButton).evaluate(b => (!!b.querySelector('svg') && !b.innerText.trim()) || /^[➤→]$/.test(b.innerText.trim()));
         check(width + ': стрелка после ' + failure, await icon());
         await p.unroute('**/rest/v1/rpc/hochu_comfort_v54');

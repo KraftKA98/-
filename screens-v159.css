@@ -186,7 +186,7 @@
   #catalogRequests:has(>.crowd-card-v44){gap:10px}
   /* в разделе групп метка «Совместная покупка» у каждой карточки лишняя; «Ты участвуешь» остаётся */
   #catalogRequests>.crowd-card-v44>.is-plain{display:none}
-  #catalog .view-row-v69{flex-wrap:nowrap}
+  #catalog .view-row-v69:not(:has(>#catalogAppliedFiltersV54>button)){flex-wrap:nowrap} /* с метками отборов — в две строки: иначе лента шире экрана */
   /* телефон: название → цена → набор, «Слежу» и «Поделиться» — под картинкой; открывает вся карточка */
   @media(max-width:520px){
     #catalogRequests:not([data-view-v69="grid"])>.crowd-card-v44{

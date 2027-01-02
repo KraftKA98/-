@@ -1672,7 +1672,7 @@
     .modal.wish-2col-v157.g-room > .wish-main-v157 { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 24px; align-items: start; }
     .modal.wish-2col-v157.g-room > .wish-main-v157 > * { grid-column: 2; }
     .modal.wish-2col-v157.g-room > .wish-main-v157 > .g-room-nav { display: block; grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 0; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 8px; border-right: 1px solid var(--g-line); }
-    .modal.wish-2col-v157.g-room-open > .wish-side-v157 > :not(.g-room-pane) { display: none; }
+    #modal.wish-2col-v157.g-room-open > .wish-side-v157 > :not(.g-room-pane) { display: none; }
     .modal.wish-2col-v157.g-room-open .g-room-pane { display: block; }
     /* Низ листа («Выбрать») виден и тогда, когда окно не прокручено: над колонкой — шапка окна. */
     .modal.wish-2col-v157.g-room-open > .wish-side-v157 { max-height: calc(100vh - 220px); padding: 0; }

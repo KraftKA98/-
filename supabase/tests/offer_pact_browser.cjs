@@ -115,7 +115,7 @@ const FACE = '.overlay.show .g-room-face';
     await fresh(a, T); await see(a, /Новые предложения к этому желанию уже не придут/);
     check('658: кнопки «Смотреть предложения» нет', await until(a, () => ![...document.querySelectorAll('#modal button')].some(x => /Смотреть предложения/.test(x.textContent) && x.checkVisibility())), await text(a)); await shot(a, 'auction-over-390');
     await finish(T2);
-    check('658: ставка есть — прежний вопрос', /полученные предложения сохранятся.*можно выбрать продавца/.test(await text(a, ASK)), await text(a, ASK)); await a.click(ASK + ' button[value=ok]');
+    check('658: ставка есть — прежний вопрос', /полученные предложения останутся.*можно выбрать продавца/.test(await text(a, ASK)), await text(a, ASK)); await a.click(ASK + ' button[value=ok]');
     check('658: и прежний ответ', await see(a, /Торги завершены\. Можно выбрать продавца/, 'body') && stage(T2) === 'true', stage(T2));
     await fresh(c, T); await see(c, /Новые предложения не принимаются/); await S.settle(c, 2500);
     check('658: продавцу «Ответь позже» не предлагают', !/Ответь позже/.test(await text(c)), await text(c));

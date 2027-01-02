@@ -299,7 +299,7 @@ const hour = (price, hours, free) => `Условия предложения:\nЕ
       let x = await open(A, '?deal=' + d), { p } = x;
       await p.waitForSelector(M + '[data-deal-row="terms"] small');
       const fits = (sel, want) => p.evaluate(([s, t]) => { const e = [...document.querySelectorAll(s)].find(n => n.textContent.includes(t)); return !!e && e.scrollWidth <= e.clientWidth + 1; }, [sel, want]);
-      check('DES-006: пояснение строки «Условия» — целиком', await fits('.overlay.show [data-deal-row="terms"] small', 'продавец'), await text(p, M + '[data-deal-row="terms"] summary'));
+      check('DES-006: пояснение строки «Условия» — целиком', await fits('.overlay.show [data-deal-row="terms"] small', 'продавца'), await text(p, M + '[data-deal-row="terms"] summary'));
       await shot(p, 'deal-terms');
       await p.evaluate(() => { closeModal(); navigate('inbox'); });
       await p.waitForSelector('.inbox-row-v158 b:not(:has(i))'); await S.settle(p, 3000, 500);

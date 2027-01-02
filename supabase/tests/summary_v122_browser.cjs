@@ -81,7 +81,7 @@ async function selection(browser) {
   check('в «Что дальше» предложено перейти к уточнению', /Уточни недостающее в чате/.test(await txt(p, M + ' [data-summary-next-v122]')));
   await shot(p, '1-legacy');
   await openSummary(p, wOld, oOpen);
-  check('ставка за час без часов: итог не определён и не выдаётся за фиксированную стоимость', /1 200 ₽ за час/.test(await row(p, 'base')) && /не определён/.test(await row(p, 'total')) && /количество часов/.test(await row(p, 'total')) && /количество часов/.test(await txt(p, M + ' [data-summary-ask-v158]')), [await row(p, 'base'), await row(p, 'total')]);
+  check('ставка за час без часов: итог не определён и не выдаётся за фиксированную стоимость', /1 200 ₽ за час/.test(await row(p, 'base')) && /пока неизвестно/.test(await row(p, 'total')) && /количество часов/.test(await row(p, 'total')) && /количество часов/.test(await txt(p, M + ' [data-summary-ask-v158]')), [await row(p, 'base'), await row(p, 'total')]);
   await closeAll(p);
 
   // цена изменилась, пока сводка была открыта
@@ -171,7 +171,7 @@ async function dealTerms(browser) {
   const block = '#dealFlowPanel .deal-terms-v122';
   await openDeal(sp, D.deal);
   check('продавец видит в сделке блок «Условия сделки» с ценой и её единицей', /Условия сделки/.test(await txt(sp, block + ' h3')) && /3 шт\. · цена за всё количество/.test(await row(sp, 'quantity', block)) && /61 000 ₽/.test(await row(sp, 'base', block)), await txt(sp, block));
-  check('продавцу предложено уточнить условия; до согласия покупателя ничего не меняется', /Уточнить единицу цены и условия|Изменить условия сделки/.test(await txt(sp, block + ' [data-deal-propose-v122]')) && /только после согласия покупателя/.test(await txt(sp, block)));
+  check('продавцу предложено уточнить условия; до согласия покупателя ничего не меняется', /Уточнить, за что цена, и условия|Изменить условия сделки/.test(await txt(sp, block + ' [data-deal-propose-v122]')) && /только после согласия покупателя/.test(await txt(sp, block)));
   check('блок условий без горизонтальной прокрутки', await noScroll(sp)); await shot(sp, '2-seller-terms');
   await press(sp, block + ' [data-deal-propose-v122]', 300); await sp.waitForSelector(M + ' form[data-terms-form-v122]', { timeout: 8000 }); await S.settle(sp, 1500, 100);
   const F = M + ' form[data-terms-form-v122]';
@@ -200,7 +200,7 @@ async function dealTerms(browser) {
   await press(bp, block + ' [data-deal-review-v122]', 300); await bp.waitForSelector(M + ' [data-terms-accept-v122]', { timeout: 10000 }); await S.settle(bp, 1500, 100);
   const diff = await txt(bp, M + ' [data-summary-diff-v122]');
   check('экран «Проверь новые условия»: главная кнопка «Принять новые условия», есть отказ, чат и возврат', /Проверь новые условия/.test(await txt(bp, M + ' .modalhead h2')) && (await txt(bp, M + ' [data-terms-accept-v122]')) === 'Принять новые условия' && /Отклонить/.test(await txt(bp, M + ' [data-terms-decline-v122]')) && await bp.locator(M + ' .summary-actions-v122 button[data-on-click^="openDealFlow("]').count() === 1 && await bp.locator(M + ' .summary-actions-v122 button[data-on-click^="openChat("]').count() === 1);
-  check('показано «было → стало»: единица, расчёт, базовая стоимость, доставка, итог', /Единица цены/.test(diff) && /за штуку/.test(diff) && /61 000 ₽/.test(diff) && /57 001,50 ₽/.test(diff) && /Доставка/.test(diff) && /700 ₽/.test(diff) && /Итого/.test(diff) && /57 701,50 ₽/.test(diff), diff);
+  check('показано «было → стало»: единица, расчёт, базовая стоимость, доставка, итог', /За что цена/.test(diff) && /за штуку/.test(diff) && /61 000 ₽/.test(diff) && /57 001,50 ₽/.test(diff) && /Доставка/.test(diff) && /700 ₽/.test(diff) && /Итого/.test(diff) && /57 701,50 ₽/.test(diff), diff);
   check('новые условия сводкой: количество и единица, база, доставка отдельно, итог', /3 шт\. · цена за штуку/.test(await row(bp, 'quantity')) && /57 001,50 ₽/.test(await row(bp, 'base')) && /700 ₽/.test(await row(bp, 'shipping')) && /Итого \/ 57 701,50 ₽/.test(await row(bp, 'total')), [await row(bp, 'quantity'), await row(bp, 'total')]);
   check('«Что подтверждается сейчас» и «Что будет дальше» — про изменение условий, этап сделки не меняется', /Ты принимаешь новые условия сделки/.test(await txt(bp, M + ' [data-summary-now-v122]')) && /Этап сделки не меняется/.test(await txt(bp, M + ' [data-summary-now-v122]')) && /прежние сохранятся в истории/.test(await txt(bp, M + ' [data-summary-next-v122]')));
   check('открытие экрана ничего не принимает', dealRow(D.deal).price === '61000.00' && one(`select status from gimi_v122_private.term_changes where deal_id = ${q(D.deal)}`) === 'pending');

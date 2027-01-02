@@ -66,6 +66,7 @@ async function featureAlt(browser, desktop) {
   const title = `Смартфон iPhone 15 256 ГБ чёрный ${n}`;
   let w = await wizard(a, { title, budget: 70000 });
   const box = form + ' [data-alt-v117]';
+  await a.evaluate(s => document.querySelectorAll(s + ' details').forEach(d => { d.open = true; }), box); // пояснение свёрнуто под «Подробнее»
   const altText = await blockText(a, box);
   const choices = await a.locator(box + ' .alt-chip-v117:visible').evaluateAll(labels => labels.map(label => { const input = label.querySelector('input[name=alt_v117]'); return [input?.value, label.querySelector('span')?.textContent?.trim(), input?.required]; }));
   const expected = [['color','Другой цвет',false],['model','Другая модель',false],['brand','Другой бренд',false],['used','Б/у вместо нового',false],['custom','Свой вариант',false]];
@@ -386,7 +387,7 @@ async function featureDelivery(browser, desktop) {
   const g = await G.open('?crowd=' + cid); await g.waitForSelector(D, { timeout: 15000 }).catch(() => {}); await S.settle(g, 1800, 500);
   let t = await sec(g);
   check(`${tag}: гость видит раздел «Получение и доставка» с оговоркой, что это не заказ и не оплата`, /Получение и доставка/.test(t) && /Заказ и оплата так не оформляются/.test(t) && /Организатор пока не предложил общую точку/.test(t) && /Способ получения выбирают участники группы после входа/.test(t), t);
-  check(`${tag}: пока условий нет, стоимость названа неизвестной, а не нулевой`, /Продавцы ещё не указали условия доставки\. Пока стоимость неизвестна — она не равна нулю/.test(t) && !/бесплатно/.test(t), t);
+  check(`${tag}: пока условий нет, стоимость названа неизвестной, а не нулевой`, /Доставка пока не названа — это не «бесплатно»/.test(t) && !/бесплатно(?!»)/.test(t), t);
   check(`${tag}: у гостя нет кнопок выбора и подтверждения`, (await g.locator(D + ' [data-delivery-choose-v117], ' + D + ' [data-delivery-confirm-v117], ' + D + ' [data-delivery-open-v117]').count()) === 0);
 
   console.log('  — организатор предлагает общую точку');
@@ -532,7 +533,7 @@ async function featureDelivery(browser, desktop) {
   joinGroup(m1, oldGroup);
   await openCrowd(a, oldGroup);
   const OD = M + ` [data-delivery-v117="${oldGroup}"]`;
-  check(`${tag}: группа без данных о доставке (созданная до обновления) открывается с понятным состоянием по умолчанию`, /Организатор пока не предложил общую точку/.test(await blockText(a, OD)) && /не определились — 2/.test(await blockText(a, OD)) && /Пока стоимость неизвестна — она не равна нулю/.test(await blockText(a, OD)) && await a.evaluate(d => document.querySelector(d + ' [data-delivery-choose-v117="pickup"]')?.disabled === true, OD), await blockText(a, OD));
+  check(`${tag}: группа без данных о доставке (созданная до обновления) открывается с понятным состоянием по умолчанию`, /Организатор пока не предложил общую точку/.test(await blockText(a, OD)) && /не определились — 2/.test(await blockText(a, OD)) && /Доставка пока не названа — это не «бесплатно»/.test(await blockText(a, OD)) && await a.evaluate(d => document.querySelector(d + ' [data-delivery-choose-v117="pickup"]')?.disabled === true, OD), await blockText(a, OD));
   admin(`update public.hochu_crowd_deals_v210 set status = 'cancelled' where campaign_id = ${q(cid)}; update public.hochu_crowd_campaigns_v200 set status = 'closed' where id = ${q(cid)}`);
   await openCrowd(a, cid);
   t = await sec(a);

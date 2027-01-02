@@ -33,8 +33,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       assert.equal(await page.locator('h1:visible').count(), 1, 'на главной больше одного видимого H1');
       assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-gimi-framed-v156')), false);
       for (const id of ['sellersTitleV100', 'demandTitleV151']) {
-        const role = await page.evaluate(i => { const n = document.getElementById(i); return n && n.getAttribute('role') + ':' + n.getAttribute('aria-level'); }, id);
-        assert(role === null || role === 'heading:2' || role === 'null:null', id + ' ' + role);
+        const role = await page.evaluate(i => { const n = document.getElementById(i); /* A11Y-007: у каждого раздела свой главный заголовок; у скрытого раздела он не читается */ return n && n.checkVisibility() && n.getAttribute('role') + ':' + n.getAttribute('aria-level'); }, id);
+        assert(role === null || role === false || role === 'heading:2' || role === 'null:null', id + ' ' + role);
       }
       assert.deepEqual(st.pageErrors, []);
       await st.ctx.close();

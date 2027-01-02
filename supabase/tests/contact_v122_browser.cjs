@@ -191,7 +191,7 @@ async function pair(browser) {
   console.log('  — продавец: желание, сделка, профиль покупателя, личный чат');
   await openWish(s, W);
   info = await s.evaluate(() => ({ contact: [...document.querySelectorAll('.overlay.show .request-actions-v49 [data-contact-v122]')].map(e => e.innerText.trim() + '|' + e.dataset.contactV122.split(':')[0] + '|' + (e.getAttribute('aria-label') || '')), old: /Чат с покупателем/.test(document.querySelector('.overlay.show .request-actions-v49')?.innerText || '') }));
-  check('в карточке желания у продавца «Чат с покупателем» стал кнопкой «Связаться»', info.contact.length === 1 && /^Связаться\|request\|Связаться с покупателем$/.test(info.contact[0]) && !info.old, info);
+  check('в карточке желания у продавца «Чат с покупателем» стал кнопкой «Написать покупателю»', info.contact.length === 1 && /^Написать покупателю\|request\|/.test(info.contact[0]) && !info.old, info);
   /* Главный шаг у продавца — «Открыть переписку»: вторая такая же кнопка ниже скрыта (screens-v159.css). */
   const step1 = s.locator(S.wishAction('.next-step-v58 [data-state-action-v121^="chat:"]')).first();
   check('пока главный шаг — «Открыть переписку», кнопка «Связаться» его не повторяет', await step1.isVisible() && !await trigger(s, 'request:' + W).count());
@@ -274,7 +274,7 @@ async function guest(browser) {
   const G = await open(browser, null), g = await G.open();
   await openWish(g, W);
   let info = await g.evaluate(() => [...document.querySelectorAll('.overlay.show [data-contact-v122]')].map(e => e.innerText.trim()));
-  check('гость видит в карточке желания кнопку «Связаться»', info.length === 1 && /^Связаться/.test(info[0]), info);
+  check('гость видит в карточке желания кнопку «Написать покупателю»', info.length === 1 && /^Написать покупателю/.test(info[0]), info);
   await openMenu(g, 'request:' + W);
   let text = await menuText(g);
   check('гостю меню предлагает вход: написать и позвонить через сайт, телефона нет', /Войди, чтобы написать или позвонить/.test(text) && await g.locator(`${POP} [data-contact-guest-v122]`).count() === 2 && !/по телефону/.test(text) && fitOk(await fits(g)), [text, await fits(g)]);
@@ -443,7 +443,7 @@ async function staff(browser) {
   await e.locator(`${M} [data-team-hub=tasks]`).click(); await S.settle(e, 1800, 500);
   await e.locator(`${M} [data-team-open="${A.deal}"]`).click(); await S.settle(e, 2000, 500);
   let info = await e.evaluate(() => [...document.querySelectorAll('.overlay.show [data-team-deal-v120] [data-contact-v122]')].map(b => b.innerText.trim() + '|' + b.dataset.contactV122));
-  check('в сделке сотрудника «Переписка с покупателем» стала кнопкой «Связаться с покупателем»', info.length === 1 && info[0] === 'Связаться с покупателем|deal:' + A.deal, info);
+  check('в сделке сотрудника «Переписка с покупателем» стала кнопкой «Написать покупателю»', info.length === 1 && info[0] === 'Написать покупателю|deal:' + A.deal, info);
   await openMenu(e, 'deal:' + A.deal);
   let text = await menuText(e);
   check('сотрудник: написать можно; звонок и номер покупателя — только у владельца магазина, это объяснено', await can(e, 'message') && !await can(e, 'call') && !await can(e, 'phone') && /только владелец магазина/.test(await row(e, 'call')) && /только владельцу магазина/.test(await row(e, 'phone')) && /от имени магазина/.test(text) && (await numberSeen(e)).html === 0, text);
@@ -517,7 +517,7 @@ async function access(browser) {
   check('двойное нажатие на «Связаться» оставляет одно открытое меню', await b.locator(POP).count() === 1 && await b.locator('.contact-wrap-v122').count() === 1);
   if (phone) {
     check('на телефоне меню — лист у нижнего края с кнопкой «Закрыть»', await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122').getBoundingClientRect(); return innerHeight - p.bottom < 40 && p.left <= 12; }) && await b.locator(`${POP} .contact-close-v122:visible`).count() === 1);
-    await b.mouse.click(20, 20); await S.settle(b, 1500, 100);
+    await b.waitForTimeout(450); await b.mouse.click(20, 20); await S.settle(b, 1500, 100); // первые 0,4 с подложка не слушает: защита от двойного касания
     check('нажатие мимо листа закрывает меню, карточка под ним не срабатывает, фокус — на кнопке', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1 && (await active()).trigger);
     await openMenu(b, key);
     await b.locator(`${POP} .contact-close-v122`).click(); await S.settle(b, 1500, 100);

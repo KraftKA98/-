@@ -97,7 +97,7 @@ const SHOTS = process.argv[2] || '';
     /* ---------- человек без дел ---------- */
     st = await S.openBrowser(browser, { origin, startAs: empty, context: phone }); p = await st.open(); await ready(p); await settle(p);
     await p.evaluate(() => navigate('activity')); await settle(p); b = await block(p); g = await bell(p);
-    check('без дел: в меню нет числа, блок скрыт, в уведомлениях — «ничего не ждёт»', await nav(p) === '' && !b.shown && /ничего не ждёт/.test(g.line), { b, line: g.line });
+    check('без дел: в меню нет числа, блок скрыт, в уведомлениях — «Пока тихо»', await nav(p) === '' && !b.shown && /Пока тихо/.test(g.line), { b, line: g.line });
     await st.ctx.close();
 
     /* ---------- выход и вход другого человека ---------- */

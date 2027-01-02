@@ -82,6 +82,7 @@ const measure = page => page.evaluate(() => {
       const card = await screen(g, '04-карточка-гость');
       check(`${size.tag} · карточка: подпись «Загружаем фото…» не остаётся после загрузки`, await g.evaluate(() => { const box = document.querySelector('.overlay.show .modal'); return ![...box.querySelectorAll('*')].some(el => el.children.length === 0 && /Загружаем фото/.test(el.textContent) && el.getBoundingClientRect().height > 0) && ![...box.querySelectorAll('.request-cover,.request-photo-gallery')].some(c => /Загружаем фото/.test(getComputedStyle(c, '::before').content) || /Загружаем фото/.test(getComputedStyle(c, '::after').content)); }), card);
       await g.locator(S.wishAction('button[data-on-click^="openOffer("]')).first().click(); await S.settle(g, 600);
+      await g.evaluate(() => { closeModal(); openAuth(); }); await g.waitForSelector(M + ' input[name=email]'); // BIZ-004: гость сначала заполняет предложение, вход — перед отправкой
       await screen(g, '05-вход');
       await g.locator(M + ' input[name=email]').focus();
       const vp = g.viewportSize(); await g.setViewportSize({ width: vp.width, height: Math.max(260, vp.height - (size.desktop ? 0 : 290)) }); await S.settle(g, 500);
