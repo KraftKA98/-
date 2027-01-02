@@ -43,3 +43,10 @@
     });
   });
 })();
+
+// Та же панель и настройка, что на главной.
+if(document.currentScript?.src){
+ const vision=document.createElement('script');
+ vision.src=new URL('vision-v164.js',document.currentScript.src).href;
+ document.addEventListener('DOMContentLoaded',()=>document.body.append(vision),{once:true});
+}

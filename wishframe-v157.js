@@ -127,7 +127,13 @@
     { s: 'Продавец 3', p: 41900, why: 'гарантия 6 мес.' }
   ];
 
+  const readable = document.createElement('p');
+  readable.className = 'wf-reading';
+  readable.hidden = true;
+  readable.setAttribute('aria-live','polite');
+  viewport.prepend(readable);
   const motionOff = () => {
+    if (document.documentElement.hasAttribute('data-vision')) return true;
     const forced = document.documentElement.dataset.motionV64;
     if (forced === 'on' || forced === 'off') return forced === 'off';
     try {
@@ -301,7 +307,15 @@
     step = cl(i, 0, FRAMES.length - 1);
     T = cl(t);
     if (!x || !active()) return;
-    render(T);
+    const reading = document.documentElement.hasAttribute('data-vision');
+    readable.hidden = !reading;
+    if (reading) {
+      readable.textContent = PICTURES[step];
+      stage.setAttribute('aria-hidden','true');
+    } else {
+      stage.removeAttribute('aria-hidden');
+      render(T);
+    }
     bars.forEach((b, n) => {
       b.style.transform = `scaleX(${seg(T, CUTS[n], CUTS[n + 1])})`;
     });
@@ -583,9 +597,9 @@
   });
   /* Настройка меньше движения: ручные шаги всегда доступны. */
   const motionChanged = () => {
-    if (x && active() && motionOff() !== still) { wanted = !motionOff(); begin(step); }
+    if (x && active() && (motionOff() !== still || readable.hidden === document.documentElement.hasAttribute('data-vision'))) { wanted = !motionOff(); begin(step); }
   };
-  new MutationObserver(motionChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64'] });
+  new MutationObserver(motionChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion-v64','data-vision'] });
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', motionChanged);
 
   function wake() {

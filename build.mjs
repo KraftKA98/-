@@ -179,7 +179,8 @@ html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => {
   stats.push(`${name}: встроенный скрипт страницы, ${Math.round(body.length / 1024)} КБ`);
   return `<script src="./${name}"></script>`;
 });
-const preloads = [...html.slice(html.indexOf('<body')).matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].map(match => `<link rel="preload" as="script" fetchpriority="low" href="${match[1]}">`).join('');
+// Последний пакет обнаружит сам парсер. Не отнимаем полосу у стилей и шрифтов первого экрана.
+const preloads = [...html.slice(html.indexOf('<body')).matchAll(/<script src="(\.\/bundle-\d+-[0-9a-f]{10}\.js)"><\/script>/g)].slice(0,-1).map(match => `<link rel="preload" as="script" fetchpriority="low" href="${match[1]}">`).join('');
 html = html.replace('</head>', preloads + '</head>');
 /* Встроенные скрипты и стили страницы сжимаются так же (кроме данных application/ld+json). */
 if (esbuild) {
