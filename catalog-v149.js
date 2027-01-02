@@ -85,6 +85,11 @@ function searchCategoryV149(q){
 let window149=null;
 function paintWindowV149(rows,state,card,more){
  const host=$('catalogRequests'),old=window149;
+ /* PERF-001: первый приход в каталог нажатием на телефоне — сначала то, что на экране, остальное сразу после первой отрисовки. */
+ if(innerWidth<1024&&rows.length>12&&navigator.userActivation?.isActive&&!host.querySelector('.wish-card')){
+  window149=null;host.ariaBusy='true';gimmiCard.into(host,rows.slice(0,8).map(card));
+  return void requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{host.ariaBusy=null;renderCatalog()})));
+ }
  const same=old&&old.host===host&&old.state===state&&old.items.length<=rows.length&&
    old.items.every((r,i)=>rows[i].id===r.id)&&host.querySelector('.wish-card'); /* новый аудит, п. 523: после обновления строки — новые объекты, окно прежнее */
  const w=window149={items:rows,host,state,card,more,from:same?old.from:0,columns:same?old.columns:0,unit:same?old.unit:0,gap:same?old.gap:0};
