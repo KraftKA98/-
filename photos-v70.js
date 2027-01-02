@@ -125,7 +125,7 @@
       }
       const checked = await window.gimiVerifyPhotoV133(bucket, path, actor);
       if (checked.error) { if (checked.rejected) pending.delete(key); return checked; }
-      pending.delete(key); if (bucket === 'hochu-request-images' && smallPath(path)) void gimmiCore.lazy('files-v164.js', () => window.gimmiFiles).then(f => f.small(bucket, path, file, actor)).catch(() => { /* ignore: без копии покажем само фото */ });
+      pending.delete(key); if (bucket === 'hochu-request-images' && smallPath(path)) void gimmiCore.lazy('files-v164.js', () => window.gimmiFiles).then(f => f.small(bucket, path, file, actor)).catch(e => gimmiCore.report('photo-small', 'photos', e) /* без копии покажем само фото */);
       return { ...staged.uploaded, gimiVerifiedV133: true };
     };
   }

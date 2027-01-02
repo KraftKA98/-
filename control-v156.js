@@ -340,7 +340,7 @@
       else if (sec === 'sellers') html = sellers(await control('sellers'));
       else if (sec === 'retention') html = retention(await control('retention'));
       else if (sec === 'market')
-        html = stalled(await control('stalled').catch(() => null /* ignore: прежний сервер списка не знает */)) + northStar(
+        html = stalled(await control('stalled').catch(e => { gimmiCore.report('stalled-deals', 'control', e); return null; })) + northStar(
           await db.rpc('gimmi_northstar_v158', { p_weeks: 8 }).then(({ data, error }) => {
             if (error) throw error;
             return data;
