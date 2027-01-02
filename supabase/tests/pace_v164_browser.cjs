@@ -98,7 +98,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
     await page.evaluate(() => navigate('catalog')); const card = page.locator(`#catalogRequests [data-wish-id="${other}"]`);
     await card.waitFor({ timeout: 15000 }); await S.settle(page, 6000, 500); await card.focus(); await page.keyboard.press('Enter');
     await page.waitForSelector('#overlay.show #modal form', { timeout: 15000 }); await S.settle(page, 8000, 600);
-    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#overlay.show'), null, { timeout: 4000 }).catch(() => {});
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#overlay.show') && document.activeElement?.closest('.wish-card'), null, { timeout: 4000 }).catch(() => {});
     const back = await page.evaluate(id => ({ open: !!document.querySelector('#overlay.show'), on: !!document.activeElement?.closest(`[data-wish-id="${id}"]`), el: document.activeElement?.outerHTML.slice(0, 120) }), other);
     check('A11Y-008: Escape закрывает чужое желание с пустой формой, фокус — на карточке', !back.open && back.on, back);
     await card.focus(); await page.keyboard.press('Enter'); const ask = page.locator('#overlay.show #modal form textarea').first();
