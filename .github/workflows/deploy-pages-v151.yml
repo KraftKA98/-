@@ -173,7 +173,7 @@ jobs:
           if [ "$MARK" = "true" ]; then node -e "const fs=require('fs'),f='../site/version.json';fs.writeFileSync(f,JSON.stringify({...JSON.parse(fs.readFileSync(f,'utf8')),rollback:true})+'\n')"; fi
           # Какой коммит и каким запуском выложен. С 164.3.92 тот же коммит — в version.json.
           printf '{"commit":"%s","version":"%s","deployed":"%s","run":"%s"}\n' "$(git rev-parse HEAD)" "$(node -p "require('./release.json').version")" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > ../site/deploy.json
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: steps.guard.outputs.go == 'true'
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: steps.guard.outputs.go == 'true'
