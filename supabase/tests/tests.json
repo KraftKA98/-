@@ -462,7 +462,8 @@
     "meet_open_browser.cjs",
     "crowd_sides_browser.cjs",
     "store_goods_browser.cjs",
-    "wish_paths_v164_browser.cjs"
+    "wish_paths_v164_browser.cjs",
+    "vision_reflow_v164_browser.cjs"
   ],
   "special": {
     "photo_auth_v147_rls.sql": "db: права проверки фото (отдельный шаг run-tests)",
