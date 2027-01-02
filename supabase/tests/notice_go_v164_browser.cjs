@@ -158,7 +158,7 @@ const SHOTS = process.argv[2] || process.env.SHOTS || '';
     await p.waitForFunction(id => !!notifications.find(x => x.id === id)?.read_at, inv?.id, { timeout: 10000 }).catch(() => null); await settle(p);
     check('«Принять»: в базе сотрудник в команде', one(`select status from hochu_social_private.team where shop_id=${q(shop)} and user_id=${q(worker.id)}`) === 'active', '');
     c = await card(p, inv?.id);
-    check('ответ дан — в колокольчике «ничего не ждёт»', /ничего не ждёт/.test(await p.evaluate(() => document.getElementById('noticeTasksV164')?.innerText || '')), await p.evaluate(() => document.getElementById('noticeTasksV164')?.innerText));
+    check('ответ дан — в колокольчике «Пока тихо»', /Пока тихо/.test(await p.evaluate(() => document.getElementById('noticeTasksV164')?.innerText || '')), await p.evaluate(() => document.getElementById('noticeTasksV164')?.innerText));
     check('после ответа — одна кнопка «Открыть приглашения», запись прочитана', c?.buttons.join() === 'Открыть приглашения' && c.read, c);
     S.admin('select gimmi_outbox.drain()');
     check('владелец магазина получил «Приглашение в команду принято»', one(`select count(*) from public.notifications where recipient_id=${q(owner.id)} and title='Приглашение в команду принято' and kind='team' and ref=${q(shop)}`) === '1', '');

@@ -88,7 +88,7 @@ const draftKey = u => `hochu_draft_v52_${u.id}_meet`;
     await a.page.click(PROPOSE + ' [type=submit]');
     check('без времени не отправляется', await until(a.page, () => document.getElementById('toast')?.textContent === 'Выбери время начала'));
     await a.page.fill('#meetDayInV101', iso(10));
-    check('выбран другой день — видны оба', await until(a.page, ([x, y]) => document.querySelector('.meet-wished-v164').textContent === `В желании — ${x}, ты выбираешь — ${y}.`, [words(DAY), words(iso(10))].map(x => x.replace(/ г\.$/, ''))), await text(a.page, '.meet-wished-v164'));
+    check('выбран другой день — видны оба', await until(a.page, ([x, y]) => document.querySelector('.meet-wished-v164').textContent === `Автор хотел — ${x}, ты выбираешь — ${y}.`, [words(DAY), words(iso(10))].map(x => x.replace(/ г\.$/, ''))), await text(a.page, '.meet-wished-v164'));
     await a.page.fill('#meetDayInV101', DAY); await a.page.fill('#meetClockInV101', '18:30');
     check('срок сбора подставился сам — за сутки', await a.page.inputValue('#meetDeadInV101') === iso(8) + 'T18:30', await a.page.inputValue('#meetDeadInV101'));
     // аудит 164.3.117, п. 765: автор занимает место той же формой

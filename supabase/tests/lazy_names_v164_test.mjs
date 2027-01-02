@@ -103,7 +103,8 @@ for (const [file] of pairs.filter(([f]) => f.endsWith('.js') && !GROUPS.includes
   const start = [...html.matchAll(/<script src="\.\/(bundle-[^"]+)"/g)].map(m => read(m[1])).join('\n'), body = read(pairs.find(([f]) => f === 'windows-v164.js')[1]);
   assert(list.length >= 20 && list.every(f => common.includes(f) && !cabinet.includes(f)), 'модуль кода окон: тег в index.src.html есть, в списке account его нет');
   for (const f of list) assert(body.includes('/* ' + f + ' */') && !start.includes('/* ' + f + ' */'), f + ' — только в коде окон');
-  const [, ...lists] = start.match(/\{open:"([\w$ ]*)",text:"([\w$ ]*)",quiet:"([\w$ ]*)"\}/);
+  const [, ...lists] = start.match(/\{open:"([\w$ ]*)",text:"([\w$ ]*)",quiet:"([\w$ ]*)",need:"[\w. -]+"\}/);
+  assert(/need:"[^"]*\bstore-v164\.js/.test(start), 'раздел, который зовёт код окон (витрина), ждёт его: список need');
   const stubs = Object.fromEntries(['open', 'text', 'quiet'].map((kind, i) => [kind, lists[i].split(' ').filter(Boolean)]));
   const names = Object.values(stubs).flat();
   assert(stubs.open.includes('openDealFlow') && stubs.text.includes('offerTerms') && stubs.quiet.includes('cleanupChatV37'), 'заглушки трёх видов');

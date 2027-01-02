@@ -151,14 +151,14 @@ async function display(browser, seeded) {
   check('старое предложение при количестве 3: «за 3 шт.» — из уже имеющихся данных', await cardUnit(oL) === 'lot|за 3 шт.', await cardUnit(oL));
   check('сумма предложения нигде не умножена повторно', await p.evaluate(id => /63[  ]001,50|63[  ]301,50/.test(document.querySelector(`.overlay.show [data-offer-id="${id}"] .offer-brief-v59`).textContent) && !/189[  ]004/.test(document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent), oP));
   const rows = await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] .unit-row-v122`)].map(x => (x.querySelector('dt').textContent + ': ' + x.querySelector('dd').textContent).replace(/[  ]/g, ' ')), oP);   // блок свёрнут в «подробнее»: читаем текст разметки
-  check('в сводке условий предложения: единица, расчёт и доп. услуги отдельными строками', rows.some(x => /Единица цены: за штуку/.test(x)) && rows.some(x => /Расчёт цены: 21 000,50 ₽ за штуку × 3 шт\./.test(x)) && rows.some(x => /Дополнительные услуги: настройка · 300 ₽/.test(x)), rows);
+  check('в сводке условий предложения: единица, расчёт и доп. услуги отдельными строками', rows.some(x => /За что цена: за штуку/.test(x)) && rows.some(x => /Расчёт цены: 21 000,50 ₽ за штуку × 3 шт\./.test(x)) && rows.some(x => /Дополнительные услуги: настройка · 300 ₽/.test(x)), rows);
   check('состав комплекта показан в условиях предложения', (await p.evaluate(id => [...document.querySelectorAll(`.overlay.show [data-offer-id="${id}"] .unit-row-v122`)].map(x => x.textContent).join(' | '), oK)).includes('монитор и кронштейн'));
   check('неизвестная доставка не прибавлена к цене и названа отдельно', await p.evaluate(id => { const t = document.querySelector(`.overlay.show [data-offer-id="${id}"]`).textContent; return /уточнить/i.test(t) && !/с доставкой/.test(document.querySelector(`.overlay.show [data-offer-id="${id}"] .offer-brief-v59`).children[1].querySelector('strong').textContent); }, oP));
   check('карточка желания с предложениями без горизонтальной прокрутки', await noScroll(p)); await shot(p, '2-offers');
   // сравнение
   await p.evaluate(ids => { comparisonRequestId = ids[0]; comparisonOfferIds = new Set(ids.slice(1)); return openOfferComparison(); }, [wA, oP, oK, oL]); await S.settle(p, 2500, 500);
   const cmp = await txt(p, M);
-  check('сравнение: строка «Единица цены» для каждого предложения', /Единица цены/.test(cmp) && /21 000,50 ₽ за штуку × 3 шт\. = 63 001,50 ₽/.test(cmp) && /30 000 ₽ за комплект × 2 комплекта = 60 000 ₽ · состав: монитор и кронштейн/.test(cmp) && /за 3 шт\./.test(cmp), cmp.slice(0, 900));
+  check('сравнение: строка «За что цена» для каждого предложения', /За что цена/.test(cmp) && /21 000,50 ₽ за штуку × 3 шт\. = 63 001,50 ₽/.test(cmp) && /30 000 ₽ за комплект × 2 комплекта = 60 000 ₽ · состав: монитор и кронштейн/.test(cmp) && /за 3 шт\./.test(cmp), cmp.slice(0, 900));
   check('сравнение: доп. услуги отдельной строкой', /Дополнительные услуги/.test(cmp) && /настройка · 300 ₽/.test(cmp));
   check('сравнение без горизонтальной прокрутки страницы', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await shot(p, '2-compare');
   // старое предложение, количество 1

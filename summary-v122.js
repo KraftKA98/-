@@ -204,7 +204,7 @@
         ? `<b>${safe(U.rub(v.total.totalKop))}</b>${i.estimated ? '<small>предполагаемая сумма: зависит от фактических часов</small>' : ''}`
         : calm && v.total.knownKop && !i.open
           ? `<b>${safe(U.rub(v.total.knownKop))} + ${safe(v.total.unknown.join(' и '))}</b><small>добавится после уточнения в чате</small>`
-          : `<b>не определён</b><small>не уточнено: ${safe(v.total.unknown.join(', '))}${v.total.knownKop && !i.open ? ' · известная часть: ' + safe(U.rub(v.total.knownKop)) : ''}</small>`
+          : `<b>пока неизвестно</b><small>не уточнено: ${safe(v.total.unknown.join(', '))}${v.total.knownKop && !i.open ? ' · известная часть: ' + safe(U.rub(v.total.knownKop)) : ''}</small>`
     ]);
     const termText = term(() => offerDaysTextV33(offer)),
       handText = v.goods ? term(() => offerDeliveryText(offer)) : 'Выполнение работы по согласованным условиям';

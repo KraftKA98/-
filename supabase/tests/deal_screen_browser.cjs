@@ -96,7 +96,7 @@ const look = page => page.evaluate(() => {
           console.log(`      высота окна, ${role}, ${width} px: ${sizes.join(', ')}`);
         }
         await openDeal(page, ds.selected.d); const own = await page.evaluate(() => document.querySelector('.overlay.show [data-deal-row="terms"] summary small').textContent);
-        check(`${role}: п. 660 — о себе «Ты ещё не подтвердил условия», а не в третьем лице`, own === `Ты ещё не подтвердил условия, ${role === 'покупатель' ? 'продавец' : 'покупатель'} ещё не подтвердил`, own);
+        check(`${role}: п. 660 — «Ждём: тебя и …» — о себе на «ты», а не в третьем лице`, own === `Ждём: тебя и ${role === 'покупатель' ? 'продавца' : 'покупателя'}`, own);
         check(`${role}: п. 647 — тёмная кнопка одна, и это следующий шаг`, !pale.length, pale);
         check(`${role}: ошибок на странице нет`, !clean(st).length, clean(st));
         await st.ctx.close();

@@ -11,7 +11,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 globalThis.window ??= globalThis;
+globalThis.document = { addEventListener() {} }; // ядро подписывается на «данные обновлены»; страницы здесь нет
 vm.runInThisContext(readFileSync(path.join(ROOT, 'core-helpers-v156.js'), 'utf8'));
+delete globalThis.document;
 const U = createRequire(import.meta.url)(path.join(ROOT, 'price-unit-v122.js'));
 const DB = process.env.STAND_DB || 'gimi_v122b';
 const env = { ...process.env, PGHOST: '127.0.0.1', PGPORT: '54329', PGUSER: 'postgres', PGDATABASE: DB };
@@ -73,7 +75,7 @@ const [buyer, buyer2, s1, s2, s3, s4, stranger, owner, staff] = ['buyer', 'buyer
   const known = T(['Единица цены: за всю работу', 'Получение товара: Доставка', 'Оплата доставки: Фиксированная стоимость', 'Стоимость доставки, ₽: 500', 'Дополнительные услуги: установка', 'Стоимость дополнительных услуг, ₽: 300.50']);
   check('известные доставка и услуги: итог = база + доставка + услуги', (t => t.totalKop === 1000000 + 50000 + 30050 && t.baseKop === 1000000)(U.totals(U.parse('10000', known), U.shipping(known), { goods: true })));
   check('пометка единицы бюджета ставится и снимается без изменения текста', U.setWishNote('Нужен новый', 'piece') === 'Бюджет указан за штуку\n\nНужен новый' && U.setWishNote('Бюджет указан за штуку\n\nНужен новый', null) === 'Нужен новый' && U.wishUnit('Бюджет указан за час\n\nТекст').code === 'hour' && U.wishUnit('Просто текст').declared === false);
-  check('«было → стало» содержит только изменившиеся строки', (d => d.map(x => x.label).join('|') === 'Единица цены|Количество|Расчёт цены|Цена|Итого' && d[4].now === 'не определён: количество часов')(U.diff({ price: '3000', description: 'Сделаю за вечер', quantity: 1 }, { price: '1500', description: T(['Единица цены: за час', 'Цена за единицу, ₽: 1500'], 'Сделаю за вечер'), quantity: 1 }, { goods: false })), U.diff({ price: '3000', description: 'Сделаю за вечер', quantity: 1 }, { price: '1500', description: T(['Единица цены: за час', 'Цена за единицу, ₽: 1500'], 'Сделаю за вечер'), quantity: 1 }, { goods: false }));
+  check('«было → стало» содержит только изменившиеся строки', (d => d.map(x => x.label).join('|') === 'За что цена|Количество|Расчёт цены|Цена|Итого' && d[4].now === 'не посчитать, неизвестно: количество часов')(U.diff({ price: '3000', description: 'Сделаю за вечер', quantity: 1 }, { price: '1500', description: T(['Единица цены: за час', 'Цена за единицу, ₽: 1500'], 'Сделаю за вечер'), quantity: 1 }, { goods: false })), U.diff({ price: '3000', description: 'Сделаю за вечер', quantity: 1 }, { price: '1500', description: T(['Единица цены: за час', 'Цена за единицу, ₽: 1500'], 'Сделаю за вечер'), quantity: 1 }, { goods: false }));
 
   // ───────────────────────── 1. Предложение: проверка при записи ─────────────────────────
   section('1. Предложение: сервер сверяет единицу, количество и сумму');

@@ -88,6 +88,9 @@ const late = (() => {
   if (lost.length) throw Error('Код окон: нет функций ' + lost.join(', ') + ' — поправь список lateQuiet');
   /* Наружная функция получает имя имя$L: в window остаётся заглушка, которую уже могли дополнить другие модули. */
   const body = file => runtimeText(file).replace(/^(async )?function ([\w$]+)/gm, (all, wait = '', name) => (kinds.has(name) ? `${wait}function ${name}$L` : all));
+  /* Раздел по требованию, который зовёт эти функции, показываем только вместе с кодом окон: иначе в разметке будут пустые места. */
+  const used = new RegExp('(?<![\\w$.])(?:' + names.text.join('|').replaceAll('$', '\\$') + ')\\(');
+  names.need = roots.filter(f => !source.includes(`src="./${f}`) && used.test(code(readFileSync(f, 'utf8'))));
   return { names, body, head: `gimmiLate.take({${[...kinds.keys()].map(name => `${name}:${name}$L`).join(',')}});\n` };
 })();
 const cut = source;
@@ -122,7 +125,7 @@ const brandFields = { 'car-brands.js': ['carBrandDirectory', ['name','slug']], '
 function runtimeText(file) {
   const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   if (file === 'docs-v164.js') return text.replace('/* DOC_NOTICE_CHANGES */ {}', JSON.stringify(noticeChanges()));
-  if (file === 'late-v164.js') return text.replace("{ open: '', text: '', quiet: '' }", JSON.stringify(Object.fromEntries(Object.entries(late.names).map(([kind, list]) => [kind, list.join(' ')]))));
+  if (file === 'late-v164.js') return text.replace("{ open: '', text: '', quiet: '', need: '' }", JSON.stringify(Object.fromEntries(Object.entries(late.names).map(([kind, list]) => [kind, list.join(' ')]))));
   const spec = MINIFY && brandFields[file];
   if (!spec) return text;
   const [name, keys] = spec, rows = runInNewContext(text + '\n' + name, Object.create(null), { timeout: 1000 });

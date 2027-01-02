@@ -182,10 +182,11 @@
   }
   const go = () => { if (!pick?.cats.length || user) return false; pick.go = true; keep(); return true; };
   hooks.on('offer:open', () => { go(); }, { order: 100, module: 'seller-start-v158' });
-  hooks.on('offer:opened', () => {
+  /* Вход просят при отправке предложения: пояснение ставит offer-return-v115 сразу после открытия окна, здесь — дополняем его. */
+  hooks.on('auth:opened', () => queueMicrotask(() => {
     const note = !user && pick?.go && document.querySelector('#modal .auth-draft-v113');
     if (note) note.textContent += ' Разделы и город сохраним подписками: ' + places(pick) + '.';
-  }, { order: 120, module: 'seller-start-v158' });
+  }), { order: 120, module: 'seller-start-v158' });
 
   actions.on('seller-start-login', () => { closeModal(); openSellerAuthV101(); });
   actions.on('seller-start-join', () => { go(); closeModal(); openSellerAuthV101(); });

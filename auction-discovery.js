@@ -11,6 +11,7 @@ let auctionFeedTimer = null,
 function auctionPublicIds() {
   const result = new Set();
   if (typeof mode === 'undefined' || document.visibilityState === 'hidden') return [];
+  if (mode === 'catalog' && $('catalogRequests').ariaBusy === 'true') return []; // PERF-001: карточки ещё дорисовываются — спросим обо всех сразу
   /* окно с карточками («Подходящие желания») спрашивает о своих само — иначе «Предложить» в нём не появится */
   for (const card of document.querySelectorAll('.overlay.show .wish-card[data-wish-id]')) result.add(card.dataset.wishId);
   /* Аудит 119, п. 810: «Мои дела» называют торги так же, как страница желания, — спрашиваем о своих открытых желаниях */

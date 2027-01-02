@@ -445,7 +445,7 @@
         : i.extras +
           ' · ' +
           (i.extrasKop === null || i.extrasKop === undefined ? 'стоимость уточняется' : minorText(i.extrasKop));
-    const total = t => (t.totalKop === null ? 'не определён: ' + t.unknown.join(', ') : minorText(t.totalKop));
+    const total = t => (t.totalKop === null ? 'не посчитать, неизвестно: ' + t.unknown.join(', ') : minorText(t.totalKop));
     const term = (text, label) => line(block(text), label) || 'не указано';
     const rows = [
       ['За что цена', unitText(a), unitText(b)],

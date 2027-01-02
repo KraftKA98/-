@@ -223,7 +223,7 @@ async function payOk(page, id) { await toProvider(page, id); await press(page, '
     check('отметка поставлена и видна', /Тебе интересно/.test(await modalText(p1)) && /Мне интересно/.test(await toastText(players.p4)), await modalText(p1));
     check('интерес не занял место и не создал платёж', count('interests', `meet_id = ${q(id)}`) === '5' && count('confirmations', `meet_id = ${q(id)}`) === '0' && count('payments', '1=1') === '0');
     check('после «Мне интересно» не открылась оплата', await p1.locator('.overlay.show [data-meet-pay-v101], .overlay.show [data-meet-provider-box-v101]').count() === 0);
-    check('до выбора условий занять место нельзя: главная кнопка — «Мне интересно», отметка ни к чему не обязывает', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-form-v101="join"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && /Отметка бесплатная и ни к чему не обязывает/.test(await modalText(p1)) && /тогда можно будет занять место/.test(await modalText(p1)), await modalText(p1));
+    check('до выбора условий занять место нельзя: главная кнопка — «Мне интересно», отметка ни к чему не обязывает', await p1.locator('.overlay.show [data-meet-form-v101="pay"], .overlay.show [data-meet-form-v101="join"], .overlay.show [data-meet-act-v101="pay_start"]').count() === 0 && /Отметка бесплатная и ни к чему не обязывает/.test(await modalText(p1)) && /откроется запись/.test(await modalText(p1)), await modalText(p1));
     check('кружки мест: видно, сколько человек интересуется', /^Интересуются \d из \d$/.test(await taken(p1)), await taken(p1));
     await shot(p1, 'm-01-interest-only');
     await press(players.p4, '[data-meet-act-v101="uninterest"]');

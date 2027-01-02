@@ -52,7 +52,7 @@ async function scenario(browser, kind, tag, viewport) {
       focus: document.activeElement?.id || '', form: !!document.querySelector('.overlay.show #modal form [name=title]'), y: Math.round(scrollY) };
   });
   /* 164.3.18: по просьбе владельца — прежние плитки 2×2 с «Покупкой», без строки гарантий и примеров под полем */
-  check(`${T}: главная — плитки «Покупка», «Совместные покупки», «Идём вместе», «Заказ для компании»`, ['Покупка', 'Совместные покупки', 'Идём вместе', 'Заказ для компании'].every(n => home164.names.includes(n)), home164);
+  check(`${T}: главная — плитки «Хочу купить», «Совместные покупки», «Идём вместе», «Заказ для компании»`, ['Хочу купить', 'Совместные покупки', 'Идём вместе', 'Заказ для компании'].every(n => home164.names.includes(n)), home164);
   check(`${T}: главная — под полем желания нет строки гарантий и примеров`, !home164.trust && !(await page.locator('.wish-hints-v64').count()), home164);
   check(`${T}: главная — «Хочу» в навигации открывает новое желание, страница не прокручивается`, home164.form && home164.focus !== 'wishInputV64' && home164.y === 0, home164);
   await page.evaluate(() => closeModal());

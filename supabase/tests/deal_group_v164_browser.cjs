@@ -122,6 +122,18 @@ const hour = (price, hours, free) => `Условия предложения:\nЕ
       const chat = await text(p); await shot(p, 'money-chat-service');
       check('UX-011: окно даты и чат по услуге — тоже без них', /Дата выполнения/.test(date) && /Когда сможешь начать/.test(chat) && !/доставк|товар|передач|отправить\?/i.test(date + chat), [date.slice(0, 300), chat.slice(0, 600)]);
       await done('услуга', x);
+      /* Та же сделка глазами продавца: экран сделки, чат и карточка желания — слова для услуги. */
+      ({ p } = x = await open(B, `?deal=${d}`));
+      await p.waitForSelector(M + '#dealFlowPanel .deal-next-v36'); await S.settle(p, 5000, 600);
+      const sellerDeal = await p.evaluate(() => document.querySelector('.overlay.show #modal').textContent.replace(/\s+/g, ' '));
+      await shot(p, 'money-deal-seller');
+      await p.evaluate(id => openChat(id), o1); await p.waitForSelector(M + '.chat-composer'); await S.settle(p, 4000, 500);
+      const sellerChat = await text(p); await shot(p, 'money-chat-seller');
+      for (const [where, t] of [['сделка', sellerDeal], ['чат', sellerChat]]) {
+        const no = t.match(/.{0,40}(доставк|товар|передач).{0,40}/i);
+        check(`UX-011, продавец: ${where} по услуге — без «доставка», «товар», «передача»`, t.length > 60 && !no, no?.[0] || t.slice(0, 200));
+      }
+      await done('услуга, продавец', x);
       const g = wish(A, `Кофемашина ${n}`), og = offer(B, g, 27500, 'Условия предложения:\nЕдиница цены: за штуку\nЦена за единицу, ₽: 27500\nКоличество единиц: 1\n\nНовая, привезу сам');
       ({ p } = x = await open(A));
       await p.evaluate(id => openChat(id), og);
@@ -190,6 +202,25 @@ const hour = (price, hours, free) => `Условия предложения:\nЕ
       await until(p, s => !document.querySelector(s).value, body);
       check('сеть вернулась, «Повторить» — сообщение ушло один раз', count(off) === 1, count(off));
       await done('send', x);
+
+      /* Личный чат: те же подписи авторов; вложение без сети — о связи сказано один раз, файл и текст на месте. */
+      calm(); const dm = S.runAs(A, `select public.hochu_direct_chat_open_v237(${q(B.id)}::uuid)`).match(/[0-9a-f-]{36}/)[0];
+      S.runAs(B, `select public.hochu_direct_send_v237(${q(dm)}, 'Добрый день')`); calm(); S.runAs(A, `select public.hochu_direct_send_v237(${q(dm)}, 'Здравствуйте')`);
+      const sent = () => Number(admin(`select count(*) from public.hochu_direct_messages_v237 where chat_id = ${q(dm)}`)), H = '.overlay.show ', write = H + 'form[data-upload-form-v127] textarea[name=body], ' + H + '.chat-composer textarea[name=body]';
+      const y = await open(A), dp = y.p;
+      await dp.evaluate(id => openDirectChatV237(id), dm); await dp.waitForSelector(H + '.bubble'); await S.settle(dp, 4000, 600);
+      const who = await dp.evaluate(() => { const b = [...document.querySelectorAll('.overlay.show .bubble')]; return { log: b[0].closest('[role=log]')?.getAttribute('aria-live'), names: b.map(e => e.textContent.split(':')[0].trim()).join() }; });
+      check('A11Y-001: личный чат — журнал, у каждого сообщения автор', who.log === 'polite' && who.names === 'Борис,Ты', who);
+      await dp.setInputFiles(H + 'input[type=file]', { name: 'smeta.txt', mimeType: 'text/plain', buffer: Buffer.from('Смета') });
+      await dp.waitForSelector(H + '[data-upload-act-v127="remove"]');
+      await y.st.ctx.setOffline(true);
+      await dp.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); dispatchEvent(new Event('offline')); });
+      await dp.fill(write, 'Смета во вложении'); await dp.click(H + 'button[aria-label="Отправить сообщение"]'); await S.settle(dp, 2500, 500);
+      const withFile = await dp.evaluate(() => document.querySelector('.overlay.show textarea[name=body]').closest('form').innerText.replace(/\s+/g, ' ')); await shot(dp, 'send-offline-file');
+      check('UX-012: вложение без сети — о связи сказано один раз, файл и текст на месте', (withFile.match(/сети|соединени|связи/gi) || []).length === 1 && !/до закрытия чата/.test(withFile) && /smeta/.test(withFile)
+        && await dp.inputValue(write) === 'Смета во вложении' && sent() === 2, withFile);
+      await y.st.ctx.setOffline(false);
+      await done('send, личный чат', y);
     });
 
     await part('offer', async () => {
@@ -268,7 +299,7 @@ const hour = (price, hours, free) => `Условия предложения:\nЕ
       let x = await open(A, '?deal=' + d), { p } = x;
       await p.waitForSelector(M + '[data-deal-row="terms"] small');
       const fits = (sel, want) => p.evaluate(([s, t]) => { const e = [...document.querySelectorAll(s)].find(n => n.textContent.includes(t)); return !!e && e.scrollWidth <= e.clientWidth + 1; }, [sel, want]);
-      check('DES-006: пояснение строки «Условия» — целиком', await fits('.overlay.show [data-deal-row="terms"] small', 'продавец'), await text(p, M + '[data-deal-row="terms"] summary'));
+      check('DES-006: пояснение строки «Условия» — целиком', await fits('.overlay.show [data-deal-row="terms"] small', 'продавца'), await text(p, M + '[data-deal-row="terms"] summary'));
       await shot(p, 'deal-terms');
       await p.evaluate(() => { closeModal(); navigate('inbox'); });
       await p.waitForSelector('.inbox-row-v158 b:not(:has(i))'); await S.settle(p, 3000, 500);

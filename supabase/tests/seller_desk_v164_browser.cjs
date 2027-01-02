@@ -203,6 +203,8 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null, par
           check('496: до «Предложить» выбор лежит только на телефоне', await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('gimi-seller-pick-v164')); return v.go === false && v.city === 'Пермь' && v.cats.length === 2; }));
         }
         await page.locator('[data-action="seller-start-offer-v158"]').first().click();
+        await page.waitForSelector('#modal form [name=price]'); // гость сначала заполняет предложение, вход — при отправке
+        await page.fill('#modal form [name=price]', '2500'); await page.fill('#modal form textarea[name=description]', 'Сделаю аккуратно и в срок'); await page.click('#modal form button[type=submit]');
         check(`496, ${w}: вход просят на «Предложить» и говорят про подписки`, await until(page, () => /сохраним подписками: .*Пермь/.test(document.querySelector('#modal .auth-draft-v113')?.textContent || '')), await page.evaluate(() => document.getElementById('modal').textContent.slice(0, 400)));
         await page.fill('#modal input[name=email]', guest.email); await page.fill('#modal input[name=password]', 'secret-password'); await page.click('#modal button[type=submit][value=login]');
         check(`496, ${w}: после входа разделы и город стали подписками`, await until(page, () => subscriptions.length === 2) && one(`select string_agg(category||'/'||city, ',' order by category) from public.seller_subscriptions where seller_id=${q(guest.id)}`) === 'Мебель/Пермь,Услуги/Пермь', one(`select string_agg(category||'/'||city, ',') from public.seller_subscriptions where seller_id=${q(guest.id)}`));

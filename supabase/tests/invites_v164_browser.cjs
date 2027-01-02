@@ -57,6 +57,8 @@ const open = async (browser, who, path = '', context = {}) => {
     check('открытие отмечено, ответа ещё нет', admin(`select count(opened_at) || '/' || count(answered_at) from gimmi_invites.links where request_id = ${q(wish)}`).trim() === '1/0');
     check('источник посещения — «invite»', await gp.evaluate(() => JSON.parse(localStorage.getItem('gimmi_first_visit_v156')).s) === 'invite');
     await gp.locator(HINT + ' [data-action="invited-offer-v164"]').click();
+    await gp.waitForSelector('#modal form [name=price]', { timeout: 10000 }); // гость сначала заполняет предложение, вход — при отправке
+    await gp.fill('#modal form [name=price]', '2500'); await gp.fill('#modal form textarea[name=description]', 'Сделаю аккуратно и в срок'); await gp.click('#modal form button[type=submit]');
     await gp.waitForSelector('#modal [name=password], #modal input[type=email]', { timeout: 10000 }).catch(() => {});
     check('гостю предложено войти, чтобы ответить', /Вход|Регистрация/.test(await text(gp, M)), await text(gp, M));
     await g.st.ctx.close();

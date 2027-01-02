@@ -240,7 +240,7 @@ async function clean(tag, st, page) {
       await page.setViewportSize({ width: 1280, height: 860 });
       const emptyGroups = await page.evaluate(() => {
         const host = document.createElement('div'); host.innerHTML = groupEmptyV149({});
-        const full = { create: !!host.querySelector('[data-action="catalog-create"]'), watch: !!host.querySelector('[data-action="crowd-watch"]'), example: /Это пример, а не открытый набор/.test(host.textContent) };
+        const full = { create: !!host.querySelector('[data-action="catalog-create"]'), watch: !!host.querySelector('[data-action="crowd-watch"]'), example: /Это пример, а не открытая группа/.test(host.textContent) };
         host.innerHTML = groupEmptyV149({ query: 'Несуществующая группа' });
         return { ...full, reset: !!host.querySelector('[data-action="crowd-search-clear"]') };
       });
