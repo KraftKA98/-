@@ -78,7 +78,7 @@
         document.head.append(script);
       }));
     }
-    const work = loading.get(file);
+    const own = loading.get(file), work = W.gimmiLate?.needs(file) ? own.then(() => W.gimmiLate.load()) : own;
     // ГИММИ 158 (AUDIT-081): раздел не загрузился или не подходит к открытой сборке — сразу проверяем, не вышло ли обновление.
     const stale = error => { try { window.updateV152?.check(); } catch (e) { report('lazy_stale', 'core-helpers', e); } throw error; };
     return (typeof ready === 'function' ? work.then(() => { const value = ready(); if (!value) throw new Error('Раздел не загрузился'); return value; }) : work).catch(stale);

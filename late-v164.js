@@ -9,7 +9,7 @@
    дополняют другие модули (список GATES), ждут код целиком, вместе с дополнениями. */
 (W => {
   'use strict';
-  const FILE = 'windows-v164.js', NAMES = { open: '', text: '', quiet: '' }, real = {}, GATES = ['openRequest', 'openRequestEditor', 'showCrowdV200', 'showSeller'];
+  const FILE = 'windows-v164.js', { need: NEED, ...NAMES } = { open: '', text: '', quiet: '', need: '' }, real = {}, GATES = ['openRequest', 'openRequestEditor', 'showCrowdV200', 'showSeller'];
   let ready = false, turn = 0;
   const load = () => (ready ? Promise.resolve(true) : W.gimmiCore.lazy(FILE, () => ready));
   const failed = error => { W.toast?.(W.gimmiCore.humanError(error)); throw error; };
@@ -19,7 +19,8 @@
     const mine = ++turn, from = place(), slow = setTimeout(() => W.toast?.('Открываем…'), 700);
     return load().catch(failed).finally(() => clearTimeout(slow)).then(() => (mine === turn && place() === from ? go() : undefined));
   }
-  const late = { load, wait, get ready() { return ready; }, take(found) { Object.assign(real, found); ready = true; } };
+  const needs = file => !ready && NEED.split(' ').includes(file); // раздел по требованию зовёт код окон: gimmiCore.lazy отдаст его вместе с этим кодом
+  const late = { load, needs, wait, get ready() { return ready; }, take(found) { Object.assign(real, found); ready = true; } };
   for (const [kind, list] of Object.entries(NAMES)) for (const name of list.split(' ').filter(Boolean))
     W[name] = function (...args) {
       if (ready) return real[name].apply(this, args);

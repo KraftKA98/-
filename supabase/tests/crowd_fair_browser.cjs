@@ -1,7 +1,7 @@
 // ГИММИ (новый аудит, пп. 459, 471, 472, 590 и 581) на закрытом стенде, Chromium: совместная покупка и автоторг.
 //  · организатор видит пометку слишком низкой цены и закрывает предложение 1 ₽ с причиной;
 //  · участник открывает группу кнопкой «Открыть группу» из уведомления «Подтверди совместную покупку…», видит продавца
-//    и счёт «Подтвердили 0, нужно не меньше 2, не ответили 4», подтверждает;
+//    и счёт «Согласны 0 из 2 нужных · ещё 4 думают», подтверждает;
 //  · после итога: участник — «Состоялась: 2 покупателя», способ получения, «Написать продавцу» (открывается личный чат);
 //    продавец — имена подтвердивших и «Написать всем»; посторонний — «Покупка состоялась», вступить нельзя;
 //  · продавец перед ценой ниже трети желаемой получает вопрос «Точно 5 ₽ за штуку?»;
@@ -74,11 +74,11 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
     check('та же кнопка у «Новой доступной цены»', await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].some(x => /овместная покупка: новая цена/.test(x.querySelector('b').textContent) && !!x.querySelector('[data-action="crowd-notice"]'))));
     await shot(buyer.page, 'crowd-notice-phone');
     await buyer.page.evaluate(() => [...document.querySelectorAll('.overlay.show .notif')].find(x => /Подтверди совместную/.test(x.querySelector('b').textContent)).querySelector('[data-action="crowd-notice"]').click());
-    check('кнопка открыла группу; в панели — продавец и счёт «Подтвердили 0, нужно не меньше 2, не ответили 4»',
-      await until(buyer.page, () => /Подтвердили 0, нужно не меньше 2, не ответили 4/.test(document.querySelector('.overlay.show .crowd-step-v164 [data-crowd-count]')?.textContent || '') && /Продавец: Склад «Тёплый дом» · оценок пока нет/.test(document.querySelector('.overlay.show [data-crowd-seller]').textContent), null, 20000), await text(buyer.page, PANEL));
+    check('кнопка открыла группу; в панели — продавец и счёт «Согласны 0 из 2 нужных · ещё 4 думают»',
+      await until(buyer.page, () => /Согласны 0 из 2 нужных · ещё 4 думают/.test(document.querySelector('.overlay.show .crowd-step-v164 [data-crowd-count]')?.textContent || '') && /Продавец: Склад «Тёплый дом» · оценок пока нет/.test(document.querySelector('.overlay.show [data-crowd-seller]').textContent), null, 20000), await text(buyer.page, PANEL));
     await shot(buyer.page, 'crowd-confirming-phone');
     await buyer.page.click('.overlay.show .crowd-foot-v164 [data-main-action-v51]');
-    check('участник подтвердил: «Твой ответ: Подтверждено», счёт 1 из 2', await until(buyer.page, () => /Твой ответ: Подтверждено/.test(document.querySelector('.overlay.show .crowd-step-v164')?.textContent || '') && /Подтвердили 1, нужно не меньше 2, не ответили 3/.test(document.querySelector('.overlay.show .crowd-step-v164 [data-crowd-count]').textContent), null, 20000), await text(buyer.page, '.overlay.show .crowd-step-v164'));
+    check('участник подтвердил: «Твой ответ: Подтверждено», счёт 1 из 2', await until(buyer.page, () => /Твой ответ: Подтверждено/.test(document.querySelector('.overlay.show .crowd-step-v164')?.textContent || '') && /Согласен 1 из 2 нужных · ещё 3 думают/.test(document.querySelector('.overlay.show .crowd-step-v164 [data-crowd-count]').textContent), null, 20000), await text(buyer.page, '.overlay.show .crowd-step-v164'));
 
     /* ── 459 и 472. Итог: второй согласен, третий отказался, четвёртый молчит → состоялась ── */
     as(C, `select public.hochu_crowd_respond_deal_v211(${q(deal)}::uuid, 'confirmed')`);
@@ -156,7 +156,7 @@ const clean = st => !st.errors.length && !st.pageErrors.length;
       const out = await session(browser, E, width > 600, width > 600 ? { viewport: { width, height: 900 }, colorScheme: scheme } : { colorScheme: scheme });
       await openGroup(out.page, G);
       check(`${width} · ${scheme}: посторонний видит «Покупка состоялась» и «Собрать ещё одну», кнопки «Присоединиться» нет`,
-        await until(out.page, () => /Покупка состоялась/.test(document.querySelector('.overlay.show .crowd-block-v121')?.textContent || '') && /Покупка уже состоялась — набор закрыт/.test(document.querySelector('.overlay.show .crowd-block-v121').textContent) && document.querySelector('.overlay.show .crowd-block-v121').nextElementSibling?.querySelector('[data-action="crowd-again"]')?.textContent === 'Собрать ещё одну' && !document.querySelector('.overlay.show button[data-on-click^="changeCrowdV200("]:not([disabled])')), await text(out.page, '.overlay.show #modal'));
+        await until(out.page, () => /Покупка состоялась/.test(document.querySelector('.overlay.show .crowd-block-v121')?.textContent || '') && /Покупка уже состоялась — в группу не вступить/.test(document.querySelector('.overlay.show .crowd-block-v121').textContent) && document.querySelector('.overlay.show .crowd-block-v121').nextElementSibling?.querySelector('[data-action="crowd-again"]')?.textContent === 'Собрать ещё одну' && !document.querySelector('.overlay.show button[data-on-click^="changeCrowdV200("]:not([disabled])')), await text(out.page, '.overlay.show #modal'));
       await shot(out.page, `crowd-done-outsider-${width}-${scheme}`);
       check(`${width} · ${scheme}: ошибок нет`, clean(out.st), [...out.st.errors, ...out.st.pageErrors]);
       await out.st.ctx.close();

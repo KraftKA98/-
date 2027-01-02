@@ -517,7 +517,7 @@ async function access(browser) {
   check('двойное нажатие на «Связаться» оставляет одно открытое меню', await b.locator(POP).count() === 1 && await b.locator('.contact-wrap-v122').count() === 1);
   if (phone) {
     check('на телефоне меню — лист у нижнего края с кнопкой «Закрыть»', await b.evaluate(() => { const p = document.querySelector('.contact-pop-v122').getBoundingClientRect(); return innerHeight - p.bottom < 40 && p.left <= 12; }) && await b.locator(`${POP} .contact-close-v122:visible`).count() === 1);
-    await b.waitForTimeout(450); await b.mouse.click(20, 20); await S.settle(b, 1500, 100); // первые 0,4 с подложка не слушает: защита от двойного касания
+    await b.waitForFunction(from => Date.now() - from > 450, Date.now()); await b.mouse.click(20, 20); await S.settle(b, 1500, 100); // первые 0,4 с подложка не слушает: защита от двойного касания
     check('нажатие мимо листа закрывает меню, карточка под ним не срабатывает, фокус — на кнопке', await b.locator(POP).count() === 0 && await b.locator(`${M} #chatMessages`).count() === 1 && (await active()).trigger);
     await openMenu(b, key);
     await b.locator(`${POP} .contact-close-v122`).click(); await S.settle(b, 1500, 100);
