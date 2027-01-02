@@ -71,6 +71,12 @@ html[data-vision] :is(.wf-reading,.wf-ct-v157){font-size:var(--v-text);white-spa
 html[data-vision] .wf-reading[hidden]{display:none}
 html[data-vision] :is(.wf-card-v157,.wf-left-v157,.wf-hero-v164){height:auto;max-height:none;min-width:0;grid-template-columns:minmax(0,1fr);overflow:visible}
 html[data-vision] .wf-panel-v157:not([hidden]){overflow-y:auto;max-height:90dvh}
+.reading-page #visionToggle{width:44px;padding:0;flex:none;border-radius:14px}
+@media(max-width:480px){
+.reading-page :is(.top,.doc-top){gap:4px;padding-inline:8px}
+.reading-page :is(.top,.doc-top) .open{font-size:14px;min-width:0;white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+.reading-page :is(.top,.doc-top) :is(.logo,.back) svg{height:21px;max-width:82px}
+}
 .reading-page #visionToggle{display:inline-grid;place-items:center;min-width:44px;min-height:44px;color:inherit;background:transparent;border:1px solid currentColor}
 .reading-page[data-theme=dark]{--v-bg:#0f1512;--v-fg:white}
 .reading-page[data-vision] :is(main,article,section,nav,div,table,td,th,p,li,a,button,summary,dd,dt,small,span){overflow-wrap:anywhere;white-space:normal;line-height:1.45;max-width:100%;min-width:0}
