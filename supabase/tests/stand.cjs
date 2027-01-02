@@ -439,6 +439,8 @@ async function openBrowser(browser, { desktop = false, origin, startAs = null, c
         const body = JSON.parse(request.postData() || '{}'), bucket = String(body.bucket || ''), path = String(body.path || '');
         if (!who) return json(401, { ok: false, code: 'auth', message: 'Войди, чтобы загрузить фото' });
         if (!path.startsWith(who.id + '/')) return json(403, { ok: false, code: 'forbidden', message: 'Это не твой файл' });
+        /* Вложения чата и голосовые (SEC-003) функция отмечает своей записью, а не отметкой фото. */
+        if (['hochu-chat-files-v30', 'hochu-voice-v55'].includes(bucket)) { admin(`select public.gimmi_file_checked(${q(bucket)}, ${q(path)}, ${q(who.id)})`); return json(200, { ok: true }); }
         markPhoto(bucket, path);
         return json(200, { ok: true, width: 48, height: 36, type: 'image/png' });
       }

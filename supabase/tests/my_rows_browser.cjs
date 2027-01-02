@@ -305,7 +305,8 @@ const parts = {
     check('справа — «до 4 000 ₽» и число предложений', list.some(x => /до 4 000 ₽ 1 предложение$/.test(x.text)) && list.some(x => /до 4 000 ₽ нет ответов$/.test(x.text)), list.slice(0, 4));
     check('в первых 844 точках — не меньше трёх желаний', list.filter(x => x.y <= 844).length >= 3, list.slice(0, 4).map(x => x.y));
     check('сердца и «Поделиться» в строках нет', await p.evaluate(() => !document.querySelector('#activityContent :is(.wish-card,.favorite-button,.quick-actions-v45)')));
-    check('«Нужно сделать» — одна строка с числом', await p.evaluate(() => { const h = document.getElementById('attentionV53'); return h.children.length === 1 && h.offsetHeight < 80 && /^Нужно сделать\s*\d+$/.test(h.innerText.trim()); }), await text(p, '#attentionV53'));
+    await until(p, () => /\d/.test(document.getElementById('attentionV53')?.innerText || '')); // блок приходит отдельным файлом после ответа сервера
+    check('«Нужно сделать» — одна строка с числом', await p.evaluate(() => { const h = document.getElementById('attentionV53'); return h?.children.length === 1 && h.offsetHeight < 80 && /^Нужно сделать\s*\d+$/.test(h.innerText.trim()); }), await text(p, '#attentionV53'));
     await shot(p, '689-wishes'); await shot(p, '689-wishes-full', true);
     await p.click('#attentionV53 [data-action="tasks-unfold"]');
     check('нажал — дела раскрылись', await until(p, () => document.querySelectorAll('#attentionV53 article').length > 0));
