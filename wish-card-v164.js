@@ -165,7 +165,8 @@
        PERF-006: изменилось само желание (цена, название) — тоже не запоминаем: на узле прежнее, лента нарисует его заново. */
     if (card.cardSrc && card.cardRow === rowKey(r) && !card.querySelector('.feed-auction-badge') && !call('auctionFeedBadgeMarkup', r)) card.cardSrc = html(r, view);
   }
-  const rowKey = r => JSON.stringify(r) + '|' + (typeof user !== 'undefined' && user?.id);
+  /* Всё на карточке, чего fill не обновляет: само желание, избранное, меню, срок, время, срочность и состояние. */
+  const rowKey = r => JSON.stringify(r) + me() + baseStatus(r) + (typeof favorites !== 'undefined' && favorites.has(r.id)) + ['urgentV149', 'wishMenuV34', 'timingMarkupV41', 'requestLifetimeBadge', 'quantityMarkupV55', 'requestBrandBadge'].map(n => call(n, r)).join('|');
   let queued = false, all = false;
   const deep = new Set(), fresh = new Set(), CARD = '.wish-card[data-wish-id]';
   function pass() {
@@ -196,23 +197,15 @@
     for (const el of host.children) if (el.cardSrc) old.set(el.cardSrc, el);
     if (old.size && top() < 0)
       for (const el of host.children) { const y = el.getBoundingClientRect().top; if (el.cardSrc && y + el.offsetHeight > 0) { near.push([el, y]); if (near.length > 7) break; } }
-    /* PERF-006: желание то же, изменились только метки на нём (статус, число предложений) — узел остаётся, метки ставит fill.
-       Изменилось само желание (цена) или вид карточки (плитка, строка) — карточка рисуется заново. Кнопка «Показать ещё» без изменений тоже остаётся. */
+    /* PERF-006: на карточке изменились только метки (предложения, статус) — узел остаётся, метки ставит fill. Изменилось остальное
+       (rowKey) или вид (плитка, строка) — карточка рисуется заново. Кнопка «Показать ещё» без изменений тоже остаётся. */
     const byId = new Map([...old.values()].map(el => [el.dataset.wishId, el])), extras = [...host.children].filter(el => el.extraSrc);
-    const rowOf = id => shown.has(id) ? rowKey(shown.get(id)) : '';
-    const keep = (src, id) => {
-      const was = id && byId.get(id);
-      let el = old.get(src);
-      if (!el && was && was.cardRow === rowOf(id) && was.classList.contains(src.match(/g-wish--\w+/)?.[0]) && !was.querySelector('.feed-auction-badge') && !src.includes('feed-auction-badge')) {
-        const r = shown.get(id), view = viewOf(was);
-        try { fill(was, r, view); views.get(view)?.fill?.(was, r); el = was; } catch (e) { W.gimmiCore.report('card_keep', 'wish-card-v164', e); }
-      }
-      if (el) old.delete(el.cardSrc), byId.delete(el.dataset.wishId);
-      return el;
-    };
     const card = src => {
-      const id = src.match(/ data-wish-id="([^"]+)"/)?.[1], el = keep(src, id) || lone(src);
-      el.cardSrc = src; el.cardRow = id && rowOf(id);
+      const id = src.match(/ data-wish-id="([^"]+)"/)?.[1], r = shown.get(id), key = r ? rowKey(r) : '', was = byId.get(id);
+      let el = old.get(src);
+      if (!el && key && was?.cardRow === key && /^(feed|row)$/.test(viewOf(was)) && was.classList.contains(src.match(/g-wish--\w+/)[0]) && !was.querySelector('.feed-auction-badge') && !src.includes('feed-auction-badge')) { el = was; fill(el, r, viewOf(el)); views.get(viewOf(el))?.fill?.(el, r); }
+      if (el) { old.delete(el.cardSrc); byId.delete(el.dataset.wishId); } else el = lone(src);
+      el.cardSrc = src; el.cardRow = key;
       return el;
     };
     const extra = text => {
